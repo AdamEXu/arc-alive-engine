@@ -1,5 +1,6 @@
 #import "arc/core/arc_br_site_settings.h"
 
+#include <array>
 #include <optional>
 
 #import "arc/core/arc_stub_support.h"
@@ -10,13 +11,10 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
+#include "components/content_settings/core/common/content_settings_utils.h"
 #include "net/base/apple/url_conversions.h"
 #include "url/gurl.h"
 
-// ArcContentSettingsType carries Chromium's ContentSettingsType value and
-// ArcSiteSetting Chromium's ContentSetting (0 default, 1 allow, 2 block,
-// 3 ask, 4 session only); siteSetting 0 means the origin has no rule of its
-// own. TODO(arc-alive): spec-questions.md Q24.
 @implementation ArcSiteSettingInfo
 
 - (instancetype)initArcWithOrigin:(NSString*)origin
@@ -48,25 +46,199 @@ GURL URLFromArgument(id url) {
   return GURL();
 }
 
-std::optional<ContentSettingsType> ContentTypeFromInteger(NSUInteger value) {
-  auto type = static_cast<ContentSettingsType>(static_cast<int32_t>(value));
-  if (!content_settings::mojom::IsKnownEnumValue(type) ||
-      !content_settings::ContentSettingsRegistry::GetInstance()->Get(type)) {
+// ArcContentSettingsType is Arc's own enum (runtime-observations.md 10.13).
+constexpr auto kArcContentSettingsTypes = std::to_array<ContentSettingsType>({
+    ContentSettingsType::GEOLOCATION,
+    ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
+    ContentSettingsType::MEDIASTREAM_CAMERA,
+    ContentSettingsType::CAMERA_PAN_TILT_ZOOM,
+    ContentSettingsType::MEDIASTREAM_MIC,
+    ContentSettingsType::SENSORS,
+    ContentSettingsType::NOTIFICATIONS,
+    ContentSettingsType::JAVASCRIPT,
+    ContentSettingsType::IMAGES,
+    ContentSettingsType::POPUPS,
+    ContentSettingsType::WINDOW_MANAGEMENT,
+    ContentSettingsType::ADS,
+    ContentSettingsType::BACKGROUND_SYNC,
+    ContentSettingsType::SOUND,
+    ContentSettingsType::AUTOMATIC_DOWNLOADS,
+    ContentSettingsType::MIDI_SYSEX,
+    ContentSettingsType::CLIPBOARD_READ_WRITE,
+    ContentSettingsType::USB_GUARD,
+    ContentSettingsType::HID_GUARD,
+    ContentSettingsType::SERIAL_GUARD,
+    ContentSettingsType::FILE_SYSTEM_WRITE_GUARD,
+    ContentSettingsType::LOCAL_FONTS,
+    ContentSettingsType::BLUETOOTH_GUARD,
+    ContentSettingsType::BLUETOOTH_SCANNING,
+    ContentSettingsType::HAND_TRACKING,
+    ContentSettingsType::VR,
+    ContentSettingsType::AR,
+    ContentSettingsType::IDLE_DETECTION,
+    ContentSettingsType::FEDERATED_IDENTITY_API,
+    ContentSettingsType::AUTO_PICTURE_IN_PICTURE,
+    ContentSettingsType::CAPTURED_SURFACE_CONTROL,
+    ContentSettingsType::AUTOMATIC_FULLSCREEN,
+    ContentSettingsType::KEYBOARD_LOCK,
+    ContentSettingsType::POINTER_LOCK,
+    ContentSettingsType::WEB_APP_INSTALLATION,
+    ContentSettingsType::LOCAL_NETWORK,
+    ContentSettingsType::LOOPBACK_NETWORK,
+});
+static_assert(kArcContentSettingsTypes.size() == 37);
+
+bool IsRegistered(ContentSettingsType type) {
+  return content_settings::ContentSettingsRegistry::GetInstance()->Get(type);
+}
+
+std::optional<ContentSettingsType> ContentTypeFromArcType(NSUInteger value) {
+  if (value >= kArcContentSettingsTypes.size()) {
+    return std::nullopt;
+  }
+  ContentSettingsType type = kArcContentSettingsTypes[value];
+  if (!IsRegistered(type)) {
     return std::nullopt;
   }
   return type;
 }
 
+// ArcPermissionRequestType (runtime-observations.md 10.6) to the content
+// setting that stores the decision; Chromium's
+// permissions::RequestTypeToContentSettingsType, plus the content settings
+// Chromium keeps for multiple downloads and file system access.
+std::optional<ContentSettingsType> ContentTypeFromPermissionType(
+    NSUInteger value) {
+  std::optional<ContentSettingsType> type;
+  switch (value) {
+    case 0:
+      type = ContentSettingsType::AR;
+      break;
+    case 1:
+      type = ContentSettingsType::CAMERA_PAN_TILT_ZOOM;
+      break;
+    case 2:
+      type = ContentSettingsType::MEDIASTREAM_CAMERA;
+      break;
+    case 3:
+      type = ContentSettingsType::CAPTURED_SURFACE_CONTROL;
+      break;
+    case 4:
+      type = ContentSettingsType::CLIPBOARD_READ_WRITE;
+      break;
+    case 5:
+      type = ContentSettingsType::TOP_LEVEL_STORAGE_ACCESS;
+      break;
+    case 7:
+      type = ContentSettingsType::FILE_SYSTEM_WRITE_GUARD;
+      break;
+    case 8:
+      type = ContentSettingsType::LOCAL_FONTS;
+      break;
+    case 9:
+      type = content_settings::GeolocationContentSettingsType();
+      break;
+    case 10:
+      type = ContentSettingsType::HAND_TRACKING;
+      break;
+    case 12:
+      type = ContentSettingsType::IDLE_DETECTION;
+      break;
+    case 13:
+      type = ContentSettingsType::MEDIASTREAM_MIC;
+      break;
+    case 14:
+      type = ContentSettingsType::MIDI_SYSEX;
+      break;
+    case 15:
+      type = ContentSettingsType::AUTOMATIC_DOWNLOADS;
+      break;
+    case 16:
+      type = ContentSettingsType::NOTIFICATIONS;
+      break;
+    case 17:
+      type = ContentSettingsType::KEYBOARD_LOCK;
+      break;
+    case 18:
+      type = ContentSettingsType::POINTER_LOCK;
+      break;
+    case 20:
+      type = ContentSettingsType::SENSORS;
+      break;
+    case 21:
+      type = ContentSettingsType::STORAGE_ACCESS;
+      break;
+    case 22:
+      type = ContentSettingsType::VR;
+      break;
+    case 23:
+      type = ContentSettingsType::WEB_APP_INSTALLATION;
+      break;
+    case 24:
+      type = ContentSettingsType::WINDOW_MANAGEMENT;
+      break;
+    case 25:
+      type = ContentSettingsType::LOCAL_NETWORK;
+      break;
+    case 26:
+      type = ContentSettingsType::LOOPBACK_NETWORK;
+      break;
+    default:
+      break;
+  }
+  if (!type || !IsRegistered(*type)) {
+    return std::nullopt;
+  }
+  return type;
+}
+
+// ArcSiteSetting: 0 no rule of the origin's own, otherwise Chromium's
+// ContentSetting (1 allow, 2 block, 3 ask; runtime-observations.md 10.13).
 NSUInteger OriginSetting(HostContentSettingsMap* map,
                          const GURL& url,
                          ContentSettingsType type) {
   content_settings::SettingInfo info;
   ContentSetting setting = map->GetContentSetting(url, url, type, &info);
   if (info.source != content_settings::SettingSource::kUser ||
-      info.primary_pattern.MatchesAllHosts()) {
+      info.primary_pattern.MatchesAllHosts() ||
+      setting > CONTENT_SETTING_ASK) {
     return CONTENT_SETTING_DEFAULT;
   }
   return static_cast<NSUInteger>(setting);
+}
+
+NSArray* NumbersFromArgument(id values) {
+  if ([values isKindOfClass:[NSArray class]]) {
+    return values;
+  }
+  if ([values isKindOfClass:[NSSet class]] ||
+      [values isKindOfClass:[NSOrderedSet class]]) {
+    return [values allObjects];
+  }
+  if ([values isKindOfClass:[NSIndexSet class]]) {
+    NSMutableArray* result = [NSMutableArray array];
+    [values enumerateIndexesUsingBlock:^(NSUInteger index, BOOL*) {
+      [result addObject:@(index)];
+    }];
+    return result;
+  }
+  if ([values isKindOfClass:[NSNumber class]]) {
+    return @[ values ];
+  }
+  return @[];
+}
+
+void ApplySetting(HostContentSettingsMap* map,
+                  const GURL& url,
+                  ContentSettingsType type,
+                  ContentSetting setting) {
+  if (setting != CONTENT_SETTING_DEFAULT &&
+      !content_settings::ContentSettingsRegistry::GetInstance()
+           ->Get(type)
+           ->IsSettingValid(setting)) {
+    return;
+  }
+  map->SetContentSettingDefaultScope(url, url, type, setting);
 }
 
 }  // namespace
@@ -74,10 +246,13 @@ NSUInteger OriginSetting(HostContentSettingsMap* map,
 ArcSiteSettingInfo* GetContentSetting(Profile* profile,
                                       id origin,
                                       NSUInteger contentSettingsType) {
+  if (contentSettingsType >= kArcContentSettingsTypes.size()) {
+    return nil;
+  }
   GURL url = URLFromArgument(origin);
   NSUInteger setting = CONTENT_SETTING_DEFAULT;
   std::optional<ContentSettingsType> type =
-      ContentTypeFromInteger(contentSettingsType);
+      ContentTypeFromArcType(contentSettingsType);
   if (profile && url.is_valid() && type) {
     setting = OriginSetting(HostContentSettingsMapFactory::GetForProfile(profile),
                             url, *type);
@@ -98,14 +273,17 @@ NSArray<ArcSiteSettingInfo*>* GetChangedContentSettings(Profile* profile,
   HostContentSettingsMap* map =
       HostContentSettingsMapFactory::GetForProfile(profile);
   NSString* spec = base::SysUTF8ToNSString(url.spec());
-  for (const content_settings::ContentSettingsInfo* info :
-       *content_settings::ContentSettingsRegistry::GetInstance()) {
-    ContentSettingsType type = info->website_settings_info()->type();
-    NSUInteger setting = OriginSetting(map, url, type);
+  for (NSUInteger arcType = 0; arcType < kArcContentSettingsTypes.size();
+       ++arcType) {
+    std::optional<ContentSettingsType> type = ContentTypeFromArcType(arcType);
+    if (!type) {
+      continue;
+    }
+    NSUInteger setting = OriginSetting(map, url, *type);
     if (setting != CONTENT_SETTING_DEFAULT) {
       [result addObject:[[ArcSiteSettingInfo alloc]
                             initArcWithOrigin:spec
-                          contentSettingsType:static_cast<NSUInteger>(type)
+                          contentSettingsType:arcType
                                   siteSetting:setting]];
     }
   }
@@ -117,31 +295,42 @@ void SetContentSettings(Profile* profile,
                         id contentSettingsTypes,
                         NSUInteger siteSetting) {
   GURL url = URLFromArgument(origin);
-  if (!profile || !url.is_valid() ||
-      siteSetting >= CONTENT_SETTING_NUM_SETTINGS) {
+  if (!profile || !url.is_valid() || siteSetting > CONTENT_SETTING_ASK) {
     return;
   }
-  NSArray* types = [contentSettingsTypes isKindOfClass:[NSArray class]]
-                       ? contentSettingsTypes
-                   : [contentSettingsTypes isKindOfClass:[NSNumber class]]
-                       ? @[ contentSettingsTypes ]
-                       : @[];
   HostContentSettingsMap* map =
       HostContentSettingsMapFactory::GetForProfile(profile);
-  for (id value in types) {
+  for (id value in NumbersFromArgument(contentSettingsTypes)) {
     if (![value isKindOfClass:[NSNumber class]]) {
       continue;
     }
-    std::optional<ContentSettingsType> type =
-        ContentTypeFromInteger([value unsignedIntegerValue]);
-    if (!type || (siteSetting != CONTENT_SETTING_DEFAULT &&
-                  !content_settings::ContentSettingsRegistry::GetInstance()
-                       ->Get(*type)
-                       ->IsSettingValid(static_cast<ContentSetting>(siteSetting)))) {
+    if (std::optional<ContentSettingsType> type =
+            ContentTypeFromArcType([value unsignedIntegerValue])) {
+      ApplySetting(map, url, *type, static_cast<ContentSetting>(siteSetting));
+    }
+  }
+}
+
+// The element type of `permissionTypes` was never observed; its name points
+// at ArcPermissionRequestType. TODO(arc-alive): spec-questions.md Q76.
+void SetPermissions(Profile* profile,
+                    id origin,
+                    id permissionTypes,
+                    NSUInteger siteSetting) {
+  GURL url = URLFromArgument(origin);
+  if (!profile || !url.is_valid() || siteSetting > CONTENT_SETTING_ASK) {
+    return;
+  }
+  HostContentSettingsMap* map =
+      HostContentSettingsMapFactory::GetForProfile(profile);
+  for (id value in NumbersFromArgument(permissionTypes)) {
+    if (![value isKindOfClass:[NSNumber class]]) {
       continue;
     }
-    map->SetContentSettingDefaultScope(url, url, *type,
-                                       static_cast<ContentSetting>(siteSetting));
+    if (std::optional<ContentSettingsType> type =
+            ContentTypeFromPermissionType([value unsignedIntegerValue])) {
+      ApplySetting(map, url, *type, static_cast<ContentSetting>(siteSetting));
+    }
   }
 }
 

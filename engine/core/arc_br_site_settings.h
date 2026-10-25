@@ -16,6 +16,10 @@ void SetContentSettings(Profile* profile,
                         id origin,
                         id contentSettingsTypes,
                         NSUInteger siteSetting);
+void SetPermissions(Profile* profile,
+                    id origin,
+                    id permissionTypes,
+                    NSUInteger siteSetting);
 
 }  // namespace arc
 

@@ -38,9 +38,11 @@ favicon::FaviconService* Service(Profile* profile) {
                  : nullptr;
 }
 
-// iconTypes is read as Chromium's former IconType bit mask (1 favicon,
-// 2 touch icon, 4 precomposed touch icon, 8 web manifest icon); 0 means all.
-// TODO(arc-alive): spec-questions.md Q25.
+// Read as a bit mask over Chromium's IconType order (1 favicon, 2 touch icon,
+// 4 precomposed touch icon, 8 web manifest icon), 0 meaning all. Chromium 156
+// IconType is a plain enum (1 to 4, runtime-observations.md 10.14), so a
+// single type value 3 or 4 would be misread here.
+// TODO(arc-alive): spec-questions.md Q77.
 favicon_base::IconTypeSet IconTypesFromMask(NSInteger mask) {
   favicon_base::IconTypeSet types;
   int bit = 0;

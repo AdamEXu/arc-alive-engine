@@ -349,6 +349,12 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
                           siteSetting);
 }
 
+- (void)setPermissionsForOrigin:(id)origin
+            withPermissionTypes:(id)permissionTypes
+                withSiteSetting:(NSUInteger)siteSetting {
+  arc::SetPermissions(_profile.get(), origin, permissionTypes, siteSetting);
+}
+
 - (NSUInteger)hash {
   return _hash;
 }

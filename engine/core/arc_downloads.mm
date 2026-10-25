@@ -237,9 +237,7 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
              : 0;
 }
 
-// Observed values are 1 while in progress and 2 once complete
-// (runtime-observations.md 7.6), which is Chromium's DownloadState plus one.
-// TODO(arc-alive): spec-questions.md Q30.
+// Chromium's DownloadState plus one (runtime-observations.md 10.17).
 - (NSInteger)currentState {
   download::DownloadItem* item = [self arc_item];
   return item ? static_cast<NSInteger>(item->GetState()) + 1 : 0;
@@ -495,8 +493,7 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
   return YES;
 }
 
-// TODO(arc-alive): spec-questions.md Q33 (class of the startDownload:
-// argument; NSURL or URL string accepted).
+// The app passes an NSURL (runtime-observations.md 10.17).
 - (void)startDownload:(id)download error:(NSError**)error {
   Profile* profile = self.owner.arc_profile;
   GURL url;

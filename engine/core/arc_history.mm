@@ -279,7 +279,7 @@ class HistoryBridge : public history::HistoryServiceObserver {
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q31 (status values; 0 = done here).
+// The app ignores this status (runtime-observations.md 10.17).
 - (void)deleteUrlsFromHistory:(id)history
                    completion:(void (^)(NSInteger))completion {
   void (^callback)(NSInteger) = [completion copy];
@@ -294,7 +294,9 @@ class HistoryBridge : public history::HistoryServiceObserver {
   });
 }
 
-// TODO(arc-alive): spec-questions.md Q32 (argument of expireHistory:).
+// `expireHistory` is an NSSet<NSURL*>; empty or nil expires all history,
+// otherwise every visit to those URLs. 0 is success; any other status makes
+// the app show an error (runtime-observations.md 10.17).
 - (void)expireHistory:(id)expireHistory
            completion:(void (^)(NSInteger))completion {
   void (^callback)(NSInteger) = [completion copy];
@@ -306,22 +308,19 @@ class HistoryBridge : public history::HistoryServiceObserver {
     });
     return;
   }
-  std::set<GURL> restrict_urls;
+  std::vector<GURL> urls = GURLsFromValue(expireHistory);
+  BOOL expireAll =
+      !expireHistory || ([expireHistory respondsToSelector:@selector(count)] &&
+                         [expireHistory count] == 0);
+  if (!expireAll && urls.empty()) {
+    ArcPostCompletion(callback, ^{
+      callback(kStatusOK);
+    });
+    return;
+  }
+  std::set<GURL> restrict_urls(urls.begin(), urls.end());
   base::Time begin;
   base::Time end = base::Time::Max();
-  if ([expireHistory isKindOfClass:[ArcHistoryQueryOptions class]]) {
-    ArcHistoryQueryOptions* options = expireHistory;
-    begin = TimeFromDate(options.beginTime);
-    if (options.endTime) {
-      end = TimeFromDate(options.endTime);
-    }
-  } else if ([expireHistory isKindOfClass:[NSDate class]]) {
-    end = TimeFromDate(expireHistory);
-  } else {
-    for (const GURL& url : GURLsFromValue(expireHistory)) {
-      restrict_urls.insert(url);
-    }
-  }
   service->ExpireHistoryBetween(restrict_urls, std::nullopt, begin, end,
                                 /*user_initiated=*/true,
                                 base::BindOnce(^{
@@ -373,8 +372,8 @@ class HistoryBridge : public history::HistoryServiceObserver {
   options.begin_time = TimeFromDate(searchHistory.beginTime);
   options.end_time = TimeFromDate(searchHistory.endTime);
   options.max_count = searchHistory ? searchHistory.maxResults : 0;
-  // TODO(arc-alive): spec-questions.md Q34 (duplicateHandlingPolicy and
-  // matchingAlgorithm are taken to be Chromium's QueryOptions values).
+  // The app always sends policy 0 and algorithm 0 (runtime-observations.md
+  // 10.17), Chromium's defaults.
   NSInteger policy = searchHistory.duplicateHandlingPolicy;
   if (policy >= history::QueryOptions::REMOVE_ALL_DUPLICATES &&
       policy <= history::QueryOptions::KEEP_ALL_DUPLICATES) {

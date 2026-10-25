@@ -42,19 +42,33 @@ network::mojom::CookieManager* CookieManager(Profile* profile) {
       ->GetCookieManagerForBrowserProcess();
 }
 
-// sameSite carries net::CookieSameSite (-1 unspecified, 0 none, 1 lax,
-// 2 strict). TODO(arc-alive): spec-questions.md Q22.
+// ArcCookie.sameSite is net::CookieSameSite + 1 (runtime-observations.md
+// 10.11).
 net::CookieSameSite SameSiteFromInteger(NSInteger value) {
   switch (value) {
-    case 0:
-      return net::CookieSameSite::NO_RESTRICTION;
     case 1:
-      return net::CookieSameSite::LAX_MODE;
+      return net::CookieSameSite::NO_RESTRICTION;
     case 2:
+      return net::CookieSameSite::LAX_MODE;
+    case 3:
       return net::CookieSameSite::STRICT_MODE;
     default:
       return net::CookieSameSite::UNSPECIFIED;
   }
+}
+
+NSInteger IntegerFromSameSite(net::CookieSameSite value) {
+  switch (value) {
+    case net::CookieSameSite::NO_RESTRICTION:
+      return 1;
+    case net::CookieSameSite::LAX_MODE:
+      return 2;
+    case net::CookieSameSite::STRICT_MODE:
+      return 3;
+    case net::CookieSameSite::UNSPECIFIED:
+      return 0;
+  }
+  return 0;
 }
 
 ArcCookie* ArcCookieFromCanonical(const net::CanonicalCookie& cookie) {
@@ -70,7 +84,7 @@ ArcCookie* ArcCookieFromCanonical(const net::CanonicalCookie& cookie) {
   result.expirationDate = cookie.IsPersistent()
                               ? cookie.ExpiryDate().InSecondsFSinceUnixEpoch()
                               : 0;
-  result.sameSite = static_cast<NSInteger>(cookie.SameSite());
+  result.sameSite = IntegerFromSameSite(cookie.SameSite());
   return result;
 }
 

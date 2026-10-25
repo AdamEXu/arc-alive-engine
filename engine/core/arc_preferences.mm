@@ -30,6 +30,7 @@
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/template_url.h"
+#include "components/search_engines/search_terms_data.h"
 #include "components/search_engines/template_url_data.h"
 #include "components/search_engines/template_url_service.h"
 #include "components/search_engines/template_url_service_observer.h"
@@ -38,7 +39,8 @@
 #include "url/gurl.h"
 
 @interface ArcSearchEngine ()
-- (instancetype)initArcWithTemplateURL:(const TemplateURL*)templateURL;
+- (instancetype)initArcWithTemplateURL:(const TemplateURL*)templateURL
+                        searchTermsData:(const SearchTermsData*)searchTermsData;
 @end
 
 @interface ArcBrowserContextPreferences ()
@@ -47,6 +49,25 @@
 @end
 
 namespace {
+
+// Every Chromium token except the search terms is expanded, and the literal
+// "{searchTerms}" comes back percent-encoded, as stock returns
+// https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8
+// (runtime-observations.md 10.15).
+std::string ExpandedURL(const TemplateURL* templateURL,
+                        const SearchTermsData* searchTermsData) {
+  if (searchTermsData && templateURL->url_ref().IsValid(*searchTermsData)) {
+    std::string expanded = templateURL->url_ref().ReplaceSearchTerms(
+        TemplateURLRef::SearchTermsArgs(u"{searchTerms}"), *searchTermsData);
+    if (!expanded.empty()) {
+      return expanded;
+    }
+  }
+  std::string url = templateURL->url();
+  base::ReplaceSubstringsAfterOffset(&url, 0, "{searchTerms}",
+                                     "%7BsearchTerms%7D");
+  return url;
+}
 
 NSError* PreferencesError(NSString* message) {
   return [NSError errorWithDomain:ArcErrorDomain
@@ -58,8 +79,8 @@ NSString* StringArgument(id value) {
   return [value isKindOfClass:[NSString class]] ? value : nil;
 }
 
-// The app's own search engines may use "%s" for the query; TemplateURL wants
-// "{searchTerms}". TODO(arc-alive): spec-questions.md Q26.
+// The app passes "%s" for the query and stock stores "{searchTerms}"
+// (runtime-observations.md 10.15).
 std::string TemplateURLString(NSString* url) {
   std::string value = base::SysNSStringToUTF8(url ?: @"");
   base::ReplaceSubstringsAfterOffset(&value, 0, "%s", "{searchTerms}");
@@ -122,17 +143,17 @@ class PreferencesBridge : public TemplateURLServiceObserver {
   return self;
 }
 
-- (instancetype)initArcWithTemplateURL:(const TemplateURL*)templateURL {
+- (instancetype)initArcWithTemplateURL:(const TemplateURL*)templateURL
+                        searchTermsData:(const SearchTermsData*)searchTermsData {
   if ((self = [super init])) {
     _name = base::SysUTF16ToNSString(templateURL->short_name());
     _keyword = base::SysUTF16ToNSString(templateURL->keyword());
-    _url = base::SysUTF8ToNSString(templateURL->url());
+    _url = base::SysUTF8ToNSString(ExpandedURL(templateURL, searchTermsData));
     if (templateURL->favicon_url().is_valid()) {
       _faviconUrl = base::SysUTF8ToNSString(templateURL->favicon_url().spec());
     }
     _isPrepopulated = templateURL->prepopulate_id() > 0;
-    // TODO(arc-alive): spec-questions.md Q26 (meaning of status).
-    _status = 0;
+    _status = static_cast<NSInteger>(templateURL->is_active());
   }
   return self;
 }
@@ -387,7 +408,9 @@ class PreferencesBridge : public TemplateURLServiceObserver {
   for (TemplateURL* templateURL : service->GetTemplateURLs()) {
     if (templateURL->type() == TemplateURL::NORMAL) {
       [engines addObject:[[ArcSearchEngine alloc]
-                             initArcWithTemplateURL:templateURL]];
+                             initArcWithTemplateURL:templateURL
+                                    searchTermsData:&service
+                                                        ->search_terms_data()]];
     }
   }
   return engines;
@@ -397,8 +420,12 @@ class PreferencesBridge : public TemplateURLServiceObserver {
   TemplateURLService* service = [self arc_templateURLService];
   const TemplateURL* templateURL =
       service ? service->GetDefaultSearchProvider() : nullptr;
-  return templateURL ? [[ArcSearchEngine alloc] initArcWithTemplateURL:templateURL]
-                     : nil;
+  if (!templateURL) {
+    return nil;
+  }
+  return [[ArcSearchEngine alloc]
+      initArcWithTemplateURL:templateURL
+             searchTermsData:&service->search_terms_data()];
 }
 
 - (BOOL)setDefaultSearchEngine:(ArcSearchEngine*)defaultSearchEngine {
@@ -443,6 +470,7 @@ class PreferencesBridge : public TemplateURLServiceObserver {
     data.favicon_url = GURL(base::SysNSStringToUTF8(searchEngine.faviconUrl));
   }
   data.safe_for_autoreplace = false;
+  data.is_active = TemplateURLData::ActiveStatus::kTrue;
   if (!service->Add(std::make_unique<TemplateURL>(data))) {
     if (error) {
       *error = PreferencesError(@"the search engine was rejected");
