@@ -11,24 +11,6 @@
   return nil;
 }
 
-- (id)frameForDisplayId:(NSInteger)displayId error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getBase64EncodedEncryptionKey {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (id)getEnterpriseDeviceID {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
 - (void)quit {
   ArcStubLog(self, _cmd);
 }
@@ -37,19 +19,7 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)setArtifactAllowedScriptSources:(id)artifactAllowedScriptSources {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)setBlockLists:(id)blockLists {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)setFreeMemoryTargetOnCriticalMemoryPressure:(NSUInteger)criticalMemoryPressure {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)showTaskManager {
   ArcStubLog(self, _cmd);
 }
 

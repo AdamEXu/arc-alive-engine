@@ -5,13 +5,6 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)getAdBlockDebugInfo:(id)adBlockDebugInfo completion:(void (^)(NSString *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
 - (id)getChangedPermissionsForOrigin:(id)origin {
   ArcStubLog(self, _cmd);
   return nil;

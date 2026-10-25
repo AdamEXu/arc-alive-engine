@@ -3,74 +3,6 @@
 #import "arc/api/ArcCore.h"
 #import "arc/core/arc_stub_support.h"
 
-@implementation ArcLocalState
-
-- (id)addPrefChangeCallback:(id)prefChangeCallback callback:(id)callback error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getBoolean:(id)boolean error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getBrowserPolicy:(NSUInteger)browserPolicy error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getDictionary:(id)dictionary error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getInteger:(id)integer error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getList:(id)list error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (id)getString:(id)string error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return nil;
-}
-
-- (BOOL)removePrefChangeCallback:(id)prefChangeCallback error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-@end
-
 @implementation ArcGPULogMessage
 
 @synthesize severity = _severity;
@@ -190,143 +122,6 @@
 
 @end
 
-@implementation ArcWebContentsPDFController
-
-- (BOOL)availablePages:(void (^)(int))pages error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (BOOL)getAvailableTextOn:(int)availableTextOn callback:(void (^)(NSString *))callback error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (BOOL)getBookmarks:(id)bookmarks error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (BOOL)hasBookmarks:(id)bookmarks error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (BOOL)visiblePages:(id)visiblePages error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-@end
-
-@implementation ArcKeyEventData
-
-@synthesize eventType = _eventType;
-@synthesize domCode = _domCode;
-@synthesize key = _key;
-@synthesize windowsVirtualKeyCode = _windowsVirtualKeyCode;
-
-- (id)initWithEventType:(NSUInteger)eventType domCode:(id)domCode key:(id)key windowsVirtualKeyCode:(int)windowsVirtualKeyCode {
-  self = [super init];
-  if (self) {
-    _eventType = eventType;
-    _domCode = [domCode copy];
-    _key = [key copy];
-    _windowsVirtualKeyCode = windowsVirtualKeyCode;
-  }
-  return self;
-}
-
-@end
-
-@implementation ArcColor
-
-@synthesize r = _r;
-@synthesize g = _g;
-@synthesize b = _b;
-@synthesize a = _a;
-
-- (id)initWithR:(unsigned char)r g:(unsigned char)g b:(unsigned char)b a:(unsigned char)a {
-  self = [super init];
-  if (self) {
-    _r = r;
-    _g = g;
-    _b = b;
-    _a = a;
-  }
-  return self;
-}
-
-@end
-
-@implementation ArcColor4f
-
-@synthesize r = _r;
-@synthesize g = _g;
-@synthesize b = _b;
-@synthesize a = _a;
-
-- (id)initWithR:(float)r g:(float)g b:(float)b a:(float)a {
-  self = [super init];
-  if (self) {
-    _r = r;
-    _g = g;
-    _b = b;
-    _a = a;
-  }
-  return self;
-}
-
-@end
-
-@implementation ArcHSLAMatrix
-
-@synthesize m0 = _m0;
-@synthesize m1 = _m1;
-@synthesize m2 = _m2;
-@synthesize m3 = _m3;
-@synthesize m4 = _m4;
-@synthesize m5 = _m5;
-@synthesize m6 = _m6;
-@synthesize m7 = _m7;
-@synthesize m8 = _m8;
-@synthesize m9 = _m9;
-@synthesize m10 = _m10;
-@synthesize m11 = _m11;
-@synthesize m12 = _m12;
-@synthesize m13 = _m13;
-@synthesize m14 = _m14;
-@synthesize m15 = _m15;
-@synthesize m16 = _m16;
-@synthesize m17 = _m17;
-@synthesize m18 = _m18;
-@synthesize m19 = _m19;
-
-- (id)initWithMatrix:(float *)matrix {
-  self = [super init];
-  if (self) {
-    ArcStubLog(self, _cmd);
-  }
-  return self;
-}
-
-@end
-
 @implementation ArcFindTextWithDirectiveResult
 
 @synthesize directive = _directive;
@@ -393,26 +188,6 @@
 @synthesize minimumSize = _minimumSize;
 @synthesize title = _title;
 @synthesize webContents = _webContents;
-
-@end
-
-@implementation ArcWebLoginDialog
-
-@synthesize isProxyLogin = _isProxyLogin;
-@synthesize isURLPotentiallyTrustworthy = _isURLPotentiallyTrustworthy;
-@synthesize authority = _authority;
-
-- (void)accept:(id)accept with:(id)with {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)cancel {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)close {
-  ArcStubLog(self, _cmd);
-}
 
 @end
 
@@ -1233,25 +1008,6 @@
 
 @end
 
-@implementation ArcAccessibilityTreeNode
-
-@synthesize nodeId = _nodeId;
-@synthesize role = _role;
-@synthesize name = _name;
-@synthesize value = _value;
-@synthesize description = _description;
-@synthesize isClickable = _isClickable;
-@synthesize isEditable = _isEditable;
-@synthesize isFocusable = _isFocusable;
-@synthesize childTreeId = _childTreeId;
-@synthesize children = _children;
-
-- (NSArray *)children {
-  return _children ?: @[];
-}
-
-@end
-
 @implementation ArcAccessibilityActionData
 
 @synthesize action = _action;
@@ -1276,35 +1032,6 @@
 
 @end
 
-@implementation ArcBrowserContextDevTools
-
-- (void)close {
-  ArcStubLog(self, _cmd);
-}
-
-- (id)webContents {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-@end
-
-@implementation ArcDevToolsConnectionDialog
-
-- (void)accept {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)deny {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)disable {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
 @implementation ArcWebContentsBoostIDE
 
 - (void)sendErrorResponse:(id)errorResponse jsonString:(id)jsonString {
@@ -1321,31 +1048,6 @@
 
 - (void)setDelegate:(id<ArcWebContentsBoostIDEDelegate>)delegate {
   ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcTracingController
-
-@synthesize isTracing = _isTracing;
-
-- (BOOL)abort {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-- (void)setDelegate:(id<ArcTracingControllerDelegate>)delegate {
-  ArcStubLog(self, _cmd);
-}
-
-- (BOOL)start:(ArcTracingConfiguration *)start {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-- (BOOL)stop {
-  ArcStubLog(self, _cmd);
-  return NO;
 }
 
 @end

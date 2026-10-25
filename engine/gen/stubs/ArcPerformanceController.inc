@@ -15,10 +15,6 @@
   ArcStubLog(self, _cmd);
 }
 
-+ (void)simulateLowBatteryStateForDuration:(unsigned int)duration {
-  ArcStubLog(self, _cmd);
-}
-
 + (void)temporarilyDisableBatterySaverMode:(BOOL)temporarilyDisableBatterySaverMode {
   ArcStubLog(self, _cmd);
 }

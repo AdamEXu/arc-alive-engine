@@ -28,15 +28,9 @@
 @synthesize themeColor = _themeColor;
 @synthesize rootBackgroundColor = _rootBackgroundColor;
 @synthesize pendingRenderFrameViewportSize = _pendingRenderFrameViewportSize;
-@synthesize rootFrameAccessibilityTreeId = _rootFrameAccessibilityTreeId;
 @synthesize isScrollOffsetAtTop = _isScrollOffsetAtTop;
 @synthesize isBlockingJavascriptPopups = _isBlockingJavascriptPopups;
 @synthesize disallowDownloads = _disallowDownloads;
-
-- (id)accessibilityTreeForTreeId:(id)treeId {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
 
 - (BOOL)activateTab:(NSError * *)activateTab {
   ArcStubLog(self, _cmd);
@@ -62,11 +56,6 @@
   ArcStubLog(self, _cmd);
 }
 
-- (BOOL)cast {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
 - (void)findTextWithDirectives:(id)directives completion:(id)completion {
   ArcStubLog(self, _cmd);
 }
@@ -75,25 +64,11 @@
   ArcStubLog(self, _cmd);
 }
 
-- (BOOL)performAccessibilityAction:(id)accessibilityAction treeId:(id)treeId nodeId:(int)nodeId {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
 - (void)removeColorFilter {
   ArcStubLog(self, _cmd);
 }
 
 - (void)removeColorScheme {
-  ArcStubLog(self, _cmd);
-}
-
-- (BOOL)sendKeyEvent:(ArcKeyEventData *)keyEvent treeId:(NSString *)treeId {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-- (void)setAccessibilityOverrideActive:(BOOL)accessibilityOverrideActive {
   ArcStubLog(self, _cmd);
 }
 
@@ -105,25 +80,9 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)shareThisTab {
-  ArcStubLog(self, _cmd);
-}
-
 - (BOOL)shareable {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (void)showCertificateDialog {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)showCookiesDialog {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)stopSharingThisTab {
-  ArcStubLog(self, _cmd);
 }
 
 - (void)viewSource {
