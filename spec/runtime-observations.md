@@ -1,8 +1,7 @@
 # Runtime observations (Arc 1.170.0 / ArcCore 156.0.8078.48)
 
-Observed by the Trace agent on 2026-10-24 (US Pacific) in the `arc-lab` VM
-(macOS 15.7.7, SIP enabled), against an ad-hoc re-signed copy of the stock Arc
-at `/Users/admin/ArcTrace/Arc.app`. Observation is from the outside only:
+Observed by the Trace agent on 2026-10-24 (US Pacific) in a macOS 15.7.7 test VM
+(SIP enabled), against an ad-hoc re-signed copy of the stock Arc 1.170.0. Observation is from the outside only:
 lldb breakpoints on exported `Arc*` methods and app-side AppKit entry points,
 integer registers and return registers at the boundary, `-class` of boundary
 arguments, and thread/run-loop backtraces. No ArcCore instruction stream was
@@ -211,10 +210,9 @@ still open are listed in 7.14.
 
 ## 7. Live-session boundary trace (2026-10-24, keep-alive copy)
 
-Observed at runtime 2026-10-24 by the Trace agent in `arc-lab`, on
-`~/Applications/Arc Keep-Alive.app` built by `patches/keepalive/apply.sh` with
-`KEEPALIVE_DEBUG=1` (re-signed Arc 1.170.0 plus the keep-alive dylib) and the
-synthetic profile (uid `test-user`). The app was signed in, opened browser
+Observed at runtime 2026-10-24 by the Trace agent in the test VM, on a
+re-signed copy of Arc 1.170.0 with an injected keep-alive layer (vendor
+network services stubbed, debug logging on) and a synthetic signed-in profile. The app was signed in, opened browser
 windows and loaded pages from a local test site
 (`tools/trace/testsite/`, served on `127.0.0.1:8765`) and a local unpacked
 MV3 test extension (`tools/trace/testext/`, loaded with `--load-extension`).
@@ -243,8 +241,7 @@ MV3 test extension (`tools/trace/testext/`, loaded with `--load-extension`).
   retain count and Obj-C weak-reference bit before and after the call.
 - Scenarios: `tools/trace/scenario.sh` (`all`, `urls`, `layout`), driven by
   `tools/trace/drive.sh`; `tools/trace/session.sh` launches the session;
-  `tools/trace/summarize.py` reduces the logs. Raw logs stay untracked in the
-  VM (`~/ArcProbe/runs/`) and on the host (`.local/trace-runs/`).
+  `tools/trace/summarize.py` reduces the logs. Raw logs are kept outside the spec.
 - Sessions: s4 (first launch: command bar navigation, reload, stop, find,
   zoom, DevTools, Little Arc, window close, quit), s5 (relaunch and restore,
   then external URLs, JS navigation, find, download, `window.open` popup, JS
@@ -515,8 +512,11 @@ after the app logs "Will terminate". The values match
 `NSApplicationTerminateReply` (`NSTerminateCancel` 0, `NSTerminateNow` 1,
 `NSTerminateLater` 2): return "later", then deliver "now". No
 `didCloseBrowser:` for the open windows, no `didQuitRunLoop`, and `run` did
-not return before exit. Before the decision the engine marks tabs being
-discarded (`setState:2`) and the app clears its freezing votes.
+not return before exit. The app clears its freezing votes around quit.
+(Correction 2026-10-25: the one `ArcWebContents setState:2` seen in s5
+happened about 105 s before `tryToTerminate:`, during the tab-archive step of
+the scenario, so it is not part of the termination sequence.) See 9.7 for the
+full quit picture.
 
 ### 7.11 Session restore (open question 12)
 
@@ -599,3 +599,211 @@ AppKit reported these items disabled and nothing reached ArcCore. Space
 switching and split view are therefore still unobserved; repeating them needs
 a launch through LaunchServices followed by `lldb --attach`, or a login-session
 helper that activates the app.
+
+## 9. Answers to implementation questions (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (the app
+binary and the framework's string table; app-side call sites only, no ArcCore
+code read); the s4/s5 boundary traces above; process listings of the helpers
+taken during the keep-alive leak checks; the attributes (not the secret) of
+the Keychain item an installed stock Arc uses; and the on-disk state of a
+stock Arc 1.169.0 user-data-dir after a normal quit. Question numbers refer to
+open-questions.md, "Implementation questions (handoff v1)".
+
+### 9.1 Safe Storage Keychain item (Q1)
+
+- The stock app's item is a generic password in the user's **login keychain**
+  (file-based keychain, not the data-protection keychain): service
+  **`Arc Safe Storage`**, account **`Arc`**, creator `aapl`, no label,
+  comment, description or access group. On the inspected machine it was
+  created in January 2024 and has been used unchanged by every version since,
+  up to 1.170.0.
+- This is Chromium's standard macOS scheme (`"<product> Safe Storage"`,
+  account `"<product>"`) with product name `Arc`; the framework's strings
+  contain the `%s Safe Storage` pattern. No other Safe Storage item is used
+  for cookies or passwords.
+- The item's ACL lists the stock app's code signature, so a differently
+  signed app gets the macOS "wants to use your confidential information
+  stored in "Arc Safe Storage"" prompt (or must be added to the ACL and
+  partition list once).
+- The key protects more than cookies and passwords: Chromium 156 also
+  encrypts the hashes of tracked preferences in `Secure Preferences` with it.
+  Running an existing profile with a different key (another item, or
+  `--use-mock-keychain`) makes every protected preference look tampered with
+  and Chromium resets them on first launch (extensions uninstalled, search
+  engine and startup settings lost) and cookies stop decrypting. Observed with
+  the keep-alive copy on a real profile, 2026-10-25.
+
+### 9.2 `ArcFeature` values (Q2)
+
+The app's feature-flag bridge (`SharedAppFeature/ADKFeatureFlags.swift`,
+`applyValuesToChromium(from:)`) holds a table from app feature-flag keys
+(LaunchDarkly keys, cached locally) to `ArcFeature` raw values. The value type
+of each flag picks the setter: Bool flags go to `setFeatureEnabled:enabled:`,
+string flags to `setStringFeatureValue:value:` (no Int flag is in the table).
+The remaining values are set from other app code.
+
+| Raw | Set from | App flag key / source | Setter | Value at startup (s5) |
+|---|---|---|---|---|
+| 0 | ADK initializer, before `isEncryptionAvailable` | constant | BOOL | NO |
+| 2 | flag table | `rename-downloads-using-ai` | BOOL | YES |
+| 3 | flag table | `certificate-transparency-enabled` | BOOL | YES |
+| 4 | flag table | `skia-graphite-disabled` | BOOL | NO |
+| 5 | flag table | `lightweight-accessibility-mode` | BOOL | NO |
+| 6 | flag table | `use-session-restoration` | BOOL | NO |
+| 7 | flag table | `use-session-restoration-writer` | BOOL | NO |
+| 9 | app startup code | computed from other app state, not a flag | BOOL | YES |
+| 10 | app startup code | computed from other app state, not a flag | BOOL | NO |
+| 11 | flag table | `native-ad-blocker` | BOOL | NO |
+| 13 | flag bridge | key not identified | BOOL | NO |
+| 15 | flag table | `mac-unified-device-emulation-frame-architecture` | BOOL | NO |
+| 17 | flag bridge | key not identified | BOOL | NO |
+| 18, 19, 26 | app startup code | constant | BOOL | YES |
+| 27 | flag table | `chromium-enabled-features` | string | `@""` |
+| 28 | flag table | `chromium-disabled-features` | string | not seen |
+| 29 | flag table | `disable-compositor-recycling` | BOOL | NO |
+
+Values 1, 8, 12, 14, 16, 20 to 25 were never sent. `isFeatureEnabled:` was
+never called in any trace. Meanings, from the flag names and the app's
+behavior (the engine side is not inferred):
+
+- 2: the app names downloads itself. With it YES the engine sent
+  `browserContext:onDeterminingFilename:...` for every download and used the
+  name the app returned (7.6).
+- 3: Certificate Transparency enforcement on.
+- 4: YES would disable Skia Graphite (fall back to the older rasterizer).
+- 5: a reduced accessibility mode.
+- 6, 7: Chromium-side session restore (read, write). NO in all runs, which
+  matches the app restoring tabs itself and never calling the restore
+  selectors (7.11).
+- 11: an engine-side ad blocker (the app also pushes lists with
+  `setBlockLists:`).
+- 15: an alternative DevTools device-emulation frame layout.
+- 27, 28: lists of Chromium feature names to enable or disable, in the form of
+  `--enable-features` / `--disable-features`. The app also keeps
+  `chromiumEnabledFeatures` / `chromiumDisabledFeatures` in its user defaults
+  (one stock profile had `chromiumDisabledFeatures = "CATransactionV2"`).
+- 29: YES would stop compositors being recycled across tab switches.
+
+### 9.3 Configuration fields (Q3)
+
+From the single app call site of
+`init:argv:profilePath:applicationID:isProduction:sessionRestorationPolicy:shouldLoadAllProfilesAtStartup:quitRunLoopOnTermination:userDefaultsSuiteName:`
+and the traces:
+
+- `applicationID`: passed through from the ADK initializer. 0 in every run.
+  Every helper process carried `--bcny-app-id=0`, which the app's argv did not
+  contain, so the engine puts `--bcny-app-id=<applicationID>` on its own
+  command line and Chromium copies it to the children. No other effect was
+  observed.
+- `isProduction`: a constant YES at the call site. No observable effect.
+- `sessionRestorationPolicy`: passed through from the ADK initializer; 0 in
+  every run. No other value was observed and no app path that produces one was
+  found.
+- `shouldLoadAllProfilesAtStartup`, `quitRunLoopOnTermination`: the two Bools
+  of one options parameter of the ADK initializer. They are passed on the
+  stack and the tracer did not decode them, so their values are not known
+  (see open-questions.md for the experiment).
+- `userDefaultsSuiteName`: **nil in Arc**. The shared app code builds a name
+  only when the app identifies itself as Dia (bundle id
+  `company.thebrowser.dia`) and was started with `--user-data-dir`; the name
+  is then `com.dia.instance.` plus a suffix derived from that path. With nil,
+  the only defaults domain in play is the app's standard one
+  (`company.thebrowser.Browser`). A stock 1.169.0 domain held no key that only
+  the engine references. Keys referenced by both the app and the engine's
+  strings are `NSAppSleepDisabled`, `appearance`, `chromiumDisabledFeatures`,
+  `chromiumEnabledFeatures`, `useMetalByDefault`,
+  `enableCertificateTransparency`, `disableSkiaGraphite`,
+  `disableCompositorRecycling`, `useChromiumAutoPiP`,
+  `useChromiumAutoPiPForGMeetOnly`, `macCoalescedResizing`,
+  `enablePageContentExtraction`, `autoPictureInPictureOnWindowOccluded`,
+  `backForwardCacheEnabled`. Which of these the engine actually reads is not
+  established.
+
+### 9.4 `type` for browser contexts (Q4)
+
+The app's profile wrapper passes `type` as `isIncognito ? 1 : 0` to
+`getBrowserContext:type:` (the parameter is the app's own `isIncognito` Bool
+for that lookup). `loadBrowserContext:type:completion:` and
+`createBrowserContext:isHidden:type:completion:error:` are called with a
+constant 0 at four of six sites and a passed-through value at the other two.
+The app also has an off-the-record context of its hidden profile
+(`incognitoBrowserContextInHiddenProfile`, "Hidden profile incognito should
+never have preexisting cookies"). So for contexts 0 is the regular profile and
+1 is that profile's off-the-record (incognito) context;
+`ArcBrowserContextID.isIncognito` is YES for it. This numbering differs from
+`ArcBrowser.type` (1 = Little Arc). Only 0 was observed at runtime.
+
+### 9.5 `didReceiveGPUInfoUpdate:` (Q5)
+
+The app's implementation (`ADK.ADKApplication`) is empty: it returns without
+reading the argument. Delivered once per launch with NO in s4 and s5, after
+`didInitializeBrowserProcess` and before `didConnectToNetworkProcess`. Any
+value and any number of deliveries are safe; the name suggests Chromium's GPU
+info update notification. `didQuitRunLoop` is also an empty method in the
+app.
+
+### 9.6 Engine command line (Q6)
+
+Command lines of the helpers in eight leak-check launches (GPU, network
+service and storage service processes; no renderer was running at capture
+time). App argv: `--use-mock-keychain --disable-software-updater
+--host-resolver-rules=...` only.
+
+```
+Browser Helper --type=gpu-process --gpu-recent-crash-count=0
+  --user-data-dir=<home>/Library/Application Support/Arc/User Data --bcny-app-id=0
+  --gpu-preferences=... --shared-files --metrics-shmem-handle=... --field-trial-handle=...
+  --variations-seed-version --pseudonymization-salt-handle=... --trace-process-track-uuid=...
+  --seatbelt-client=...
+Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US
+  --service-sandbox-type=network --host-resolver-rules=... --user-data-dir=... --bcny-app-id=0 ...
+Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US
+  --service-sandbox-type=service --host-resolver-rules=... --user-data-dir=... --bcny-app-id=0 ...
+```
+
+- Present in the children but not in the app's argv: `--user-data-dir=<profilePath>/User Data`
+  and `--bcny-app-id=<applicationID>`. Everything else is standard Chromium
+  child plumbing or a switch the app passed.
+- All three ran from the plain `Browser Helper.app` (also the GPU process);
+  no Aperitif helper was launched.
+- Browser-only switches such as `--no-startup-window` or `--no-first-run` are
+  not copied to children, so this listing cannot show them.
+- Chromium's first-run state does exist in stock data: a stock user-data-dir
+  holds a 0-byte `First Run` sentinel (only the framework references that
+  name, not the app) and `Last Version`. Stock Arc never shows Chromium
+  first-run UI or a Chromium startup window.
+- The framework's strings also contain these Arc-specific switch names, with
+  meaning not determined: `bcny-app-id`, `cpu-usage-reporting-threshold`,
+  `custom-boost-ide`, `use-software-video-decoders`, `override-import-paths`,
+  `override-keychain-password`, `import-from-browser-type`.
+
+### 9.7 Termination (Q7)
+
+- Sequence (s4, s5): the app's quit confirmation, then `tryToTerminate:`
+  returns 2 (later) and calls the block asynchronously with 1 (now), about 50
+  ms later under the tracer (the tracer slows everything 10 to 50 times). No
+  engine-to-app callback came after that: no `didCloseBrowser:`, no
+  `webContents...didCloseWithSessionID:`, no `didQuitRunLoop`.
+- After the block the app kept calling the engine on the main thread for the
+  rest of the process lifetime (about 30 s under the tracer):
+  `availableBrowserContextAttributes` and its getters every few seconds,
+  `navigationController` / `thumbnailsGenerator` / `removeObserver:` on a
+  closed tab, and `clearVote` on freezing tokens. The engine must stay usable
+  until the process exits.
+- The process then exited with status 0 through AppKit's normal termination
+  (the app logs "Will terminate"); `run` was still on the stack.
+- Chromium did shut down cleanly in stock Arc: a stock 1.169.0 user-data-dir
+  after a normal quit had `Local State`
+  `user_experience_metrics.stability.exited_cleanly = true` and
+  `profile.exit_type = "Normal"` in each of its three profiles' `Preferences`,
+  with `Local State` and all three `Preferences` files written in the same
+  second. So by the time the process exits, the stock engine has committed
+  Local State and profile preferences and marked the exit clean. Whether that
+  happens before the block is called or afterwards (for example from AppKit's
+  will-terminate notification) was not observed.
+- beforeunload handlers at quit were not exercised (no test page had one).
+- `quitRunLoopOnTermination`: its value is unknown (9.3). In every observed
+  run `run` never returned and `didQuitRunLoop` never came, and the app's
+  `didQuitRunLoop` does nothing, so returning from `run` is not something the
+  app needs.

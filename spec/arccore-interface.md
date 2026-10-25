@@ -97,11 +97,11 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 
 | Type | Kind | Where it appears (inferred) |
 |---|---|---|
-| `ArcBrowserType` | enum | `getBrowserContext:type:`, `loadBrowserContext:type:completion:`, `createBrowserContext:...type:...`, `ArcBrowser.type`, `didCloseBrowser:...ofType:` |
+| `ArcBrowserType` | enum | `getBrowserContext:type:`, `loadBrowserContext:type:completion:`, `createBrowserContext:...type:...`, `ArcBrowser.type`, `didCloseBrowser:...ofType:`. Browsers: 0 normal, 1 Little Arc, 2 engine-created. Contexts: 0 regular profile, 1 its off-the-record (incognito) context (runtime-observations.md 9.4) |
 | `ArcSessionRestorationPolicy` | enum | `ArcBrowserApplicationConfiguration` `sessionRestorationPolicy:` |
 | `ArcResultCode` | enum | probably the return of `-[ArcBrowserApplication initialize:]` |
 | `ArcTerminateDecision` | enum | `tryToTerminate:` return and block argument (app asserts "Unknown ArcCore terminate decision" on unexpected values) |
-| `ArcFeature` | enum | `isFeatureEnabled:`, `setFeatureEnabled:enabled:`, `setStringFeatureValue:value:`, `setIntFeatureValue:value:` |
+| `ArcFeature` | enum | `isFeatureEnabled:`, `setFeatureEnabled:enabled:`, `setStringFeatureValue:value:`, `setIntFeatureValue:value:`. Raw values, the app flag behind each and startup values: runtime-observations.md 9.2 |
 | `ArcWebContentsState` | enum | `ArcWebContents.state` |
 | `ArcWebContentsVisibility` | enum | `ArcWebContents.visibility` |
 | `ArcFreezingVoteType` | enum | `emitFreezingVote:` |
@@ -149,12 +149,12 @@ Classes: 7 (7 used by the app, 0 exported only). Callback protocols: 2.
   4. `setHistogramSamplesDelegate:`.
   5. `initialize:` with the configuration object (observed at runtime 2026-10-24; static analysis had guessed the delegate); returns `NSInteger` 0 on success.
   6. `+[ArcPerformanceController setArcPerformanceObserver:]`, `+[ArcCrashKeysReporter setArcCrashKeysObserver:]` (class methods, process-global observers).
-  7. One or more `setFeatureEnabled:enabled:` calls (one is computed from `MTLDevice.sparseTextureTier`, so feature toggles can depend on GPU capabilities).
-  8. `isEncryptionAvailable`. If it returns NO the app logs "ARCCore encryption is not available on startup. Certain core features like cookies, password manager etc. may not work as expected." So this must already be answerable right after `initialize:`, and NO is a supported, non-fatal answer.
+  7. One `setFeatureEnabled:enabled:` call. Its arguments are constants (feature 0, NO); the first static pass linked a `MTLDevice.sparseTextureTier` check to this step, so whether the call is made may depend on the GPU. The rest of the feature set is applied after `run` has started the engine (runtime-observations.md 9.2).
+  8. `isEncryptionAvailable`. If it returns NO the app logs "ARCCore encryption is not available on startup. Certain core features like cookies, password manager etc. may not work as expected." and then shows the fatal "Arc needs to close" alert (runtime-observations.md section 1), so this must already be answerable right after `initialize:` and must be YES for a usable app. Existing user data is encrypted with the key in the login-keychain generic password service `Arc Safe Storage`, account `Arc`; the same key also protects the tracked-preference hashes, so using any other key resets protected settings and loses cookies and passwords (runtime-observations.md 9.1).
   9. Sets `NSAppSleepDisabled` in `NSUserDefaults`, then calls `getNonDefaultFlags:` (async, `void (^)(NSArray *)`), then `setAccessibilityObserver:`.
 - `run` (returns `NSInteger`) is called from a separate small ADK function. The app's own `main` creates `NSApplication` (principal class `Arc.BrowserApp`), loads `MainMenu.nib` and calls `-[NSApplication run]`. Whether `-[ArcBrowserApplication run]` blocks (owning the run loop) or returns after starting the engine is not decidable statically; see open questions. `didInitializeBrowserProcess`, `didConnectToNetworkProcess` and `didQuitRunLoop` on the delegate bracket the engine lifetime.
 - The app treats `createBrowser:...`, `createPopupBrowser:...` and `restoreBrowser:...` as invalid before initialization (Swift-side fatal error "createBrowser called on uninitialized ADKApplication"). The replacement does not need to guard this, but must be fully usable once `initialize:` returned success.
-- `tryToTerminate:` is called from the app's quit path (`tryToTerminate()`); it returns an immediate decision (`NSUInteger`, enum `ArcTerminateDecision`) and also takes a block `void (^)(NSUInteger)` that delivers a deferred decision (for example after beforeunload handlers ran). Three app call sites exist.
+- `tryToTerminate:` is called from the app's quit path (`tryToTerminate()`); it returns an immediate decision (`NSUInteger`, enum `ArcTerminateDecision`) and also takes a block `void (^)(NSUInteger)` that delivers a deferred decision (for example after beforeunload handlers ran). Three app call sites exist. Observed: returns 2 (later), then the block gets 1 (now) asynchronously; the app then lets AppKit terminate the process while `run` is still on the stack, and keeps calling engine getters until exit. Stock Arc leaves Chromium's clean-exit markers set and Local State and profile preferences committed (runtime-observations.md 9.7).
 - Profiles are addressed by `directoryBasename` (an `NSString`, for example `Default`, `Profile 1`), plus an `ArcBrowserType` value. `availableBrowserContextAttributes` lists on-disk profiles without loading them (`directoryBasename`, `userVisibleName`, `userColor` with r/g/b/a). `getBrowserContext:type:` is a synchronous lookup of an already loaded profile and may return nil (app logs "Unable to load browser context for profile"). `loadBrowserContext:type:completion:` loads asynchronously and delivers `ArcBrowserContext *`. `createBrowserContext:isHidden:type:completion:error:` returns BOOL/NSError synchronously and delivers the new context asynchronously. `deleteBrowserContext:error:` is synchronous. The app keeps one hidden profile (`isHidden:YES`) for internal use.
 - After `didReceiveGPUCrashNotification:withFallbackCount:` the app pulls `getGPULogMessages` (`severity`, `header`, `message`) for diagnostics.
 - `getBrowserPolicy:error:` on `ArcLocalState` (reached through `localState`) is read from 5 call sites to evaluate enterprise policy values.
@@ -247,6 +247,8 @@ Classes: 7 (7 used by the app, 0 exported only). Callback protocols: 2.
 [U]    - (id)init:(int)init argv:(id)argv profilePath:(id)profilePath applicationID:(NSUInteger)applicationID isProduction:(BOOL)production sessionRestorationPolicy:(NSUInteger)sessionRestorationPolicy shouldLoadAllProfilesAtStartup:(BOOL)startup quitRunLoopOnTermination:(BOOL)termination userDefaultsSuiteName:(id)userDefaultsSuiteName;
 @end
 ```
+- Values the app passes (runtime-observations.md 7.3, 9.3): `argc`/`argv` the process's own arguments, unchanged; `profilePath` the Application Support folder (`~/Library/Application Support/Arc`); `applicationID` 0 (the engine adds `--bcny-app-id=<applicationID>` to its command line, seen on every helper); `isProduction` always YES; `sessionRestorationPolicy` 0; `userDefaultsSuiteName` nil in Arc (non-nil only in Dia builds started with `--user-data-dir`); `shouldLoadAllProfilesAtStartup` and `quitRunLoopOnTermination` not yet known.
+- No effect of `isProduction` or `sessionRestorationPolicy` is observable from the app. With a nil suite name the only user-defaults domain in play is the app's standard one.
 
 #### `ArcBrowserApplicationDebugProperty`
 
@@ -359,8 +361,8 @@ Classes: 7 (7 used by the app, 0 exported only). Callback protocols: 2.
 - (void)didConnectToNetworkProcess; // ArcCore sends; app implements
 - (void)didInitializeBrowserProcess; // ArcCore sends; app implements
 - (void)didReceiveGPUCrashNotification:(int)gPUCrashNotification withFallbackCount:(int)fallbackCount; // ArcCore sends; app implements
-- (void)didReceiveGPUInfoUpdate:(BOOL)gPUInfoUpdate; // ArcCore sends; app implements
-- (void)didQuitRunLoop; // ArcCore sends; app implements
+- (void)didReceiveGPUInfoUpdate:(BOOL)gPUInfoUpdate; // ArcCore sends; app implements. The app's implementation is empty; observed once per launch with NO, between didInitializeBrowserProcess and didConnectToNetworkProcess
+- (void)didQuitRunLoop; // ArcCore sends; app implements. The app's implementation is empty; never observed
 - (void)didChangeBrowserContextAttributes:(ArcBrowserContextAttributes *)browserContextAttributes; // ArcCore sends; app implements
 - (void)didRequestDevToolsDebugging:(ArcDevToolsConnectionDialog *)devToolsDebugging; // ArcCore sends; app implements
 @end
