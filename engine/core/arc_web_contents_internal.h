@@ -81,6 +81,11 @@ struct ContextMenuParams;
 - (void)arc_deliverThumbnailIfObserved;
 @end
 
+// arc_wc_page_info.mm.
+@interface ArcWebContentsPDFController ()
+- (instancetype)initArcWithOwner:(ArcWebContents*)owner;
+@end
+
 @interface ArcFreezingVoteToken ()
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner type:(NSInteger)type;
 @property(nonatomic, readonly) NSInteger arc_type;

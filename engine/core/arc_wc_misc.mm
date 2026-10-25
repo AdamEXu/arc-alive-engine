@@ -18,6 +18,9 @@
 #include "base/scoped_observation.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/unguessable_token.h"
+#include "base/json/values_util.h"
+#include "base/values.h"
 #include "chrome/browser/chrome_content_browser_client.h"
 #include "chrome/browser/printing/print_view_manager_common.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
@@ -245,8 +248,6 @@ class EngineWebContentsFeatures
 
   std::vector<std::pair<std::string, std::string>> stylesheets_;
   bool has_blocked_popups_ = false;
-  // TODO(arc-alive): spec-questions.md Q61 (safe area insets are stored but
-  // Chromium applies safe-area-inset-* only on Android).
   NSEdgeInsets safe_area_insets_ = NSEdgeInsetsZero;
   std::map<infobars::InfoBar*, ArcConfirmInfobar*> infobars_;
   base::ScopedObservation<infobars::InfoBarManager,
@@ -375,6 +376,7 @@ void AttachWebContentsFeatures(content::WebContents* contents) {
   InstallWebContentsFeatureHooks();
   if (contents) {
     EngineWebContentsFeatures::Get(contents);
+    AttachModalDialogHost(contents);
   }
 }
 
@@ -449,8 +451,10 @@ void PostToUIDelegate(content::WebContents* contents, UIDelegateCall call) {
 #pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
 @implementation ArcWebContents (Misc)
 
-// TODO(arc-alive): spec-questions.md Q57 (argument order; the stylesheet stays
-// applied to later documents of the contents until removed).
+// runtime-observations.md 11.2: one stylesheet per identifier, replaced by a
+// later insert with the same identifier, applied to the main frame of every
+// later document until removed. The argument order is not settled; the CSS is
+// the argument with braces.
 - (void)insertStylesheet:(id)stylesheet stylesheet:(id)stylesheet_ {
   content::WebContents* contents = self.arc_webContents;
   if (!contents) {
@@ -514,16 +518,25 @@ void PostToUIDelegate(content::WebContents* contents, UIDelegateCall call) {
   }
 }
 
-// Print preview needs a Chrome browser window to host its dialog; the system
-// print panel does not.
+// runtime-observations.md 11.2: Chromium's print preview, over the tab. A tab
+// outside any window gets the system print panel.
 - (void)print {
-  if (content::WebContents* contents = self.arc_webContents) {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents) {
+    return;
+  }
+  if (arc::CanHostModalDialog(contents)) {
+    printing::StartPrint(contents, /*print_preview_disabled=*/false,
+                         /*has_selection=*/false);
+  } else {
     printing::StartBasicPrint(contents);
   }
 }
 
 - (void)basicPrint {
-  [self print];
+  if (content::WebContents* contents = self.arc_webContents) {
+    printing::StartBasicPrint(contents);
+  }
 }
 
 - (void)save {
@@ -552,9 +565,15 @@ void PostToUIDelegate(content::WebContents* contents, UIDelegateCall call) {
     return NO;
   }
   content::RenderFrameHost* frame = nullptr;
-  if ([frameWIthAccessibilityTreeId isKindOfClass:[NSString class]]) {
-    frame = content::RenderFrameHost::FromAXTreeID(ui::AXTreeID::FromString(
-        base::SysNSStringToUTF8(frameWIthAccessibilityTreeId)));
+  if ([frameWIthAccessibilityTreeId isKindOfClass:[NSString class]] &&
+      [frameWIthAccessibilityTreeId length]) {
+    std::optional<base::UnguessableToken> token = base::ValueToUnguessableToken(
+        base::Value(base::SysNSStringToUTF8(frameWIthAccessibilityTreeId)));
+    if (!token) {
+      return NO;
+    }
+    frame = content::RenderFrameHost::FromAXTreeID(
+        ui::AXTreeID::FromToken(*token));
   }
   content::RenderFrameHost* focused = contents->GetFocusedFrame();
   if (!focused || (frame && frame != focused)) {

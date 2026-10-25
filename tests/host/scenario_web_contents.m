@@ -98,7 +98,7 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 // ArcWebContentsNavigationDelegate
 
 // Answers like the app without other rules: the action's own disposition,
-// and a new foreground tab (2) for a popup (runtime-observations.md 10.5).
+// and a new foreground tab (2) for a popup (runtime-observations.md 10.5, 11.2).
 - (NSInteger)webContents:(ArcWebContents*)webContents
     decidePolicyForNavigationAction:(ArcNavigationAction*)navigationAction {
   [self.actions addObject:navigationAction];
@@ -324,7 +324,9 @@ HOST_SCENARIO(web_contents) {
             @"style='margin:0'><button id=b style='width:100%;height:120px' "
             @"onclick=\"window.clicks=(window.clicks||0)+1;"
             @"window.opened=!!window.open('popup.html')\">open</button><p>alpha beta "
-            @"alpha</p></body></html>");
+            @"alpha</p><button id=f onclick=\"window.open('popup.html', '', "
+            @"'width=300,height=200')\">featured</button>"
+            @"<a id=t target=_blank href='popup.html'>blank</a></body></html>");
   WritePage(root, @"page2.html",
             @"<html><head><title>Page Two</title></head><body>two</body></html>");
   WritePage(root, @"popup.html",
@@ -644,8 +646,8 @@ HOST_SCENARIO(web_contents) {
                       HostExpect(ok, @"window.open reaches "
                                      @"didCreateNewWebContent:targetURL:disposition:");
                       HostExpect(probe.actions.firstObject.navigationType == 4 &&
-                                     probe.actions.firstObject.navigationDisposition == 6,
-                                 @"window.open action has type 4, disposition 6 "
+                                     probe.actions.firstObject.navigationDisposition == 2,
+                                 @"featureless window.open action has type 4, disposition 2 "
                                  @"(%lu, %ld)",
                                  (unsigned long)probe.actions.firstObject.navigationType,
                                  (long)probe.actions.firstObject.navigationDisposition);
@@ -664,6 +666,47 @@ HOST_SCENARIO(web_contents) {
                       },
                                     ^(BOOL loaded) {
                                       HostExpect(loaded, @"popup loads its page");
+                                      [probe.popup close];
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [probe.actions removeAllObjects];
+      probe.popup = nil;
+      [contents executeJavascript:@"document.getElementById('f').click()"
+                           reason:@"test"
+                       completion:^(NSString* r, BOOL s) {
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return probe.popup != nil;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && probe.actions.firstObject.navigationDisposition == 6,
+                                 @"window.open with features asks with disposition 6 "
+                                 @"(%ld)",
+                                 (long)probe.actions.firstObject.navigationDisposition);
+                      [probe.popup close];
+                      [probe.actions removeAllObjects];
+                      probe.popup = nil;
+                      [contents executeJavascript:@"document.getElementById('t').click()"
+                                           reason:@"test"
+                                       completion:^(NSString* r, BOOL s) {
+                                       }];
+                      HostWaitUntil(10, ^BOOL {
+                        return probe.popup != nil;
+                      },
+                                    ^(BOOL opened) {
+                                      HostExpect(
+                                          opened &&
+                                              probe.actions.firstObject
+                                                      .navigationDisposition == 2 &&
+                                              probe.popupDisposition == 2,
+                                          @"target=_blank link asks with disposition 2 "
+                                          @"and is announced with 2 (%ld, %ld)",
+                                          (long)probe.actions.firstObject
+                                              .navigationDisposition,
+                                          (long)probe.popupDisposition);
                                       [probe.popup close];
                                       next();
                                     });

@@ -197,7 +197,7 @@ NSMapTable<ArcWebContents*, EngineBRTabRecorderHolder*>* TabRecorders() {
 
 void TrackTab(ArcWebContents* webContents, ArcBrowserContext* context) {
   content::WebContents* contents = webContents.arc_webContents;
-  if (!contents || !webContents.sessionId ||
+  if (!contents || !webContents.sessionId || webContents.arc_isUntracked ||
       [TabRecorders() objectForKey:webContents]) {
     return;
   }
@@ -475,7 +475,7 @@ constexpr NSInteger kCloseCancelled = 1;
 // 7.11, 9.2, 10.12).
 - (void)arc_webContentsWillClose:(ArcWebContents*)webContents {
   content::WebContents* contents = webContents.arc_webContents;
-  if (!contents || !webContents.sessionId) {
+  if (!contents || !webContents.sessionId || webContents.arc_isUntracked) {
     return;
   }
   EngineBRClosedTab* tab = SnapshotTab(contents, _context);

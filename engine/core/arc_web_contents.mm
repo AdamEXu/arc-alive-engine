@@ -17,6 +17,7 @@
 #import "arc/core/arc_web_contents_internal.h"
 #import "arc/core/arc_wc_media.h"
 #import "arc/core/arc_wc_misc.h"
+#import "arc/core/arc_wc_translate.h"
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
@@ -57,6 +58,8 @@
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
+#include "third_party/blink/public/common/web_preferences/web_preferences.h"
+#include "third_party/blink/public/mojom/autoplay/autoplay.mojom.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "ui/base/window_open_disposition.h"
@@ -78,6 +81,8 @@
 #include "net/http/http_response_headers.h"
 #include "skia/ext/skia_utils_mac.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "components/pdf/browser/pdf_document_helper.h"
+#include "ui/accessibility/ax_tree_id.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
@@ -147,21 +152,14 @@ ArcColor4f* ArcColor4fFromSkColor(std::optional<SkColor> color) {
                                      a:SkColorGetA(*color) / 255.0f];
 }
 
-// runtime-observations.md 10.7: Arc's own 0 none, 1 secure, 2 insecure.
-// Chromium rates every plain http page WARNING, but stock reports http as 0,
-// so WARNING counts as insecure only for cryptographic schemes (HTTPS with
-// mixed content, legacy TLS, a failed HTTPS upgrade).
-// TODO(arc-alive): spec-questions.md Q48 (http on origins that are not
-// potentially trustworthy).
 NSUInteger ArcSecureContextState(
     const security_state::VisibleSecurityState& state) {
   switch (security_state::GetSecurityLevel(state)) {
     case security_state::SECURE:
       return 1;
     case security_state::DANGEROUS:
-      return 2;
     case security_state::WARNING:
-      return state.url.SchemeIsCryptographic() ? 2 : 0;
+      return 2;
     case security_state::NONE:
     case security_state::SECURITY_LEVEL_COUNT:
       return 0;
@@ -218,6 +216,8 @@ NSUInteger ArcSecureContextState(
 - (void)arc_rendererUnresponsive:(content::RenderWidgetHost*)host
                        restarter:(base::RepeatingClosure)restarter;
 - (void)arc_rendererResponsive;
+- (void)arc_applyAutoplayOverride;
+- (void)arc_watchPDFRendering;
 @property(nonatomic, readonly) BOOL arc_contextMenusDisallowed;
 @property(nonatomic, readonly) BOOL arc_downloadsDisallowed;
 @end
@@ -409,6 +409,11 @@ class WebContentsBridge : public content::WebContentsObserver,
           std::make_unique<PolicyThrottle>(*handle, owner));
     }
     [owner arc_didStartNavigation:handle];
+  }
+  void ReadyToCommitNavigation(content::NavigationHandle* handle) override {
+    if (handle->IsInPrimaryMainFrame()) {
+      [Owner() arc_applyAutoplayOverride];
+    }
   }
   void DidFinishNavigation(content::NavigationHandle* handle) override {
     if (handle->IsInPrimaryMainFrame()) {
@@ -939,6 +944,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   BOOL _closed;
   BOOL _fullscreen;
   BOOL _contextMenusDisallowed;
+  BOOL _untracked;
+  NSInteger _pdfWatchedDocument;
+  int _pdfRetries;
+  std::optional<blink::mojom::AutoplayPolicy> _autoplayOverride;
   BOOL _canGoBackWasSet;
   NSMutableArray<void (^)(ArcFindResult*)>* _findCompletions;
   NSHashTable<ArcFreezingVoteToken*>* _freezingVotes;
@@ -1010,9 +1019,37 @@ class WebContentsBridge : public content::WebContentsObserver,
   CGSize forced = configuration.forcedViewSize;
   _forcedViewSize = forced.width > 0 && forced.height > 0 ? forced : CGSizeZero;
   [self arc_layoutContentView];
-  // TODO(arc-alive): spec-questions.md Q47 (foreground, untracked,
-  // forceDisplayPDFInline, disallowAutoplay and forceAllowAutoplay are
-  // accepted but have no effect).
+  _untracked = configuration.untracked;
+  if (_untracked) {
+    if (HistoryTabHelper* history = HistoryTabHelper::FromWebContents(contents)) {
+      history->SetIsEmbedderTab(false);
+    }
+  }
+  if (configuration.disallowAutoplay) {
+    _autoplayOverride = blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired;
+  } else if (configuration.forceAllowAutoplay) {
+    _autoplayOverride = blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
+  }
+  [self arc_applyAutoplayOverride];
+}
+
+- (BOOL)arc_isUntracked {
+  return _untracked;
+}
+
+// runtime-observations.md 11.2: the autoplay flags hold for every document of
+// the contents, so they are reasserted before each main-frame commit in case
+// Chromium recomputed the preferences.
+- (void)arc_applyAutoplayOverride {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || !_autoplayOverride) {
+    return;
+  }
+  blink::web_pref::WebPreferences prefs = contents->GetOrCreateWebPreferences();
+  if (prefs.autoplay_policy != *_autoplayOverride) {
+    prefs.autoplay_policy = *_autoplayOverride;
+    contents->SetWebPreferences(prefs);
+  }
 }
 
 - (BOOL)arc_downloadsDisallowed {
@@ -1136,7 +1173,8 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (ArcWebContentsPDFController*)pdfController {
   if (!_pdfController) {
-    _pdfController = [[ArcWebContentsPDFController alloc] init];
+    _pdfController =
+        [[ArcWebContentsPDFController alloc] initArcWithOwner:self];
   }
   return _pdfController;
 }
@@ -1449,6 +1487,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (void)arc_didStopLoading {
   self.loadProgress = 1.0;
   self.isLoading = NO;
+  [self arc_watchPDFRendering];
   if (_pendingNavigation) {
     ArcNavigation* navigation = _pendingNavigation;
     _pendingNavigation = nil;
@@ -1458,6 +1497,45 @@ class WebContentsBridge : public content::WebContentsObserver,
       [self->_thumbnailsGenerator arc_deliverThumbnailIfObserved];
     }];
   }
+}
+
+// A full-page PDF reports didFinishPDFRendering: once per document, when
+// Chromium's PDF viewer has loaded it.
+- (void)arc_watchPDFRendering {
+  content::WebContents* contents = self.arc_webContents;
+  NSInteger document = static_cast<NSInteger>(self.navigationID) + 1;
+  if (!contents || _pdfWatchedDocument == document) {
+    return;
+  }
+  pdf::PDFDocumentHelper* helper =
+      pdf::PDFDocumentHelper::MaybeGetForFullPagePdf(*contents);
+  if (!helper) {
+    if (contents->GetContentsMimeType() == "application/pdf" &&
+        _pdfRetries++ < 20) {
+      __weak ArcWebContents* weakSelf = self;
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC),
+                     dispatch_get_main_queue(), ^{
+                       [weakSelf arc_watchPDFRendering];
+                     });
+    }
+    return;
+  }
+  _pdfRetries = 0;
+  _pdfWatchedDocument = document;
+  __weak ArcWebContents* weakSelf = self;
+  helper->RegisterForDocumentLoadComplete(base::BindOnce(^{
+    ArcWebContents* strongSelf = weakSelf;
+    if (!strongSelf || strongSelf.arc_isClosed ||
+        static_cast<NSInteger>(strongSelf.navigationID) + 1 != document) {
+      return;
+    }
+    id<ArcWebContentsUIDelegate> ui = strongSelf.arc_uiDelegate;
+    if ([ui respondsToSelector:@selector(webContents:didFinishPDFRendering:)]) {
+      [strongSelf arc_emit:^{
+        [ui webContents:strongSelf didFinishPDFRendering:strongSelf.pdfController];
+      }];
+    }
+  }));
 }
 
 - (void)arc_loadProgressChanged:(double)progress {
@@ -1534,6 +1612,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   self.navigationID = self.navigationID + 1;
   [self arc_resetPerDocumentState];
   self.hadFormOrUserEdits = NO;
+  _pdfRetries = 0;
   [self arc_setHasDirtyTextField:NO];
   _dirtyQuery++;
   self.selectedText = nil;
@@ -1885,6 +1964,17 @@ class WebContentsBridge : public content::WebContentsObserver,
                   : @"";
 }
 
+- (NSString*)rootFrameAccessibilityTreeId {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents) {
+    return nil;
+  }
+  ui::AXTreeID tree = contents->GetPrimaryMainFrame()->GetAXTreeID();
+  return tree == ui::AXTreeIDUnknown()
+             ? nil
+             : base::SysUTF8ToNSString(tree.ToString());
+}
+
 - (BOOL)willRunUnloadEvents {
   content::WebContents* contents = self.arc_webContents;
   return contents && contents->NeedToFireBeforeUnloadOrUnloadEvents();
@@ -2075,7 +2165,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   std::string locale = g_browser_process->GetApplicationLocale();
   NSString* source = base::SysUTF16ToNSString(l10n_util::GetDisplayNameForLocale(
       details.adopted_language, locale, true));
-  BOOL enabled = manager->GetLanguageState()->translate_enabled();
+  BOOL enabled = manager->GetLanguageState()->translate_enabled() &&
+                 arc::TranslateKeyConfigured();
   NSString* target =
       enabled ? base::SysUTF16ToNSString(l10n_util::GetDisplayNameForLocale(
                     manager->GetTargetLanguageForDisplay(
@@ -2295,11 +2386,6 @@ class WebContentsBridge : public content::WebContentsObserver,
   return wrapper;
 }
 
-// Script-created windows (window.open, also links with a target) come here.
-// Stock announces window.open as a popup (6) whether or not it has features
-// (runtime-observations.md 10.5).
-// TODO(arc-alive): spec-questions.md Q46 (disposition of target=_blank link
-// clicks, which Chromium also creates as new windows).
 - (content::WebContents*)arc_addNewContents:
                              (std::unique_ptr<content::WebContents>)contents
                                   targetURL:(const GURL&)targetURL
@@ -2308,11 +2394,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!opener) {
     return nullptr;
   }
-  NSInteger requested =
-      disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB ||
-              disposition == WindowOpenDisposition::NEW_POPUP
-          ? arc::kArcDispositionPopup
-          : arc::ArcDispositionFromChromium(disposition);
+  if (disposition == WindowOpenDisposition::NEW_PICTURE_IN_PICTURE) {
+    return arc::MediaAddDocumentPictureInPicture(self, std::move(contents));
+  }
+  NSInteger requested = arc::ArcDispositionFromChromium(disposition);
   GURL referrer = opener->GetLastCommittedURL();
   NSInteger decision =
       [self arc_decidePolicy:[self arc_actionFor:targetURL

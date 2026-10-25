@@ -229,7 +229,6 @@ class PageCapture : public content::DevToolsAgentHostClient {
 
 // `region` is in points in the coordinate space of nativeView (origin at the
 // top left of the page viewport); it is clipped to the viewport.
-// TODO(arc-alive): spec-questions.md Q60.
 - (void)captureRegion:(CGRect)region completion:(void (^)(NSImage*))completion {
   content::WebContents* contents = self.arc_webContents;
   if (!contents) {

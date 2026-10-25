@@ -78,6 +78,7 @@ class WebContents;
 @property(nonatomic, readonly) content::WebContents* arc_webContents;
 @property(nonatomic, readonly) ArcBrowserContext* arc_context;
 @property(nonatomic, readonly) BOOL arc_isClosed;
+@property(nonatomic, readonly) BOOL arc_isUntracked;
 - (void)arc_closeNotifyingDelegate;
 @end
 

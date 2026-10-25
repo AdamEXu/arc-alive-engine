@@ -76,8 +76,6 @@ HOST_SCENARIO(external_protocol) {
             },
             ^(BOOL loaded) {
               HostExpect(loaded, @"page loads");
-              HostExpect(![contents consumeExternalProtocolLaunchPermission],
-                         @"no launch permission without a user gesture");
               [contents executeJavascript:@"document.getElementById('l').click()"
                                    reason:@"scenario_external_protocol"
                                completion:^(NSString* result, BOOL success){
@@ -94,6 +92,9 @@ HOST_SCENARIO(external_protocol) {
                                dialog.programName);
                     HostExpect([dialog.origin containsString:@"127.0.0.1"],
                                @"origin is the initiating page (%@)", dialog.origin);
+                    HostExpect(![contents consumeExternalProtocolLaunchPermission],
+                               @"the page's launch used the shared anti-flood "
+                               @"permission");
                     [dialog cancel];
                     [dialog close];
                     HostAfter(1.0, ^{

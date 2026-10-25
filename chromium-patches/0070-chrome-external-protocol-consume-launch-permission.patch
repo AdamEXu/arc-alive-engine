@@ -1,0 +1,34 @@
+diff --git a/chrome/browser/external_protocol/external_protocol_handler.cc b/chrome/browser/external_protocol/external_protocol_handler.cc
+index 1f269b2237..6022c7fa09 100644
+--- a/chrome/browser/external_protocol/external_protocol_handler.cc
++++ b/chrome/browser/external_protocol/external_protocol_handler.cc
+@@ -637,6 +637,14 @@ void ExternalProtocolHandler::PermitLaunchUrl() {
+   g_accept_requests = true;
+ }
+ 
++// static
++bool ExternalProtocolHandler::ConsumeLaunchPermission() {
++  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
++  bool accepted = g_accept_requests;
++  g_accept_requests = false;
++  return accepted;
++}
++
+ // static
+ void ExternalProtocolHandler::RecordHandleStateMetrics(bool checkbox_selected,
+                                                        BlockState block_state) {
+diff --git a/chrome/browser/external_protocol/external_protocol_handler.h b/chrome/browser/external_protocol/external_protocol_handler.h
+index 99921caca2..8c8f7e30d0 100644
+--- a/chrome/browser/external_protocol/external_protocol_handler.h
++++ b/chrome/browser/external_protocol/external_protocol_handler.h
+@@ -164,6 +164,10 @@ class ExternalProtocolHandler {
+   // the state to false (not allowed).
+   static void PermitLaunchUrl();
+ 
++  // Returns whether LaunchUrl would accept a request now and withdraws that
++  // permission, as a launch does (arc-alive).
++  static bool ConsumeLaunchPermission();
++
+   // Records an UMA metric for the external protocol HandleState selected, based
+   // on if the check box is selected / not and block / Dont block is picked.
+   static void RecordHandleStateMetrics(bool checkbox_selected,

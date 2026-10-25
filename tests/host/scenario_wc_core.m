@@ -240,6 +240,14 @@ HOST_SCENARIO(wc_core) {
                 @"<input id=pw type=password><input id=num type=number>"
                 @"<form id=f action='done.html'><input id=fx name=q></form>"
                 @"</body></html>");
+  CoreWritePage(root, @"keys.html",
+                @"<html><head><title>Keys</title><script>window.k = [];"
+                @"function log(e) { k.push(e.type[3] + ':' + e.code + ':' + e.key + ':' + "
+                @"e.keyCode); document.title = 'K ' + k.join(','); }"
+                @"['keydown', 'keypress', 'keyup'].forEach(t => "
+                @"document.addEventListener(t, log));</script></head><body>"
+                @"<button id=b onclick=\"document.title='clicked'\">Press me</button>"
+                @"</body></html>");
   CoreWritePage(root, @"done.html",
                 @"<html><head><title>Done</title></head><body>done</body></html>");
   CoreWritePage(root, @"target.html",
@@ -764,6 +772,106 @@ HOST_SCENARIO(wc_core) {
                                       });
                       });
       });
+    },
+    ^(dispatch_block_t next) {
+      [contents.navigationController load:page(@"keys.html") initiatorOrigin:nil];
+      HostWaitUntil(10, ^BOOL {
+        return loaded(contents, @"Keys") && contents.rootFrameAccessibilityTreeId.length;
+      },
+                    ^(BOOL ok) {
+                      NSString* tree = contents.rootFrameAccessibilityTreeId;
+                      HostExpect(ok, @"keys.html loads with a root frame "
+                                     @"accessibility tree id (%@)", tree);
+                      ArcKeyEventData* (^key)(NSUInteger, NSString*, NSString*, int) =
+                          ^ArcKeyEventData*(NSUInteger type, NSString* code, NSString* k,
+                                            int vk) {
+                            return [[ArcKeyEventData alloc] initWithEventType:type
+                                                                      domCode:code
+                                                                          key:k
+                                                        windowsVirtualKeyCode:vk];
+                          };
+                      BOOL sent = [contents sendKeyEvent:key(0, @"KeyA", @"a", 0x41)
+                                                  treeId:tree];
+                      sent &= [contents sendKeyEvent:key(3, @"KeyA", @"a", 0x41)
+                                              treeId:tree];
+                      sent &= [contents sendKeyEvent:key(2, @"KeyA", @"a", 0x41)
+                                              treeId:tree];
+                      sent &= [contents sendKeyEvent:key(0, @"Enter", @"Enter", 0x0D)
+                                              treeId:nil];
+                      HostExpect(sent, @"sendKeyEvent:treeId: dispatches to the "
+                                       @"root frame and to a nil tree id");
+                      HostExpect(![contents sendKeyEvent:key(0, @"KeyA", @"a", 0x41)
+                                                  treeId:@"not-a-tree"],
+                                 @"an unknown tree id is refused");
+                      HostWaitUntil(10, ^BOOL {
+                        return [contents.title hasSuffix:@"d:Enter:Enter:13"];
+                      },
+                                    ^(BOOL typed) {
+                                      NSString* t = contents.title;
+                                      HostExpect(typed &&
+                                                     [t hasPrefix:@"K d:KeyA:a:65,p:KeyA:a:"] &&
+                                                     [t containsString:@",u:KeyA:a:65,"],
+                                                 @"page sees keydown, keypress and keyup "
+                                                 @"with DOM code, key and key code (%@)",
+                                                 t);
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      NSString* tree = contents.rootFrameAccessibilityTreeId;
+      __block ArcAccessibilityTreeNode* root = nil;
+      HostWaitUntil(10, ^BOOL {
+        root = [contents accessibilityTreeForTreeId:tree];
+        return root.children.count > 0;
+      },
+                    ^(BOOL ok) {
+                      NSMutableArray<ArcAccessibilityTreeNode*>* queue =
+                          root ? [NSMutableArray arrayWithObject:root] : [NSMutableArray array];
+                      ArcAccessibilityTreeNode* button = nil;
+                      while (queue.count && !button) {
+                        ArcAccessibilityTreeNode* node = queue.firstObject;
+                        [queue removeObjectAtIndex:0];
+                        if ([node.name isEqualToString:@"Press me"] &&
+                            [node.role isEqualToString:@"button"]) {
+                          button = node;
+                        }
+                        [queue addObjectsFromArray:node.children];
+                      }
+                      HostExpect(ok && button != nil,
+                                 @"accessibilityTreeForTreeId: returns the page tree "
+                                 @"with its button (root %@)", root.role);
+                      BOOL done = button &&
+                                  [contents performAccessibilityAction:@7
+                                                                treeId:tree
+                                                                nodeId:button.nodeId];
+                      HostWaitUntil(10, ^BOOL {
+                        return [contents.title isEqualToString:@"clicked"];
+                      },
+                                    ^(BOOL clicked) {
+                                      HostExpect(done && clicked,
+                                                 @"performAccessibilityAction: do "
+                                                 @"default clicks the button");
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [probe.secureStates removeAllObjects];
+      NSURL* plain = [NSURL
+          URLWithString:[NSString stringWithFormat:@"http://arcalive.test:%d/done.html",
+                                                   port]];
+      [contents.navigationController load:plain initiatorOrigin:nil];
+      HostWaitUntil(15, ^BOOL {
+        return loaded(contents, @"Done") && probe.secureStates.count > 0 &&
+               probe.secureStates.lastObject.integerValue == 2;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok, @"secure state 2 for http on a host that is not "
+                                     @"potentially trustworthy (%@)",
+                                 probe.secureStates.lastObject);
+                      next();
+                    });
     },
     ^(dispatch_block_t next) {
       NSURL* https = [NSURL URLWithString:@"https://example.com/"];

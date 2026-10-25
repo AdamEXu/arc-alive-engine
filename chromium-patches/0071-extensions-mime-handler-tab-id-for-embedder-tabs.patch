@@ -1,0 +1,17 @@
+diff --git a/chrome/browser/extensions/api/mime_handlers/dispatch_mime_handler_event.cc b/chrome/browser/extensions/api/mime_handlers/dispatch_mime_handler_event.cc
+index adbe54ab67..5af836ffeb 100644
+--- a/chrome/browser/extensions/api/mime_handlers/dispatch_mime_handler_event.cc
++++ b/chrome/browser/extensions/api/mime_handlers/dispatch_mime_handler_event.cc
+@@ -85,6 +85,12 @@ void SendExecuteMimeTypeHandlerEvent(
+   const bool is_generic_handler = !handler->IsPluginExtension();
+ 
+   int tab_id = ExtensionTabUtil::GetTabId(web_contents);
++  // arc-alive: embedder tabs are not in any extension window, so handlers
++  // treat them like webviews instead of failing every chrome.tabs call.
++  if (!ExtensionTabUtil::GetTabById(tab_id, browser_context,
++                                    /*include_incognito=*/true, nullptr)) {
++    tab_id = SessionID::InvalidValue().id();
++  }
+   std::unique_ptr<StreamContainer> stream_container(
+       new StreamContainer(tab_id, embedded, handler_url, extension_id,
+                           std::move(transferrable_loader), original_url));

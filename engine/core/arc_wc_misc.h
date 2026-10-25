@@ -20,6 +20,11 @@ void InstallWebContentsFeatureHooks();
 // attached.
 void AttachWebContentsFeatures(content::WebContents* contents);
 
+// Lets Chrome's tab-modal dialogs (print preview) open over the tab's view
+// (arc_wc_modal_host.mm).
+void AttachModalDialogHost(content::WebContents* contents);
+bool CanHostModalDialog(content::WebContents* contents);
+
 using UIDelegateCall = void (^)(ArcWebContents* wrapper,
                                 id<ArcWebContentsUIDelegate> delegate);
 

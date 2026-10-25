@@ -49,8 +49,8 @@ void SetExternalProtocolDialogHook(ExternalProtocolDialogHook hook);
 @synthesize origin = _origin;
 
 // `origin` is the initiating origin as Chromium's own prompt shows it, @""
-// for browser-initiated or opaque initiators.
-// TODO(arc-alive): spec-questions.md Q58 (origin format).
+// for browser-initiated or opaque initiators; the app shows its host
+// (runtime-observations.md 11.2).
 - (instancetype)initArcWithURL:(const GURL&)url
                    webContents:(content::WebContents*)webContents
                    programName:(const std::u16string&)programName
@@ -156,19 +156,11 @@ void InstallExternalProtocolPrompt() {
 #pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
 @implementation ArcWebContents (ExternalProtocol)
 
-// Consumes the transient user activation of the focused frame (the main frame
-// without focus), which is what lets a page launch an external application.
-// TODO(arc-alive): spec-questions.md Q59.
+// Chromium's external-protocol anti-flood permission (runtime-observations.md
+// 11.2), shared with page-initiated launches and re-armed by user interaction
+// (chromium-patches/0070).
 - (BOOL)consumeExternalProtocolLaunchPermission {
-  content::WebContents* contents = self.arc_webContents;
-  if (!contents) {
-    return NO;
-  }
-  content::RenderFrameHost* frame = contents->GetFocusedFrame();
-  if (!frame) {
-    frame = contents->GetPrimaryMainFrame();
-  }
-  return frame && frame->ConsumeTransientUserActivation();
+  return ExternalProtocolHandler::ConsumeLaunchPermission();
 }
 
 @end
