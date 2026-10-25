@@ -10,6 +10,7 @@
 @property(nonatomic, strong) ArcBrowserContextDevTools* contextDevTools;
 @property(nonatomic, copy) NSString* tracePath;
 @property(nonatomic) BOOL startedOffMain;
+@property(nonatomic) NSInteger contextMenus;
 @end
 
 @implementation AppServicesProbe
@@ -39,6 +40,14 @@
 - (void)webContents:(ArcWebContents*)webContents
     didAutoFillWebLoginDialog:(ArcLoginCredentials*)credentials {
   [self record:@"didAutoFillWebLoginDialog"];
+}
+
+- (BOOL)webContents:(ArcWebContents*)webContents
+    willShowContextMenu:(ArcMenuModel*)model
+            withElement:(ArcContextMenuElementInfo*)element {
+  ++_contextMenus;
+  [self record:@"willShowContextMenu"];
+  return NO;
 }
 
 - (void)webContentsDidCloseWebLoginDialog:(ArcWebContents*)webContents {
@@ -481,6 +490,72 @@ static void CheckContextDevTools(HostDelegate* host, AppServicesProbe* probe,
       });
 }
 
+// Integration report 003, finding 2: a right click on a freshly loaded page
+// whose view is not first responder (focus sits in another control, as after a
+// command-bar load), delivered through the application's event queue the way
+// a real click arrives, reaches willShowContextMenu:.
+static void CheckRealRightClick(HostDelegate* host, AppServicesProbe* probe,
+                                ArcWebContents* tab, int port,
+                                dispatch_block_t next) {
+  NSURL* url = [NSURL
+      URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/page",
+                                               port]];
+  [tab.navigationController load:url initiatorOrigin:nil];
+  WaitFor(
+      15,
+      ^BOOL {
+        return [tab.title isEqualToString:@"plain"] && !tab.isLoading;
+      },
+      @"plain page loads for the right click", ^{
+        NSTextField* field =
+            [NSTextField textFieldWithString:@"command bar stand-in"];
+        field.frame = NSMakeRect(0, 0, 200, 22);
+        [host.window.contentView addSubview:field];
+        [NSApp activateIgnoringOtherApps:YES];
+        [host.window makeKeyAndOrderFront:nil];
+        [host.window makeFirstResponder:field];
+        NSInteger before = probe.contextMenus;
+        HostAfter(0.5, ^{
+          if (!host.window.isKeyWindow) {
+            HostLog(@"SKIP real right click: host window is not key");
+            [field removeFromSuperview];
+            next();
+            return;
+          }
+          NSView* view = tab.nativeView;
+          NSPoint point =
+              [view convertPoint:NSMakePoint(NSMidX(view.bounds),
+                                             NSMidY(view.bounds))
+                          toView:nil];
+          NSEventType types[2] = {NSEventTypeRightMouseDown,
+                                  NSEventTypeRightMouseUp};
+          for (int i = 0; i < 2; ++i) {
+            NSEvent* event = [NSEvent
+                mouseEventWithType:types[i]
+                          location:point
+                     modifierFlags:0
+                         timestamp:NSProcessInfo.processInfo.systemUptime
+                      windowNumber:host.window.windowNumber
+                           context:nil
+                       eventNumber:0
+                        clickCount:1
+                          pressure:i == 0 ? 1.0 : 0.0];
+            [NSApp postEvent:event atStart:NO];
+          }
+          WaitFor(
+              5,
+              ^BOOL {
+                return probe.contextMenus > before;
+              },
+              @"real right click on an unfocused page sends "
+              @"willShowContextMenu:withElement:", ^{
+                [field removeFromSuperview];
+                next();
+              });
+        });
+      });
+}
+
 static void CheckWindowedDialog(NSString* what, dispatch_block_t show,
                                 dispatch_block_t next) {
   NSArray<NSWindow*>* before = VisibleWindows();
@@ -548,6 +623,9 @@ HOST_SCENARIO(app_services) {
       HostAfter(1.0, ^{
         CheckHTTPAuth(host, probe, tab, port, next);
       });
+    },
+    ^(dispatch_block_t next) {
+      CheckRealRightClick(host, probe, tab, port, next);
     },
     ^(dispatch_block_t next) {
       CheckPDF(tab, port, next);

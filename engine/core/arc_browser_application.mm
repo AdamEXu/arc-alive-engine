@@ -14,7 +14,9 @@
 #include "base/containers/span.h"
 #include "base/types/expected.h"
 #include "base/logging.h"
+#include "base/time/time.h"
 #include "base/strings/sys_string_conversions.h"
+#include "chrome/browser/after_startup_task_utils.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
@@ -26,6 +28,8 @@
 #include "components/os_crypt/common/keychain_password_mac.h"
 #include "components/os_crypt/common/os_crypt_switches.h"
 #include "components/version_info/version_info.h"
+#include "content/public/browser/browser_task_traits.h"
+#include "content/public/browser/browser_thread.h"
 #include "crypto/apple/keychain_v2.h"
 #include "third_party/skia/include/core/SkColor.h"
 
@@ -87,6 +91,34 @@ std::string TestItemPassword() {
 // cannot be used here. A missing item is created the way Chromium creates it:
 // 16 random bytes, base64-encoded. An unreadable item reports NO; there is no
 // fallback key.
+void LogBrowserStartupComplete(base::TimeTicks initialized) {
+  LOG(INFO) << "ArcCore: browser startup complete "
+            << (base::TimeTicks::Now() - initialized).InMillisecondsF()
+            << " ms after didInitializeBrowserProcess";
+}
+
+// Chromium releases BEST_EFFORT work only once AfterStartupTaskUtils sees a
+// visible page finish loading (3 minute failsafe). An app that shows no
+// engine page at launch would hold that work back for 3 minutes; 30 s
+// matches a slow first page load. The public completion entry point is the
+// ForTesting one; the plain one is private to Android.
+void WatchBrowserStartupCompletion() {
+  base::TimeTicks initialized = base::TimeTicks::Now();
+  AfterStartupTaskUtils::PostTask(
+      FROM_HERE, content::GetUIThreadTaskRunner({}),
+      base::BindOnce(&LogBrowserStartupComplete, initialized));
+  content::GetUIThreadTaskRunner({})->PostDelayedTask(
+      FROM_HERE, base::BindOnce([] {
+        if (!AfterStartupTaskUtils::IsBrowserStartupComplete()) {
+          LOG(WARNING) << "ArcCore: no visible page finished loading within "
+                          "30 s of startup; marking startup complete";
+          AfterStartupTaskUtils::SetBrowserStartupIsCompleteForTesting(
+              StartupIsCompleteReason::kFailsafeTimeout);
+        }
+      }),
+      base::Seconds(30));
+}
+
 bool ReadOrCreateSafeStorageKey() {
   crypto::apple::KeychainV2& keychain = crypto::apple::KeychainV2::GetInstance();
   const std::string& service = KeychainPassword::GetServiceName();
@@ -436,6 +468,7 @@ bool ReadOrCreateSafeStorageKey() {
   arc::StartAppMiscObservers();
   arc::InstallWebLoginHandlerFactory();
   arc::InstallContextDevToolsHooks();
+  WatchBrowserStartupCompletion();
   if (_configuration.shouldLoadAllProfilesAtStartup) {
     for (ArcBrowserContextAttributes* attributes in
          [self availableBrowserContextAttributes]) {

@@ -788,7 +788,7 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
       }
     }
   }
-  return types;
+  return [types copy];
 }
 
 // A page's own enterpictureinpicture handler decides for itself; otherwise

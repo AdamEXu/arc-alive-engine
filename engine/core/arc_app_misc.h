@@ -12,6 +12,10 @@ void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate);
 // periodic histogram samples timer.
 void StartAppMiscObservers();
 
+// Sends the crash keys whose values changed since the last call to the
+// crash keys observer (startup and committed main-frame navigations).
+void EmitChangedCrashKeys();
+
 }  // namespace arc
 
 #endif  // ARC_CORE_ARC_APP_MISC_H_

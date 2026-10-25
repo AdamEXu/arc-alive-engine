@@ -45,6 +45,19 @@
 }
 @end
 
+@interface LifecycleCrashKeysObserver : NSObject <ArcCrashKeysObserver>
+@property(nonatomic) NSMutableDictionary<NSString*, NSString*>* keys;
+@end
+
+@implementation LifecycleCrashKeysObserver
+- (void)onCrashKeyEmitted:(NSString*)crashKeyEmitted value:(NSString*)value {
+  if (!self.keys) {
+    self.keys = [NSMutableDictionary dictionary];
+  }
+  self.keys[crashKeyEmitted] = value;
+}
+@end
+
 // Application-level helpers (integration report 001 item 14).
 static void CheckApplicationHelpers(ArcBrowserApplication* app) {
   ArcCpuInfo* cpu = [[ArcCpuInfo alloc] init];
@@ -96,6 +109,9 @@ static void CheckApplicationHelpers(ArcBrowserApplication* app) {
 HOST_SCENARIO(lifecycle) {
   ArcBrowserApplication* app = host.application;
   CheckApplicationHelpers(app);
+  static LifecycleCrashKeysObserver* crashKeys;
+  crashKeys = [[LifecycleCrashKeysObserver alloc] init];
+  [ArcCrashKeysReporter setArcCrashKeysObserver:crashKeys];
   LifecycleHistogramDelegate* histograms =
       [[LifecycleHistogramDelegate alloc] init];
   [app setHistogramSamplesDelegate:histograms];
@@ -213,17 +229,29 @@ HOST_SCENARIO(lifecycle) {
                                                                           [app cancelUrlLoad:headToken];
                                                                           ArcHistogramSamples* samples = histograms.samples;
                                                                           HostExpect(
-                                                                              samples.browserMemoryFootprintMb.value.integerValue > 0 &&
-                                                                                  samples.gpuMemoryFootprintMb.value != nil &&
-                                                                                  samples.networkServiceMemoryFootprintMb.value != nil &&
-                                                                                  samples.extensionMemoryFootprintMb.value != nil &&
-                                                                                  samples.utilityMemoryFootprintMb.value != nil &&
-                                                                                  samples.totalMemoryFootprintMb == nil,
-                                                                              @"periodicHistogramSamplesAvailable: memory footprints (browser %@ MB, gpu %@, network %@, visible %d)",
-                                                                              samples.browserMemoryFootprintMb.value,
-                                                                              samples.gpuMemoryFootprintMb.value,
-                                                                              samples.networkServiceMemoryFootprintMb.value,
-                                                                              samples.browserMemoryFootprintMb.browserIsVisible);
+                                                                              samples.averageTotalCpuPercent.value != nil &&
+                                                                                  samples.averageBrowserCpuPercent.value != nil &&
+                                                                                  samples.averageGpuProcessCpuPercent.value != nil &&
+                                                                                  samples.averageRendererProcessCpuPercent.value != nil &&
+                                                                                  samples.idleWakeupsTotal.value != nil &&
+                                                                                  samples.averageTotalCpuPercent.value.doubleValue >=
+                                                                                      samples.averageBrowserCpuPercent.value.doubleValue &&
+                                                                                  samples.browserMemoryFootprintMb == nil &&
+                                                                                  samples.gpuMemoryFootprintMb == nil,
+                                                                              @"periodicHistogramSamplesAvailable: CPU samples, no memory footprints (total %@%%, browser %@%%, gpu %@%%, renderer %@%%, wakeups %@/s, visible %d)",
+                                                                              samples.averageTotalCpuPercent.value,
+                                                                              samples.averageBrowserCpuPercent.value,
+                                                                              samples.averageGpuProcessCpuPercent.value,
+                                                                              samples.averageRendererProcessCpuPercent.value,
+                                                                              samples.idleWakeupsTotal.value,
+                                                                              samples.averageTotalCpuPercent.browserIsVisible);
+                                                                          HostExpect(
+                                                                              crashKeys.keys.count > 0,
+                                                                              @"onCrashKeyEmitted:value: sends Chromium's crash keys (%lu keys, e.g. %@)",
+                                                                              (unsigned long)crashKeys.keys.count,
+                                                                              [[crashKeys.keys.allKeys sortedArrayUsingSelector:@selector(compare:)]
+                                                                                  componentsJoinedByString:@","]);
+                                                                          [ArcCrashKeysReporter setArcCrashKeysObserver:nil];
                                                                           [app setHistogramSamplesDelegate:nil];
                                                                           done();
                                                                         });

@@ -14,6 +14,8 @@
 @property(nonatomic, strong) NSMutableArray<NSString*>* popupEvents;
 @property(nonatomic, strong) ArcWebContents* popupContents;
 @property(nonatomic, strong) NSView* hostView;
+@property(nonatomic, strong) NSMutableArray<ArcWebContents*>* createdTabs;
+@property(nonatomic) BOOL createdActive;
 @end
 
 @implementation ExtensionsRecorder
@@ -22,6 +24,7 @@
   if ((self = [super init])) {
     _events = [NSMutableArray array];
     _popupEvents = [NSMutableArray array];
+    _createdTabs = [NSMutableArray array];
   }
   return self;
 }
@@ -110,6 +113,9 @@
 - (void)browser:(ArcBrowser*)browser
     didCreateNewWebContents:(ArcWebContents*)createNewWebContents
                    isActive:(BOOL)active {
+  HostLog(@"<- browser:didCreateNewWebContents:isActive: %d", active);
+  [_createdTabs addObject:createNewWebContents];
+  _createdActive = active;
 }
 - (void)browser:(ArcBrowser*)browser
     didRestoreWebContents:(ArcWebContents*)restoreWebContents
@@ -168,6 +174,8 @@
 
 static ExtensionsRecorder* g_recorder;
 static ArcBrowser* g_browser;
+static ArcBrowser* g_hostBrowser;
+static __weak id<ArcBrowserDelegate> g_hostBrowserDelegate;
 
 static NSString* WriteTestExtension(void) {
   NSString* dir = HostOption(@"host-testext-dir", nil);
@@ -199,6 +207,9 @@ static NSString* WriteTestExtension(void) {
   [json writeToFile:[dir stringByAppendingPathComponent:@"manifest.json"]
          atomically:YES];
   [@"chrome.action.onClicked.addListener(() => {});\n"
+   @"chrome.runtime.onInstalled.addListener(() => {\n"
+   @"  chrome.tabs.create({url: 'https://example.com/?tabs-create'});\n"
+   @"});\n"
       writeToFile:[dir stringByAppendingPathComponent:@"background.js"]
        atomically:YES
          encoding:NSUTF8StringEncoding
@@ -240,11 +251,31 @@ static ArcExtensionToolbarAction* FindAction(NSArray* actions,
 }
 
 static void Finish(dispatch_block_t done) {
-  [g_browser tryToCloseSkipBeforeUnloadHandlers:NO
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        for (ArcWebContents* tab in g_recorder.createdTabs) {
+          if ([tab.url.absoluteString hasSuffix:@"?tabs-create"]) {
+            return YES;
+          }
+        }
+        return NO;
+      },
+      ^(BOOL created) {
+        HostExpect(created && g_recorder.createdActive,
+                   @"chrome.tabs.create from the service worker: "
+                   @"browser:didCreateNewWebContents:isActive: YES and the tab "
+                   @"loads its URL (%lu tabs)",
+                   (unsigned long)g_recorder.createdTabs.count);
+        if (g_hostBrowser) {
+          [g_hostBrowser setDelegate:g_hostBrowserDelegate];
+        }
+        [g_browser tryToCloseSkipBeforeUnloadHandlers:NO
                                        callback:^(NSInteger result) {
                                          g_browser = nil;
                                          done();
                                        }];
+      });
 }
 
 static void Uninstall(ArcBrowserContextExtensions* extensions,
@@ -536,6 +567,9 @@ HOST_SCENARIO(extensions) {
           CheckCommandLineExtension(host, extensions);
         }
         NSString* dir = WriteTestExtension();
+        g_hostBrowser = host.browser;
+        g_hostBrowserDelegate = (id<ArcBrowserDelegate>)host;
+        [g_hostBrowser setDelegate:g_recorder];
         __block NSString* installedId = nil;
         __block NSUInteger installResult = NSUIntegerMax;
         __block BOOL returned = NO;

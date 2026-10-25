@@ -27,6 +27,7 @@
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
+#include "url/url_constants.h"
 
 @interface ArcWebContentsDevTools ()
 - (void)arc_frontendDocked:(BOOL)docked;
@@ -251,6 +252,18 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   }
   if (_frontendContents) {
     return YES;
+  }
+  // A tab that never committed a document (created without a load, or whose
+  // only navigation became a download) has no live frame, so the front end
+  // would stay empty (integration report 003); give it its about:blank.
+  if (!inspected->GetPrimaryMainFrame()->IsRenderFrameLive() &&
+      !inspected->GetController().GetPendingEntry() &&
+      (inspected->GetLastCommittedURL().is_empty() ||
+       inspected->GetLastCommittedURL().IsAboutBlank())) {
+    inspected->GetController().LoadURL(GURL(url::kAboutBlankURL),
+                                       content::Referrer(),
+                                       ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
+                                       std::string());
   }
   Profile* profile = Profile::FromBrowserContext(inspected->GetBrowserContext());
   // No can_dock: a docking front end lays itself out around a placeholder for

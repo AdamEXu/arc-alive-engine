@@ -1,6 +1,7 @@
 // insertStylesheet:stylesheet: / removeStylesheet: (also across a
-// navigation), a blocked window.open reported through
-// hasBlockedPopupWindowsChanged: and opened by showBlockedPopups,
+// navigation), a window.open without a gesture opening as in stock
+// (integration report 003, finding 3: never blocked, no
+// hasBlockedPopupWindowsChanged:),
 // clearSiteDataAndReload: and typeText:inFrameWIthAccessibilityTreeId:.
 // print opens print preview over a tab of the host window; save opens a
 // modal system panel and is not run. Pages come from a
@@ -260,35 +261,23 @@ HOST_SCENARIO(wc_misc) {
     ^(dispatch_block_t next) {
       WCMiscLoad(contents, page(@"wcf_popup_opener.html"), @"Opener", ^{
         HostWaitUntil(
-            10, ^BOOL { return probe.blockedChanges.lastObject.boolValue; },
-            ^(BOOL blocked) {
-              HostExpect(blocked && probe.popup == nil,
-                         @"window.open without a gesture is blocked and "
-                         @"reported (hasBlockedPopupWindowsChanged: YES)");
+            10, ^BOOL { return probe.popup != nil; },
+            ^(BOOL opened) {
+              HostExpect(opened &&
+                             [probe.popupURL.absoluteString
+                                 hasSuffix:@"wcf_popup.html"],
+                         @"window.open without a gesture opens the popup (%@, "
+                         @"disposition %ld)",
+                         probe.popupURL, (long)probe.popupDisposition);
               [contents showBlockedPopups];
-              HostWaitUntil(
-                  10, ^BOOL { return probe.popup != nil; },
-                  ^(BOOL opened) {
-                    HostExpect(opened &&
-                                   [probe.popupURL.absoluteString
-                                       hasSuffix:@"wcf_popup.html"],
-                               @"showBlockedPopups opens the popup (%@, "
-                               @"disposition %ld)",
-                               probe.popupURL, (long)probe.popupDisposition);
-                    HostWaitUntil(
-                        5,
-                        ^BOOL {
-                          return probe.blockedChanges.count >= 2 &&
-                                 !probe.blockedChanges.lastObject.boolValue;
-                        },
-                        ^(BOOL cleared) {
-                          HostExpect(cleared,
-                                     @"hasBlockedPopupWindowsChanged: NO afterwards");
-                          [probe.popup close];
-                          probe.popup = nil;
-                          next();
-                        });
-                  });
+              HostAfter(0.5, ^{
+                HostExpect(probe.blockedChanges.count == 0,
+                           @"hasBlockedPopupWindowsChanged: is never sent (%@)",
+                           probe.blockedChanges);
+                [probe.popup close];
+                probe.popup = nil;
+                next();
+              });
             });
       });
     },

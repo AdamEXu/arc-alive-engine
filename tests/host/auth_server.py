@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HTTP server for the app_services host scenario: /secret needs Basic auth
-(user / pass), /doc.pdf is a one-page PDF. Usage: auth_server.py <port>"""
+(user / pass), /doc.pdf is a one-page PDF, /page a plain page. Usage: auth_server.py <port>"""
 import base64
 import http.server
 import sys
@@ -57,6 +57,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_body(401, 'text/html', b'<title>denied</title>',
                                [('WWW-Authenticate',
                                  'Basic realm="arc-alive"')])
+        elif self.path.startswith('/page'):
+            self.send_body(200, 'text/html',
+                           b'<title>plain</title><body style="height:2000px">'
+                           b'<p>plain page</p></body>')
         elif self.path.startswith('/doc.pdf'):
             self.send_body(200, 'application/pdf', PDF)
         else:

@@ -327,6 +327,10 @@ HOST_SCENARIO(web_contents) {
             @"alpha</p><button id=f onclick=\"window.open('popup.html', '', "
             @"'width=300,height=200')\">featured</button>"
             @"<a id=t target=_blank href='popup.html'>blank</a></body></html>");
+  WritePage(root, @"onload_popup.html",
+            @"<html><head><title>Onload Popup</title></head><body "
+            @"onload=\"window.opened=!!window.open('popup.html', '', "
+            @"'width=300,height=200')\">onload</body></html>");
   WritePage(root, @"page2.html",
             @"<html><head><title>Page Two</title></head><body>two</body></html>");
   WritePage(root, @"popup.html",
@@ -620,8 +624,8 @@ HOST_SCENARIO(web_contents) {
                        }];
     },
     ^(dispatch_block_t next) {
-      // run.sh passes --disable-popup-blocking, as in the stock trace (7.9),
-      // so a script click opens the popup without a user gesture.
+      // No --disable-popup-blocking (integration report 003, finding 3): a
+      // script click without a user gesture still reaches the app's policy.
       HostExpect(probe.actions.count == 0,
                  @"no policy callback for load:, goBack or reload (%lu)",
                  (unsigned long)probe.actions.count);
@@ -710,6 +714,54 @@ HOST_SCENARIO(web_contents) {
                                       [probe.popup close];
                                       next();
                                     });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [probe.actions removeAllObjects];
+      probe.popup = nil;
+      [contents executeJavascript:@"location.href = 'onload_popup.html'; 0"
+                           reason:@"test"
+                       completion:^(NSString* r, BOOL s) {
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return probe.popup != nil;
+      },
+                    ^(BOOL ok) {
+                      ArcNavigationAction* popupAction = nil;
+                      for (ArcNavigationAction* action in probe.actions) {
+                        if (action.navigationType == 4) {
+                          popupAction = action;
+                        }
+                      }
+                      HostExpect(ok && popupAction.navigationDisposition == 6 &&
+                                     probe.popupDisposition == 2,
+                                 @"window.open from a load handler without a "
+                                 @"gesture asks with type 4, disposition 6 and "
+                                 @"opens with the returned 2 (%ld, %ld)",
+                                 (long)popupAction.navigationDisposition,
+                                 (long)probe.popupDisposition);
+                      [contents
+                          executeJavascript:@"String(window.opened)"
+                                     reason:@"test"
+                                 completion:^(NSString* opened, BOOL s) {
+                                   HostExpect([opened isEqualToString:@"\"true\""],
+                                              @"the page gets its window object "
+                                              @"(%@)", opened);
+                                   [probe.popup close];
+                                   [contents executeJavascript:
+                                                 @"location.href = 'index.html'; 0"
+                                                        reason:@"test"
+                                                    completion:^(NSString* r,
+                                                                 BOOL s2) {
+                                                    }];
+                                   HostWaitUntil(10, ^BOOL {
+                                     return [contents.title
+                                         isEqualToString:@"WC Test"];
+                                   },
+                                                 ^(BOOL back) {
+                                                   next();
+                                                 });
+                                 }];
                     });
     },
     ^(dispatch_block_t next) {

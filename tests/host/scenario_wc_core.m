@@ -39,6 +39,7 @@ static void CoreRunSteps(NSArray<CoreStep>* steps, NSUInteger index,
 @property(nonatomic) NSInteger hungHidden;
 @property(nonatomic) NSInteger processGone;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* canGoBackValues;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* consumedKeys;
 @end
 
 @implementation WCCoreProbe
@@ -51,8 +52,18 @@ static void CoreRunSteps(NSArray<CoreStep>* steps, NSUInteger index,
     _secureStates = [NSMutableArray array];
     _policyAnswer = -1;
     _canGoBackValues = [NSMutableArray array];
+    _consumedKeys = [NSMutableArray array];
   }
   return self;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+          didConsumeKey:(int)consumeKey
+      withModifierFlags:(int)modifierFlags
+    underlyingEventType:(NSUInteger)underlyingEventType {
+  HostLog(@"<- didConsumeKey: %d flags %d type %lu", consumeKey, modifierFlags,
+          (unsigned long)underlyingEventType);
+  [self.consumedKeys addObject:@(consumeKey)];
 }
 
 - (void)observeValueForKeyPath:(NSString*)keyPath
@@ -242,7 +253,8 @@ HOST_SCENARIO(wc_core) {
                 @"</body></html>");
   CoreWritePage(root, @"keys.html",
                 @"<html><head><title>Keys</title><script>window.k = [];"
-                @"function log(e) { k.push(e.type[3] + ':' + e.code + ':' + e.key + ':' + "
+                @"function log(e) { if (e.key === 'x') { e.preventDefault(); return; }"
+                @" k.push(e.type[3] + ':' + e.code + ':' + e.key + ':' + "
                 @"e.keyCode); document.title = 'K ' + k.join(','); }"
                 @"['keydown', 'keypress', 'keyup'].forEach(t => "
                 @"document.addEventListener(t, log));</script></head><body>"
@@ -816,6 +828,60 @@ HOST_SCENARIO(wc_core) {
                                                  t);
                                       next();
                                     });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      NSView* native = contents.nativeView;
+      NSResponder* responder = host.window.firstResponder;
+      BOOL inPage = [responder isKindOfClass:[NSView class]] &&
+                    responder != native && [(NSView*)responder isDescendantOf:native];
+      HostExpect(inPage, @"a page loaded with load: takes the window's first "
+                         @"responder after commit (%@)", responder.className);
+      if (host.window.isKeyWindow) {
+        HostExpect(contents.hasFocus, @"hasFocus is YES after the load");
+      } else {
+        HostLog(@"SKIP hasFocus after load: host window is not key");
+      }
+      [host.window makeFirstResponder:nil];
+      BOOL accepted = [host.window makeFirstResponder:native];
+      HostAfter(0.5, ^{
+        NSResponder* again = host.window.firstResponder;
+        HostExpect(accepted && again != native && [again isKindOfClass:[NSView class]] &&
+                       [(NSView*)again isDescendantOf:native],
+                   @"making nativeView first responder hands it to the page (%@)",
+                   again.className);
+        next();
+      });
+    },
+    ^(dispatch_block_t next) {
+      [probe.consumedKeys removeAllObjects];
+      NSString* before = contents.inputEvent;
+      [contents sendKeyEvent:[[ArcKeyEventData alloc] initWithEventType:0
+                                                                domCode:@"KeyX"
+                                                                    key:@"x"
+                                                  windowsVirtualKeyCode:0x58]
+                      treeId:nil];
+      HostWaitUntil(5, ^BOOL {
+        return probe.consumedKeys.count > 0 &&
+               ![contents.inputEvent isEqualToString:before ?: @""];
+      },
+                    ^(BOOL ok) {
+                      NSData* data = [contents.inputEvent dataUsingEncoding:NSUTF8StringEncoding];
+                      NSDictionary* json =
+                          data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil]
+                               : nil;
+                      NSDictionary* input = [json isKindOfClass:[NSDictionary class]]
+                                                ? json[@"input"]
+                                                : nil;
+                      HostExpect([input[@"value"] isEqual:@"x"] &&
+                                     [input[@"id"] isKindOfClass:[NSNumber class]],
+                                 @"inputEvent reports the key press as "
+                                 @"{\"input\":{\"id\":n,\"value\":\"x\"}} (%@)",
+                                 contents.inputEvent);
+                      HostExpect(ok && probe.consumedKeys.firstObject.intValue == 7,
+                                 @"a key the page consumed reaches didConsumeKey: with "
+                                 @"its key code (%@)", probe.consumedKeys.firstObject);
+                      next();
                     });
     },
     ^(dispatch_block_t next) {

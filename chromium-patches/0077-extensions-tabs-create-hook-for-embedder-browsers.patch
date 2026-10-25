@@ -1,0 +1,68 @@
+diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
+index 2a631eb9fc..9af47111b9 100644
+--- a/chrome/browser/extensions/api/tabs/tabs_api.cc
++++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
+@@ -115,6 +115,27 @@
+ 
+ static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
+ 
++namespace arc {
++
++// ArcCore (//arc) has no Chrome Browser for its tabs; it opens tabs.create
++// tabs in one of the embedding app's windows. The hook returns std::nullopt
++// to fall back to Chrome's browser lookup.
++using TabsCreateHook =
++    std::optional<base::expected<content::WebContents*, std::string>> (*)(
++        content::BrowserContext* context,
++        const GURL& url,
++        bool active,
++        std::optional<int> window_id,
++        content::WebContents* opener);
++
++TabsCreateHook g_tabs_create_hook = nullptr;
++
++void SetTabsCreateHook(TabsCreateHook hook) {
++  g_tabs_create_hook = hook;
++}
++
++}  // namespace arc
++
+ namespace extensions {
+ 
+ namespace tabs = api::tabs;
+@@ -2187,6 +2208,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+     }
+   }
+ 
++  if (arc::g_tabs_create_hook) {
++    bool needs_original =
++        validated_url_.SchemeIs(kExtensionScheme) &&
++        (!extension() || !IncognitoInfo::IsSplitMode(extension()));
++    content::BrowserContext* target =
++        needs_original
++            ? Profile::FromBrowserContext(browser_context())
++                  ->GetOriginalProfile()
++            : browser_context();
++    if (auto handled = arc::g_tabs_create_hook(
++            target, validated_url_, active_.value_or(true),
++            create_properties.window_id, opener)) {
++      if (!handled->has_value()) {
++        return RespondNow(Error(handled->error()));
++      }
++      content::WebContents* new_contents = handled->value();
++      if (!has_callback()) {
++        return RespondNow(NoArguments());
++      }
++      return RespondNow(WithArguments(
++          ExtensionTabUtil::CreateTabObject(
++              new_contents,
++              ExtensionTabUtil::GetScrubTabBehavior(
++                  extension(), source_context_type(), new_contents),
++              extension())
++              .ToValue()));
++    }
++  }
++
+   // Try to find a suitable browser.
+   // TODO(https://crbug.com/468223125): This is a wild set of tangle
+   // conditions, most of which are inconsistent.

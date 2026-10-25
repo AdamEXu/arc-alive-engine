@@ -1859,3 +1859,91 @@ void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
 }
 
 }  // namespace arc
+
+namespace arc {
+
+// chromium-patches/0077.
+using TabsCreateHook =
+    std::optional<base::expected<content::WebContents*, std::string>> (*)(
+        content::BrowserContext* context,
+        const GURL& url,
+        bool active,
+        std::optional<int> window_id,
+        content::WebContents* opener);
+void SetTabsCreateHook(TabsCreateHook hook);
+
+}  // namespace arc
+
+namespace {
+
+// The opener's browser, else the profile's normal browser whose window is
+// key, main or visible, in that order.
+// TODO(arc-alive): spec-questions.md Q110 (windowId of
+// chrome.windows for engine browsers; an explicit windowId is ignored).
+ArcBrowser* BrowserForNewExtensionTab(Profile* profile,
+                                      content::WebContents* opener) {
+  if (opener) {
+    ArcBrowser* owner =
+        [ArcWebContents arc_wrapperForWebContents:opener].arc_browser;
+    if (owner && owner.context.arc_profile == profile) {
+      return owner;
+    }
+  }
+  ArcBrowser* best = nil;
+  int best_rank = -1;
+  for (ArcBrowser* browser in [ArcBrowserApplication arc_current]
+           .arc_openBrowsers) {
+    if (browser.type != 0 || browser.context.arc_profile != profile) {
+      continue;
+    }
+    NSWindow* window = browser.arc_window;
+    int rank = window.isKeyWindow ? 3
+               : window.isMainWindow ? 2
+               : window.isVisible ? 1
+                                  : 0;
+    if (rank > best_rank) {
+      best = browser;
+      best_rank = rank;
+    }
+  }
+  return best;
+}
+
+std::optional<base::expected<content::WebContents*, std::string>>
+CreateExtensionTab(content::BrowserContext* context,
+                   const GURL& url,
+                   bool active,
+                   std::optional<int> window_id,
+                   content::WebContents* opener) {
+  Profile* profile = Profile::FromBrowserContext(context);
+  ArcBrowser* browser = BrowserForNewExtensionTab(profile, opener);
+  if (!browser || arc::IsShuttingDown()) {
+    return base::unexpected(std::string("No current window"));
+  }
+  ArcWebContents* contents =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  if (!contents.arc_webContents) {
+    return base::unexpected(std::string("No current window"));
+  }
+  [contents.navigationController load:net::NSURLWithGURL(url)
+                      initiatorOrigin:nil];
+  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+  if ([delegate respondsToSelector:@selector(browser:
+                                       didCreateNewWebContents:isActive:)]) {
+    [delegate browser:browser didCreateNewWebContents:contents isActive:active];
+  }
+  return contents.arc_webContents;
+}
+
+}  // namespace
+
+@interface EngineTabsCreateHookInstaller : NSObject
+@end
+
+@implementation EngineTabsCreateHookInstaller
+
++ (void)load {
+  arc::SetTabsCreateHook(&CreateExtensionTab);
+}
+
+@end

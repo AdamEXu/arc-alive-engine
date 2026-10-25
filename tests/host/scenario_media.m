@@ -375,6 +375,8 @@ HOST_SCENARIO(media) {
                        AllBelow(probe.microphoneStates, 2),
                    @"state, camera and microphone values in range");
         NSIndexSet* types = [session getMediaContentTypes:NULL];
+        HostExpect(![types isKindOfClass:[NSMutableIndexSet class]],
+                   @"getMediaContentTypes: hands out an immutable NSIndexSet");
         HostExpect(types.count == 1 && [types containsIndex:2],
                    @"getMediaContentTypes: holds 2 (audio and video) for the "
                    @"one player (%@)",

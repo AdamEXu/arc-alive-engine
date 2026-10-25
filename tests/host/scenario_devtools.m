@@ -284,6 +284,42 @@ static void CheckProtocol(HostDelegate* host, dispatch_block_t next) {
       });
 }
 
+// Integration report 003: the Elements panel has a DOM tree for a tab that
+// never loaded anything and for an about:blank tab.
+static void CheckBlankTab(HostDelegate* host, NSURL* url,
+                          dispatch_block_t next) {
+  NSString* name = url ? url.absoluteString : @"a never-loaded tab";
+  ArcWebContents* tab =
+      [host.browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  NSView* page = tab.nativeView;
+  page.frame = host.window.contentView.bounds;
+  [host.window.contentView addSubview:page];
+  if (url) {
+    [tab.navigationController load:url initiatorOrigin:nil];
+  }
+  HostAfter(1.5, ^{
+    ArcWebContentsDevTools* devTools = tab.devTools;
+    [devTools openInspectView];
+    ArcWebContents* frontend = devTools.webContents;
+    NSView* view = frontend.nativeView;
+    view.frame =
+        NSMakeRect(0, 0, host.window.contentView.bounds.size.width, 300);
+    [host.window.contentView addSubview:view];
+    HostAfter(1.0, ^{
+      PollLayout(devTools, 20, ^(NSDictionary* layout) {
+        HostExpect([layout[@"nodes"] integerValue] > 0,
+                   @"Elements panel has a DOM tree for %@ (%@)", name,
+                   layout);
+        [view removeFromSuperview];
+        [devTools close];
+        [page removeFromSuperview];
+        [tab close];
+        next();
+      });
+    });
+  });
+}
+
 HOST_SCENARIO(devtools) {
   ArcWebContentsDevTools* devTools = host.webContents.devTools;
   HostExpect(devTools == host.webContents.devTools,
@@ -319,7 +355,9 @@ HOST_SCENARIO(devtools) {
                        @"close sends webContentsDevToolsDidClose:");
             HostExpect(devTools.webContents == nil,
                        @"no front end after close");
-            done();
+            CheckBlankTab(host, nil, ^{
+              CheckBlankTab(host, [NSURL URLWithString:@"about:blank"], done);
+            });
            });
           });
         });

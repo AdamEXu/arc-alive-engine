@@ -464,8 +464,9 @@ constexpr NSInteger kCloseCancelled = 1;
   }
 }
 
+// Stock answers NO (integration report 003).
 - (BOOL)isCastEnabled {
-  return YES;
+  return NO;
 }
 
 // Closed tabs keep their navigation history for "Restore Last Closed Tab", up
@@ -485,12 +486,36 @@ constexpr NSInteger kCloseCancelled = 1;
   }
 }
 
+// An invalid id (-1, what webContents:didCloseWithSessionID: carries, or nil)
+// means the most recently closed tab of this browser's context, as Chromium's
+// "reopen closed tab" does.
+// TODO(arc-alive): spec-questions.md Q113 (which id the app passes
+// after archiving a tab).
+- (NSNumber*)arc_closedTabKeyFor:(ArcSessionID*)sessionId {
+  if (sessionId && sessionId.identifier > 0) {
+    return ClosedTabKey(sessionId.identifier);
+  }
+  for (NSNumber* key in [ClosedTabOrder() reverseObjectEnumerator]) {
+    EngineBRClosedTab* tab = ClosedTabs()[key];
+    if (!tab.context || tab.context == _context) {
+      return key;
+    }
+  }
+  return nil;
+}
+
 - (BOOL)canRestoreWebContentsWithSessionId:(ArcSessionID*)sessionId {
-  return sessionId && ClosedTabKey(sessionId.identifier) != nil;
+  BOOL can = [self arc_closedTabKeyFor:sessionId] != nil;
+  LOG(INFO) << "ArcCore: canRestoreWebContentsWithSessionId "
+            << (sessionId ? sessionId.identifier : -1) << " -> " << can;
+  return can;
 }
 
 - (void)restoreWebContentsWithSessionId:(ArcSessionID*)sessionId {
-  NSNumber* key = sessionId ? ClosedTabKey(sessionId.identifier) : nil;
+  NSNumber* key = [self arc_closedTabKeyFor:sessionId];
+  LOG(INFO) << "ArcCore: restoreWebContentsWithSessionId "
+            << (sessionId ? sessionId.identifier : -1) << " -> "
+            << (key ? key.integerValue : -1);
   EngineBRClosedTab* tab = key ? ClosedTabs()[key] : nil;
   if (!tab || _closed) {
     return;
@@ -511,7 +536,10 @@ constexpr NSInteger kCloseCancelled = 1;
   contents->GetController().Restore(selected, content::RestoreType::kRestored,
                                     &entries);
   contents->GetController().LoadIfNecessary();
-  ArcSessionID* restoredFrom = [[ArcSessionID alloc] initWithID:sessionId.identifier];
+  ArcSessionID* restoredFrom =
+      [[ArcSessionID alloc] initWithID:sessionId.identifier > 0
+                                           ? sessionId.identifier
+                                           : key.integerValue];
   __weak ArcBrowser* weakSelf = self;
   ArcPostToMain(^{
     ArcBrowser* strongSelf = weakSelf;

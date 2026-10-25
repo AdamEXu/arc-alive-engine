@@ -267,6 +267,10 @@ void ApplyFeatureState(NSString* suite, std::vector<std::string>& args) {
   NSUserDefaults* defaults =
       suite.length ? [[NSUserDefaults alloc] initWithSuiteName:suite]
                    : NSUserDefaults.standardUserDefaults;
+  NSString* api_key = [defaults stringForKey:@"arcAliveGoogleAPIKey"];
+  if (api_key.length && !getenv("GOOGLE_API_KEY")) {
+    setenv("GOOGLE_API_KEY", api_key.UTF8String, 0);
+  }
   std::vector<FeatureOverride> overrides;
   auto set = [&overrides](FeatureOverride entry) {
     std::erase_if(overrides, [&entry](const FeatureOverride& existing) {
@@ -362,6 +366,11 @@ ProfileManager* GetProfileManager() {
   return g_browser_process->profile_manager();
 }
 
+NSString* __strong& AppUserDefaultsSuite() {
+  static NSString* __strong suite = nil;
+  return suite;
+}
+
 }  // namespace
 
 int InitializeEngine(const EngineOptions& options) {
@@ -398,6 +407,7 @@ int InitializeEngine(const EngineOptions& options) {
   if (!HasSwitch(args, "no-first-run")) {
     args.push_back("--no-first-run");
   }
+  AppUserDefaultsSuite() = [options.user_defaults_suite copy];
   ApplyFeatureState(options.user_defaults_suite, args);
   args.push_back(kEmbeddedSwitch);
 
@@ -425,6 +435,12 @@ int InitializeEngine(const EngineOptions& options) {
 int RunEngine() {
   CHECK(g_engine_initialized);
   return ChromeMainEmbeddedRun();
+}
+
+NSUserDefaults* AppUserDefaults() {
+  NSString* suite = AppUserDefaultsSuite();
+  return suite.length ? [[NSUserDefaults alloc] initWithSuiteName:suite]
+                      : NSUserDefaults.standardUserDefaults;
 }
 
 bool IsEngineInitialized() {

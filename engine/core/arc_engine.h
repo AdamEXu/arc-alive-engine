@@ -25,6 +25,9 @@ int InitializeEngine(const EngineOptions& options);
 // Runs the browser main loop on the host's run loop until it quits.
 int RunEngine();
 
+// The defaults domain selected by userDefaultsSuiteName (nil: standard).
+NSUserDefaults* AppUserDefaults();
+
 bool IsEngineInitialized();
 bool IsBrowserProcessStarted();
 

@@ -9,7 +9,9 @@
 #include <set>
 #include <memory>
 #include <string>
+#include <vector>
 
+#import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/apple/scoped_cftyperef.h"
@@ -19,8 +21,13 @@
 #include "base/logging.h"
 #include "base/metrics/statistics_recorder.h"
 #include "base/no_destructor.h"
+#include "base/process/process.h"
+#include "base/process/process_handle.h"
+#include "base/process/process_metrics.h"
 #include "base/scoped_observation.h"
 #include "base/strings/sys_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
+#include "base/task/thread_pool.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/uuid.h"
@@ -30,6 +37,10 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/url_formatter/url_formatter.h"
 #include "content/public/browser/browser_accessibility_state.h"
+#include "content/public/browser/browser_child_process_host.h"
+#include "content/public/browser/browser_child_process_host_iterator.h"
+#include "content/public/browser/child_process_data.h"
+#include "content/public/common/process_type.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
 #include "content/public/browser/storage_partition.h"
@@ -43,12 +54,12 @@
 #include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
+#include "third_party/crashpad/crashpad/client/annotation.h"
+#include "third_party/crashpad/crashpad/client/annotation_list.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/simple_url_loader.h"
 #include "services/network/public/cpp/simple_url_loader_stream_consumer.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
-#include "services/resource_coordinator/public/cpp/memory_instrumentation/global_memory_dump.h"
-#include "services/resource_coordinator/public/cpp/memory_instrumentation/memory_instrumentation.h"
 #include "ui/accessibility/ax_mode.h"
 
 @interface ArcURLLoadCancellationToken ()
@@ -62,8 +73,8 @@
 @end
 
 @interface ArcHistogramSamples ()
-- (instancetype)initArcWithFootprints:(NSDictionary<NSString*, NSNumber*>*)mb
-                     browserIsVisible:(BOOL)browserIsVisible;
+- (instancetype)initArcWithCpu:(NSDictionary<NSString*, NSNumber*>*)cpu
+              browserIsVisible:(BOOL)browserIsVisible;
 @end
 
 @interface ArcImageRep ()
@@ -152,11 +163,14 @@ BatterySaverObserver& GetBatterySaverObserver() {
   return *observer;
 }
 
-// periodicHistogramSamplesAvailable: (integration report 001, "Cosmetic and
-// telemetry"): stock fills the five memory footprint samples (MB, with
-// browserIsVisible) and leaves the other fields nil. Samples are taken every
-// 60 s and once 10 s after a delegate is registered, only while one is, and
-// never in response to the app's read calls.
+// periodicHistogramSamplesAvailable: (integration report 003, "Other
+// differences"): stock fills the CPU samples (percent of one core, averaged
+// since the previous sample, and idle wakeups per second) and leaves the memory
+// footprints nil. Samples are taken every 60 s and once 10 s after a delegate
+// is registered, only while one is, and never in response to the app's read
+// calls. Per-process readings run on a background sequence (not
+// BEST_EFFORT: those tasks are held back until Chromium's startup fence lifts,
+// which can take longer than the first sample).
 constexpr base::TimeDelta kHistogramSamplesPeriod = base::Seconds(60);
 constexpr base::TimeDelta kFirstHistogramSamplesDelay = base::Seconds(10);
 __weak id<ArcHistogramSamplesDelegate> g_histogram_samples_delegate;
@@ -171,78 +185,150 @@ bool BrowserIsVisible() {
   return false;
 }
 
-std::set<base::ProcessId> ExtensionProcessIds() {
-  std::set<base::ProcessId> pids;
+enum class ProcessKind { kBrowser, kGpu, kNetwork, kRenderer, kExtension, kOther };
+
+struct SampledProcess {
+  base::ProcessId pid;
+  base::ProcessHandle handle;
+  ProcessKind kind;
+};
+
+std::vector<SampledProcess> SampledProcesses() {
+  std::vector<SampledProcess> processes;
+  processes.push_back({base::GetCurrentProcId(), base::GetCurrentProcessHandle(),
+                       ProcessKind::kBrowser});
+  for (content::BrowserChildProcessHostIterator it; !it.Done(); ++it) {
+    const content::ChildProcessData& data = it.GetData();
+    const base::Process& child = it.GetProcess();
+    if (!child.IsValid()) {
+      continue;
+    }
+    ProcessKind kind = ProcessKind::kOther;
+    if (data.process_type == content::PROCESS_TYPE_GPU) {
+      kind = ProcessKind::kGpu;
+    } else if (data.metrics_name == "network.mojom.NetworkService") {
+      kind = ProcessKind::kNetwork;
+    }
+    processes.push_back({child.Pid(), child.Handle(), kind});
+  }
   for (auto it = content::RenderProcessHost::AllHostsIterator(); !it.IsAtEnd();
        it.Advance()) {
     content::RenderProcessHost* host = it.GetCurrentValue();
+    if (!host->GetProcess().IsValid()) {
+      continue;
+    }
     extensions::ProcessMap* map =
         extensions::ProcessMap::Get(host->GetBrowserContext());
-    if (map && map->Contains(host->GetDeprecatedID()) &&
-        host->GetProcess().IsValid()) {
-      pids.insert(host->GetProcess().Pid());
-    }
+    bool extension = map && map->Contains(host->GetDeprecatedID());
+    processes.push_back({host->GetProcess().Pid(), host->GetProcess().Handle(),
+                         extension ? ProcessKind::kExtension
+                                   : ProcessKind::kRenderer});
   }
-  return pids;
+  return processes;
 }
 
-void DeliverHistogramSamples(
-    memory_instrumentation::mojom::RequestOutcome outcome,
-    std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
-  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
-  if (!dump || ![delegate respondsToSelector:@selector
-                          (periodicHistogramSamplesAvailable:)]) {
-    return;
-  }
-  std::set<base::ProcessId> extension_pids = ExtensionProcessIds();
-  uint64_t browser = 0, gpu = 0, network = 0, extension = 0, utility = 0;
-  for (const auto& process : dump->process_dumps()) {
-    uint64_t kb = process.os_dump().private_footprint_kb;
-    switch (process.process_type()) {
-      case memory_instrumentation::mojom::ProcessType::BROWSER:
-        browser += kb;
+struct CpuTotals {
+  bool valid = false;
+  double total = 0, browser = 0, gpu = 0, network = 0, renderer = 0,
+         extension = 0;
+  int wakeups = 0;
+};
+
+scoped_refptr<base::SequencedTaskRunner> CpuSamplingRunner() {
+  static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>> runner(
+      base::ThreadPool::CreateSequencedTaskRunner(
+          {base::MayBlock(), base::TaskPriority::USER_VISIBLE}));
+  return *runner;
+}
+
+// Lives on CpuSamplingRunner(). The first reading of a process only sets its
+// baseline, so a process counts from its second sample on.
+CpuTotals ReadCpu(std::vector<SampledProcess> processes) {
+  static base::NoDestructor<
+      std::map<base::ProcessId, std::unique_ptr<base::ProcessMetrics>>>
+      metrics;
+  std::map<base::ProcessId, std::unique_ptr<base::ProcessMetrics>> next;
+  CpuTotals totals;
+  for (const SampledProcess& process : processes) {
+    auto found = metrics->find(process.pid);
+    bool baseline = found == metrics->end();
+    std::unique_ptr<base::ProcessMetrics> entry =
+        baseline ? base::ProcessMetrics::CreateProcessMetrics(
+                       process.handle,
+                       content::BrowserChildProcessHost::GetPortProvider())
+                 : std::move(found->second);
+    double cpu = entry->GetPlatformIndependentCPUUsage().value_or(0);
+    int wakeups = entry->GetIdleWakeupsPerSecond();
+    next[process.pid] = std::move(entry);
+    if (baseline) {
+      continue;
+    }
+    totals.valid = true;
+    totals.total += cpu;
+    totals.wakeups += wakeups;
+    switch (process.kind) {
+      case ProcessKind::kBrowser:
+        totals.browser += cpu;
         break;
-      case memory_instrumentation::mojom::ProcessType::GPU:
-        gpu += kb;
+      case ProcessKind::kGpu:
+        totals.gpu += cpu;
         break;
-      case memory_instrumentation::mojom::ProcessType::RENDERER:
-        if (extension_pids.contains(process.pid())) {
-          extension += kb;
-        }
+      case ProcessKind::kNetwork:
+        totals.network += cpu;
         break;
-      case memory_instrumentation::mojom::ProcessType::UTILITY:
-        if (process.service_name() &&
-            *process.service_name() == "network.mojom.NetworkService") {
-          network += kb;
-        } else {
-          utility += kb;
-        }
+      case ProcessKind::kRenderer:
+        totals.renderer += cpu;
         break;
-      default:
+      case ProcessKind::kExtension:
+        totals.extension += cpu;
+        break;
+      case ProcessKind::kOther:
         break;
     }
   }
-  NSDictionary<NSString*, NSNumber*>* mb = @{
-    @"browser" : @(browser / 1024),
-    @"gpu" : @(gpu / 1024),
-    @"network" : @(network / 1024),
-    @"extension" : @(extension / 1024),
-    @"utility" : @(utility / 1024),
-  };
-  [delegate periodicHistogramSamplesAvailable:
-                [[ArcHistogramSamples alloc]
-                    initArcWithFootprints:mb
-                         browserIsVisible:BrowserIsVisible()]];
+  *metrics = std::move(next);
+  return totals;
+}
+
+void DeliverHistogramSamples(bool visible, CpuTotals totals) {
+  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
+  if (!totals.valid || arc::IsShuttingDown() ||
+      ![delegate respondsToSelector:@selector
+                 (periodicHistogramSamplesAvailable:)]) {
+    return;
+  }
+  NSMutableDictionary<NSString*, NSNumber*>* cpu = [@{
+    @"total" : @(totals.total),
+    @"browser" : @(totals.browser),
+    @"gpu" : @(totals.gpu),
+    @"network" : @(totals.network),
+    @"renderer" : @(totals.renderer),
+    @"extensionEvent" : @(totals.extension),
+    @"wakeups" : @(totals.wakeups),
+  } mutableCopy];
+  if (!visible) {
+    cpu[@"totalInBackground"] = @(totals.total);
+    cpu[@"wakeupsInBackground"] = @(totals.wakeups);
+  }
+  [delegate periodicHistogramSamplesAvailable:[[ArcHistogramSamples alloc]
+                                                  initArcWithCpu:cpu
+                                                browserIsVisible:visible]];
 }
 
 void SampleHistograms() {
-  if (!g_histogram_samples_delegate ||
-      !memory_instrumentation::MemoryInstrumentation::GetInstance()) {
+  if (!g_histogram_samples_delegate || arc::IsShuttingDown()) {
     return;
   }
-  memory_instrumentation::MemoryInstrumentation::GetInstance()
-      ->RequestPrivateMemoryFootprint(base::kNullProcessId,
-                                      base::BindOnce(&DeliverHistogramSamples));
+  bool visible = BrowserIsVisible();
+  CpuSamplingRunner()->PostTaskAndReplyWithResult(
+      FROM_HERE, base::BindOnce(&ReadCpu, SampledProcesses()),
+      base::BindOnce(&DeliverHistogramSamples, visible));
+}
+
+void PrimeCpuSamples() {
+  CpuSamplingRunner()->PostTask(
+      FROM_HERE, base::BindOnce(base::IgnoreResult(&ReadCpu),
+                                SampledProcesses()));
 }
 
 base::RepeatingTimer& HistogramSamplesTimer() {
@@ -255,6 +341,7 @@ bool g_histogram_timers_started = false;
 void ScheduleFirstHistogramSample() {
   static base::NoDestructor<base::OneShotTimer> timer;
   if (g_histogram_timers_started && g_histogram_samples_delegate) {
+    PrimeCpuSamples();
     timer->Start(FROM_HERE, kFirstHistogramSamplesDelay,
                  base::BindOnce(&SampleHistograms));
   }
@@ -545,8 +632,44 @@ void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate) {
   ScheduleFirstHistogramSample();
 }
 
+void EmitChangedCrashKeys() {
+  id<ArcCrashKeysObserver> observer = g_crash_keys_observer;
+  crashpad::AnnotationList* list = crashpad::AnnotationList::Get();
+  if (!list || IsShuttingDown() ||
+      ![observer respondsToSelector:@selector(onCrashKeyEmitted:value:)]) {
+    return;
+  }
+  static base::NoDestructor<std::map<std::string, std::string>> sent;
+  NSMutableArray<NSArray<NSString*>*>* changed = [NSMutableArray array];
+  for (const crashpad::Annotation* annotation : *list) {
+    if (annotation->type() != crashpad::Annotation::Type::kString ||
+        !annotation->is_set() || !annotation->name()) {
+      continue;
+    }
+    std::string name(annotation->name());
+    // SAFETY: a set string annotation holds size() bytes at value().
+    std::string value(UNSAFE_BUFFERS(
+        std::string(static_cast<const char*>(annotation->value()),
+                    annotation->size())));
+    auto [it, inserted] = sent->try_emplace(name, value);
+    if (!inserted && it->second == value) {
+      continue;
+    }
+    it->second = value;
+    NSString* key = base::SysUTF8ToNSString(name);
+    NSString* text = base::SysUTF8ToNSString(value);
+    if (key && text) {
+      [changed addObject:@[ key, text ]];
+    }
+  }
+  for (NSArray<NSString*>* entry in changed) {
+    [observer onCrashKeyEmitted:entry[0] value:entry[1]];
+  }
+}
+
 void StartAppMiscObservers() {
   GetBatterySaverObserver().Start();
+  EmitChangedCrashKeys();
   if (!g_histogram_timers_started) {
     g_histogram_timers_started = true;
     HistogramSamplesTimer().Start(FROM_HERE, kHistogramSamplesPeriod,
@@ -686,18 +809,24 @@ void StartAppMiscObservers() {
 
 #include "arc/gen/stubs/ArcHistogramSamples.inc"
 
-- (instancetype)initArcWithFootprints:(NSDictionary<NSString*, NSNumber*>*)mb
-                     browserIsVisible:(BOOL)browserIsVisible {
+- (instancetype)initArcWithCpu:(NSDictionary<NSString*, NSNumber*>*)cpu
+              browserIsVisible:(BOOL)browserIsVisible {
   if ((self = [super init])) {
     auto sample = ^ArcHistogramSample*(NSString* key) {
-      return [[ArcHistogramSample alloc] initArcWithValue:mb[key]
-                                         browserIsVisible:browserIsVisible];
+      return cpu[key] ? [[ArcHistogramSample alloc]
+                               initArcWithValue:cpu[key]
+                               browserIsVisible:browserIsVisible]
+                      : nil;
     };
-    _browserMemoryFootprintMb = sample(@"browser");
-    _gpuMemoryFootprintMb = sample(@"gpu");
-    _networkServiceMemoryFootprintMb = sample(@"network");
-    _extensionMemoryFootprintMb = sample(@"extension");
-    _utilityMemoryFootprintMb = sample(@"utility");
+    _averageTotalCpuPercent = sample(@"total");
+    _averageTotalCpuWhileInBackgroundPercent = sample(@"totalInBackground");
+    _averageBrowserCpuPercent = sample(@"browser");
+    _averageGpuProcessCpuPercent = sample(@"gpu");
+    _averageNetworkProcessCpuPercent = sample(@"network");
+    _averageRendererProcessCpuPercent = sample(@"renderer");
+    _averageExtensionEventProcessCpuPercent = sample(@"extensionEvent");
+    _idleWakeupsTotal = sample(@"wakeups");
+    _idleWakeupsTotalWhileInBackground = sample(@"wakeupsInBackground");
   }
   return self;
 }
@@ -924,11 +1053,15 @@ void StartAppMiscObservers() {
 
 #include "arc/gen/stubs/ArcCrashKeysReporter.inc"
 
-// Chromium sets its crash keys directly in Crashpad's annotation list, with no
-// notification an embedder could observe, so no onCrashKeyEmitted:value: is
-// sent; the app only forwards them to its crash reports.
+// Chromium sets its crash keys directly in Crashpad's annotation list with no
+// notification, so the list is read at startup and after each committed
+// main-frame navigation and changed keys are sent (integration report 003).
+// TODO(arc-alive): spec-questions.md Q109 (which keys stock sends).
 + (void)setArcCrashKeysObserver:(id<ArcCrashKeysObserver>)arcCrashKeysObserver {
   g_crash_keys_observer = arcCrashKeysObserver;
+  ArcPostToMain(^{
+    arc::EmitChangedCrashKeys();
+  });
 }
 
 @end
