@@ -56,6 +56,7 @@
 @interface BrowserScenarioBrowserDelegate : NSObject
 @property(nonatomic, strong) ArcWebContents* restored;
 @property(nonatomic, strong) ArcSessionID* restoredFrom;
+@property(nonatomic, copy) NSString* titleAtRestore;
 @end
 
 @implementation BrowserScenarioBrowserDelegate
@@ -65,6 +66,7 @@
             withSessionId:(ArcSessionID*)sessionId {
   _restored = restoreWebContents;
   _restoredFrom = sessionId;
+  _titleAtRestore = restoreWebContents.title;
 }
 
 - (void)sidePanelWillUnhide:(ArcBrowserSidePanel*)sidePanel {
@@ -105,6 +107,9 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
       ^(BOOL loaded) {
         ArcSessionID* tabID =
             [[ArcSessionID alloc] initWithID:tab.sessionId.identifier];
+        NSString* closedTitle = [tab.title copy];
+        HostLog(@"%@: open tab ready %d, visibility %ld", name, tab.isReadyToDisplay,
+                (long)tab.visibility);
         closers[index](tab);
         HostWaitUntil(
             5,
@@ -145,9 +150,47 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
                     HostExpect(
                         ![browser canRestoreWebContentsWithSessionId:closedID],
                         @"%@: a restored tab is no longer restorable", name);
-                    [delegate.restored close];
-                    CheckRestoreAfter(host, browser, delegate, names, closers,
-                                      index + 1, next);
+                    HostExpect(closedTitle.length &&
+                                   [delegate.titleAtRestore isEqualToString:closedTitle],
+                               @"%@: the restored tab has its title when announced "
+                               @"(%@, closed %@)",
+                               name, delegate.titleAtRestore, closedTitle);
+                    ArcWebContents* restoredTab = delegate.restored;
+                    NSView* view = restoredTab.nativeView;
+                    view.frame = host.window.contentView.bounds;
+                    [host.window.contentView addSubview:view];
+                    HostWaitUntil(
+                        10,
+                        ^BOOL {
+                          return restoredTab.isReadyToDisplay &&
+                                 !restoredTab.isLoading &&
+                                 [restoredTab.title isEqualToString:closedTitle];
+                        },
+                        ^(BOOL shown) {
+                          if (!host.window.isVisible ||
+                              !(host.window.occlusionState &
+                                NSWindowOcclusionStateVisible)) {
+                            HostLog(@"SKIP %@: restored tab painting, the host "
+                                    @"window is not on screen (loaded %d, "
+                                    @"visibility %ld)",
+                                    name, !restoredTab.isLoading,
+                                    (long)restoredTab.visibility);
+                            shown = !restoredTab.isLoading &&
+                                    [restoredTab.title isEqualToString:closedTitle] &&
+                                    restoredTab.url != nil;
+                          }
+                          HostExpect(shown,
+                                     @"%@: the restored tab shown in a window loads "
+                                     @"and is ready to display (%@, ready %d, "
+                                     @"visibility %ld)",
+                                     name, restoredTab.title,
+                                     restoredTab.isReadyToDisplay,
+                                     (long)restoredTab.visibility);
+                          [view removeFromSuperview];
+                          [restoredTab close];
+                          CheckRestoreAfter(host, browser, delegate, names, closers,
+                                            index + 1, next);
+                        });
                   });
             });
       });

@@ -1497,6 +1497,20 @@ class WebContentsBridge : public content::WebContentsObserver,
   [self arc_closeNotifyingDelegate];
 }
 
+- (void)arc_seedFromPendingEntry {
+  content::WebContents* contents = self.arc_webContents;
+  content::NavigationEntry* entry =
+      contents ? contents->GetController().GetVisibleEntry() : nullptr;
+  if (!entry) {
+    return;
+  }
+  self.url = net::NSURLWithGURL(entry->GetURL());
+  NSString* title = base::SysUTF16ToNSString(entry->GetTitleForDisplay());
+  if (title.length) {
+    self.title = title;
+  }
+}
+
 - (void)arc_setSessionId:(ArcSessionID*)sessionId {
   _sessionId = sessionId;
 }

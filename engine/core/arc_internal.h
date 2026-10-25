@@ -81,6 +81,8 @@ class WebContents;
 @property(nonatomic, readonly) BOOL arc_isUntracked;
 - (void)arc_closeNotifyingDelegate;
 - (void)arc_setSessionId:(ArcSessionID*)sessionId;
+// Takes url and title from the entry about to load, before it commits.
+- (void)arc_seedFromPendingEntry;
 @end
 
 @interface ArcWebContentsDevTools ()

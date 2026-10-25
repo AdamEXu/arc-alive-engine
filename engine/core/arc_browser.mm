@@ -428,6 +428,7 @@ constexpr NSInteger kCloseCancelled = 1;
   contents->GetController().Restore(selected, content::RestoreType::kRestored,
                                     &entries);
   contents->GetController().LoadIfNecessary();
+  [restored arc_seedFromPendingEntry];
   __weak ArcBrowser* weakSelf = self;
   ArcPostToMain(^{
     ArcBrowser* strongSelf = weakSelf;
