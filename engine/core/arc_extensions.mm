@@ -11,6 +11,7 @@
 #import "arc/core/arc_navigation_values.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/files/file_path.h"
+#include "base/functional/callback_helpers.h"
 #include "base/task/current_thread.h"
 #include "base/memory/raw_ptr.h"
 #include "base/one_shot_event.h"
@@ -38,6 +39,7 @@
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/url_formatter/url_formatter.h"
+#include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_widget_host_view.h"
@@ -1087,6 +1089,12 @@ class PopupObserver : public content::WebContentsObserver {
  public:
   PopupObserver(content::WebContents* contents, EngineExtensionPopup* popup)
       : content::WebContentsObserver(contents), popup_(popup) {
+    // The app sizes and places its popup window from the reported size, so
+    // the page has to lay out before, and whatever, its window's on-screen
+    // state; a non-hidden capture keeps the renderer producing frames.
+    keep_rendering_ = contents->IncrementCapturerCount(
+        gfx::Size(), /*stay_hidden=*/false, /*stay_awake=*/false,
+        /*is_activity=*/false);
     EnableAutoResize();
   }
 
@@ -1108,9 +1116,15 @@ class PopupObserver : public content::WebContentsObserver {
       EnableAutoResize();
     }
   }
+  void DidFinishNavigation(content::NavigationHandle* handle) override {
+    if (handle->IsInPrimaryMainFrame() && handle->HasCommitted()) {
+      EnableAutoResize();
+    }
+  }
   void WebContentsDestroyed() override;
 
  private:
+  base::ScopedClosureRunner keep_rendering_;
   __weak EngineExtensionPopup* popup_;
 };
 
@@ -1137,6 +1151,7 @@ NSMapTable<ArcBrowser*, EngineExtensionPopup*>* Popups() {
 }
 
 void PopupObserver::WebContentsDestroyed() {
+  keep_rendering_.RunAndReset();
   EngineExtensionPopup* popup = popup_;
   ArcPostToMain(^{
     [popup didClose];
