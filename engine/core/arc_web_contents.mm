@@ -2809,6 +2809,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (void)arc_rendererUnresponsive:(content::RenderWidgetHost*)host
                        restarter:(base::RepeatingClosure)restarter {
+  LOG(INFO) << "ArcCore: renderer unresponsive";
   if (_hungRendererDialog.arc_isPending || !host) {
     return;
   }

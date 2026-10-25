@@ -726,11 +726,19 @@ HOST_SCENARIO(wc_core) {
     },
     ^(dispatch_block_t next) {
       CoreWhenVisible(host.window, contents, @"hung renderer checks", next, ^{
+      // Chromium reports hangs only for visible contents; an occluded window
+      // (no display or a covered session) turns the page occluded mid-step.
+      if (!(host.window.occlusionState & NSWindowOcclusionStateVisible)) {
+        HostLog(@"SKIP hung renderer checks: the host window is occluded");
+        next();
+        return;
+      }
       // The hang monitor fires 15 s after input the renderer does not answer.
       CoreRun(contents,
               @"setTimeout(() => { const end = Date.now() + 24000;"
               @"while (Date.now() < end) {} }, 200); 0",
               nil);
+      [host.window makeFirstResponder:contents.nativeView];
       HostAfter(0.6, ^{
         CoreMouse(host.window, view, NSEventTypeLeftMouseDown,
                   NSEventTypeLeftMouseUp);

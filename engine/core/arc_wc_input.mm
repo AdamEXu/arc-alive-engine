@@ -282,6 +282,9 @@ void DispatchTabActivated(content::WebContents* contents) {
     event.text[0] = text[0];
     event.unmodified_text[0] = text[0];
   }
+  // Blink drops key events for a page without focus; automation types into
+  // the page whether or not it is the window's first responder.
+  widget->Focus();
   widget->ForwardKeyboardEvent(event);
   return YES;
 }
