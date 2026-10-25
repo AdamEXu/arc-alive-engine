@@ -1,0 +1,446 @@
+// Extensions: unpacked install, listing, enable/disable, toolbar actions and
+// pinning, uninstall (runtime-observations.md 7.3, 7.5, 7.6).
+
+#import "host.h"
+
+@interface ExtensionsRecorder : NSObject <ArcBrowserContextExtensionsDelegate,
+                                          ArcBrowserDelegate>
+@property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@property(nonatomic, strong) NSArray* lastActions;
+@property(nonatomic, strong) ArcExtensionToolbarAction* lastAction;
+@property(nonatomic) BOOL ready;
+@end
+
+@implementation ExtensionsRecorder
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _events = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (BOOL)has:(NSString*)event {
+  return [_events containsObject:event];
+}
+
+- (void)browserContext:(ArcBrowserContext*)browserContext
+    didEnableExtension:(NSString*)enableExtension {
+  [_events addObject:[@"enable:" stringByAppendingString:enableExtension]];
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+    didDisableExtension:(NSString*)disableExtension {
+  [_events addObject:[@"disable:" stringByAppendingString:disableExtension]];
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+    didInstallExtension:(NSString*)installExtension {
+  [_events addObject:[@"install:" stringByAppendingString:installExtension]];
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+    didUninstallExtension:(NSString*)uninstallExtension {
+  [_events addObject:[@"uninstall:" stringByAppendingString:uninstallExtension]];
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+    didFailLoadUnpacked:(NSString*)loadUnpacked
+      withManifestError:(NSString*)manifestError {
+  HostLog(@"<- didFailLoadUnpacked: %@ %@", loadUnpacked, manifestError);
+  [_events addObject:@"failUnpacked"];
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+               didFail:(NSString*)fail
+      withRuntimeError:(ArcExtensionRuntimeError*)runtimeError {
+  HostLog(@"<- runtime error %@: %@", fail, runtimeError.message);
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+               didFail:(NSString*)fail
+     withManifestError:(NSString*)manifestError {
+  HostLog(@"<- manifest error %@: %@", fail, manifestError);
+}
+- (void)browserContext:(ArcBrowserContext*)browserContext
+               didFail:(NSString*)fail
+     withInternalError:(NSString*)internalError {
+  HostLog(@"<- internal error %@: %@", fail, internalError);
+}
+- (void)browserContextDidExtensionSystemReady:(ArcBrowserContext*)context {
+  _ready = YES;
+}
+
+- (void)browser:(ArcBrowser*)browser
+    didUpdateExtensionToolbarActions:(NSArray*)extensionToolbarActions {
+  _lastActions = extensionToolbarActions;
+}
+- (void)browser:(ArcBrowser*)browser
+    didUpdateExtensionToolbarAction:(ArcExtensionToolbarAction*)action {
+  _lastAction = action;
+}
+- (void)browser:(ArcBrowser*)browser
+    didOpenExtensionPopup:(NSString*)openExtensionPopup
+              webContents:(ArcWebContents*)webContents {
+}
+- (void)browser:(ArcBrowser*)browser
+    didResizeExtensionPopup:(NSString*)resizeExtensionPopup
+                       size:(CGSize)size {
+}
+- (void)browser:(ArcBrowser*)browser
+    didCloseExtensionPopup:(NSString*)closeExtensionPopup {
+}
+- (void)browser:(ArcBrowser*)browser
+    didCreateNewWebContents:(ArcWebContents*)createNewWebContents
+                   isActive:(BOOL)active {
+}
+- (void)browser:(ArcBrowser*)browser
+    didRestoreWebContents:(ArcWebContents*)restoreWebContents
+            withSessionId:(ArcSessionID*)sessionId {
+}
+- (void)browser:(ArcBrowser*)browser
+    didChangeFullscreenState:(BOOL)fullscreenState
+                 initiatedBy:(NSInteger)initiatedBy {
+}
+- (void)browser:(ArcBrowser*)browser didAskAbout:(NSString*)askAbout {
+}
+- (void)browser:(ArcBrowser*)browser didAskAboutImage:(NSURL*)askAboutImage {
+}
+- (void)browser:(ArcBrowser*)browser
+    didRequestExtensionPermissions:(ArcExtensionInfo*)extensionPermissions
+                        completion:(void (^)(BOOL))completion {
+  completion(YES);
+}
+- (void)browser:(ArcBrowser*)browser
+    createTabGroupWithSessionIds:(NSArray*)sessionIds
+                      properties:(ArcTabGroupProperties*)properties
+                      completion:(void (^)(ArcTabGroupResult*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    addTabsToGroupWithId:(NSString*)groupWithId
+              sessionIds:(NSArray*)sessionIds
+              completion:(void (^)(ArcTabGroupResult*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    removeTabsFromGroupWithSessionIds:(NSArray*)groupWithSessionIds
+                           completion:(void (^)(ArcTabGroupResult*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    updateTabGroupWithId:(NSString*)id_
+              properties:(ArcTabGroupProperties*)properties
+              completion:(void (^)(ArcTabGroupResult*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    moveTabGroupWithId:(NSString*)id_
+            toNewIndex:(NSInteger)newIndex
+            completion:(void (^)(ArcTabGroupResult*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    getTabGroupWithId:(NSString*)id_
+           completion:(void (^)(ArcTabGroupInfo*))completion {
+}
+- (void)browser:(ArcBrowser*)browser
+    getAllTabGroupsWithCompletion:(void (^)(NSArray*))completion {
+}
+- (NSInteger)browser:(ArcBrowser*)browser
+    extensionGroupIdForTabWithSessionId:(NSInteger)tabWithSessionId {
+  return -1;
+}
+
+@end
+
+static ExtensionsRecorder* g_recorder;
+static ArcBrowser* g_browser;
+
+static NSString* WriteTestExtension(void) {
+  NSString* dir = HostOption(@"host-testext-dir", nil);
+  if (!dir) {
+    NSString* exe = NSProcessInfo.processInfo.arguments.firstObject;
+    // out/host/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost
+    dir = [[[[[exe stringByDeletingLastPathComponent]
+        stringByDeletingLastPathComponent] stringByDeletingLastPathComponent]
+        stringByDeletingLastPathComponent]
+        stringByAppendingPathComponent:@"testext"];
+  }
+  [NSFileManager.defaultManager createDirectoryAtPath:dir
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  NSDictionary* manifest = @{
+    @"manifest_version" : @3,
+    @"name" : @"Probe",
+    @"version" : @"1.0",
+    @"description" : @"arc-alive test extension",
+    @"permissions" : @[ @"storage" ],
+    @"host_permissions" : @[ @"<all_urls>" ],
+    @"action" : @{@"default_title" : @"Probe"},
+    @"background" : @{@"service_worker" : @"background.js"},
+  };
+  NSData* json = [NSJSONSerialization dataWithJSONObject:manifest
+                                                 options:NSJSONWritingPrettyPrinted
+                                                   error:nil];
+  [json writeToFile:[dir stringByAppendingPathComponent:@"manifest.json"]
+         atomically:YES];
+  [@"chrome.action.onClicked.addListener(() => {});\n"
+      writeToFile:[dir stringByAppendingPathComponent:@"background.js"]
+       atomically:YES
+         encoding:NSUTF8StringEncoding
+            error:nil];
+  return dir;
+}
+
+static ArcExtensionInfo* FindInfo(NSArray* list, NSString* extensionId) {
+  for (ArcExtensionInfo* info in list) {
+    if ([info.id isEqualToString:extensionId]) {
+      return info;
+    }
+  }
+  return nil;
+}
+
+static ArcExtensionToolbarAction* FindAction(NSArray* actions,
+                                             NSString* extensionId) {
+  for (ArcExtensionToolbarAction* action in actions) {
+    if ([action.id isEqualToString:extensionId]) {
+      return action;
+    }
+  }
+  return nil;
+}
+
+static void Finish(dispatch_block_t done) {
+  [g_browser tryToCloseSkipBeforeUnloadHandlers:NO
+                                       callback:^(NSInteger result) {
+                                         g_browser = nil;
+                                         done();
+                                       }];
+}
+
+static void Uninstall(ArcBrowserContextExtensions* extensions,
+                      NSString* extensionId, dispatch_block_t done) {
+  [extensions uninstallExtension:extensionId];
+  HostWaitUntil(
+      5,
+      ^BOOL {
+        return [g_recorder has:[@"uninstall:" stringByAppendingString:extensionId]];
+      },
+      ^(BOOL satisfied) {
+        HostExpect(satisfied, @"didUninstallExtension:");
+        HostExpect(FindInfo([extensions listExtensions], extensionId) == nil,
+                   @"uninstalled extension is no longer listed");
+        Finish(done);
+      });
+}
+
+static void CheckFailure(ArcBrowserContextExtensions* extensions,
+                         NSString* extensionId, dispatch_block_t done) {
+  __block BOOL called = NO;
+  __block NSUInteger failResult = 0;
+  [extensions
+      installExtensionFromUnpackedPath:@"/nonexistent/arc-alive-extension"
+                            completion:^(NSString* failedId, NSUInteger result) {
+                              called = YES;
+                              failResult = result;
+                            }];
+  HostWaitUntil(
+      5,
+      ^BOOL {
+        return called && [g_recorder has:@"failUnpacked"];
+      },
+      ^(BOOL satisfied) {
+        HostExpect(satisfied && failResult != 0,
+                   @"bad unpacked path: nonzero result %lu and "
+                   @"didFailLoadUnpacked:",
+                   (unsigned long)failResult);
+        Uninstall(extensions, extensionId, done);
+      });
+}
+
+static void CheckEnableDisable(ArcBrowserContextExtensions* extensions,
+                               NSString* extensionId, dispatch_block_t done) {
+  [extensions disableExtension:extensionId];
+  HostWaitUntil(
+      5,
+      ^BOOL {
+        return [g_recorder has:[@"disable:" stringByAppendingString:extensionId]];
+      },
+      ^(BOOL disabled) {
+        HostExpect(disabled, @"didDisableExtension:");
+        HostExpect(![extensions getExtensionInfo:extensionId].enabled,
+                   @"info.enabled NO after disable");
+        HostExpect(FindAction(g_recorder.lastActions, extensionId) == nil,
+                   @"disabled extension leaves the toolbar");
+        [extensions enableExtension:extensionId];
+        HostWaitUntil(
+            5,
+            ^BOOL {
+              return [g_recorder
+                  has:[@"enable:" stringByAppendingString:extensionId]];
+            },
+            ^(BOOL enabled) {
+              HostExpect(enabled, @"didEnableExtension:");
+              HostExpect([extensions getExtensionInfo:extensionId].enabled,
+                         @"info.enabled YES after enable");
+              CheckFailure(extensions, extensionId, done);
+            });
+      });
+}
+
+static void CheckToolbar(ArcBrowserContextExtensions* extensions,
+                         NSString* extensionId, dispatch_block_t done) {
+  HostWaitUntil(
+      5,
+      ^BOOL {
+        return FindAction(g_recorder.lastActions, extensionId) != nil;
+      },
+      ^(BOOL satisfied) {
+        HostExpect(satisfied, @"browser:didUpdateExtensionToolbarActions: "
+                              @"lists the new action");
+        ArcExtensionToolbarAction* action =
+            FindAction(g_recorder.lastActions, extensionId);
+        HostLog(@"toolbar action: \"%@\" tooltip \"%@\" enabled %d pinned %@",
+                action.accessibleName, action.tooltipText, action.enabled,
+                action.pinnedPosition);
+        HostExpect([action.accessibleName hasPrefix:@"Probe"] &&
+                       [action.tooltipText hasPrefix:@"Probe"],
+                   @"action name and tooltip start with the title");
+        HostExpect(action.icon != nil, @"action icon");
+        HostExpect(action.pinnedPosition == nil, @"new action is not pinned");
+        [g_browser pinExtension:extensionId];
+        HostWaitUntil(
+            5,
+            ^BOOL {
+              return [[extensions getPinnedExtensionOrder]
+                         containsObject:extensionId] &&
+                     FindAction(g_recorder.lastActions, extensionId)
+                         .pinnedPosition != nil;
+            },
+            ^(BOOL pinned) {
+              HostExpect(pinned, @"pinExtension: pins (order and "
+                                 @"pinnedPosition)");
+              [g_browser moveExtension:extensionId targetIndex:0];
+              [g_browser unpinExtension:extensionId];
+              HostExpect(![[extensions getPinnedExtensionOrder]
+                             containsObject:extensionId],
+                         @"unpinExtension: unpins");
+              [g_browser executeExtensionAction:extensionId];
+              HostExpect(YES, @"executeExtensionAction: returns");
+              CheckEnableDisable(extensions, extensionId, done);
+            });
+      });
+}
+
+static void CheckInstalled(ArcBrowserContextExtensions* extensions,
+                           NSString* extensionId, dispatch_block_t done) {
+  HostExpect([g_recorder has:[@"install:" stringByAppendingString:extensionId]],
+             @"didInstallExtension:");
+  ArcExtensionInfo* info = FindInfo([extensions listExtensions], extensionId);
+  HostExpect(info != nil, @"listExtensions contains the new extension");
+  NSString* url = [NSString stringWithFormat:@"chrome-extension://%@/", extensionId];
+  HostExpect([info.name isEqualToString:@"Probe"] &&
+                 [info.version isEqualToString:@"1.0"] &&
+                 [info.description isEqualToString:@"arc-alive test extension"],
+             @"info name/version/description");
+  HostExpect([info.url.absoluteString isEqualToString:url], @"info url %@",
+             info.url);
+  HostExpect(info.enabled && info.hasAction && !info.fromWebstore,
+             @"info enabled, hasAction, not from webstore");
+  HostExpect(info.icon != nil, @"info icon");
+  HostExpect([info.permissions containsObject:@"storage"],
+             @"info permissions %@", info.permissions);
+  HostExpect([[extensions getExtensionInfo:extensionId].id
+                 isEqualToString:extensionId],
+             @"getExtensionInfo:");
+  CheckToolbar(extensions, extensionId, done);
+}
+
+// Integration report 001, finding 10: --load-extension=tests/host/loadext.
+static void CheckCommandLineExtension(HostDelegate* host,
+                                      ArcBrowserContextExtensions* extensions) {
+  ArcExtensionInfo* loaded = nil;
+  for (ArcExtensionInfo* info in [extensions listExtensions]) {
+    if ([info.name isEqualToString:@"Probe Extension"]) {
+      loaded = info;
+    }
+  }
+  HostExpect(loaded != nil && loaded.id.length == 32 && loaded.enabled &&
+                 loaded.hasAction && !loaded.fromWebstore &&
+                 [loaded.version isEqualToString:@"1.0"] && loaded.icon != nil &&
+                 loaded.permissions.count > 0 &&
+                 [loaded.url.absoluteString
+                     isEqualToString:[NSString stringWithFormat:
+                                                   @"chrome-extension://%@/",
+                                                   loaded.id]],
+             @"--load-extension: listExtensions has \"Probe Extension\" (%@)",
+             loaded.id);
+  HostExpect([host.webContents.title isEqualToString:@"probe content script ran"],
+             @"--load-extension: content script ran on the first page (title "
+             @"\"%@\")",
+             host.webContents.title);
+}
+
+HOST_SCENARIO(extensions) {
+  g_recorder = [[ExtensionsRecorder alloc] init];
+  g_browser = [host.application createBrowser:host.context
+                                 withDelegate:nil
+                                    forWindow:NSUUID.UUID.UUIDString];
+  [g_browser setDelegate:g_recorder];
+  ArcWebContents* tab =
+      [g_browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [tab.navigationController load:[NSURL URLWithString:@"https://example.com"]
+                 initiatorOrigin:nil];
+  ArcBrowserContextExtensions* extensions = host.context.extensions;
+  [extensions setDelegate:g_recorder];
+  [extensions listExtensions];
+  if (HostOption(@"load-extension", nil)) {
+    HostWaitUntil(
+        5,
+        ^BOOL {
+          return g_recorder.lastActions.count > 0 && g_recorder.lastAction != nil;
+        },
+        ^(BOOL announced) {
+          ArcExtensionToolbarAction* action = g_recorder.lastAction;
+          HostExpect(announced && action.id.length == 32 && action.icon != nil &&
+                         [action.accessibleName hasPrefix:@"Probe Extension"] &&
+                         action.pinnedPosition == nil,
+                     @"--load-extension: didUpdateExtensionToolbarAction(s): "
+                     @"after listExtensions (\"%@\")",
+                     action.tooltipText);
+        });
+  }
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return extensions.isExtensionSystemReady && g_recorder.ready;
+      },
+      ^(BOOL ready) {
+        HostExpect(ready, @"isExtensionSystemReady and "
+                          @"browserContextDidExtensionSystemReady:");
+        if (HostOption(@"load-extension", nil)) {
+          CheckCommandLineExtension(host, extensions);
+        }
+        NSString* dir = WriteTestExtension();
+        __block NSString* installedId = nil;
+        __block NSUInteger installResult = NSUIntegerMax;
+        __block BOOL returned = NO;
+        __block BOOL async = YES;
+        [extensions installExtensionFromUnpackedPath:dir
+                                          completion:^(NSString* extensionId,
+                                                       NSUInteger result) {
+                                            async = returned;
+                                            installedId = extensionId;
+                                            installResult = result;
+                                          }];
+        returned = YES;
+        HostWaitUntil(
+            10,
+            ^BOOL {
+              return installedId != nil;
+            },
+            ^(BOOL installed) {
+              HostExpect(installed && async && installResult == 0 &&
+                             installedId.length == 32,
+                         @"installExtensionFromUnpackedPath: -> %@ result %lu",
+                         installedId, (unsigned long)installResult);
+              if (!installedId.length) {
+                Finish(done);
+                return;
+              }
+              CheckInstalled(extensions, installedId, done);
+            });
+      });
+}

@@ -17,6 +17,11 @@ BOOL BrowserAutocomplete(ArcBrowser* browser,
 void BrowserDeleteAutocompleteMatch(ArcBrowser* browser,
                                     ArcAutocompleteMatch* match);
 
+// Backs -[ArcBrowserContext createAutocompleteControllerWithProviders:].
+ArcBrowserContextAutocomplete* ContextCreateAutocompleteController(
+    ArcBrowserContext* context,
+    NSUInteger providers);
+
 }  // namespace arc
 
 #endif  // ARC_CORE_ARC_AUTOCOMPLETE_H_

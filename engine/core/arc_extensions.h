@@ -12,6 +12,10 @@ void BrowserMoveExtension(ArcBrowser* browser,
                           id extensionId,
                           NSUInteger targetIndex);
 void BrowserShowExtensionContextMenu(ArcBrowser* browser, id extensionId);
+// Every toolbar action of the browser's profile, pinned ones first.
+NSArray<ArcExtensionToolbarAction*>* ToolbarActionsForBrowser(
+    ArcBrowser* browser);
+
 void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
                                          id extensionId,
                                          id inputText,

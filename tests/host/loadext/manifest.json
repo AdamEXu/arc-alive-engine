@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Probe Extension",
+  "version": "1.0",
+  "description": "arc-alive --load-extension test extension",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": {"default_title": "Probe Extension"},
+  "content_scripts": [{"matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_end"}]
+}
