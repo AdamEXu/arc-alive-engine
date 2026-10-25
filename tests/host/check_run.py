@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks a finished test-host run: no failed CHECK lines, the engine's
 command-line switches on the children, and Chromium's clean-exit markers
-(runtime-observations.md 9.6, 9.7). Usage: check_run.py <run.log> <profile dir>"""
+(runtime-observations.md 9.6, 9.7) and the stock feature state (10.1, 10.2). Usage: check_run.py <run.log> <profile dir>"""
 import json
 import os
 import re
@@ -46,4 +46,16 @@ check(state.get('user_experience_metrics', {}).get('stability', {})
 prefs = json.load(open(os.path.join(profile, 'User Data', 'Default', 'Preferences')))
 check(prefs.get('profile', {}).get('exit_type') == 'Normal',
       'Default/Preferences profile.exit_type = "Normal"')
+feature_state = os.path.join(profile, 'User Data', 'ChromeFeatureState')
+if os.path.exists(feature_state):
+    fs = json.load(open(feature_state))
+    disabled = {f.split('<')[0] for f in fs.get('disable-features', '').split(',')}
+    trials = fs.get('force-fieldtrials', '')
+    check('BackForwardCache' in disabled and
+          'ArcFeatureOverrideStudy_BackForwardCache/Disable' in trials,
+          'stock feature state: BackForwardCache disabled through its override trial')
+    check('UkmSamplingRate/Sampled_NoSeed_Stable' in trials,
+          'stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable')
+    check('PrepopulatedEnginesMigration' not in trials,
+          'no field-trial testing config studies')
 sys.exit(1 if failures else 0)
