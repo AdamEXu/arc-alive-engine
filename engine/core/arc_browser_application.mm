@@ -5,6 +5,7 @@
 #import "arc/core/arc_app_misc.h"
 #import "arc/core/arc_br_profiles.h"
 #import "arc/core/arc_engine.h"
+#import "arc/core/arc_engine_hooks.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #import <Security/Security.h>
@@ -19,7 +20,9 @@
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
+#include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
+#include "components/enterprise/browser/controller/browser_dm_token_storage.h"
 #include "components/os_crypt/common/keychain_password_mac.h"
 #include "components/os_crypt/common/os_crypt_switches.h"
 #include "components/version_info/version_info.h"
@@ -166,6 +169,8 @@ bool ReadOrCreateSafeStorageKey() {
   void (^_breadcrumbCallback)(ArcBreadcrumb*);
   void (^_dumpWithoutCrashingCallback)(NSString*, NSInteger);
   void (^_webContentsCloseDebugLogCallback)(NSString*, NSInteger);
+  id _blockLists;
+  id _artifactAllowedScriptSources;
 }
 
 + (ArcBrowserApplication*)arc_current {
@@ -429,6 +434,8 @@ bool ReadOrCreateSafeStorageKey() {
 
 - (void)arc_browserProcessDidStart {
   arc::StartAppMiscObservers();
+  arc::InstallWebLoginHandlerFactory();
+  arc::InstallContextDevToolsHooks();
   if (_configuration.shouldLoadAllProfilesAtStartup) {
     for (ArcBrowserContextAttributes* attributes in
          [self availableBrowserContextAttributes]) {
@@ -504,6 +511,53 @@ bool ReadOrCreateSafeStorageKey() {
 
 - (NSArray<ArcBrowserApplicationDebugProperty*>*)debugProperties {
   return arc::DebugProperties();
+}
+
+- (void)showTaskManager {
+  if (!arc::IsShuttingDown()) {
+    chrome::ShowTaskManager(nullptr);
+  }
+}
+
+// TODO(arc-alive): spec-questions.md Q107 (return class and coordinate
+// space of frameForDisplayId:error:; an NSValue with the screen's frame in
+// Cocoa screen coordinates is returned).
+- (id)frameForDisplayId:(NSInteger)displayId error:(NSError**)error {
+  for (NSScreen* screen in [NSScreen screens]) {
+    NSNumber* number = screen.deviceDescription[@"NSScreenNumber"];
+    if ([number isKindOfClass:[NSNumber class]] &&
+        number.integerValue == displayId) {
+      return [NSValue valueWithRect:screen.frame];
+    }
+  }
+  if (error) {
+    *error = [NSError
+        errorWithDomain:ArcErrorDomain
+                   code:-1
+               userInfo:@{NSLocalizedDescriptionKey : @"no such display"}];
+  }
+  return nil;
+}
+
+// Chromium's machine-level enrollment client id, only while the browser is
+// enrolled in cloud management; nil on an unmanaged Mac.
+- (id)getEnterpriseDeviceID {
+  policy::BrowserDMTokenStorage* storage = policy::BrowserDMTokenStorage::Get();
+  if (!storage || !storage->RetrieveDMToken().is_valid()) {
+    return nil;
+  }
+  std::string client_id = storage->RetrieveClientId();
+  return client_id.empty() ? nil : base::SysUTF8ToNSString(client_id);
+}
+
+// Lists for the native ad blocker (ArcFeature 11, off in stock,
+// runtime-observations.md 9.2), which the engine does not have; kept only.
+- (void)setBlockLists:(id)blockLists {
+  _blockLists = blockLists;
+}
+
+- (void)setArtifactAllowedScriptSources:(id)artifactAllowedScriptSources {
+  _artifactAllowedScriptSources = artifactAllowedScriptSources;
 }
 
 #include "arc/gen/stubs/ArcBrowserApplication.inc"

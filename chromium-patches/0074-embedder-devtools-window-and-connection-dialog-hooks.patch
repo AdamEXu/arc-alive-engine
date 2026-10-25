@@ -1,0 +1,85 @@
+diff --git a/chrome/browser/devtools/devtools_connection_dialog.cc b/chrome/browser/devtools/devtools_connection_dialog.cc
+index 87243b09b8..a9dff45b2d 100644
+--- a/chrome/browser/devtools/devtools_connection_dialog.cc
++++ b/chrome/browser/devtools/devtools_connection_dialog.cc
+@@ -22,10 +22,31 @@
+ 
+ DEFINE_LOCAL_ELEMENT_IDENTIFIER_VALUE(kCancelButtonId);
+ 
++using EmbedderDevToolsConnectionDialogHandler =
++    void (*)(DevToolsConnectionDialog::AcceptCallback);
++
++namespace {
++EmbedderDevToolsConnectionDialogHandler
++    g_embedder_devtools_connection_dialog_handler = nullptr;
++}  // namespace
++
++// arc-alive: lets an embedder ask the user itself whether to accept a remote
++// debugging connection (declared by the embedder, not in a header).
++void SetEmbedderDevToolsConnectionDialogHandler(
++    EmbedderDevToolsConnectionDialogHandler handler);
++void SetEmbedderDevToolsConnectionDialogHandler(
++    EmbedderDevToolsConnectionDialogHandler handler) {
++  g_embedder_devtools_connection_dialog_handler = handler;
++}
++
+ // static
+ DevToolsConnectionDialog* DevToolsConnectionDialog::Show(
+     BrowserWindowInterface* browser,
+     DevToolsConnectionDialog::AcceptCallback callback) {
++  if (g_embedder_devtools_connection_dialog_handler) {
++    g_embedder_devtools_connection_dialog_handler(std::move(callback));
++    return nullptr;
++  }
+   return new DevToolsConnectionDialog(browser, std::move(callback));
+ }
+ 
+diff --git a/chrome/browser/devtools/devtools_window.cc b/chrome/browser/devtools/devtools_window.cc
+index 7613579e79..e70f52fa16 100644
+--- a/chrome/browser/devtools/devtools_window.cc
++++ b/chrome/browser/devtools/devtools_window.cc
+@@ -137,6 +137,21 @@ using content::DevToolsAgentHost;
+ using content::GlobalRenderFrameHostId;
+ using content::WebContents;
+ 
++using EmbedderDevToolsOpenHandler =
++    bool (*)(scoped_refptr<content::DevToolsAgentHost>, Profile*);
++
++namespace {
++EmbedderDevToolsOpenHandler g_embedder_devtools_open_handler = nullptr;
++}  // namespace
++
++// arc-alive: lets an embedder that hosts DevTools front ends in its own
++// windows open them instead of a DevTools browser window (declared by the
++// embedder, not in a header). The handler returns true when it handled `host`.
++void SetEmbedderDevToolsOpenHandler(EmbedderDevToolsOpenHandler handler);
++void SetEmbedderDevToolsOpenHandler(EmbedderDevToolsOpenHandler handler) {
++  g_embedder_devtools_open_handler = handler;
++}
++
+ namespace {
+ 
+ typedef std::vector<DevToolsWindow*> DevToolsWindows;
+@@ -734,6 +749,11 @@ void DevToolsWindow::OpenDevToolsWindow(
+     return;
+   }
+ 
++  if (g_embedder_devtools_open_handler &&
++      g_embedder_devtools_open_handler(agent_host, profile)) {
++    return;
++  }
++
+   std::string type = agent_host->GetType();
+ 
+   bool is_worker = type == DevToolsAgentHost::kTypeServiceWorker ||
+@@ -882,6 +902,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
+     if (!profile) {
+       profile = GetProfileForDevToolsWindow(inspected_web_contents);
+     }
++    if (g_embedder_devtools_open_handler &&
++        g_embedder_devtools_open_handler(agent, profile)) {
++      return;
++    }
+     base::RecordAction(base::UserMetricsAction("DevTools_InspectRenderer"));
+     std::string panel;
+     switch (action.type()) {

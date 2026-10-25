@@ -193,6 +193,54 @@ static void CheckLayout(HostDelegate* host, dispatch_block_t next) {
   });
 }
 
+// Target.* is answered by the browser process, synchronously inside the send;
+// the completion must still arrive, and after execute: returns.
+static void CheckBrowserSideCommand(HostDelegate* host, dispatch_block_t next) {
+  DevToolsScenarioCommand* command = [[DevToolsScenarioCommand alloc] init];
+  command.domain = @"Target";
+  command.name = @"getTargetInfo";
+  command.params = @"{}";
+  __block NSString* result = nil;
+  __block BOOL returned = NO;
+  __block BOOL ranBeforeReturn = NO;
+  BOOL sent = [host.webContents.devTools
+         execute:command
+      completion:^(NSString* json, NSError* failure) {
+        ranBeforeReturn = !returned;
+        result = json ?: failure.localizedDescription ?: @"";
+      }
+           error:nil];
+  returned = YES;
+  HostExpect(sent, @"Target.getTargetInfo sent");
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return result != nil;
+      },
+      ^(BOOL satisfied) {
+        NSData* data = [result dataUsingEncoding:NSUTF8StringEncoding];
+        NSDictionary* parsed =
+            data ? [NSJSONSerialization JSONObjectWithData:data
+                                                   options:0
+                                                     error:nil]
+                 : nil;
+        NSDictionary* info = [parsed isKindOfClass:[NSDictionary class]]
+                                 ? parsed[@"targetInfo"]
+                                 : nil;
+        NSString* targetId = info[@"targetId"];
+        HostExpect(satisfied && !ranBeforeReturn,
+                   @"Target.getTargetInfo answers asynchronously");
+        HostExpect([targetId isKindOfClass:[NSString class]] &&
+                       targetId.length > 0 &&
+                       [info[@"type"] isEqualToString:@"page"] &&
+                       [info[@"url"] isEqualToString:
+                                         host.webContents.url.absoluteString],
+                   @"Target.getTargetInfo gives the page's targetId (%@)",
+                   result);
+        next();
+      });
+}
+
 static void CheckProtocol(HostDelegate* host, dispatch_block_t next) {
   ArcWebContentsDevTools* devTools = host.webContents.devTools;
   DevToolsScenarioEvent* event = [[DevToolsScenarioEvent alloc] init];
@@ -232,7 +280,7 @@ static void CheckProtocol(HostDelegate* host, dispatch_block_t next) {
         HostExpect([consoleParams containsString:@"arc-alive"],
                    @"Runtime.consoleAPICalled notification");
         HostExpect([devTools unsubscribe:subscription], @"unsubscribe:");
-        next();
+        CheckBrowserSideCommand(host, next);
       });
 }
 

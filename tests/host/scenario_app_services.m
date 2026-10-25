@@ -1,0 +1,586 @@
+// Value classes, HTTP auth, tracing, context DevTools, PDF text, page info
+// dialogs and the remaining application services.
+
+#import "host.h"
+
+@interface AppServicesProbe : NSObject <ArcTracingControllerDelegate,
+                                        ArcPerformanceObserver>
+@property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@property(nonatomic, strong) ArcWebLoginDialog* loginDialog;
+@property(nonatomic, strong) ArcBrowserContextDevTools* contextDevTools;
+@property(nonatomic, copy) NSString* tracePath;
+@property(nonatomic) BOOL startedOffMain;
+@end
+
+@implementation AppServicesProbe
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _events = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (void)record:(NSString*)event {
+  HostLog(@"<- %@", event);
+  [_events addObject:event];
+}
+
+- (BOOL)has:(NSString*)event {
+  return [_events containsObject:event];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    showWebLoginDialog:(ArcWebLoginDialog*)dialog {
+  _loginDialog = dialog;
+  [self record:@"showWebLoginDialog"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didAutoFillWebLoginDialog:(ArcLoginCredentials*)credentials {
+  [self record:@"didAutoFillWebLoginDialog"];
+}
+
+- (void)webContentsDidCloseWebLoginDialog:(ArcWebContents*)webContents {
+  [self record:@"didCloseWebLoginDialog"];
+}
+
+- (void)browserContext:(ArcBrowserContext*)context
+          showDevTools:(ArcBrowserContextDevTools*)devTools
+                   for:(NSString*)identifier {
+  _contextDevTools = devTools;
+  [self record:[@"showDevTools:" stringByAppendingString:identifier ?: @"nil"]];
+}
+
+- (void)browserContext:(ArcBrowserContext*)context
+      didCloseDevTools:(NSString*)identifier {
+  [self record:[@"didCloseDevTools:" stringByAppendingString:identifier ?: @"nil"]];
+}
+
+- (void)tracingControllerDidStartTracing:(ArcTracingController*)controller {
+  HostExpect([NSThread isMainThread], @"tracing start callback on main");
+  [self record:@"traceStarted"];
+}
+
+- (void)tracingController:(ArcTracingController*)controller
+       didCompleteTracing:(NSString*)path {
+  _tracePath = path;
+  [self record:@"traceCompleted"];
+}
+
+- (void)tracingControllerDidAbortTracing:(ArcTracingController*)controller {
+  [self record:@"traceAborted"];
+}
+
+- (void)onBatterySaverModeChanged:(BOOL)active {
+  [self record:active ? @"batterySaverOn" : @"batterySaverOff"];
+}
+
+@end
+
+typedef void (^Step)(dispatch_block_t next);
+
+static void RunSteps(NSArray<Step>* steps, NSUInteger index,
+                     dispatch_block_t done) {
+  if (index >= steps.count) {
+    done();
+    return;
+  }
+  steps[index](^{
+    RunSteps(steps, index + 1, done);
+  });
+}
+
+static void WaitFor(NSTimeInterval timeout, BOOL (^condition)(void),
+                    NSString* what, dispatch_block_t next) {
+  HostWaitUntil(timeout, condition, ^(BOOL satisfied) {
+    HostExpect(satisfied, @"%@", what);
+    next();
+  });
+}
+
+static NSTask* StartAuthServer(int port) {
+  NSString* path = [[NSString stringWithUTF8String:__FILE__]
+      stringByDeletingLastPathComponent];
+  NSTask* task = [[NSTask alloc] init];
+  task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/python3"];
+  task.arguments = @[
+    [path stringByAppendingPathComponent:@"auth_server.py"],
+    [NSString stringWithFormat:@"%d", port]
+  ];
+  task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+  task.standardError = [NSFileHandle fileHandleWithNullDevice];
+  [task launchAndReturnError:nil];
+  return task;
+}
+
+static NSArray<NSWindow*>* VisibleWindows(void) {
+  NSMutableArray* windows = [NSMutableArray array];
+  for (NSWindow* window in [NSApp windows]) {
+    if (window.isVisible) {
+      [windows addObject:window];
+    }
+  }
+  return windows;
+}
+
+static NSArray<NSWindow*>* NewWindows(NSArray<NSWindow*>* before) {
+  NSMutableArray* added = [NSMutableArray array];
+  for (NSWindow* window in VisibleWindows()) {
+    if (![before containsObject:window]) {
+      [added addObject:window];
+    }
+  }
+  return added;
+}
+
+static void CheckValueClasses(void) {
+  ArcColor* color = [[ArcColor alloc] initWithR:1 g:2 b:3 a:255];
+  HostExpect(color.r == 1 && color.g == 2 && color.b == 3 && color.a == 255,
+             @"ArcColor keeps its components");
+  HostExpect([color isEqual:[[ArcColor alloc] initWithR:1 g:2 b:3 a:255]],
+             @"equal ArcColors compare equal");
+  ArcColor4f* color4f = [[ArcColor4f alloc] initWithR:0.25f g:0.5f b:0.75f a:1];
+  HostExpect(color4f.r == 0.25f && color4f.b == 0.75f && color4f.a == 1,
+             @"ArcColor4f keeps its components");
+  float values[20];
+  for (int i = 0; i < 20; ++i) {
+    values[i] = i * 0.5f;
+  }
+  ArcHSLAMatrix* matrix = [[ArcHSLAMatrix alloc] initWithMatrix:values];
+  HostExpect(matrix.m0 == 0 && matrix.m7 == 3.5f && matrix.m19 == 9.5f,
+             @"ArcHSLAMatrix copies all 20 values");
+  values[7] = 100;
+  HostExpect(matrix.m7 == 3.5f, @"ArcHSLAMatrix owns a copy");
+}
+
+static void CheckApplicationServices(HostDelegate* host) {
+  NSScreen* screen = [NSScreen mainScreen];
+  NSInteger displayId =
+      [screen.deviceDescription[@"NSScreenNumber"] integerValue];
+  NSError* error = nil;
+  id frame = [host.application frameForDisplayId:displayId error:&error];
+  HostExpect([frame isKindOfClass:[NSValue class]] &&
+                 NSEqualRects([frame rectValue], screen.frame),
+             @"frameForDisplayId: is the screen frame (%@)", frame);
+  error = nil;
+  id missing = [host.application frameForDisplayId:-12345 error:&error];
+  HostExpect(missing == nil && error != nil,
+             @"frameForDisplayId: unknown display gives nil and an error");
+  HostExpect([host.application getEnterpriseDeviceID] == nil,
+             @"getEnterpriseDeviceID is nil on an unmanaged Mac");
+  [host.application setBlockLists:@[ @"list" ]];
+  [host.application setArtifactAllowedScriptSources:@[ @"https://a.test" ]];
+  HostExpect(YES, @"setBlockLists: and setArtifactAllowedScriptSources: "
+                  @"accept values");
+}
+
+static void CheckAdBlockInfo(HostDelegate* host, dispatch_block_t next) {
+  __block NSString* info = nil;
+  __block BOOL returned = NO;
+  __block BOOL sync = NO;
+  [host.context getAdBlockDebugInfo:nil
+                         completion:^(NSString* text) {
+                           sync = !returned;
+                           info = text;
+                         }];
+  returned = YES;
+  WaitFor(
+      5,
+      ^BOOL {
+        return info != nil;
+      },
+      @"getAdBlockDebugInfo:completion: answers", ^{
+        HostExpect(!sync && [info isEqualToString:@""],
+                   @"ad block info is an empty string, asynchronously");
+        next();
+      });
+}
+
+static void CheckHTTPAuth(HostDelegate* host, AppServicesProbe* probe,
+                          ArcWebContents* tab, int port,
+                          dispatch_block_t next) {
+  NSURL* url = [NSURL
+      URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/secret",
+                                               port]];
+  [tab.navigationController load:url initiatorOrigin:nil];
+  WaitFor(
+      15,
+      ^BOOL {
+        return probe.loginDialog != nil;
+      },
+      @"401 page sends showWebLoginDialog:", ^{
+        ArcWebLoginDialog* first = probe.loginDialog;
+        HostExpect([first.authority containsString:@"127.0.0.1"],
+                   @"login dialog authority names the server (%@)",
+                   first.authority);
+        HostExpect(first.isURLPotentiallyTrustworthy && !first.isProxyLogin,
+                   @"loopback login is potentially trustworthy, not proxy");
+        probe.loginDialog = nil;
+        [first cancel];
+        WaitFor(
+            5,
+            ^BOOL {
+              return [probe has:@"didCloseWebLoginDialog"];
+            },
+            @"cancel closes the login dialog", ^{
+              [tab.navigationController load:url initiatorOrigin:nil];
+              WaitFor(
+                  15,
+                  ^BOOL {
+                    return probe.loginDialog != nil;
+                  },
+                  @"reload asks again", ^{
+                    [probe.loginDialog accept:@"user" with:@"pass"];
+                    [first accept:@"late" with:@"answer"];
+                    WaitFor(
+                        15,
+                        ^BOOL {
+                          return [tab.title isEqualToString:@"authorized"];
+                        },
+                        @"accept:with: signs in (title authorized)", ^{
+                          NSUInteger closes = 0;
+                          for (NSString* event in probe.events) {
+                            closes += [event
+                                isEqualToString:@"didCloseWebLoginDialog"];
+                          }
+                          HostExpect(closes == 2,
+                                     @"each login dialog closed once (%lu)",
+                                     (unsigned long)closes);
+                          next();
+                        });
+                  });
+            });
+      });
+}
+
+static void CheckPDF(ArcWebContents* tab, int port, dispatch_block_t next) {
+  NSURL* url = [NSURL
+      URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/doc.pdf",
+                                               port]];
+  [tab.navigationController load:url initiatorOrigin:nil];
+  __block int pages = -1;
+  __block NSString* text = nil;
+  __block int attempts = 0;
+  __block BOOL accepted = NO;
+  HostWaitUntil(
+      20,
+      ^BOOL {
+        if (!accepted && ++attempts % 5 == 0) {
+          accepted = [tab.pdfController
+              availablePages:^(int count) {
+                pages = count;
+              }
+                       error:nil];
+        }
+        return pages >= 0;
+      },
+      ^(BOOL satisfied) {
+        HostExpect(satisfied && pages == 1, @"PDF reports 1 page (%d)", pages);
+        NSError* error = nil;
+        BOOL ok = [tab.pdfController getAvailableTextOn:0
+                                               callback:^(NSString* pageText) {
+                                                 text = pageText;
+                                               }
+                                                  error:&error];
+        HostExpect(ok, @"getAvailableTextOn:0 accepted (%@)", error);
+        WaitFor(
+            10,
+            ^BOOL {
+              return text != nil;
+            },
+            @"PDF page text arrives", ^{
+              HostExpect([text containsString:@"Hello arc-alive PDF"],
+                         @"PDF page text (%@)", text);
+              next();
+            });
+      });
+}
+
+static void CheckNotPDF(HostDelegate* host) {
+  NSError* error = nil;
+  BOOL ok = [host.webContents.pdfController availablePages:^(int count) {
+  }
+                                                     error:&error];
+  HostExpect(!ok && error != nil, @"availablePages on an HTML page fails");
+}
+
+static void CheckTracing(HostDelegate* host, AppServicesProbe* probe,
+                         dispatch_block_t next) {
+  ArcTracingController* tracing = host.application.tracingController;
+  NSString* path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"arc-alive-host.perfetto-trace.gz"];
+  [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    ArcTracingController* offMain = host.application.tracingController;
+    [offMain setDelegate:probe];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      HostExpect(offMain == tracing,
+                 @"tracingController is the same object off the main thread");
+      ArcTracingConfiguration* config = [[ArcTracingConfiguration alloc] init];
+      config.filePath = path;
+      config.tracingDuration = 0;
+      config.privacyFilteringEnabled = YES;
+      HostExpect([tracing start:config] && tracing.isTracing,
+                 @"start: begins tracing");
+      HostExpect(![tracing start:config], @"second start: is refused");
+      WaitFor(
+          15,
+          ^BOOL {
+            return [probe has:@"traceStarted"];
+          },
+          @"tracingControllerDidStartTracing:", ^{
+            HostAfter(1.0, ^{
+              HostExpect([tracing stop], @"stop accepted");
+              WaitFor(
+                  30,
+                  ^BOOL {
+                    return [probe has:@"traceCompleted"];
+                  },
+                  @"tracingController:didCompleteTracing:", ^{
+                    NSData* data = [NSData dataWithContentsOfFile:path];
+                    const unsigned char* bytes = data.bytes;
+                    HostExpect([probe.tracePath isEqualToString:path] &&
+                                   data.length > 1000 && bytes[0] == 0x1f &&
+                                   bytes[1] == 0x8b,
+                               @"trace written gzip-compressed to the path "
+                               @"(%lu bytes)",
+                               (unsigned long)data.length);
+                    HostExpect(!tracing.isTracing, @"not tracing after stop");
+                    config.tracingDuration = 1.0;
+                    HostExpect([tracing start:config], @"second trace starts");
+                    HostAfter(0.3, ^{
+                      HostExpect([tracing abort], @"abort accepted");
+                      WaitFor(
+                          30,
+                          ^BOOL {
+                            return [probe has:@"traceAborted"];
+                          },
+                          @"tracingControllerDidAbortTracing:", ^{
+                            HostExpect(!tracing.isTracing &&
+                                           ![tracing stop] && ![tracing abort],
+                                       @"idle after abort");
+                            next();
+                          });
+                    });
+                  });
+            });
+          });
+    });
+  });
+}
+
+@interface AppServicesCommand : NSObject <ArcDevToolsProtocolCommand>
+@property(nonatomic, strong) NSString* domain;
+@property(nonatomic, strong) NSString* name;
+@property(nonatomic, strong) NSString* params;
+@end
+
+@implementation AppServicesCommand
+@end
+
+// The target id of `page` from its own DevTools session (Target.getTargetInfo),
+// with a timeout.
+static void DevToolsTargetLookup(ArcWebContents* page,
+                                 void (^done)(NSString*)) {
+  AppServicesCommand* command = [[AppServicesCommand alloc] init];
+  command.domain = @"Target";
+  command.name = @"getTargetInfo";
+  command.params = @"{}";
+  __block BOOL answered = NO;
+  void (^finish)(NSString*) = ^(NSString* targetId) {
+    if (!answered) {
+      answered = YES;
+      done(targetId);
+    }
+  };
+  BOOL sent = [page.devTools
+         execute:command
+      completion:^(NSString* result, NSError* failure) {
+        HostLog(@"Target.getTargetInfo -> %@ %@", result, failure);
+        NSData* data = [result dataUsingEncoding:NSUTF8StringEncoding];
+        NSDictionary* parsed =
+            data ? [NSJSONSerialization JSONObjectWithData:data
+                                                   options:0
+                                                     error:nil]
+                 : nil;
+        id targetId = [parsed isKindOfClass:[NSDictionary class]]
+                          ? parsed[@"targetInfo"][@"targetId"]
+                          : nil;
+        finish([targetId isKindOfClass:[NSString class]] ? targetId : nil);
+      }
+           error:nil];
+  if (!sent) {
+    finish(nil);
+    return;
+  }
+  HostAfter(10, ^{
+    finish(nil);
+  });
+}
+
+static void CheckContextDevTools(HostDelegate* host, AppServicesProbe* probe,
+                                 dispatch_block_t next) {
+  ArcWebContents* page =
+      [host.browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [page.navigationController load:[NSURL URLWithString:@"chrome://inspect/#pages"]
+                  initiatorOrigin:nil];
+  WaitFor(
+      15,
+      ^BOOL {
+        return [page.url.absoluteString hasPrefix:@"chrome://inspect"] &&
+               !page.isLoading;
+      },
+      @"chrome://inspect loaded", ^{
+        DevToolsTargetLookup(page, ^(NSString* targetId) {
+          HostExpect(targetId.length > 0, @"inspected page target id (%@)",
+                     targetId);
+          if (!targetId.length) {
+            [page close];
+            next();
+            return;
+          }
+          NSString* send = [NSString
+              stringWithFormat:@"chrome.send('inspect', ['local', '%@']); 1",
+                               targetId];
+          [page executeJavascript:send
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success){
+                       }];
+          NSString* shown = [@"showDevTools:" stringByAppendingString:targetId];
+          WaitFor(
+              15,
+              ^BOOL {
+                return [probe has:shown];
+              },
+              @"inspect of a tab without UI delegate sends "
+              @"showDevTools:for:", ^{
+                ArcBrowserContextDevTools* devTools = probe.contextDevTools;
+                ArcWebContents* frontend = devTools.webContents;
+                HostExpect([frontend isKindOfClass:[ArcWebContents class]],
+                           @"context DevTools webContents is the front end");
+                WaitFor(
+                    15,
+                    ^BOOL {
+                      return [frontend.url.absoluteString
+                                 hasPrefix:@"devtools://"];
+                    },
+                    @"context front end loads devtools://", ^{
+                      [devTools close];
+                      HostExpect(
+                          [probe has:[@"didCloseDevTools:"
+                                         stringByAppendingString:targetId]],
+                          @"close sends didCloseDevTools: with the same id");
+                      HostExpect(devTools.webContents == nil,
+                                 @"no front end after close");
+                      [page close];
+                      next();
+                    });
+              });
+        });
+      });
+}
+
+static void CheckWindowedDialog(NSString* what, dispatch_block_t show,
+                                dispatch_block_t next) {
+  NSArray<NSWindow*>* before = VisibleWindows();
+  show();
+  WaitFor(
+      10,
+      ^BOOL {
+        return NewWindows(before).count > 0;
+      },
+      [what stringByAppendingString:@" shows a window"], ^{
+        for (NSWindow* window in NewWindows(before)) {
+          HostLog(@"%@ window: %@", what, window.title);
+          if (window.sheetParent) {
+            [window.sheetParent endSheet:window];
+          } else {
+            [window close];
+          }
+        }
+        HostAfter(0.5, next);
+      });
+}
+
+static void CheckBatterySimulation(AppServicesProbe* probe,
+                                   dispatch_block_t next) {
+  [ArcPerformanceController setArcPerformanceObserver:probe];
+  [ArcPerformanceController simulateLowBatteryStateForDuration:2];
+  WaitFor(
+      5,
+      ^BOOL {
+        return [probe has:@"batterySaverOn"];
+      },
+      @"simulateLowBatteryStateForDuration: turns battery saver on", ^{
+        WaitFor(
+            8,
+            ^BOOL {
+              return [probe has:@"batterySaverOff"];
+            },
+            @"battery saver ends after the duration", next);
+      });
+}
+
+static NSTask* g_authServer;
+static AppServicesProbe* g_appServicesProbe;
+
+HOST_SCENARIO(app_services) {
+  AppServicesProbe* probe = [[AppServicesProbe alloc] init];
+  g_appServicesProbe = probe;
+  int port = 8790 + (int)(getpid() % 100);
+  g_authServer = StartAuthServer(port);
+  [host.context setDelegate:(id<ArcBrowserContextDelegate>)probe];
+  ArcWebContents* tab =
+      [host.browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+  NSView* view = tab.nativeView;
+  view.frame = host.window.contentView.bounds;
+  [host.window.contentView addSubview:view];
+  CheckValueClasses();
+  CheckApplicationServices(host);
+  CheckNotPDF(host);
+  NSArray<Step>* steps = @[
+    ^(dispatch_block_t next) {
+      CheckAdBlockInfo(host, next);
+    },
+    ^(dispatch_block_t next) {
+      HostAfter(1.0, ^{
+        CheckHTTPAuth(host, probe, tab, port, next);
+      });
+    },
+    ^(dispatch_block_t next) {
+      CheckPDF(tab, port, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckTracing(host, probe, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckContextDevTools(host, probe, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckWindowedDialog(@"showTaskManager", ^{
+        [host.application showTaskManager];
+      }, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckWindowedDialog(@"showCookiesDialog", ^{
+        [host.webContents showCookiesDialog];
+      }, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckWindowedDialog(@"showCertificateDialog", ^{
+        [host.webContents showCertificateDialog];
+      }, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckBatterySimulation(probe, next);
+    },
+  ];
+  RunSteps(steps, 0, ^{
+    [view removeFromSuperview];
+    [tab close];
+    [g_authServer terminate];
+    done();
+  });
+}

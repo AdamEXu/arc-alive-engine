@@ -1,0 +1,40 @@
+diff --git a/chrome/browser/ui/views/login_handler_views.cc b/chrome/browser/ui/views/login_handler_views.cc
+index 14a99f40f3..14a357b5dc 100644
+--- a/chrome/browser/ui/views/login_handler_views.cc
++++ b/chrome/browser/ui/views/login_handler_views.cc
+@@ -226,11 +226,35 @@ LoginHandlerViewsDialog::~LoginHandlerViewsDialog() {
+   }
+ }
+ 
++using EmbedderLoginHandlerFactory = std::unique_ptr<LoginHandler> (*)(
++    const net::AuthChallengeInfo&,
++    content::WebContents*,
++    content::LoginDelegate::LoginAuthRequiredCallback*);
++
++namespace {
++EmbedderLoginHandlerFactory g_embedder_login_handler_factory = nullptr;
++}  // namespace
++
++// arc-alive: lets an embedder whose tabs live outside Chrome windows show the
++// HTTP auth prompt itself (declared by the embedder, not in a header). The
++// factory takes the callback only when it returns a handler.
++void SetEmbedderLoginHandlerFactory(EmbedderLoginHandlerFactory factory);
++void SetEmbedderLoginHandlerFactory(EmbedderLoginHandlerFactory factory) {
++  g_embedder_login_handler_factory = factory;
++}
++
+ // static
+ std::unique_ptr<LoginHandler> LoginHandler::Create(
+     const net::AuthChallengeInfo& auth_info,
+     content::WebContents* web_contents,
+     content::LoginDelegate::LoginAuthRequiredCallback auth_required_callback) {
++  if (g_embedder_login_handler_factory) {
++    if (std::unique_ptr<LoginHandler> handler =
++            g_embedder_login_handler_factory(auth_info, web_contents,
++                                             &auth_required_callback)) {
++      return handler;
++    }
++  }
+   return std::make_unique<LoginHandlerViews>(auth_info, web_contents,
+                                              std::move(auth_required_callback));
+ }

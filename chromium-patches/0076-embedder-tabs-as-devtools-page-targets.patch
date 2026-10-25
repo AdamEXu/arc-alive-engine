@@ -1,0 +1,50 @@
+diff --git a/chrome/browser/devtools/chrome_devtools_manager_delegate.cc b/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
+index 37a83372ce..67e5c455ab 100644
+--- a/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
++++ b/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
+@@ -79,6 +79,25 @@ static_assert(!BUILDFLAG(IS_ANDROID),
+ 
+ using content::DevToolsAgentHost;
+ 
++using EmbedderIsTabContents = bool (*)(content::WebContents*);
++
++namespace {
++EmbedderIsTabContents g_embedder_is_tab_contents = nullptr;
++
++bool IsEmbedderTab(content::WebContents* web_contents) {
++  return g_embedder_is_tab_contents &&
++         g_embedder_is_tab_contents(web_contents);
++}
++}  // namespace
++
++// arc-alive: lets an embedder whose tabs live outside Chrome's tab strip have
++// them reported as tab targets of type "page" (declared by the embedder, not
++// in a header).
++void SetEmbedderIsTabContents(EmbedderIsTabContents predicate);
++void SetEmbedderIsTabContents(EmbedderIsTabContents predicate) {
++  g_embedder_is_tab_contents = predicate;
++}
++
+ const char ChromeDevToolsManagerDelegate::kTypeApp[] = "app";
+ const char ChromeDevToolsManagerDelegate::kTypeBackgroundPage[] =
+     "background_page";
+@@ -312,7 +331,8 @@ std::string ChromeDevToolsManagerDelegate::GetTargetType(
+     return ChromeDevToolsManagerDelegate::kTypeApp;
+   }
+ 
+-  if (tabs::TabInterface::MaybeGetFromContents(web_contents)) {
++  if (tabs::TabInterface::MaybeGetFromContents(web_contents) ||
++      IsEmbedderTab(web_contents)) {
+     return DevToolsAgentHost::kTypePage;
+   }
+ 
+@@ -339,7 +359,8 @@ std::optional<bool> ChromeDevToolsManagerDelegate::ShouldReportAsTabTarget(
+     return false;
+   }
+ 
+-  if (tabs::TabInterface::MaybeGetFromContents(web_contents)) {
++  if (tabs::TabInterface::MaybeGetFromContents(web_contents) ||
++      IsEmbedderTab(web_contents)) {
+     return true;
+   }
+ 

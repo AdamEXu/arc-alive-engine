@@ -41,11 +41,11 @@
 namespace {
 
 constexpr char kFrontendURL[] = "devtools://devtools/bundled/devtools_app.html";
-// ArcDevToolsDisplayStyle: 3 is docked right, the only value observed; the
-// app also models bottom, left and undocked (runtime-observations.md 10.10).
-// TODO(arc-alive): spec-questions.md Q86 (values for undocked, bottom, left).
+// ArcDevToolsDisplayStyle: probably 0 closed, 1 undocked, 2 left, 3 right,
+// 4 bottom (runtime-observations.md 11.5; only 3 was observed).
+// TODO(arc-alive): spec-questions.md Q86 (unconfirmed numbering).
 constexpr NSUInteger kDisplayDockedRight = 3;
-constexpr NSUInteger kDisplayUndocked = 0;
+constexpr NSUInteger kDisplayUndocked = 1;
 // TODO(arc-alive): spec-questions.md Q86 (ArcDevToolsInspectMode values; 0 is
 // reported when the element picker ends).
 constexpr NSUInteger kInspectModeNone = 0;
@@ -469,9 +469,16 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   return _client->Attach(_owner.arc_webContents);
 }
 
-- (int)arc_sendMethod:(const std::string&)method params:(NSString*)params {
+// Commands the browser process answers itself (Target.*, Browser.*) reply
+// synchronously from inside Send(), so the completion is registered first.
+- (int)arc_sendMethod:(const std::string&)method
+               params:(NSString*)params
+           completion:(void (^)(NSString*, NSError*))completion {
   base::DictValue command;
   int command_id = ++_nextCommandId;
+  if (completion) {
+    _commands[@(command_id)] = completion;
+  }
   command.Set("id", command_id);
   command.Set("method", method);
   if (params.length) {
@@ -484,7 +491,11 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   }
   std::string json;
   base::JSONWriter::Write(command, &json);
-  return _client->Send(json) ? command_id : 0;
+  if (_client->Send(json)) {
+    return command_id;
+  }
+  [_commands removeObjectForKey:@(command_id)];
+  return 0;
 }
 
 - (BOOL)execute:(id<ArcDevToolsProtocolCommand>)execute
@@ -498,21 +509,25 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
     }
     return NO;
   }
-  int command_id =
-      [self arc_sendMethod:ToUTF8(domain) + "." + ToUTF8(name)
-                    params:execute.params];
+  void (^callback)(NSString*, NSError*) = [completion copy];
+  void (^deferred)(NSString*, NSError*) = ^(NSString* result, NSError* failure) {
+    if (callback) {
+      ArcPostToMain(^{
+        if (!arc::IsShuttingDown()) {
+          callback(result, failure);
+        }
+      });
+    }
+  };
+  int command_id = [self arc_sendMethod:ToUTF8(domain) + "." + ToUTF8(name)
+                                 params:execute.params
+                             completion:deferred];
   if (!command_id) {
     if (error) {
       *error = DevToolsError(@"cannot send DevTools protocol command");
     }
     return NO;
   }
-  void (^callback)(NSString*, NSError*) = [completion copy];
-  if (!callback) {
-    callback = ^(NSString*, NSError*) {
-    };
-  }
-  _commands[@(command_id)] = callback;
   return YES;
 }
 
@@ -525,7 +540,7 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
     return nil;
   }
   if (autoEnable) {
-    [self arc_sendMethod:ToUTF8(domain) + ".enable" params:nil];
+    [self arc_sendMethod:ToUTF8(domain) + ".enable" params:nil completion:nil];
   }
   void (^block)(NSNumber*, NSString*, NSError*) = [notification copy];
   if (!block) {

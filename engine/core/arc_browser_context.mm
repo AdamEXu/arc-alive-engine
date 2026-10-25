@@ -371,6 +371,16 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
   return _hash;
 }
 
+// The engine has no ad blocker of its own (ArcFeature 11 is off in stock,
+// runtime-observations.md 9.2), so there is nothing to report.
+- (void)getAdBlockDebugInfo:(id)adBlockDebugInfo
+                 completion:(void (^)(NSString*))completion {
+  void (^callback)(NSString*) = [completion copy];
+  ArcPostCompletion(callback, ^{
+    callback(@"");
+  });
+}
+
 #include "arc/gen/stubs/ArcBrowserContext.inc"
 
 @end

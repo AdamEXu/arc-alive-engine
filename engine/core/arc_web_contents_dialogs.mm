@@ -8,6 +8,7 @@
 
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
+#import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_internal.h"
 #include "base/memory/weak_ptr.h"
 #include "base/no_destructor.h"
@@ -192,6 +193,7 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
     shown_ = true;
     delegate_->SetPromptShown();
     base::WeakPtr<ArcPermissionPrompt> weak = weak_factory_.GetWeakPtr();
+    showing_ = true;
     [ui webContents:wrapper
         willAskForPermission:[[ArcDisplayNameOrOrigin alloc]
                                  initArcWithNameOrOrigin:display
@@ -203,14 +205,25 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
                       weak->Respond(response);
                     }
                   }];
+    showing_ = false;
   }
 
-  // ArcPermissionResponseType values follow permissions::PermissionAction:
-  // 0 granted, 1 denied, 2 dismissed, 3 ignored, 5 granted once.
-  // TODO(arc-alive): spec-questions.md Q49 (ArcPermissionResponseType values
-  // were not found, runtime-observations.md 10.6).
+  // permissions::PermissionAction numbering (runtime-observations.md 11.5):
+  // the app sends 0 Allow, 2 Not Now and 3 when the quiet UI is used; 1 and 5
+  // are never sent but keep their Chromium meaning.
   void Respond(NSUInteger response) {
     if (answered_ || !delegate_) {
+      return;
+    }
+    // The app answers 3 from inside willAskForPermission:, while the
+    // permission manager is still creating this prompt.
+    if (showing_) {
+      base::WeakPtr<ArcPermissionPrompt> weak = weak_factory_.GetWeakPtr();
+      ArcPostToMain(^{
+        if (weak) {
+          weak->Respond(response);
+        }
+      });
       return;
     }
     answered_ = true;
@@ -238,6 +251,7 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
   raw_ptr<content::WebContents> contents_;
   base::WeakPtr<Delegate> delegate_;
   bool shown_ = false;
+  bool showing_ = false;
   bool answered_ = false;
   base::WeakPtrFactory<ArcPermissionPrompt> weak_factory_{this};
 };
