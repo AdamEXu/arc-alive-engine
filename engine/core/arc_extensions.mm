@@ -18,6 +18,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "base/strings/strcat.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
@@ -1862,6 +1863,21 @@ void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
 
 namespace arc {
 
+void SetExtensionWindowForTab(content::WebContents* contents,
+                              ArcBrowser* browser) {
+  auto* helper =
+      contents ? sessions::SessionTabHelper::FromWebContents(contents) : nullptr;
+  if (!helper || !browser.sessionId) {
+    return;
+  }
+  SessionID window = SessionID::FromSerializedValue(
+      static_cast<SessionID::id_type>(browser.sessionId.identifier));
+  if (window.is_valid() &&
+      sessions::SessionTabHelper::IdForWindowContainingTab(contents) != window) {
+    helper->SetWindowID(window);
+  }
+}
+
 // chromium-patches/0077.
 using TabsCreateHook =
     std::optional<base::expected<content::WebContents*, std::string>> (*)(
@@ -1876,10 +1892,10 @@ void SetTabsCreateHook(TabsCreateHook hook);
 
 namespace {
 
-// The opener's browser, else the profile's normal browser whose window is
-// key, main or visible, in that order.
-// TODO(arc-alive): spec-questions.md Q110 (windowId of
-// chrome.windows for engine browsers; an explicit windowId is ignored).
+// The opener's browser, else the profile's browser whose window is key, main
+// or visible, in that order, normal browsers first among equals. Stock put a
+// service worker's tab into the just-opened Little Arc browser
+// (runtime-observations.md 12.5), so every browser type takes part.
 ArcBrowser* BrowserForNewExtensionTab(Profile* profile,
                                       content::WebContents* opener) {
   if (opener) {
@@ -1893,20 +1909,32 @@ ArcBrowser* BrowserForNewExtensionTab(Profile* profile,
   int best_rank = -1;
   for (ArcBrowser* browser in [ArcBrowserApplication arc_current]
            .arc_openBrowsers) {
-    if (browser.type != 0 || browser.context.arc_profile != profile) {
+    if (browser.context.arc_profile != profile) {
       continue;
     }
     NSWindow* window = browser.arc_window;
-    int rank = window.isKeyWindow ? 3
-               : window.isMainWindow ? 2
-               : window.isVisible ? 1
-                                  : 0;
+    int rank = (window.isKeyWindow ? 6
+                : window.isMainWindow ? 4
+                : window.isVisible ? 2
+                                   : 0) +
+               (browser.type == 0 ? 1 : 0);
     if (rank > best_rank) {
       best = browser;
       best_rank = rank;
     }
   }
   return best;
+}
+
+ArcBrowser* BrowserWithWindowId(Profile* profile, int window_id) {
+  for (ArcBrowser* browser in [ArcBrowserApplication arc_current]
+           .arc_openBrowsers) {
+    if (browser.context.arc_profile == profile &&
+        browser.sessionId.identifier == window_id) {
+      return browser;
+    }
+  }
+  return nil;
 }
 
 std::optional<base::expected<content::WebContents*, std::string>>
@@ -1916,18 +1944,32 @@ CreateExtensionTab(content::BrowserContext* context,
                    std::optional<int> window_id,
                    content::WebContents* opener) {
   Profile* profile = Profile::FromBrowserContext(context);
-  ArcBrowser* browser = BrowserForNewExtensionTab(profile, opener);
-  if (!browser || arc::IsShuttingDown()) {
+  ArcBrowser* browser = window_id
+                            ? BrowserWithWindowId(profile, *window_id)
+                            : BrowserForNewExtensionTab(profile, opener);
+  if (arc::IsShuttingDown()) {
     return base::unexpected(std::string("No current window"));
+  }
+  if (!browser) {
+    return base::unexpected(
+        window_id ? base::StrCat({"No window with id: ",
+                                  base::NumberToString(*window_id), "."})
+                  : std::string("No current window"));
   }
   ArcWebContents* contents =
       [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
   if (!contents.arc_webContents) {
     return base::unexpected(std::string("No current window"));
   }
+  arc::SetExtensionWindowForTab(contents.arc_webContents, browser);
   [contents.navigationController load:net::NSURLWithGURL(url)
                       initiatorOrigin:nil];
   id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+  if ([delegate respondsToSelector:@selector(browser:
+                                       extensionGroupIdForTabWithSessionId:)]) {
+    [delegate browser:browser
+        extensionGroupIdForTabWithSessionId:contents.sessionId.identifier];
+  }
   if ([delegate respondsToSelector:@selector(browser:
                                        didCreateNewWebContents:isActive:)]) {
     [delegate browser:browser didCreateNewWebContents:contents isActive:active];

@@ -16,6 +16,10 @@
 @property(nonatomic, strong) NSView* hostView;
 @property(nonatomic, strong) NSMutableArray<ArcWebContents*>* createdTabs;
 @property(nonatomic) BOOL createdActive;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* createdActiveFlags;
+@property(nonatomic, strong) NSMutableArray<ArcBrowser*>* createdBrowsers;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* createdGroupAsked;
+@property(nonatomic, strong) NSMutableSet<NSNumber*>* groupAskedIds;
 @end
 
 @implementation ExtensionsRecorder
@@ -25,6 +29,10 @@
     _events = [NSMutableArray array];
     _popupEvents = [NSMutableArray array];
     _createdTabs = [NSMutableArray array];
+    _createdActiveFlags = [NSMutableArray array];
+    _createdBrowsers = [NSMutableArray array];
+    _createdGroupAsked = [NSMutableArray array];
+    _groupAskedIds = [NSMutableSet set];
   }
   return self;
 }
@@ -115,7 +123,14 @@
                    isActive:(BOOL)active {
   HostLog(@"<- browser:didCreateNewWebContents:isActive: %d", active);
   [_createdTabs addObject:createNewWebContents];
-  _createdActive = active;
+  [_createdActiveFlags addObject:@(active)];
+  [_createdBrowsers addObject:browser];
+  [_createdGroupAsked
+      addObject:@([_groupAskedIds containsObject:@(createNewWebContents.sessionId
+                                                        .identifier)])];
+  if (_createdTabs.count == 1) {
+    _createdActive = active;
+  }
 }
 - (void)browser:(ArcBrowser*)browser
     didRestoreWebContents:(ArcWebContents*)restoreWebContents
@@ -167,6 +182,7 @@
 }
 - (NSInteger)browser:(ArcBrowser*)browser
     extensionGroupIdForTabWithSessionId:(NSInteger)tabWithSessionId {
+  [_groupAskedIds addObject:@(tabWithSessionId)];
   return -1;
 }
 
@@ -208,7 +224,9 @@ static NSString* WriteTestExtension(void) {
          atomically:YES];
   [@"chrome.action.onClicked.addListener(() => {});\n"
    @"chrome.runtime.onInstalled.addListener(() => {\n"
-   @"  chrome.tabs.create({url: 'https://example.com/?tabs-create'});\n"
+   @"  chrome.tabs.create({url: 'https://example.com/?tabs-create'}).then(t =>\n"
+   @"    chrome.tabs.create({url: 'https://example.com/?tabs-window=' +\n"
+   @"        t.windowId, windowId: t.windowId, active: false}));\n"
    @"});\n"
       writeToFile:[dir stringByAppendingPathComponent:@"background.js"]
        atomically:YES
@@ -250,6 +268,51 @@ static ArcExtensionToolbarAction* FindAction(NSArray* actions,
   return nil;
 }
 
+static NSInteger CreatedTabIndex(NSString* marker) {
+  for (NSUInteger i = 0; i < g_recorder.createdTabs.count; ++i) {
+    if ([g_recorder.createdTabs[i].url.absoluteString containsString:marker]) {
+      return (NSInteger)i;
+    }
+  }
+  return -1;
+}
+
+// runtime-observations.md 12.5 (Q110): the group id is asked before the
+// announcement, an explicit windowId (the browser's session id, as reported
+// in tabs.Tab.windowId) picks that browser, and active:false is isActive NO.
+static void CheckExplicitWindow(dispatch_block_t next) {
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return CreatedTabIndex(@"?tabs-window=") >= 0;
+      },
+      ^(BOOL created) {
+        NSInteger first = CreatedTabIndex(@"?tabs-create");
+        NSInteger second = CreatedTabIndex(@"?tabs-window=");
+        HostExpect(first >= 0 && [g_recorder.createdGroupAsked[first] boolValue],
+                   @"tabs.create: extensionGroupIdForTabWithSessionId: before "
+                   @"didCreateNewWebContents:isActive:");
+        if (!created || first < 0) {
+          HostExpect(NO, @"tabs.create with an explicit windowId opens a tab");
+          next();
+          return;
+        }
+        ArcBrowser* firstBrowser = g_recorder.createdBrowsers[first];
+        NSString* reported = [g_recorder.createdTabs[second].url.query
+            stringByReplacingOccurrencesOfString:@"tabs-window="
+                                      withString:@""];
+        HostExpect(reported.longLongValue ==
+                       (long long)firstBrowser.sessionId.identifier,
+                   @"tabs.Tab.windowId is the browser's session id (%@ vs %ld)",
+                   reported, (long)firstBrowser.sessionId.identifier);
+        HostExpect(g_recorder.createdBrowsers[second] == firstBrowser &&
+                       ![g_recorder.createdActiveFlags[second] boolValue],
+                   @"tabs.create({windowId, active:false}) announces on that "
+                   @"browser with isActive NO");
+        next();
+      });
+}
+
 static void Finish(dispatch_block_t done) {
   HostWaitUntil(
       10,
@@ -267,14 +330,16 @@ static void Finish(dispatch_block_t done) {
                    @"browser:didCreateNewWebContents:isActive: YES and the tab "
                    @"loads its URL (%lu tabs)",
                    (unsigned long)g_recorder.createdTabs.count);
-        if (g_hostBrowser) {
-          [g_hostBrowser setDelegate:g_hostBrowserDelegate];
-        }
-        [g_browser tryToCloseSkipBeforeUnloadHandlers:NO
-                                       callback:^(NSInteger result) {
-                                         g_browser = nil;
-                                         done();
-                                       }];
+        CheckExplicitWindow(^{
+          if (g_hostBrowser) {
+            [g_hostBrowser setDelegate:g_hostBrowserDelegate];
+          }
+          [g_browser tryToCloseSkipBeforeUnloadHandlers:NO
+                                               callback:^(NSInteger result) {
+                                                 g_browser = nil;
+                                                 done();
+                                               }];
+        });
       });
 }
 

@@ -380,7 +380,6 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
     _context = [ArcBrowserContext arc_contextForProfile:profile];
     _id = base::SysUTF8ToNSString(notification.id());
     _key = NotificationKey(NotificationProfileKey(profile), _id);
-    // TODO(arc-alive): spec-questions.md Q97 (context id formats).
     _type = static_cast<NSInteger>(notification.type());
     _browserContextLocalID =
         base::SysUTF8ToNSString(profile->GetBaseName().value());

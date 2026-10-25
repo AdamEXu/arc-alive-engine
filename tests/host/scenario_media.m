@@ -552,34 +552,27 @@ HOST_SCENARIO(media) {
                  [contents ignoreDisablePiPAttribute:YES];
                  HostExpect([session requestPictureInPicture:NULL],
                             @"requestPictureInPicture: returns YES");
-                 HostWaitUntil(10, ^BOOL {
-                   return [probe count:@"pipShow"] == 2;
-                 }, ^(BOOL shown) {
-                   HostExpect(shown && [probe count:@"pipCreated"] == 1,
-                              @"ignoreDisablePiPAttribute:YES enters PiP with the "
-                              @"same controller (%@)", probe.events);
+                 HostAfter(2, ^{
+                   HostExpect([probe count:@"pipShow"] == 1,
+                              @"ignoreDisablePiPAttribute:YES still opens no "
+                              @"window Blink would close (%@)", probe.events);
                    [contents ignoreDisablePiPAttribute:NO];
-                   HostWaitUntil(5, ^BOOL {
-                     return [probe count:@"pipHide"] == 2;
-                   }, ^(BOOL blinkExited) {
-                     HostLog(@"Blink exits PiP for a disablePictureInPicture "
-                             @"video after entry: %d", blinkExited);
-                     Script(contents,
-                            @"document.getElementById('v').disablePictureInPicture "
-                            @"= false",
-                            ^(NSString* cleared) {
+                   Script(contents,
+                          @"document.getElementById('v').disablePictureInPicture "
+                          @"= false",
+                          ^(NSString* cleared) {
                    HostExpect([session requestPictureInPicture:NULL],
                               @"requestPictureInPicture: returns YES");
                    HostWaitUntil(10, ^BOOL {
-                     return [probe count:@"pipShow"] == 3;
+                     return [probe count:@"pipShow"] == 2;
                    }, ^(BOOL again) {
                    HostExpect(again && [probe count:@"pipCreated"] == 1,
-                              @"a third session reuses the controller (%@)",
+                              @"a second session reuses the controller (%@)",
                               probe.events);
                    HostExpect([session exitPictureInPicture:YES error:NULL],
                               @"exitPictureInPicture:YES returns YES");
                    HostWaitUntil(5, ^BOOL {
-                     return [probe count:@"pipHide"] == 3;
+                     return [probe count:@"pipHide"] == 2;
                    }, ^(BOOL hidden) {
                      Script(contents, @"document.getElementById('v').paused",
                             ^(NSString* paused) {
@@ -590,9 +583,58 @@ HOST_SCENARIO(media) {
                             });
                    });
                    });
-                            });
-                   });
+                          });
                  });
+               });
+             });
+    },
+    ^(dispatch_block_t next) {
+      Script(contents,
+             @"(async () => { const a = new RTCPeerConnection(),"
+             @" b = new RTCPeerConnection(); window.arcPcs = [a, b];"
+             @" window.arcChs = [a.createDataChannel('x')];"
+             @" b.ondatachannel = e => window.arcChs.push(e.channel);"
+             @" a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);"
+             @" b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);"
+             @" await a.setLocalDescription();"
+             @" await b.setRemoteDescription(a.localDescription);"
+             @" await b.setLocalDescription();"
+             @" await a.setRemoteDescription(b.localDescription);"
+             @" await a.addIceCandidate({candidate: '', sdpMid: '0'}); })(); 1",
+             ^(NSString* result) {
+               HostWaitUntil(5, ^BOOL {
+                 return [contents.tabTraits containsIndex:13];
+               }, ^(BOOL set) {
+                 HostExpect(set, @"tabTraits has 13 while a connected "
+                                 @"RTCPeerConnection is open (%@)", contents.tabTraits);
+                 Script(contents, @"(async () => { await Promise.race([Promise.all(window.arcChs.map(c =>"
+                        @" new Promise(r => { if (c.readyState === 'closed') r();"
+                        @" c.onclose = r; c.close(); }))),"
+                        @" new Promise(r => setTimeout(r, 3000))]);"
+                        @" window.arcPcs.forEach(p => p.close()); window.arcPcs = null; })(); 1",
+                        ^(NSString* closed) {
+                          HostWaitUntil(6, ^BOOL {
+                            return ![contents.tabTraits containsIndex:13];
+                          }, ^(BOOL closedClears) {
+                            HostLog(@"tabTraits after close(): 13 %@ (Chromium's "
+                                    @"performance manager may keep it until "
+                                    @"the document goes away)",
+                                    closedClears ? @"cleared" : @"kept");
+                            [contents.navigationController reload];
+                            HostWaitUntil(10, ^BOOL {
+                              return ![contents.tabTraits containsIndex:13];
+                            }, ^(BOOL cleared) {
+                              HostExpect(cleared, @"tabTraits drops 13 once the "
+                                                  @"WebRTC document goes away (%@)",
+                                         contents.tabTraits);
+                              HostWaitUntil(10, ^BOOL {
+                                return !contents.isLoading;
+                              }, ^(BOOL loaded) {
+                                next();
+                              });
+                            });
+                          });
+                        });
                });
              });
     },

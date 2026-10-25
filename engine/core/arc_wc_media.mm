@@ -27,6 +27,9 @@
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
+#include "components/performance_manager/public/graph/graph.h"
+#include "components/performance_manager/public/graph/page_node.h"
+#include "components/performance_manager/public/performance_manager.h"
 #include "base/barrier_callback.h"
 #include "base/values.h"
 #include "content/public/browser/media_session.h"
@@ -79,6 +82,7 @@ enum TabTrait : NSUInteger {
   kTraitPipPlaying = 10,
   kTraitDesktopCapturing = 11,
   kTraitVrPresenting = 12,
+  kTraitWebRtcConnected = 13,
 };
 
 NSError* MediaError(NSString* message) {
@@ -119,7 +123,8 @@ class EngineMediaSessionObserver
     : public content::WebContentsObserver,
       public media_session::mojom::MediaSessionObserver,
       public MediaStreamCaptureIndicator::Observer,
-      public vr::VrTabHelper::Observer {
+      public vr::VrTabHelper::Observer,
+      public performance_manager::PageNodeObserver {
  public:
   EngineMediaSessionObserver(content::WebContents* web_contents,
                              ArcWebContentsMediaSession* owner)
@@ -134,6 +139,11 @@ class EngineMediaSessionObserver
     vr_helper_ = vr::VrTabHelper::FromWebContents(web_contents);
     if (vr_helper_) {
       vr_helper_->AddObserver(this);
+    }
+    if (performance_manager::PerformanceManager::IsAvailable()) {
+      performance_manager::PerformanceManager::GetGraph()->AddPageNodeObserver(
+          this);
+      observing_pages_ = true;
     }
     UpdateTabTraits();
   }
@@ -244,8 +254,14 @@ class EngineMediaSessionObserver
     CaptureChanged(contents);
   }
 
-  // TODO(arc-alive): spec-questions.md Q94 (13 WebRTC connected has
-  // no Chromium tab alert and is never reported).
+  void OnPageUsesWebRTCChanged(
+      const performance_manager::PageNode* page_node) override {
+    if (page_node->GetWebContents().get() == web_contents()) {
+      VLOG(1) << "ArcCore: page uses WebRTC " << page_node->UsesWebRTC();
+      UpdateTabTraits();
+    }
+  }
+
   void UpdateTabTraits() {
     content::WebContents* contents = web_contents();
     if (!contents) {
@@ -301,6 +317,16 @@ class EngineMediaSessionObserver
     if (vr::VrTabHelper::IsContentDisplayedInHeadset(contents)) {
       [traits addIndex:kTraitVrPresenting];
     }
+    // runtime-observations.md 12.5 (Q94): an open RTCPeerConnection or data
+    // channel in any frame, as performance manager tracks it.
+    if (observing_pages_) {
+      base::WeakPtr<performance_manager::PageNode> page =
+          performance_manager::PerformanceManager::
+              GetPrimaryPageNodeForWebContents(contents);
+      if (page && page->UsesWebRTC()) {
+        [traits addIndex:kTraitWebRtcConnected];
+      }
+    }
     [owner_ arc_setTabTraits:traits];
   }
 
@@ -321,6 +347,13 @@ class EngineMediaSessionObserver
     if (vr_helper_) {
       vr_helper_->RemoveObserver(this);
       vr_helper_ = nullptr;
+    }
+    if (observing_pages_) {
+      observing_pages_ = false;
+      if (performance_manager::PerformanceManager::IsAvailable()) {
+        performance_manager::PerformanceManager::GetGraph()
+            ->RemovePageNodeObserver(this);
+      }
     }
     audible_subscription_ = {};
   }
@@ -353,6 +386,7 @@ class EngineMediaSessionObserver
   raw_ptr<vr::VrTabHelper> vr_helper_ = nullptr;
   base::CallbackListSubscription audible_subscription_;
   bool audible_subscribed_ = false;
+  bool observing_pages_ = false;
   mojo::Receiver<media_session::mojom::MediaSessionObserver> receiver_{this};
   MediaSessionInfoPtr info_;
   std::vector<MediaSessionAction> actions_;
@@ -794,12 +828,10 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
 // A page's own enterpictureinpicture handler decides for itself; otherwise
 // the engine enters PiP for the page's player, which Chromium does without
 // looking at disablePictureInPicture, so the attribute is checked first.
-// TODO(arc-alive): spec-questions.md Q95 (skipUserActivationForPiP
-// has no effect: engine-initiated entry never needs a user activation).
-// TODO(arc-alive): spec-questions.md Q96 (with
-// ignoreDisablePiPAttribute:YES the window opens, but Blink exits PiP again
-// for a video with disablePictureInPicture; overriding that needs a renderer
-// change).
+// Blink exits PiP right after entry for such a video, so
+// ignoreDisablePiPAttribute: YES refuses up front as NO does rather than
+// flash a window (runtime-observations.md 12.5, Q96). skipUserActivationForPiP:
+// is stored without effect: engine-initiated entry needs no activation (Q95).
 - (BOOL)requestPictureInPicture:(NSError**)picture {
   content::MediaSession* session = [self arc_sessionForControl:picture];
   if (!session) {
@@ -811,7 +843,7 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
                           MediaSessionAction::kEnterPictureInPicture) !=
                 actions.end();
   content::WebContents* contents = _owner.arc_webContents;
-  if (routed || _ignoreDisablePiPAttribute || !contents) {
+  if (routed || !contents) {
     session->EnterPictureInPicture();
     return YES;
   }

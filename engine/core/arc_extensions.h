@@ -29,6 +29,11 @@ NSArray<ArcExtensionToolbarAction*>* ToolbarActionsForBrowser(
 bool ExtensionPopupDidAutoResize(content::WebContents* contents,
                                  const gfx::Size& size);
 
+// Makes the extension APIs report `browser`'s session id as the tab's window
+// id (runtime-observations.md 12.5). Call whenever a tab joins a browser.
+void SetExtensionWindowForTab(content::WebContents* contents,
+                              ArcBrowser* browser);
+
 void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
                                          id extensionId,
                                          id inputText,
