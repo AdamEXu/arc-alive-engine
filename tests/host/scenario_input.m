@@ -42,7 +42,8 @@ typedef void (^InputStep)(dispatch_block_t next);
       [_events addObject:@{
         @"kind" : kind,
         @"id" : body[@"id"] ?: @(-1),
-        @"value" : body[@"value"] ?: [NSNull null]
+        @"value" : body[@"value"] ?: [NSNull null],
+        @"keys" : @(body.count)
       }];
     }
   }
@@ -378,6 +379,11 @@ HOST_SCENARIO(input) {
         },
                       ^(BOOL ok) {
                         NSArray* clicks = [probe eventsOfKind:@"click" from:start];
+                        HostExpect(clicks.count == 1 &&
+                                       [clicks[0] isKindOfClass:[NSDictionary class]] &&
+                                       [clicks[0][@"keys"] isEqual:@1] &&
+                                       [clicks[0][@"id"] integerValue] > 0,
+                                   @"click JSON carries only an id (%@)", clicks);
                         HostExpect(ok && clicks.count == 1,
                                    @"Return in a form field submits it with one "
                                    @"implicit click (%@)",

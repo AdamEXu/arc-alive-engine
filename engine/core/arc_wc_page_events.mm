@@ -284,10 +284,13 @@ class PageEventReporter
       return;
     }
     base::DictValue event;
+    const std::string& kind = (*fields)[0].GetString();
     event.Set("id", ids->Map((*fields)[1].GetInt()));
-    event.Set("value", (*fields)[2].GetString());
+    if (kind != "click") {
+      event.Set("value", (*fields)[2].GetString());
+    }
     base::DictValue wrapper;
-    wrapper.Set((*fields)[0].GetString(), std::move(event));
+    wrapper.Set(kind, std::move(event));
     std::string json;
     base::JSONWriter::Write(wrapper, &json);
     NSString* inputEvent = base::SysUTF8ToNSString(json);
