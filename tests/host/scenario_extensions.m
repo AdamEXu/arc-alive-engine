@@ -223,10 +223,21 @@ static NSString* WriteTestExtension(void) {
   [json writeToFile:[dir stringByAppendingPathComponent:@"manifest.json"]
          atomically:YES];
   [@"chrome.action.onClicked.addListener(() => {});\n"
+   @"const createdIn = [];\n"
+   @"chrome.tabs.onCreated.addListener(t => createdIn.push(t.windowId));\n"
+   @"const report = (t, data) => chrome.tabs.create({url:\n"
+   @"    'https://example.com/?windows=' + encodeURIComponent(JSON.stringify(data)),\n"
+   @"    windowId: t.windowId, active: false});\n"
+   @"const summary = w => ({id: w.id, type: w.type, tabs: (w.tabs || []).length});\n"
    @"chrome.runtime.onInstalled.addListener(() => {\n"
    @"  chrome.tabs.create({url: 'https://example.com/?tabs-create'}).then(t =>\n"
    @"    chrome.tabs.create({url: 'https://example.com/?tabs-window=' +\n"
-   @"        t.windowId, windowId: t.windowId, active: false}));\n"
+   @"        t.windowId, windowId: t.windowId, active: false}).then(() =>\n"
+   @"      Promise.all([chrome.windows.get(t.windowId, {populate: true}),\n"
+   @"                   chrome.windows.getAll({populate: true})])\n"
+   @"        .then(([w, all]) => report(t, {get: summary(w),\n"
+   @"            all: all.map(summary), createdIn}))\n"
+   @"        .catch(e => report(t, {error: String(e), createdIn}))));\n"
    @"});\n"
       writeToFile:[dir stringByAppendingPathComponent:@"background.js"]
        atomically:YES
@@ -313,6 +324,58 @@ static void CheckExplicitWindow(dispatch_block_t next) {
       });
 }
 
+// runtime-observations.md 13.4 (Q115): each ArcBrowser is an extension
+// window with its session id, type and tab list, and tabs it owns fire
+// tabs.onCreated.
+static void CheckExtensionWindows(dispatch_block_t next) {
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return CreatedTabIndex(@"?windows=") >= 0;
+      },
+      ^(BOOL reported) {
+        NSInteger index = CreatedTabIndex(@"?windows=");
+        NSInteger first = CreatedTabIndex(@"?tabs-create");
+        if (!reported || first < 0) {
+          HostExpect(NO, @"chrome.windows results are reported");
+          next();
+          return;
+        }
+        NSString* query = [g_recorder.createdTabs[index].url.query
+            stringByReplacingOccurrencesOfString:@"windows="
+                                      withString:@""];
+        NSData* data =
+            [query.stringByRemovingPercentEncoding dataUsingEncoding:NSUTF8StringEncoding];
+        NSDictionary* result =
+            data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil]
+                 : nil;
+        ArcBrowser* browser = g_recorder.createdBrowsers[first];
+        long long windowId = (long long)browser.sessionId.identifier;
+        NSString* type = browser.type == 0 ? @"normal" : @"popup";
+        NSDictionary* got = result[@"get"];
+        HostExpect([got[@"id"] longLongValue] == windowId &&
+                       [got[@"type"] isEqual:type] && [got[@"tabs"] intValue] >= 2,
+                   @"chrome.windows.get(windowId) returns the ArcBrowser with its "
+                   @"type and tabs (%@)",
+                   result);
+        BOOL listed = NO;
+        for (NSDictionary* window in result[@"all"]) {
+          listed |= [window[@"id"] longLongValue] == windowId;
+        }
+        HostExpect(listed, @"chrome.windows.getAll lists the ArcBrowser (%@)",
+                   result[@"all"]);
+        BOOL createdHere = NO;
+        for (NSNumber* created in result[@"createdIn"]) {
+          createdHere |= created.longLongValue == windowId;
+        }
+        HostExpect(createdHere,
+                   @"tabs.onCreated fires for tabs the ArcBrowser owns, with its "
+                   @"window id (%@)",
+                   result[@"createdIn"]);
+        next();
+      });
+}
+
 static void Finish(dispatch_block_t done) {
   HostWaitUntil(
       10,
@@ -331,6 +394,7 @@ static void Finish(dispatch_block_t done) {
                    @"loads its URL (%lu tabs)",
                    (unsigned long)g_recorder.createdTabs.count);
         CheckExplicitWindow(^{
+         CheckExtensionWindows(^{
           if (g_hostBrowser) {
             [g_hostBrowser setDelegate:g_hostBrowserDelegate];
           }
@@ -339,6 +403,7 @@ static void Finish(dispatch_block_t done) {
                                                  g_browser = nil;
                                                  done();
                                                }];
+         });
         });
       });
 }

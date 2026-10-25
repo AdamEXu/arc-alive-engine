@@ -4,6 +4,7 @@
 #import "arc/core/arc_br_browser.h"
 #import "arc/core/arc_br_cookies.h"
 #import "arc/core/arc_engine.h"
+#import "arc/core/arc_ext_windows.h"
 #import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
@@ -184,6 +185,7 @@ constexpr NSInteger kCloseCancelled = 1;
     _pendingCloseCallbacks = [NSMutableArray array];
     _awaitingBeforeUnload = [NSMutableSet set];
     _sidePanel = [[ArcBrowserSidePanel alloc] init];
+    arc::ExtensionWindowsBrowserOpened(self);
   }
   return self;
 }
@@ -253,7 +255,10 @@ constexpr NSInteger kCloseCancelled = 1;
 }
 
 - (void)arc_webContentsDidClose:(ArcWebContents*)webContents {
-  [_webContents removeObject:webContents];
+  if ([_webContents containsObject:webContents]) {
+    [_webContents removeObject:webContents];
+    arc::ExtensionWindowsTabRemoved(self, webContents);
+  }
   [_awaitingBeforeUnload removeObject:webContents];
 }
 
@@ -301,6 +306,7 @@ constexpr NSInteger kCloseCancelled = 1;
       [contents arc_closeNotifyingDelegate];
     }
     [_webContents removeAllObjects];
+    arc::ExtensionWindowsBrowserClosed(self);
   }
   [self arc_finishPendingCloses:kCloseDone];
 }

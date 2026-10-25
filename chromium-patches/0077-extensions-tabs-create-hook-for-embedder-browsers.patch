@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index 2a631eb9fc..9af47111b9 100644
+index 2a631eb9fc..68df4a4a00 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
 @@ -115,6 +115,27 @@
@@ -30,7 +30,68 @@ index 2a631eb9fc..9af47111b9 100644
  namespace extensions {
  
  namespace tabs = api::tabs;
-@@ -2187,6 +2208,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+@@ -947,16 +968,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
+         }
+         return true;  // Continue iterating.
+       });
++  // ArcCore browsers are window controllers without a Chrome browser.
++  WindowController* embedder_window = nullptr;
+   if (!last_focused_browser) {
++    embedder_window =
++        WindowControllerList::GetInstance()->CurrentWindowForFunctionWithFilter(
++            this, extractor.type_filters());
++    if (embedder_window && !embedder_window->GetBrowserWindowInterface() &&
++        embedder_window->GetWindowTypeText() == "app") {
++      embedder_window = nullptr;
++    }
++  }
++  if (!last_focused_browser && !embedder_window) {
+     return RespondNow(Error(tabs_constants::kNoLastFocusedWindowError));
+   }
+ 
+   WindowController::PopulateTabBehavior populate_tab_behavior =
+       extractor.populate_tabs() ? WindowController::kPopulateTabs
+                                 : WindowController::kDontPopulateTabs;
+-  base::DictValue windows = ExtensionTabUtil::CreateWindowValueForExtension(
+-      *last_focused_browser, extension(), populate_tab_behavior,
+-      source_context_type());
++  base::DictValue windows =
++      last_focused_browser
++          ? ExtensionTabUtil::CreateWindowValueForExtension(
++                *last_focused_browser, extension(), populate_tab_behavior,
++                source_context_type())
++          : embedder_window->CreateWindowValueForExtension(
++                extension(), populate_tab_behavior, source_context_type());
+   return RespondNow(WithArguments(std::move(windows)));
+ }
+ 
+@@ -972,14 +1008,21 @@ ExtensionFunction::ResponseAction WindowsGetAllFunction::Run() {
+       extractor.populate_tabs() ? WindowController::kPopulateTabs
+                                 : WindowController::kDontPopulateTabs;
+   for (WindowController* controller : *WindowControllerList::GetInstance()) {
+-    if (!controller->GetBrowserWindowInterface() ||
++    // ArcCore browsers have no BrowserWindowInterface but are tab windows.
++    bool embedder_tab_window = !controller->GetBrowserWindowInterface() &&
++                               controller->GetWindowTypeText() != "app";
++    if ((!controller->GetBrowserWindowInterface() && !embedder_tab_window) ||
+         !windows_util::CanOperateOnWindow(this, controller,
+                                           extractor.type_filters())) {
+       continue;
+     }
+-    window_list.Append(ExtensionTabUtil::CreateWindowValueForExtension(
+-        *controller->GetBrowserWindowInterface(), extension(),
+-        populate_tab_behavior, source_context_type()));
++    window_list.Append(
++        embedder_tab_window
++            ? controller->CreateWindowValueForExtension(
++                  extension(), populate_tab_behavior, source_context_type())
++            : ExtensionTabUtil::CreateWindowValueForExtension(
++                  *controller->GetBrowserWindowInterface(), extension(),
++                  populate_tab_behavior, source_context_type()));
+   }
+ 
+   return RespondNow(WithArguments(std::move(window_list)));
+@@ -2187,6 +2230,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
      }
    }
  

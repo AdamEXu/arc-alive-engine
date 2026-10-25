@@ -7,6 +7,7 @@
 #include <vector>
 
 #import "arc/core/arc_engine.h"
+#import "arc/core/arc_ext_windows.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_navigation_values.h"
 #import "arc/core/arc_stub_support.h"
@@ -1876,6 +1877,8 @@ void SetExtensionWindowForTab(content::WebContents* contents,
       sessions::SessionTabHelper::IdForWindowContainingTab(contents) != window) {
     helper->SetWindowID(window);
   }
+  ExtensionWindowsTabAdded(browser,
+                           [ArcWebContents arc_wrapperForWebContents:contents]);
 }
 
 // chromium-patches/0077.
