@@ -924,6 +924,7 @@ With per-process memory deliveries in dump order, does stock send one `utilityMe
 
 Current behavior: one per utility process, each repeat starting a new delivery.
 
+**Answered (spec handoff v7, runtime-observations.md 14.3):** matches (one generic utility sample per process under the batching rule).
 
 ## Q129. Announcement of a restored tab
 
@@ -931,14 +932,20 @@ Integration report 004 (finding 2): on stock the contents passed to `browser:did
 
 Current behavior: a new contents (initially hidden) is created, its history restored and loaded, its `url` and `title` taken from the restored entry, then announced only with `didRestoreWebContents:`.
 
+**Answered (v7, 14.1):** only `browser:didRestoreWebContents:withSessionId:`, once, on the same browser's delegate, after the restore call returns; the app attaches inside the callback and never loads. arc-alive matches (host test); the restored contents loads its entry on its own and carries its url and title at the callback.
+
 ## Q130. Open Link in Little Arc
 
 Stock's link menu (report 004) has Open Link in Split View and Open Link in Little Arc. Which disposition does stock send for each (split view presumably 9), and is the Little Arc item the engine's or an app item added through the model?
 
 Current behavior: Open Link in Split View opens as page-opened contents with disposition 9; there is no Little Arc item.
 
+**Answered (v7, 14.2):** both items are the engine's; Split View sends 9, Little Arc 10, in stock's order. Implemented (the Little Arc label is English only).
+
 ## Q131. Stock framework build size
 
 Report 004 measures main-process RSS 57 MB above stock at startup and 150 MB after a soak, and helpers 17 MB each above stock; in the host most of the RSS difference is mapped framework pages (footprint is about 75 MB, RSS about 195 MB). What are the segment sizes of stock's `ArcCore` binary (`__TEXT`, `__DATA_CONST`, `__LINKEDIT`, symbol count), and is it an official (LTO, order file) build?
 
 Current behavior: a non-official release build, 241 MB `__TEXT`; local symbols are stripped at packaging (`__LINKEDIT` 175 MB to 3.5 MB).
+
+**Answered (v7, 14.4):** official build, stripped, about 216 MB arm64 `__TEXT`, no order file. arc-alive builds an official configuration with `build/args.official.gn` (ThinLTO, no PGO profile).

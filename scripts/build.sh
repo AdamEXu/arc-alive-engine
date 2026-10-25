@@ -1,5 +1,6 @@
 #!/bin/bash
 # Configures and builds ArcCore.framework. Usage: scripts/build.sh [--background]
+# ARC_ARGS selects the args file (default build/args.gn), OUT_DIR the output.
 # With --background the build runs under nohup and logs to out/logs/build.log.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -7,7 +8,7 @@ source "$(dirname "$0")/env.sh"
 "$ARC_ALIVE_ROOT/scripts/setup_chromium.sh"
 cd "$CHROMIUM_SRC"
 mkdir -p "$OUT_DIR" "$LOG_DIR"
-cp "$ARC_ALIVE_ROOT/build/args.gn" "$OUT_DIR/args.gn"
+cp "${ARC_ARGS:-$ARC_ALIVE_ROOT/build/args.gn}" "$OUT_DIR/args.gn"
 gn gen "$OUT_DIR"
 
 targets=(chrome:chrome_framework)

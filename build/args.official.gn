@@ -1,0 +1,19 @@
+# Official-configuration release build (runtime-observations.md 14.4): ThinLTO
+# with Chromium's public PGO profile, no symbols, no dSYMs, unbranded.
+# Fetch the profile once (Chromium's own optimization data, no code):
+#   python3 tools/update_pgo_profiles.py --target=mac-arm update \
+#     --gs-url-base=chromium-optimization-profiles/pgo_profiles
+# Build with ARC_ARGS=build/args.official.gn OUT_DIR=out/OfficialPGO.
+is_official_build = true
+is_chrome_branded = false
+is_debug = false
+symbol_level = 0
+enable_dsyms = false
+chrome_pgo_phase = 2
+is_component_build = false
+target_cpu = "arm64"
+dcheck_always_on = false
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+use_remoteexec = false
+disable_fieldtrial_testing_config = true
