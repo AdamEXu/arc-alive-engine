@@ -1,0 +1,44 @@
+diff --git a/chrome/browser/ui/views/external_protocol_dialog.cc b/chrome/browser/ui/views/external_protocol_dialog.cc
+index 6e5a662267..d728968d5e 100644
+--- a/chrome/browser/ui/views/external_protocol_dialog.cc
++++ b/chrome/browser/ui/views/external_protocol_dialog.cc
+@@ -38,6 +38,25 @@
+ 
+ using content::WebContents;
+ 
++namespace arc {
++
++// ArcCore (//arc) shows the prompt in the embedding app instead. The hook
++// returns false to fall back to the views dialog.
++using ExternalProtocolDialogHook =
++    bool (*)(const GURL& url,
++             WebContents* web_contents,
++             const std::u16string& program_name,
++             const std::optional<url::Origin>& initiating_origin,
++             const content::WeakDocumentPtr& initiator_document);
++
++ExternalProtocolDialogHook g_external_protocol_dialog_hook = nullptr;
++
++void SetExternalProtocolDialogHook(ExternalProtocolDialogHook hook) {
++  g_external_protocol_dialog_hook = hook;
++}
++
++}  // namespace arc
++
+ namespace {
+ 
+ std::u16string GetMessageTextForOrigin(
+@@ -108,6 +127,13 @@ void ExternalProtocolHandler::RunExternalProtocolDialog(
+     return;
+   }
+ 
++  if (arc::g_external_protocol_dialog_hook &&
++      arc::g_external_protocol_dialog_hook(url, web_contents, program_name,
++                                           initiating_origin,
++                                           initiator_document)) {
++    return;
++  }
++
+   // Windowing system takes ownership.
+   new ExternalProtocolDialog(web_contents, url, program_name, initiating_origin,
+                              std::move(initiator_document));
