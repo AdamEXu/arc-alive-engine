@@ -5,9 +5,12 @@
 #include <memory>
 #include <string>
 
+#import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#include "base/memory/raw_ptr.h"
 #include "base/strings/sys_string_conversions.h"
+#include "chrome/browser/profiles/profile.h"
 #include "components/sessions/core/session_id.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
@@ -155,43 +158,49 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
 
   // content::WebContentsObserver:
-  void DidStartLoading() override { [owner_ arc_didStartLoading]; }
-  void DidStopLoading() override { [owner_ arc_didStopLoading]; }
+  void DidStartLoading() override { [Owner() arc_didStartLoading]; }
+  void DidStopLoading() override { [Owner() arc_didStopLoading]; }
   void LoadProgressChanged(double progress) override {
-    [owner_ arc_loadProgressChanged:progress];
+    [Owner() arc_loadProgressChanged:progress];
   }
   void TitleWasSet(content::NavigationEntry* entry) override {
-    [owner_ arc_titleChanged];
+    [Owner() arc_titleChanged];
   }
   void DidStartNavigation(content::NavigationHandle* handle) override {
     if (handle->IsInPrimaryMainFrame()) {
-      [owner_ arc_didStartNavigation:handle];
+      [Owner() arc_didStartNavigation:handle];
     }
   }
   void DidFinishNavigation(content::NavigationHandle* handle) override {
     if (handle->IsInPrimaryMainFrame()) {
-      [owner_ arc_didFinishNavigation:handle];
+      [Owner() arc_didFinishNavigation:handle];
     }
   }
   void OnVisibilityChanged(content::Visibility visibility) override {
-    [owner_ arc_visibilityChanged:visibility];
+    [Owner() arc_visibilityChanged:visibility];
   }
-  void DidChangeThemeColor() override { [owner_ arc_themeColorChanged]; }
+  void DidChangeThemeColor() override { [Owner() arc_themeColorChanged]; }
   void OnBackgroundColorChanged() override {
-    [owner_ arc_backgroundColorChanged];
+    [Owner() arc_backgroundColorChanged];
   }
   void OnWebContentsFocused(content::RenderWidgetHost* host) override {
-    [owner_ arc_focusChanged:YES];
+    [Owner() arc_focusChanged:YES];
   }
   void OnWebContentsLostFocus(content::RenderWidgetHost* host) override {
-    [owner_ arc_focusChanged:NO];
+    [Owner() arc_focusChanged:NO];
   }
   void DidFirstVisuallyNonEmptyPaint() override {
-    [owner_ arc_firstVisuallyNonEmptyPaint];
+    [Owner() arc_firstVisuallyNonEmptyPaint];
   }
-  void WebContentsDestroyed() override { [owner_ arc_webContentsDestroyed]; }
+  void WebContentsDestroyed() override { [Owner() arc_webContentsDestroyed]; }
 
  private:
+  // Nothing reaches the app once termination has started
+  // (runtime-observations.md 9.7).
+  ArcWebContents* Owner() const {
+    return arc::IsShuttingDown() ? nil : owner_;
+  }
+
   __weak ArcWebContents* owner_;
 };
 
@@ -408,6 +417,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 @implementation ArcWebContents {
   std::unique_ptr<content::WebContents> _ownedWebContents;
+  raw_ptr<content::WebContents> _contents;
   std::unique_ptr<arc::WebContentsBridge> _bridge;
   __weak ArcBrowser* _browser;
   __weak id<ArcWebContentsUIDelegate> _uiDelegate;
@@ -441,20 +451,45 @@ class WebContentsBridge : public content::WebContentsObserver,
                     (std::unique_ptr<content::WebContents>)webContents
                                 context:(ArcBrowserContext*)context
                                 browser:(ArcBrowser*)browser {
+  content::WebContents* contents = webContents.get();
+  if ((self = [self initArcWithContents:contents context:context browser:browser])) {
+    _ownedWebContents = std::move(webContents);
+  }
+  return self;
+}
+
++ (ArcWebContents*)arc_wrapperForUnownedWebContents:
+    (content::WebContents*)webContents {
+  if (!webContents) {
+    return nil;
+  }
+  if (ArcWebContents* existing = [self arc_wrapperForWebContents:webContents]) {
+    return existing;
+  }
+  Profile* profile =
+      Profile::FromBrowserContext(webContents->GetBrowserContext());
+  return [[ArcWebContents alloc]
+      initArcWithContents:webContents
+                  context:[ArcBrowserContext arc_contextForProfile:profile]
+                  browser:nil];
+}
+
+- (instancetype)initArcWithContents:(content::WebContents*)contents
+                            context:(ArcBrowserContext*)context
+                            browser:(ArcBrowser*)browser {
   if ((self = [super init])) {
     _arc_context = context;
     _browser = browser;
-    _ownedWebContents = std::move(webContents);
+    _contents = contents;
     _sessionId = [[ArcSessionID alloc] initArcWithSessionID:SessionID::NewUnique()];
     _navigationController =
         [[ArcWebContentsNavigationController alloc] initArcWithOwner:self];
     _tabTraits = [NSMutableIndexSet indexSet];
     _zoomLevel = 1.0f;
-    _visibility = static_cast<NSInteger>(_ownedWebContents->GetVisibility());
-    _bridge = std::make_unique<arc::WebContentsBridge>(_ownedWebContents.get(),
-                                                       self);
+    _visibility = static_cast<NSInteger>(_contents->GetVisibility());
+    _bridge = std::make_unique<arc::WebContentsBridge>(_contents.get(), self);
     [WrapperRegistry() setObject:self
-                          forKey:[NSValue valueWithPointer:_ownedWebContents.get()]];
+                          forKey:[NSValue valueWithPointer:_contents.get()]];
   }
   return self;
 }
@@ -464,7 +499,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (content::WebContents*)arc_webContents {
-  return _closed ? nullptr : _ownedWebContents.get();
+  return _closed ? nullptr : _contents.get();
 }
 
 - (BOOL)arc_isClosed {
@@ -472,7 +507,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (BOOL)isInitialized {
-  return !_closed && _ownedWebContents != nullptr;
+  return !_closed && _contents != nullptr;
 }
 
 - (ArcWebContentsDevTools*)devTools {
@@ -642,17 +677,32 @@ class WebContentsBridge : public content::WebContentsObserver,
     return;
   }
   _closed = YES;
-  if (_ownedWebContents) {
+  if (_contents) {
     [WrapperRegistry()
-        removeObjectForKey:[NSValue valueWithPointer:_ownedWebContents.get()]];
+        removeObjectForKey:[NSValue valueWithPointer:_contents.get()]];
   }
   [_hostView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
   _bridge.reset();
+  _contents = nullptr;
   _ownedWebContents.reset();
 }
 
+// Only reached for contents the engine does not own; owned ones are destroyed
+// in arc_destroyWebContents after the bridge is gone.
 - (void)arc_webContentsDestroyed {
-  _bridge.reset();
+  [self arc_destroyWebContents];
+}
+
+- (ArcBrowser*)arc_browser {
+  return _browser;
+}
+
+- (id<ArcWebContentsUIDelegate>)arc_uiDelegate {
+  return _uiDelegate;
+}
+
+- (id<ArcWebContentsNavigationDelegate>)arc_navigationDelegate {
+  return _navigationDelegate;
 }
 
 - (void)arc_notifyObservers:(SEL)selector navigation:(ArcNavigation*)navigation {

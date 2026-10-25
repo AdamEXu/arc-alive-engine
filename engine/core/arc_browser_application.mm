@@ -27,6 +27,13 @@ __weak ArcBrowserApplication* g_current_application;
 constexpr NSUInteger kTerminateNow = 1;
 constexpr NSUInteger kTerminateLater = 2;
 
+Profile* ContextProfile(Profile* profile, NSUInteger type) {
+  if (!profile || type != 1) {
+    return profile;
+  }
+  return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
+}
+
 bool ProcessHasSwitch(const char* name) {
   if (base::CommandLine::InitializedForCurrentProcess()) {
     return base::CommandLine::ForCurrentProcess()->HasSwitch(name);
@@ -109,10 +116,14 @@ bool ProcessHasSwitch(const char* name) {
   }
   _configuration = configuration;
   g_current_application = self;
-  // TODO(arc-alive): spec-questions.md Q3 (applicationID, isProduction,
-  // sessionRestorationPolicy, shouldLoadAllProfilesAtStartup,
-  // userDefaultsSuiteName are stored but not acted on yet).
-  return arc::InitializeEngine(configuration.argv, configuration.profilePath);
+  // isProduction and sessionRestorationPolicy have no observable effect
+  // (runtime-observations.md 9.3); they are kept on the configuration only.
+  arc::EngineOptions options;
+  options.argv = configuration.argv;
+  options.profile_path = configuration.profilePath;
+  options.application_id = configuration.applicationID;
+  options.user_defaults_suite = configuration.userDefaultsSuiteName;
+  return arc::InitializeEngine(options);
 }
 
 - (NSInteger)run {
@@ -135,12 +146,20 @@ bool ProcessHasSwitch(const char* name) {
   if (!_encryptionAvailable) {
     BOOL available = NO;
     if (ProcessHasSwitch(os_crypt::switches::kUseMockKeychain)) {
+      LOG(WARNING) << "ArcCore: --use-mock-keychain: cookies, passwords and "
+                      "tracked preferences of an existing profile will not "
+                      "validate with the mock key";
       available = YES;
     } else {
-      // TODO(arc-alive): spec-questions.md Q1 (keychain service and account
-      // names that existing Arc profiles use).
+      // The login keychain item "Arc Safe Storage" / "Arc"
+      // (chromium-patches/0005). An unreadable item reports NO; there is no
+      // fallback key.
       KeychainPassword password(crypto::apple::KeychainV2::GetInstance());
       available = !password.GetPassword().empty();
+      if (!available) {
+        LOG(ERROR) << "ArcCore: the Arc Safe Storage keychain item is not "
+                      "readable; encryption is unavailable";
+      }
     }
     _encryptionAvailable = @(available);
   }
@@ -195,8 +214,9 @@ bool ProcessHasSwitch(const char* name) {
   _webContentsCloseDebugLogCallback = [webContentsCloseDebugLogCallback copy];
 }
 
-// TODO(arc-alive): spec-questions.md Q2 (ArcFeature values are recorded but
-// not mapped onto Chromium features).
+// Values arrive after Chromium's FeatureList is fixed; arc_engine.mm applies
+// the Chromium-facing ones from the app's user defaults at startup and the
+// engine reads the runtime ones (2: the app names downloads) where they apply.
 - (void)setFeatureEnabled:(NSUInteger)featureEnabled enabled:(BOOL)enabled {
   VLOG(1) << "ArcCore: setFeatureEnabled " << featureEnabled << " " << enabled;
   _featureValues[@(featureEnabled)] = @(enabled);
@@ -245,12 +265,13 @@ bool ProcessHasSwitch(const char* name) {
   return result;
 }
 
-// TODO(arc-alive): spec-questions.md Q4 (meaning of the type argument for
-// browser contexts); every type currently maps to the regular profile.
+// For contexts, type 0 is the regular profile and 1 its primary
+// off-the-record profile (runtime-observations.md 9.4).
 - (ArcBrowserContext*)getBrowserContext:(NSString*)browserContext
                                    type:(NSUInteger)type {
-  Profile* profile =
-      arc::GetOrLoadProfile(base::SysNSStringToUTF8(browserContext ?: @""));
+  Profile* profile = ContextProfile(
+      arc::GetOrLoadProfile(base::SysNSStringToUTF8(browserContext ?: @"")),
+      type);
   if (!profile) {
     LOG(WARNING) << "ArcCore: no browser context for "
                  << base::SysNSStringToUTF8(browserContext ?: @"");
@@ -265,7 +286,8 @@ bool ProcessHasSwitch(const char* name) {
   void (^callback)(ArcBrowserContext*) = [completion copy];
   arc::LoadProfileAsync(
       base::SysNSStringToUTF8(browserContext ?: @""),
-      base::BindOnce(^(Profile* profile) {
+      base::BindOnce(^(Profile* loaded) {
+        Profile* profile = ContextProfile(loaded, type);
         ArcBrowserContext* context =
             profile ? [ArcBrowserContext arc_contextForProfile:profile] : nil;
         ArcPostCompletion(callback, ^{
@@ -305,33 +327,69 @@ bool ProcessHasSwitch(const char* name) {
   return browser;
 }
 
-// TODO(arc-alive): spec-questions.md Q7. Beforeunload handlers and an orderly
-// Chromium shutdown are not run yet; pending preference writes are flushed so
-// the host can exit right after the decision.
+// Returns "later", then delivers "now" once Local State and every profile's
+// preferences carry the clean-exit markers (runtime-observations.md 9.7). No
+// delegate callback follows and engine objects stay usable until the host
+// exits; run returns only with quitRunLoopOnTermination.
+// TODO(arc-alive): spec-questions.md Q7 (beforeunload handlers at quit are not
+// run).
 - (NSUInteger)tryToTerminate:(void (^)(NSUInteger))terminate {
   void (^callback)(NSUInteger) = [terminate copy];
   _terminating = YES;
-  for (ArcWebContents* webContents in [ArcWebContents arc_allWebContents]) {
-    webContents.state = 2;
-  }
+  BOOL quitRunLoop = _configuration.quitRunLoopOnTermination;
   ArcPostToMain(^{
-    arc::CommitPendingWrites();
-    if (callback) {
-      callback(kTerminateNow);
-    }
+    arc::BeginShutdown(base::BindOnce(^{
+      if (callback) {
+        callback(kTerminateNow);
+      }
+      if (quitRunLoop) {
+        ArcPostToMain(^{
+          arc::QuitEngine();
+        });
+      }
+    }));
   });
   return kTerminateLater;
 }
 
+- (id<ArcBrowserApplicationDelegate>)arc_delegate {
+  return _delegate;
+}
+
+- (id<ArcNotificationCenter>)arc_notificationCenter {
+  return _notificationCenter;
+}
+
+- (NSArray<ArcBrowser*>*)arc_openBrowsers {
+  return _openBrowsers.allObjects;
+}
+
+- (void)arc_addEngineCreatedBrowser:(ArcBrowser*)browser {
+  if (!browser || [_openBrowsers containsObject:browser]) {
+    return;
+  }
+  [_openBrowsers addObject:browser];
+  id<ArcBrowserApplicationDelegate> delegate = _delegate;
+  if ([delegate respondsToSelector:@selector(didCreateNewBrowser:)]) {
+    [delegate didCreateNewBrowser:browser];
+  }
+}
+
 - (void)arc_browserProcessDidStart {
+  if (_configuration.shouldLoadAllProfilesAtStartup) {
+    for (ArcBrowserContextAttributes* attributes in
+         [self availableBrowserContextAttributes]) {
+      arc::GetOrLoadProfile(
+          base::SysNSStringToUTF8(attributes.directoryBasename ?: @""));
+    }
+  }
   id<ArcBrowserApplicationDelegate> delegate = _delegate;
   if ([delegate respondsToSelector:@selector(didInitializeBrowserProcess)]) {
     [delegate didInitializeBrowserProcess];
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q5 (meaning of the BOOL); the observed
-// startup value NO is delivered once.
+// The app ignores the value (runtime-observations.md 9.5); stock sends NO once.
 - (void)arc_gpuInfoDidUpdate {
   id<ArcBrowserApplicationDelegate> delegate = _delegate;
   if ([delegate respondsToSelector:@selector(didReceiveGPUInfoUpdate:)]) {
@@ -347,7 +405,7 @@ bool ProcessHasSwitch(const char* name) {
 }
 
 - (void)arc_didCloseBrowser:(ArcBrowser*)browser {
-  if (![_openBrowsers containsObject:browser]) {
+  if (![_openBrowsers containsObject:browser] || arc::IsShuttingDown()) {
     return;
   }
   id<ArcBrowserApplicationDelegate> delegate = _delegate;

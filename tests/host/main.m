@@ -5,11 +5,14 @@
 //
 // Options: --host-url=<url> (default https://example.com),
 //          --host-profile-path=<dir>, --host-screenshot=<png path>,
-//          --host-quit-after=<seconds after the first finished load>.
+//          --host-quit-after=<seconds after the first finished load>,
+//          --host-scenario=<name>[,<name>...] (scenario_*.m, run in order after
+//          the first finished load; the host quits when the last one is done),
+//          --host-quit-run-loop (quitRunLoopOnTermination YES).
 
 #import <AppKit/AppKit.h>
 
-#import "ArcCore.h"
+#import "host.h"
 
 @protocol CrAppProtocol
 - (BOOL)isHandlingSendEvent;
@@ -19,8 +22,7 @@
 - (void)setHandlingSendEvent:(BOOL)handlingSendEvent;
 @end
 
-static void HostLog(NSString* format, ...) NS_FORMAT_FUNCTION(1, 2);
-static void HostLog(NSString* format, ...) {
+void HostLog(NSString* format, ...) {
   va_list args;
   va_start(args, format);
   NSString* message = [[NSString alloc] initWithFormat:format arguments:args];
@@ -29,7 +31,7 @@ static void HostLog(NSString* format, ...) {
           message.UTF8String);
 }
 
-static NSString* HostOption(NSString* name, NSString* fallback) {
+NSString* HostOption(NSString* name, NSString* fallback) {
   NSString* prefix = [NSString stringWithFormat:@"--%@=", name];
   for (NSString* arg in NSProcessInfo.processInfo.arguments) {
     if ([arg hasPrefix:prefix]) {
@@ -90,19 +92,59 @@ static NSString* HostOption(NSString* name, NSString* fallback) {
 
 @end
 
-@interface HostDelegate : NSObject <NSApplicationDelegate,
-                                    ArcBrowserApplicationDelegate,
-                                    ArcNotificationCenter,
-                                    ArcWebContentsNavigationObserver>
-@end
+static NSMutableDictionary<NSString*, NSValue*>* Scenarios(void) {
+  static NSMutableDictionary<NSString*, NSValue*>* scenarios;
+  if (!scenarios) {
+    scenarios = [NSMutableDictionary dictionary];
+  }
+  return scenarios;
+}
+
+void HostRegisterScenario(NSString* name, HostScenario scenario) {
+  Scenarios()[name] = [NSValue valueWithPointer:(const void*)scenario];
+}
+
+static int g_failures;
+
+void HostExpect(BOOL condition, NSString* format, ...) {
+  va_list args;
+  va_start(args, format);
+  NSString* message = [[NSString alloc] initWithFormat:format arguments:args];
+  va_end(args);
+  if (!condition) {
+    g_failures++;
+  }
+  HostLog(@"%@ %@", condition ? @"CHECK ok  " : @"CHECK FAIL", message);
+}
+
+void HostAfter(NSTimeInterval seconds, dispatch_block_t block) {
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), block);
+}
+
+void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
+                   void (^done)(BOOL satisfied)) {
+  NSDate* deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];
+  __block void (^poll)(void);
+  void (^pollBlock)(void) = ^{
+    if (condition()) {
+      done(YES);
+      poll = nil;
+    } else if (deadline.timeIntervalSinceNow < 0) {
+      done(NO);
+      poll = nil;
+    } else {
+      void (^again)(void) = poll;
+      HostAfter(0.1, again);
+    }
+  };
+  poll = pollBlock;
+  pollBlock();
+}
 
 @implementation HostDelegate {
-  ArcBrowserApplication* _application;
-  ArcBrowserContext* _context;
-  ArcBrowser* _browser;
-  ArcWebContents* _webContents;
-  NSWindow* _window;
   BOOL _finishedFirstLoad;
+  NSMutableArray<NSString*>* _pendingScenarios;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
@@ -127,7 +169,7 @@ static NSString* HostOption(NSString* name, NSString* fallback) {
                             isProduction:NO
                 sessionRestorationPolicy:0
           shouldLoadAllProfilesAtStartup:NO
-                quitRunLoopOnTermination:NO
+                quitRunLoopOnTermination:HostOption(@"host-quit-run-loop", nil) != nil
                    userDefaultsSuiteName:nil];
   _application = [[ArcBrowserApplication alloc] init:self];
   [_application setNotificationCenter:self];
@@ -316,6 +358,52 @@ static void DumpViews(NSView* view, int depth) {
   }];
 }
 
+- (void)runNextScenario {
+  if (!_pendingScenarios.count) {
+    [self logChildProcesses];
+    HostLog(@"scenarios finished, %d check(s) failed", g_failures);
+    HostAfter(0.5, ^{
+      [NSApp terminate:nil];
+    });
+    return;
+  }
+  NSString* name = _pendingScenarios.firstObject;
+  [_pendingScenarios removeObjectAtIndex:0];
+  HostScenario scenario = (HostScenario)Scenarios()[name].pointerValue;
+  if (!scenario) {
+    HostExpect(NO, @"scenario %@ exists", name);
+    [self runNextScenario];
+    return;
+  }
+  HostLog(@"scenario %@: start", name);
+  scenario(self, ^{
+    HostLog(@"scenario %@: done", name);
+    [self runNextScenario];
+  });
+}
+
+- (void)logChildProcesses {
+  NSPipe* pipe = [NSPipe pipe];
+  NSTask* task = [[NSTask alloc] init];
+  task.executableURL = [NSURL fileURLWithPath:@"/bin/ps"];
+  task.arguments = @[ @"-axo", @"ppid=,command=" ];
+  task.standardOutput = pipe;
+  [task launchAndReturnError:nil];
+  NSData* data = [pipe.fileHandleForReading readDataToEndOfFile];
+  [task waitUntilExit];
+  NSString* output = [[NSString alloc] initWithData:data
+                                           encoding:NSUTF8StringEncoding];
+  int pid = NSProcessInfo.processInfo.processIdentifier;
+  for (NSString* line in [output componentsSeparatedByString:@"\n"]) {
+    NSString* trimmed = [line stringByTrimmingCharactersInSet:
+                                  NSCharacterSet.whitespaceCharacterSet];
+    if ([trimmed hasPrefix:[NSString stringWithFormat:@"%d ", pid]]) {
+      HostLog(@"child: %@", [trimmed substringFromIndex:[NSString
+                                stringWithFormat:@"%d ", pid].length]);
+    }
+  }
+}
+
 // ArcBrowserApplicationDelegate
 
 - (void)didInitializeBrowserProcess {
@@ -336,6 +424,11 @@ static void DumpViews(NSView* view, int depth) {
 }
 
 - (void)didCreateNewBrowser:(ArcBrowser*)createNewBrowser {
+  HostLog(@"<- didCreateNewBrowser: type %ld", (long)createNewBrowser.type);
+  if (!_engineBrowsers) {
+    _engineBrowsers = [NSMutableArray array];
+  }
+  [_engineBrowsers addObject:createNewBrowser];
 }
 
 - (void)didCloseBrowser:(NSString*)closeBrowser
@@ -389,6 +482,15 @@ static void DumpViews(NSView* view, int depth) {
                  dispatch_get_main_queue(), ^{
                    [self saveScreenshots];
                  });
+  NSString* scenarioList = HostOption(@"host-scenario", nil);
+  if (scenarioList.length) {
+    _pendingScenarios =
+        [[scenarioList componentsSeparatedByString:@","] mutableCopy];
+    HostAfter(1.0, ^{
+      [self runNextScenario];
+    });
+    return;
+  }
   NSString* quitAfter = HostOption(@"host-quit-after", nil);
   if (quitAfter) {
     dispatch_after(

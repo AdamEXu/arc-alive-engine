@@ -12,7 +12,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks"
 cp "$here/Info.plist" "$app/Contents/Info.plist"
 xcrun clang -fobjc-arc -fmodules -Wall -Werror -mmacosx-version-min=13.0 \
   -arch arm64 -I "$root/engine/api" -F "$dist" -framework ArcCore \
-  -framework AppKit -o "$app/Contents/MacOS/ArcAliveTestHost" "$here/main.m"
+  -framework AppKit -o "$app/Contents/MacOS/ArcAliveTestHost" "$here"/*.m
 ditto "$dist/ArcCore.framework" "$app/Contents/Frameworks/ArcCore.framework"
 codesign --force --sign - "$app"
 echo "built $app"

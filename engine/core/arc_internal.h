@@ -17,6 +17,11 @@ class WebContents;
 
 @interface ArcBrowserApplication ()
 + (ArcBrowserApplication*)arc_current;
+@property(nonatomic, readonly) id<ArcBrowserApplicationDelegate> arc_delegate;
+@property(nonatomic, readonly) id<ArcNotificationCenter> arc_notificationCenter;
+// Browsers created through the API or by the engine that are not closed.
+@property(nonatomic, readonly) NSArray<ArcBrowser*>* arc_openBrowsers;
+- (void)arc_addEngineCreatedBrowser:(ArcBrowser*)browser;
 - (void)arc_browserProcessDidStart;
 - (void)arc_gpuInfoDidUpdate;
 - (void)arc_networkProcessDidConnect;
@@ -27,6 +32,7 @@ class WebContents;
 // Returns the unique wrapper for `profile`.
 + (ArcBrowserContext*)arc_contextForProfile:(Profile*)profile;
 @property(nonatomic, readonly) Profile* arc_profile;
+@property(nonatomic, readonly) id<ArcBrowserContextDelegate> arc_delegate;
 - (ArcWebContents*)arc_createWebContents:(ArcWebContentsConfiguration*)config
                                  browser:(ArcBrowser*)browser;
 @end
@@ -47,6 +53,9 @@ class WebContents;
                                type:(NSInteger)type
                    windowIdentifier:(NSString*)windowIdentifier;
 - (void)arc_webContentsDidClose:(ArcWebContents*)webContents;
+@property(nonatomic, readonly) id<ArcBrowserDelegate> arc_delegate;
+@property(nonatomic, readonly) NSWindow* arc_window;
+@property(nonatomic, readonly) NSArray<ArcWebContents*>* arc_webContentsList;
 @end
 
 @interface ArcWebContents ()
@@ -58,6 +67,14 @@ class WebContents;
                     (std::unique_ptr<content::WebContents>)webContents
                                 context:(ArcBrowserContext*)context
                                 browser:(ArcBrowser*)browser;
+// The unique wrapper for a web contents the engine does not own (for example a
+// DevTools front end), created on first use.
++ (ArcWebContents*)arc_wrapperForUnownedWebContents:
+    (content::WebContents*)webContents;
+@property(nonatomic, readonly) ArcBrowser* arc_browser;
+@property(nonatomic, readonly) id<ArcWebContentsUIDelegate> arc_uiDelegate;
+@property(nonatomic, readonly) id<ArcWebContentsNavigationDelegate>
+    arc_navigationDelegate;
 @property(nonatomic, readonly) content::WebContents* arc_webContents;
 @property(nonatomic, readonly) ArcBrowserContext* arc_context;
 @property(nonatomic, readonly) BOOL arc_isClosed;

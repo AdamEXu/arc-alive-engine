@@ -203,6 +203,10 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
   _delegate = delegate;
 }
 
+- (id<ArcBrowserContextDelegate>)arc_delegate {
+  return _delegate;
+}
+
 - (ArcWebContents*)createWebContents:(ArcWebContentsConfiguration*)webContents {
   return [self arc_createWebContents:webContents browser:nil];
 }

@@ -10,9 +10,17 @@ class Profile;
 
 namespace arc {
 
+struct EngineOptions {
+  NSArray* argv = nil;
+  NSString* profile_path = nil;
+  NSUInteger application_id = 0;
+  // nil selects the host's standard user defaults domain.
+  NSString* user_defaults_suite = nil;
+};
+
 // Initializes the browser process inside the host application. Returns 0 on
 // success (ArcResultCode OK) or a Chromium result code.
-int InitializeEngine(NSArray* argv, NSString* profile_path);
+int InitializeEngine(const EngineOptions& options);
 
 // Runs the browser main loop on the host's run loop until it quits.
 int RunEngine();
@@ -32,6 +40,17 @@ void LoadProfileAsync(const std::string& directory_basename,
 
 // Flushes Local State and the preferences of every loaded profile.
 void CommitPendingWrites();
+
+// Starts Chromium's shutdown without leaving the main loop: unload-free
+// renderers are shut down, every loaded profile and Local State are marked as
+// cleanly exited, and `done` runs once those writes are on disk. Engine
+// objects stay usable afterwards.
+void BeginShutdown(base::OnceClosure done);
+bool IsShuttingDown();
+
+// Ends the browser main loop so that RunEngine() returns after Chromium's
+// teardown.
+void QuitEngine();
 
 }  // namespace arc
 

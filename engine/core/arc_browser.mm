@@ -46,6 +46,18 @@
   _window = window;
 }
 
+- (id<ArcBrowserDelegate>)arc_delegate {
+  return _delegate;
+}
+
+- (NSWindow*)arc_window {
+  return _window;
+}
+
+- (NSArray<ArcWebContents*>*)arc_webContentsList {
+  return [_webContents copy];
+}
+
 - (ArcWebContents*)createWebContents:(ArcWebContentsConfiguration*)webContents {
   if (_closed) {
     return nil;

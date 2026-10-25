@@ -115,6 +115,9 @@ def main(fw):
               'gpu_shader_cache.bin', 'product_logo_32.png', 'app_mode-Info.plist']:
         check(os.path.exists(os.path.join(res, r)), 'Resources/' + r)
     check(any(n.startswith('v8_context_snapshot') for n in os.listdir(res)), 'Resources/v8_context_snapshot.*.bin')
+    binary_strings = run('strings', '-n', '8', os.path.join(fw, 'Versions', 'A', 'ArcCore'))
+    check('Arc Safe Storage' in binary_strings and 'Chromium Safe Storage' not in binary_strings,
+          'keychain item is "Arc Safe Storage" (runtime-observations.md 9.1)')
     print('\n%d failure(s)' % len(failures))
     return 1 if failures else 0
 

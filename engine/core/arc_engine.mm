@@ -11,13 +11,19 @@
 #include "base/logging.h"
 #include "base/no_destructor.h"
 #include "base/path_service.h"
+#include "base/barrier_closure.h"
 #include "base/strings/string_util.h"
+#include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/app/chrome_main.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/chrome_browser_main_extra_parts.h"
+#include "chrome/browser/lifetime/browser_shutdown.h"
+#include "chrome/browser/sessions/exit_type_service.h"
+#include "chrome/common/pref_names.h"
+#include "components/metrics/metrics_service.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_constants.h"
@@ -37,9 +43,11 @@ namespace {
 // NSApp, its delegate and the main menu (chromium-patches/).
 constexpr char kEmbeddedSwitch[] = "--arc-embedded";
 constexpr char kNetworkServiceInterface[] = "network.mojom.NetworkService";
+constexpr char kAppIdSwitch[] = "bcny-app-id";
 
 bool g_engine_initialized = false;
 bool g_browser_started = false;
+bool g_shutting_down = false;
 
 std::unique_ptr<ScopedKeepAlive>& EngineKeepAlive() {
   static base::NoDestructor<std::unique_ptr<ScopedKeepAlive>> keep_alive;
@@ -123,6 +131,65 @@ bool HasSwitch(const std::vector<std::string>& args, const std::string& name) {
   return false;
 }
 
+// Appends `features` to the --<name>=a,b switch in `args`, adding the switch
+// if it is missing.
+void MergeFeatureSwitch(std::vector<std::string>& args,
+                        const std::string& name,
+                        const std::vector<std::string>& features) {
+  if (features.empty()) {
+    return;
+  }
+  const std::string prefix = "--" + name + "=";
+  std::string joined = base::JoinString(features, ",");
+  for (std::string& arg : args) {
+    if (base::StartsWith(arg, prefix)) {
+      arg += (arg.size() > prefix.size() ? "," : "") + joined;
+      return;
+    }
+  }
+  args.push_back(prefix + joined);
+}
+
+std::vector<std::string> FeatureList(id value) {
+  std::vector<std::string> features;
+  NSArray* items = nil;
+  if ([value isKindOfClass:[NSString class]]) {
+    items = [value componentsSeparatedByString:@","];
+  } else if ([value isKindOfClass:[NSArray class]]) {
+    items = value;
+  }
+  for (id item in items) {
+    if (![item isKindOfClass:[NSString class]]) {
+      continue;
+    }
+    NSString* name = [item stringByTrimmingCharactersInSet:
+                               NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (name.length) {
+      features.push_back(base::SysNSStringToUTF8(name));
+    }
+  }
+  return features;
+}
+
+// The app sets every ArcFeature after initialize: (runtime-observations.md
+// 9.2), too late for Chromium's FeatureList, and keeps the Chromium-facing
+// ones in its user defaults (9.3). Those are applied at startup.
+// TODO(arc-alive): spec-questions.md Q8.
+void ApplyFeatureDefaults(NSString* suite, std::vector<std::string>& args) {
+  NSUserDefaults* defaults =
+      suite.length ? [[NSUserDefaults alloc] initWithSuiteName:suite]
+                   : NSUserDefaults.standardUserDefaults;
+  std::vector<std::string> enabled =
+      FeatureList([defaults objectForKey:@"chromiumEnabledFeatures"]);
+  std::vector<std::string> disabled =
+      FeatureList([defaults objectForKey:@"chromiumDisabledFeatures"]);
+  if ([defaults boolForKey:@"disableSkiaGraphite"]) {
+    disabled.push_back("SkiaGraphite");
+  }
+  MergeFeatureSwitch(args, "enable-features", enabled);
+  MergeFeatureSwitch(args, "disable-features", disabled);
+}
+
 ProfileManager* GetProfileManager() {
   if (!g_browser_process) {
     return nullptr;
@@ -132,12 +199,12 @@ ProfileManager* GetProfileManager() {
 
 }  // namespace
 
-int InitializeEngine(NSArray* argv, NSString* profile_path) {
+int InitializeEngine(const EngineOptions& options) {
   if (g_engine_initialized) {
     return 0;
   }
   std::vector<std::string> args;
-  for (id arg in argv) {
+  for (id arg in options.argv) {
     if ([arg isKindOfClass:[NSString class]]) {
       args.push_back(base::SysNSStringToUTF8(arg));
     }
@@ -147,19 +214,26 @@ int InitializeEngine(NSArray* argv, NSString* profile_path) {
       args.push_back(base::SysNSStringToUTF8(arg));
     }
   }
-  if (!HasSwitch(args, "user-data-dir") && profile_path.length) {
+  if (!HasSwitch(args, "user-data-dir") && options.profile_path.length) {
     base::FilePath user_data_dir =
-        base::FilePath(base::SysNSStringToUTF8(profile_path))
+        base::FilePath(base::SysNSStringToUTF8(options.profile_path))
             .Append("User Data");
     args.push_back("--user-data-dir=" + user_data_dir.value());
   }
-  // TODO(arc-alive): spec-questions.md Q6.
+  if (!HasSwitch(args, kAppIdSwitch)) {
+    args.push_back(base::StringPrintf("--%s=%lu", kAppIdSwitch,
+                                      static_cast<unsigned long>(
+                                          options.application_id)));
+  }
+  // The host creates every window itself and never shows Chromium's first-run
+  // UI; an existing First Run sentinel is left untouched.
   if (!HasSwitch(args, "no-startup-window")) {
     args.push_back("--no-startup-window");
   }
   if (!HasSwitch(args, "no-first-run")) {
     args.push_back("--no-first-run");
   }
+  ApplyFeatureDefaults(options.user_defaults_suite, args);
   args.push_back(kEmbeddedSwitch);
 
   // CommandLine and the process title keep pointers into argv for the
@@ -258,6 +332,49 @@ void CommitPendingWrites() {
       profile->GetPrefs()->CommitPendingWrite();
     }
   }
+}
+
+void BeginShutdown(base::OnceClosure done) {
+  if (g_shutting_down || !g_browser_process) {
+    std::move(done).Run();
+    return;
+  }
+  g_shutting_down = true;
+  browser_shutdown::OnShutdownStarting(
+      browser_shutdown::ShutdownType::kBrowserExit);
+
+  std::vector<Profile*> profiles;
+  if (ProfileManager* manager = GetProfileManager()) {
+    profiles = manager->GetLoadedProfiles();
+  }
+  for (Profile* profile : profiles) {
+    if (ExitTypeService* service =
+            ExitTypeService::GetInstanceForProfile(profile)) {
+      service->SetCurrentSessionExitType(ExitType::kClean);
+    }
+    // ExitTypeService defers the clean marker after a crashed session until
+    // Chromium's crash bubble is acknowledged; the host has no such UI.
+    profile->GetPrefs()->SetString(prefs::kSessionExitType, "Normal");
+  }
+  if (metrics::MetricsService* metrics = g_browser_process->metrics_service()) {
+    metrics->LogCleanShutdown();
+  }
+  browser_shutdown::RecordShutdownInfoPrefs();
+
+  base::RepeatingClosure barrier =
+      base::BarrierClosure(profiles.size() + 1, std::move(done));
+  for (Profile* profile : profiles) {
+    profile->GetPrefs()->CommitPendingWrite(barrier);
+  }
+  g_browser_process->local_state()->CommitPendingWrite(barrier);
+}
+
+bool IsShuttingDown() {
+  return g_shutting_down;
+}
+
+void QuitEngine() {
+  EngineKeepAlive().reset();
 }
 
 }  // namespace arc
