@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><title>Media Session</title></head>
+<body style="margin:0">
+<video id="v" src="media_clip.webm" loop playsinline width="320" height="240"></video>
+<script>
+window.nextCount = 0;
+window.previousCount = 0;
+navigator.mediaSession.metadata = new MediaMetadata(
+    {title: 'arc-alive clip', artist: 'arc-alive', album: 'test host'});
+navigator.mediaSession.setActionHandler('nexttrack', () => { window.nextCount++; });
+navigator.mediaSession.setActionHandler('previoustrack', () => { window.previousCount++; });
+</script>
+</body></html>
