@@ -342,19 +342,20 @@ HOST_SCENARIO(input) {
       });
     },
     ^(dispatch_block_t next) {
-      if (!host.window.isKeyWindow) {
-        HostLog(@"SKIP selectionchange check: the page has no focus while "
-                @"the host window is not key, so Chromium reports no "
-                @"selection changes");
-        next();
-        return;
-      }
+      // runtime-observations.md 12.4: stock reported selectionchange after
+      // Find selected text.
       NSUInteger start = probe.events.count;
-      InputRun(contents,
-               @"(() => { const r = document.createRange();"
-               @" r.selectNodeContents(document.getElementById('p'));"
-               @" const s = getSelection(); s.removeAllRanges(); s.addRange(r);"
-               @" return 0; })()");
+      [contents find:@"hello world"
+              forward:YES
+            matchCase:NO
+            findMatch:YES
+           completion:^(ArcFindResult* result){
+             HostLog(@"find: %ld matches, active %ld", (long)result.numMatches,
+                     (long)result.activeMatchOrdinal);
+           }];
+      HostAfter(1.0, ^{
+        [contents stopFind];
+      });
       HostWaitUntil(5, ^BOOL {
         return [probe eventsOfKind:@"selectionchange" from:start].count >= 1;
       },
@@ -362,8 +363,8 @@ HOST_SCENARIO(input) {
                       NSArray* sel = [probe eventsOfKind:@"selectionchange" from:start];
                       HostExpect(ok && [sel.firstObject[@"value"]
                                            isEqual:@"hello world"],
-                                 @"selecting text gives selectionchange with the "
-                                 @"selected text (%@)",
+                                 @"Find selecting text gives selectionchange "
+                                 @"with the selected text (%@)",
                                  sel);
                       InputRun(contents, @"getSelection().removeAllRanges(); 0");
                       next();

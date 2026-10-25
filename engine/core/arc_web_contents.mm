@@ -2360,6 +2360,8 @@ class WebContentsBridge : public content::WebContentsObserver,
                                     contents)
                               : nullptr) {
     helper->StopFinding(find_in_page::SelectionAction::kKeep);
+    // Keeping the active match makes it the page's selection.
+    arc::FetchPageEvents(contents);
   }
 }
 
