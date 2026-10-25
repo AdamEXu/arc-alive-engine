@@ -130,7 +130,7 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 | `ArcSearchEngine.status` | integer | Chromium active status: 0 unspecified, 1 active, 2 deactivated; app-added engines must report 1 (10.15) |
 | `ArcDownloadItem.currentState` | integer | Chromium `DownloadState` + 1 (10.17) |
 | media session state, camera, microphone, available actions | integer / index set | Chromium media session mojom values (10.8); `getMediaContentTypes:` holds `MediaAudioVideoState` values (11.3) |
-| `ArcWebContents.tabTraits` | index set | 0 unknown, 1 media recording, 2 tab capturing, 3 audio playing, 4 audio muting, 5 to 9 device connections, 10 PiP playing, 11 desktop capturing, 12 VR, 13 WebRTC (11.3) |
+| `ArcWebContents.tabTraits` | index set | 0 unknown, 1 media recording, 2 tab capturing, 3 audio playing, 4 audio muting, 5 to 9 device connections, 10 PiP playing, 11 desktop capturing, 12 VR, 13 WebRTC connected, Arc's own (11.3, 13.6); 1 to 12 are Chromium's tab alerts shifted by one |
 | `ArcAdhocHistogramType` | enum | `ArcAdhocHistogramSample.type` |
 | `ArcAIServiceType` | enum | AI service; values from the shipped header: Classification 0, Embedding 1, Inference 2, NomicEmbedText 3, CommandBarRanking 4 |
 | `ArcAIServiceError` | enum | AI completion status; shipped header `AIServiceError`: IllegalState 0, InvalidParameter 1, NotImplemented 2, NotInitialized 3, AlreadyInitialized 4, InvalidLibraryPath 5, LibraryNotFound 6, LibraryMissingRequiredSymbols 7, CannotDownloadModel 8, ModelNotLoaded 9, OtherError 10 (the C API adds None = -1) |
@@ -728,7 +728,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 [U: get]       @property (nonatomic) BOOL hadFormOrUserEdits; // KVO-observed by app
 [U: get]       @property (nonatomic) BOOL hasDirtyTextField; // KVO-observed by app
 [U: get?]      @property (nonatomic) BOOL hasFocus; // KVO-observed by app
-[U: get?]      @property (nonatomic, strong) NSString *inputEvent; // KVO-observed by app (observed at runtime 2026-10-24)
+[U: get?]      @property (nonatomic, strong) NSString *inputEvent; // KVO-observed by app (observed at runtime 2026-10-24; JSON {"click":{"id":n}} or {"input"|"selectionchange"|"copy"|"paste":{"id":n,"value":"..."}}, id integer, value required (runtime-observations.md 13.1)
 [U: get]       @property (nonatomic, strong) NSMutableIndexSet *tabTraits; // KVO-observed by app
 [U: get?,set?] @property (nonatomic) NSInteger state; // KVO-observed by app
 [U: get?]      @property (nonatomic) NSInteger visibility; // KVO-observed by app
@@ -3776,6 +3776,6 @@ Classes: 10 (8 used by the app, 2 exported only). Callback protocols: 3.
 ```objc
 @protocol ArcCrashKeysObserver
 @required
-- (void)onCrashKeyEmitted:(NSString *)crashKeyEmitted value:(NSString *)value; // ArcCore sends; app implements
+- (void)onCrashKeyEmitted:(NSString *)crashKeyEmitted value:(NSString *)value; // ArcCore sends; app implements; empty values are sent as @"", clears are not (runtime-observations.md 13.2)
 @end
 ```

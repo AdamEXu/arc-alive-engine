@@ -1914,3 +1914,216 @@ on stock, 19 on arc-alive). Differs. Confidence: high.
   exists and this tab is not the captured one), NO when that ends. Matches
   if arc-alive offers no tab-capture switching, else differs. Confidence:
   medium (low for the `cast` BOOL).
+
+## 13. Answers to implementation questions, fifth batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+Swift type metadata, app strings; the framework's exported metadata for names
+only; no engine code read); the stock boundary traces of integration rounds 2
+and 3 (synthetic test pages only); the structure of the owner's archived
+stock-written 1.170.0 user-data-dir (key names and counts; no personal
+content); public Chromium 156.0.8078.48 source. Question numbers refer to
+open-questions.md, "Implementation questions (handoff v5)". Scripts:
+`tools/re/q-handoff5/`. "Differs" marks answers that contradict arc-alive's
+current behavior as described in its question.
+
+### 13.1 Input events (Q122 to Q125)
+
+- **Shape (from the app's type metadata).** The app decodes `inputEvent` into
+  a five-case enum with associated values: `click(id: Int)`,
+  `input(id: Int, value: String)`, `selectionchange(id: Int, value: String)`,
+  `copy(id: Int, value: String)`, `paste(id: Int, value: String)`. This is
+  Swift's synthesized `Codable` form for enums, so the JSON is
+  `{"<case>":{"id":n}}` for `click` and `{"<case>":{"id":n,"value":"..."}}`
+  for the others. `id` must be an integer; `value` is a required string for
+  the four valued cases (an empty string is accepted, a missing key is a
+  decoding failure and the event is dropped). Unknown extra keys are ignored
+  by synthesized decoding.
+- **Q122.** Stock's `click` JSON has no `value` key: all three stock clicks
+  in the traces were `{"click":{"id":n}}`, matching the type. arc-alive's
+  `"value":""` decodes the same, but should be dropped to match stock.
+  Differs (cosmetic). Confidence: high.
+- **Q123.** `copy` and `paste` carry a string value with the same type as
+  `selectionchange`; neither was exercised on stock, so the meaning is not
+  observed. The current reading (selected text for copy, pasted plain text
+  for paste, empty string when there is none) is consistent with the type and
+  with `selectionchange` carrying the selection. Always send the `value` key.
+  Matches. Confidence: high for the shape, low for the values.
+- **Q124.** Not exercised on stock (the test pages had only text fields,
+  buttons and links). The observed rule for non-editable targets is one
+  `input` per key press with `KeyboardEvent.key`; a checkbox or select with
+  focus is a non-editable target, so key presses on them giving the DOM key
+  is consistent. Whether their DOM `input` / `change` events send anything is
+  open. Keep the current behavior. Confidence: low.
+- **Q125.** Not exercised on stock (no iframes on the input test pages). Ids
+  are integers and behave like Blink DOM node ids, which are per renderer
+  process, so ids from an out-of-process iframe can collide with the main
+  frame's; the app keys nothing on `id` across events in any observed path.
+  Keep reporting every frame of the primary page. Confidence: low.
+
+### 13.2 Metrics and crash keys (Q117 to Q119)
+
+- **Q118 memory deliveries.** Two stock memory dumps were traced (one at
+  launch, one about 150 s in). Each produced three
+  `periodicHistogramSamplesAvailable:` deliveries, every one with all CPU
+  getters nil:
+  1. per-process samples, at most one value per field: utility, browser,
+     GPU, network service, and the first renderer or extension process;
+  2. immediately after, a delivery holding only the next process of a type
+     already used in the first one (a second renderer, or a second extension
+     process);
+  3. about 5 s later: the totals (`totalRendererMemoryFootprintMb`,
+     `totalSharedMemoryFootprintMb`, `totalResidentSetMb`,
+     `totalGpuMappedMemoryMb`, `totalTileMemoryMb`,
+     `totalMemoryFootprintMb`) together with the remaining per-process
+     samples (one more renderer, one more extension).
+  So `rendererMemoryFootprintMb` and `extensionMemoryFootprintMb` are one
+  value per process, never an aggregate (the aggregate is
+  `totalRendererMemoryFootprintMb`: 81 against renderers of 28, 30 and 22).
+  A delivery never holds two values for one field; when a second process of
+  the same type reports, a new delivery starts. Never filled on stock:
+  `totalPrivateSwapFootprintMb` (Chromium records swap footprint only on
+  Linux, ChromeOS and Android), `aiServiceMemoryFootprintMb`,
+  `audioServiceMemoryFootprintMb` and the four
+  `memoryPressureWindowDuration*` samples. The pressure-window samples
+  correspond to Chromium's macOS memory-pressure level reporter, which
+  records only when the OS pressure level changes; none happened in the runs.
+  Engine behavior: one delivery per batch of per-process samples with at
+  most one value per field (start a new delivery when a field repeats),
+  totals in a delivery of their own or with trailing per-process samples;
+  swap and AI service nil on macOS; pressure-window durations only on a
+  pressure-level transition. Differs (batching: arc-alive sends one delivery
+  per process). Confidence: high for the field contents and the per-process
+  meaning, medium for the batching rule and the 5 s gap.
+- **Q117 usage-scenario totals.** Observed on stock: intervals with
+  navigations filled `averageTotalCpuWithNavigationPercent`, and an interval
+  with an embedded video playing filled no scenario total. That is exactly
+  Chromium's long-interval scenario order mapped onto the five scenario
+  getters, with scenarios that have no getter left nil:
+
+  | Chromium scenario (`GetLongIntervalScenario`) | getter filled |
+  |---|---|
+  | zero window | none |
+  | all tabs hidden (no capture or audio, audio, video capture) | `averageTotalCpuWhileInBackgroundPercent` and `idleWakeupsTotalWhileInBackground` |
+  | video capture (camera) with a visible window | none |
+  | fullscreen video, single monitor | `averageTotalCpuDuringFullscreenVideoPercent` |
+  | embedded video, with or without navigation | none (observed) |
+  | audio only | none |
+  | navigation | `averageTotalCpuWithNavigationPercent` (observed) |
+  | interaction (typing, clicks, no navigation) | `averageTotalCpuWithInteractionPercent` |
+  | passive (idle visible foreground) | `averageTotalCpuWhenIdleForegroundPercent` |
+
+  At most one scenario total per delivery. Matches, provided arc-alive's
+  mapping is this table. Confidence: medium (high for navigation and
+  embedded video, low for the rows not exercised).
+- **Q119 empty crash-key values.** One stock crash key arrived with an empty
+  value: `Autofill-observed_country`, sent as an empty `NSString`, alongside
+  its sibling `Autofill-has_observed_country` after a form submission.
+  In Chromium this is a scoped crash key whose value is the form's country
+  field or the empty string when the form has none. So stock forwards the
+  crash-key set call with the value as given, empty included, rather than
+  reading Crashpad's annotation list; clears (scope exits) are not sent
+  (12.7). Engine behavior: observe crash keys at the set call, forward an
+  empty value as `@""`, keep not forwarding clears, and keep once-per-change
+  (a change from a non-empty value to empty is a change). Differs.
+  Confidence: high for the observed key, medium for the general rule.
+
+### 13.3 Import (Q116, Q120, Q121)
+
+- **Q120.** In every stock run the engine's user-data-dir held a single
+  profile (`availableBrowserContextAttributes` count 1), already loaded and
+  the import target, and `availableImportSourceProfiles:` still listed one
+  profile of type 11 (Arc) next to one of type 4 (Safari);
+  `availableExtensions:` was requested for both. So stock does not leave out
+  the loaded or target profile. Matches. Confidence: medium (the VM had no
+  other Arc data directory that could be the type 11 entry).
+- **Q116.** The app's `ArcImportType` display switch has no Canary case
+  (2 Chrome, 3 Firefox, 4 Safari, 6 Edge, 7 Brave, 8 Vivaldi, 9 Opera,
+  10 Opera GX, 11 Arc), so a Canary profile can only be presented as type 2.
+  Stock's framework knows Chrome Canary's data directory and product name
+  (names only), so Canary is a separate source of type 2 named after the
+  product; Chrome and Canary
+  profiles under type 2 at the same time are expected. Not exercised (no
+  Canary in the VM). Matches. Confidence: medium for type 2, low for the
+  name and for how the app lists two type 2 sources.
+- **Q121.** Not observable statically: upstream Chromium has no extension
+  import (its importer item bits end at autofill form data), the app never
+  filters `availableExtensions:` beyond its ad-blocker lookup and passes
+  `allowedExtensions` nil, and a stock-written profile records no marker of
+  an imported extension (all extension entries carry the usual location,
+  `from_webstore`, `creation_flags` and `disable_reasons` keys). The
+  `ArcExtensionInfo` fields the app reads include `enabled` and
+  `fromWebstore`, so it can tell them apart. Suggested behavior until the
+  experiment: install Web Store extensions by id from the store, skip
+  unpacked ones (their folder belongs to the other browser's profile, and
+  enabling developer mode is a security-relevant side effect the user did not
+  ask for), and install extensions that are disabled in the source as
+  disabled by the user. Differs (unpacked, disabled). Confidence: low.
+
+### 13.4 Extension windows and tab events (Q115)
+
+- The observed stock behavior in 12.5 (a `tabs.create` without `windowId`
+  from a service worker went into the most recently activated browser, the
+  Little Arc window) is Chromium's "current window" rule for extension
+  functions: the dispatcher's window, else the last-activated browser of the
+  profile. That requires each `ArcBrowser` to be a window that extension APIs
+  enumerate, with activation order tracked.
+- Engine behavior (recommended): register each `ArcBrowser` as an extension
+  window. `chrome.windows.getAll` / `getCurrent` / `getLastFocused` return
+  them with `id` = the browser's session id (as for `tabs.Tab.windowId`),
+  `type` `normal` for main windows (type 0) and `popup` for Little Arc
+  (type 1) and engine-created popups (type 2), `focused` true for the browser
+  whose `NSWindow` (from `setWindow:`) is key, `state` and bounds from that
+  window, `incognito` from the context. Tabs owned by a browser
+  (`createWebContents:` on `ArcBrowser`, `takeOwnershipOfWebContents:`,
+  extension-created tabs) belong to its tab list, so `tabs.onCreated`,
+  `onUpdated`, `onRemoved`, `onAttached` / `onDetached` and
+  `windows.onCreated` / `onRemoved` / `onFocusChanged` fire as in Chromium;
+  `tabs.onActivated` fires on `activateTab:` and when the app makes a
+  contents of that browser visible and focused. Contents created on
+  `ArcBrowserContext` without a browser have no window (`windowId` -1) and
+  send no tab events.
+- Not observed on stock (no extension in the traces called the windows API
+  or listened for tab events). Differs. Confidence: low (medium that stock
+  exposes its browsers as extension windows).
+
+### 13.5 Native context menu items (Q126)
+
+- Stock's page-body menu (12.2) omits several items Chromium 156 builds for a
+  Chrome browser window: Search with Google Lens, Send to Your Devices,
+  Create QR Code, reading mode. So stock's engine builds Chromium's
+  `RenderViewContextMenu` without those browser-window and Google-service
+  items. Link, image, selection and editable-field menus were not exercised.
+- Commands that open contents: Chromium runs Open Link in New Tab as a
+  `NEW_BACKGROUND_TAB` navigation from the page's contents, Open Link in New
+  Window as `NEW_WINDOW` and the incognito item as `OFF_THE_RECORD`. Through
+  the contents' delegate these reach the app like page-opened contents, in
+  Arc's disposition numbering (10.5, 11.2): new background tab 3 (the
+  question's "disposition 3"), new window 5, incognito 8, announced with
+  `didCreateNewWebContent:targetURL:disposition:`.
+- Trap: Chromium 156's link menu also has Open Link in Split View, whose
+  navigation is `NEW_SPLIT_VIEW` (12); the app stops with a fatal error on a
+  disposition of 12 or more (10.5). The engine must not show that item (or
+  must map it to 9, Arc's split view). Likewise leave out items that need a
+  Chrome tab strip or window (tab-group and split submenus, Open Link as
+  another profile's window unless the profile exists in the engine).
+- Engine behavior: Chromium's menu as built without a Chrome browser window,
+  minus Lens, Send to Your Devices, QR code, reading mode and split view;
+  opening commands go through the contents' delegate as page-opened contents.
+  Matches except for the split-view item. Confidence: medium for the
+  dispositions and the split-view trap, low for the per-context item lists.
+
+### 13.6 Tab trait 13 (Q127)
+
+- The app's tab trait enum is Chromium's tab alert list shifted by one
+  (1 media recording to 12 VR presenting) with one Arc addition at 13, whose
+  case name in the app is "WebRTC connected". Chromium has no tab alert for
+  WebRTC, so 13 is the engine's own signal. No stock trace used WebRTC.
+- The name points at a live connection rather than Chromium's per-document
+  `UsesWebRTC` flag. Suggested behavior: set 13 while at least one
+  `RTCPeerConnection` in the tab is in a connected state (content's peer
+  connection tracking reports each connection's state and its removal on
+  `close()`), clear it when the last one closes, fails or the document goes
+  away. Keeping Chromium's performance manager state (clears on document
+  teardown) is acceptable until the experiment, since the app only shows an
+  indicator. Differs (suggested). Confidence: low.
