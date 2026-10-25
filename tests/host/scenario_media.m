@@ -201,6 +201,37 @@ static NSButton* FindButton(NSView* view, NSString* toolTip) {
   return nil;
 }
 
+// Fraction of pixels brighter than near-black in a window capture, or -1 when
+// the capture failed.
+static double CaptureBrightFraction(NSWindow* window, NSString* path) {
+  NSTask* task = [NSTask
+      launchedTaskWithExecutableURL:[NSURL fileURLWithPath:@"/usr/sbin/screencapture"]
+                          arguments:@[
+                            @"-x", @"-o",
+                            [NSString stringWithFormat:@"-l%ld", (long)window.windowNumber],
+                            path
+                          ]
+                              error:nil
+                 terminationHandler:nil];
+  [task waitUntilExit];
+  NSData* data = [NSData dataWithContentsOfFile:path];
+  NSBitmapImageRep* rep = data ? [NSBitmapImageRep imageRepWithData:data] : nil;
+  if (!rep || rep.pixelsWide < 8 || rep.pixelsHigh < 8) {
+    return -1;
+  }
+  NSInteger bright = 0;
+  NSInteger total = 0;
+  for (NSInteger y = 0; y < rep.pixelsHigh; y += 4) {
+    for (NSInteger x = 0; x < rep.pixelsWide; x += 4) {
+      NSColor* color = [[rep colorAtX:x y:y]
+          colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      total++;
+      bright += (color.redComponent + color.greenComponent + color.blueComponent) > 0.3;
+    }
+  }
+  return total ? (double)bright / total : -1;
+}
+
 static void Script(ArcWebContents* contents, NSString* script,
                    void (^done)(NSString* result)) {
   [contents executeJavascript:script
@@ -419,7 +450,7 @@ HOST_SCENARIO(media) {
                    @"sourceElementBounds is the video element's (%@)",
                    NSStringFromRect(source));
         pipWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(40, 40, 320, 240)
-                                                styleMask:NSWindowStyleMaskTitled
+                                                styleMask:NSWindowStyleMaskBorderless
                                                   backing:NSBackingStoreBuffered
                                                     defer:NO];
         pipWindow.releasedWhenClosed = NO;
@@ -440,7 +471,14 @@ HOST_SCENARIO(media) {
       });
     },
     ^(dispatch_block_t next) {
-      HostAfter(1.0, ^{
+      HostAfter(1.5, ^{
+        NSString* path = [[[@(__FILE__) stringByDeletingLastPathComponent]
+            stringByAppendingPathComponent:@"../../out/host"]
+            stringByAppendingPathComponent:@"media-pip.png"];
+        double bright = CaptureBrightFraction(pipWindow, path);
+        HostLog(@"PiP window capture -> %@ (bright fraction %.3f)", path, bright);
+        HostExpect(bright > 0.2,
+                   @"the PiP videoView shows video frames, not black (%.3f)", bright);
         NSError* exitError = nil;
         HostExpect([session exitPictureInPicture:NO error:&exitError] && !exitError,
                    @"exitPictureInPicture:error: returns YES");

@@ -486,10 +486,21 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
 }
 
 // Returns the session to send a control to, or nil with `error` set.
+// content::MediaSession exists for every observed web contents, so "no
+// session" means it is inactive and the page registered no action handlers.
 - (content::MediaSession*)arc_sessionForControl:(NSError**)error {
   content::WebContents* contents = _owner.arc_webContents;
   content::MediaSession* session =
       contents ? content::MediaSession::GetIfExists(contents) : nullptr;
+  if (session) {
+    MediaSessionInfoPtr info = session->GetMediaSessionInfoSync();
+    if (info &&
+        info->state ==
+            media_session::mojom::MediaSessionInfo::SessionState::kInactive &&
+        session->GetMediaSessionActionsSync().empty()) {
+      session = nullptr;
+    }
+  }
   if (!session && error) {
     *error = MediaError(contents ? @"The page has no media session"
                                  : @"The web contents is closed");
