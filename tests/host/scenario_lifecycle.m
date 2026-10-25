@@ -31,6 +31,20 @@
 }
 @end
 
+@interface LifecycleHistogramDelegate : NSObject <ArcHistogramSamplesDelegate>
+@property(nonatomic, strong) ArcHistogramSamples* samples;
+@property(nonatomic) int deliveries;
+@end
+
+@implementation LifecycleHistogramDelegate
+- (void)periodicHistogramSamplesAvailable:(ArcHistogramSamples*)samples {
+  self.samples = samples;
+  self.deliveries++;
+}
+- (void)adhocHistogramSamplesAvailable:(ArcAdhocHistogramSamples*)samples {
+}
+@end
+
 // Application-level helpers (integration report 001 item 14).
 static void CheckApplicationHelpers(ArcBrowserApplication* app) {
   ArcCpuInfo* cpu = [[ArcCpuInfo alloc] init];
@@ -54,6 +68,13 @@ static void CheckApplicationHelpers(ArcBrowserApplication* app) {
 HOST_SCENARIO(lifecycle) {
   ArcBrowserApplication* app = host.application;
   CheckApplicationHelpers(app);
+  LifecycleHistogramDelegate* histograms =
+      [[LifecycleHistogramDelegate alloc] init];
+  [app setHistogramSamplesDelegate:histograms];
+  ArcCpuInfo* cpuBefore = [[ArcCpuInfo alloc] init];
+  (void)cpuBefore.vendor;
+  HostExpect(histograms.deliveries == 0,
+             @"no histogram samples in response to the app's own calls");
   HostExpect(app.isEncryptionAvailable, @"isEncryptionAvailable");
   ArcBrowserContext* regular = [app getBrowserContext:@"Default" type:0];
   ArcBrowserContext* incognito = [app getBrowserContext:@"Default" type:1];
@@ -126,10 +147,11 @@ HOST_SCENARIO(lifecycle) {
                                                                       NSInteger
                                                                           r2) {
                                                                     HostWaitUntil(
-                                                                        15,
+                                                                        25,
                                                                         ^BOOL {
                                                                           return loadDelegate.finished &&
-                                                                                 flagsDelivered;
+                                                                                 flagsDelivered &&
+                                                                                 histograms.samples;
                                                                         },
                                                                         ^(BOOL ok) {
                                                                           HostExpect(
@@ -143,6 +165,20 @@ HOST_SCENARIO(lifecycle) {
                                                                               loadDelegate.code,
                                                                               loadDelegate.error,
                                                                               (unsigned long)loadDelegate.bytes);
+                                                                          ArcHistogramSamples* samples = histograms.samples;
+                                                                          HostExpect(
+                                                                              samples.browserMemoryFootprintMb.value.integerValue > 0 &&
+                                                                                  samples.gpuMemoryFootprintMb.value != nil &&
+                                                                                  samples.networkServiceMemoryFootprintMb.value != nil &&
+                                                                                  samples.extensionMemoryFootprintMb.value != nil &&
+                                                                                  samples.utilityMemoryFootprintMb.value != nil &&
+                                                                                  samples.totalMemoryFootprintMb == nil,
+                                                                              @"periodicHistogramSamplesAvailable: memory footprints (browser %@ MB, gpu %@, network %@, visible %d)",
+                                                                              samples.browserMemoryFootprintMb.value,
+                                                                              samples.gpuMemoryFootprintMb.value,
+                                                                              samples.networkServiceMemoryFootprintMb.value,
+                                                                              samples.browserMemoryFootprintMb.browserIsVisible);
+                                                                          [app setHistogramSamplesDelegate:nil];
                                                                           done();
                                                                         });
                                                                   }];

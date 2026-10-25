@@ -156,7 +156,6 @@ bool ReadOrCreateSafeStorageKey() {
 @implementation ArcBrowserApplication {
   __weak id<ArcBrowserApplicationDelegate> _delegate;
   __weak id<ArcNotificationCenter> _notificationCenter;
-  __weak id<ArcHistogramSamplesDelegate> _histogramSamplesDelegate;
   ArcBrowserApplicationConfiguration* _configuration;
   ArcTracingController* _tracingController;
   NSMutableDictionary<NSNumber*, id>* _featureValues;
@@ -261,7 +260,7 @@ bool ReadOrCreateSafeStorageKey() {
 
 - (void)setHistogramSamplesDelegate:
     (id<ArcHistogramSamplesDelegate>)histogramSamplesDelegate {
-  _histogramSamplesDelegate = histogramSamplesDelegate;
+  arc::SetHistogramSamplesDelegate(histogramSamplesDelegate);
 }
 
 - (void)setAccessibilityObserver:

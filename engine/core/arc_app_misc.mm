@@ -5,6 +5,7 @@
 #include <sys/sysctl.h>
 
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 
@@ -20,6 +21,7 @@
 #include "base/scoped_observation.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/time/time.h"
+#include "base/timer/timer.h"
 #include "base/uuid.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/net/system_network_context_manager.h"
@@ -27,8 +29,10 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/url_formatter/url_formatter.h"
 #include "content/public/browser/browser_accessibility_state.h"
+#include "content/public/browser/render_process_host.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
 #include "content/public/browser/storage_partition.h"
+#include "extensions/browser/process_map.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/ip_address.h"
 #include "net/base/load_flags.h"
@@ -42,11 +46,23 @@
 #include "services/network/public/cpp/simple_url_loader.h"
 #include "services/network/public/cpp/simple_url_loader_stream_consumer.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/global_memory_dump.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/memory_instrumentation.h"
 #include "ui/accessibility/ax_mode.h"
 
 @interface ArcURLLoadCancellationToken ()
 - (instancetype)initArcWithRequestID:(NSString*)requestID;
 @property(nonatomic, readonly) NSString* arc_requestID;
+@end
+
+@interface ArcHistogramSample ()
+- (instancetype)initArcWithValue:(NSNumber*)value
+                browserIsVisible:(BOOL)browserIsVisible;
+@end
+
+@interface ArcHistogramSamples ()
+- (instancetype)initArcWithFootprints:(NSDictionary<NSString*, NSNumber*>*)mb
+                     browserIsVisible:(BOOL)browserIsVisible;
 @end
 
 @interface ArcImageRep ()
@@ -72,17 +88,23 @@ std::unique_ptr<content::ScopedAccessibilityMode>& ScreenReaderAccessibility() {
   return *mode;
 }
 
+// Only real mode changes are reported, so an observer that toggles the mode
+// again from its callback cannot loop.
 void NotifyAccessibilityMode() {
   ArcPostToMain(^{
-    id<ArcAccessibilityObserver> observer = g_accessibility_observer;
-    if (![observer respondsToSelector:@selector(accessibilityModeChanged:)]) {
-      return;
-    }
+    static base::NoDestructor<std::string> last_reported;
     std::string mode =
         content::BrowserAccessibilityState::GetInstance()
             ->GetAccessibilityMode()
             .ToString();
-    [observer accessibilityModeChanged:base::SysUTF8ToNSString(mode)];
+    if (mode == *last_reported) {
+      return;
+    }
+    *last_reported = mode;
+    id<ArcAccessibilityObserver> observer = g_accessibility_observer;
+    if ([observer respondsToSelector:@selector(accessibilityModeChanged:)]) {
+      [observer accessibilityModeChanged:base::SysUTF8ToNSString(mode)];
+    }
   });
 }
 
@@ -127,6 +149,114 @@ class BatterySaverObserver
 BatterySaverObserver& GetBatterySaverObserver() {
   static base::NoDestructor<BatterySaverObserver> observer;
   return *observer;
+}
+
+// periodicHistogramSamplesAvailable: (integration report 001, "Cosmetic and
+// telemetry"): stock fills the five memory footprint samples (MB, with
+// browserIsVisible) and leaves the other fields nil. Samples are taken every
+// 60 s and once 10 s after a delegate is registered, only while one is, and
+// never in response to the app's read calls.
+constexpr base::TimeDelta kHistogramSamplesPeriod = base::Seconds(60);
+constexpr base::TimeDelta kFirstHistogramSamplesDelay = base::Seconds(10);
+__weak id<ArcHistogramSamplesDelegate> g_histogram_samples_delegate;
+
+bool BrowserIsVisible() {
+  for (NSWindow* window in NSApp.windows) {
+    if (window.isVisible &&
+        (window.occlusionState & NSWindowOcclusionStateVisible)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+std::set<base::ProcessId> ExtensionProcessIds() {
+  std::set<base::ProcessId> pids;
+  for (auto it = content::RenderProcessHost::AllHostsIterator(); !it.IsAtEnd();
+       it.Advance()) {
+    content::RenderProcessHost* host = it.GetCurrentValue();
+    extensions::ProcessMap* map =
+        extensions::ProcessMap::Get(host->GetBrowserContext());
+    if (map && map->Contains(host->GetDeprecatedID()) &&
+        host->GetProcess().IsValid()) {
+      pids.insert(host->GetProcess().Pid());
+    }
+  }
+  return pids;
+}
+
+void DeliverHistogramSamples(
+    memory_instrumentation::mojom::RequestOutcome outcome,
+    std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
+  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
+  if (!dump || ![delegate respondsToSelector:@selector
+                          (periodicHistogramSamplesAvailable:)]) {
+    return;
+  }
+  std::set<base::ProcessId> extension_pids = ExtensionProcessIds();
+  uint64_t browser = 0, gpu = 0, network = 0, extension = 0, utility = 0;
+  for (const auto& process : dump->process_dumps()) {
+    uint64_t kb = process.os_dump().private_footprint_kb;
+    switch (process.process_type()) {
+      case memory_instrumentation::mojom::ProcessType::BROWSER:
+        browser += kb;
+        break;
+      case memory_instrumentation::mojom::ProcessType::GPU:
+        gpu += kb;
+        break;
+      case memory_instrumentation::mojom::ProcessType::RENDERER:
+        if (extension_pids.contains(process.pid())) {
+          extension += kb;
+        }
+        break;
+      case memory_instrumentation::mojom::ProcessType::UTILITY:
+        if (process.service_name() &&
+            *process.service_name() == "network.mojom.NetworkService") {
+          network += kb;
+        } else {
+          utility += kb;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  NSDictionary<NSString*, NSNumber*>* mb = @{
+    @"browser" : @(browser / 1024),
+    @"gpu" : @(gpu / 1024),
+    @"network" : @(network / 1024),
+    @"extension" : @(extension / 1024),
+    @"utility" : @(utility / 1024),
+  };
+  [delegate periodicHistogramSamplesAvailable:
+                [[ArcHistogramSamples alloc]
+                    initArcWithFootprints:mb
+                         browserIsVisible:BrowserIsVisible()]];
+}
+
+void SampleHistograms() {
+  if (!g_histogram_samples_delegate ||
+      !memory_instrumentation::MemoryInstrumentation::GetInstance()) {
+    return;
+  }
+  memory_instrumentation::MemoryInstrumentation::GetInstance()
+      ->RequestPrivateMemoryFootprint(base::kNullProcessId,
+                                      base::BindOnce(&DeliverHistogramSamples));
+}
+
+base::RepeatingTimer& HistogramSamplesTimer() {
+  static base::NoDestructor<base::RepeatingTimer> timer;
+  return *timer;
+}
+
+bool g_histogram_timers_started = false;
+
+void ScheduleFirstHistogramSample() {
+  static base::NoDestructor<base::OneShotTimer> timer;
+  if (g_histogram_timers_started && g_histogram_samples_delegate) {
+    timer->Start(FROM_HERE, kFirstHistogramSamplesDelay,
+                 base::BindOnce(&SampleHistograms));
+  }
 }
 
 std::string SysctlString(const char* name) {
@@ -438,8 +568,19 @@ void SetAccessibilityObserver(id<ArcAccessibilityObserver> observer) {
   g_accessibility_observer = observer;
 }
 
+void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate) {
+  g_histogram_samples_delegate = delegate;
+  ScheduleFirstHistogramSample();
+}
+
 void StartAppMiscObservers() {
   GetBatterySaverObserver().Start();
+  if (!g_histogram_timers_started) {
+    g_histogram_timers_started = true;
+    HistogramSamplesTimer().Start(FROM_HERE, kHistogramSamplesPeriod,
+                                  base::BindRepeating(&SampleHistograms));
+    ScheduleFirstHistogramSample();
+  }
 }
 
 }  // namespace arc
@@ -546,6 +687,43 @@ void StartAppMiscObservers() {
 }
 
 #include "arc/gen/stubs/ArcURLLoadCancellationToken.inc"
+
+@end
+
+@implementation ArcHistogramSample
+
+#include "arc/gen/stubs/ArcHistogramSample.inc"
+
+- (instancetype)initArcWithValue:(NSNumber*)value
+                browserIsVisible:(BOOL)browserIsVisible {
+  if ((self = [super init])) {
+    _value = value;
+    _browserIsVisible = browserIsVisible;
+  }
+  return self;
+}
+
+@end
+
+@implementation ArcHistogramSamples
+
+#include "arc/gen/stubs/ArcHistogramSamples.inc"
+
+- (instancetype)initArcWithFootprints:(NSDictionary<NSString*, NSNumber*>*)mb
+                     browserIsVisible:(BOOL)browserIsVisible {
+  if ((self = [super init])) {
+    auto sample = ^ArcHistogramSample*(NSString* key) {
+      return [[ArcHistogramSample alloc] initArcWithValue:mb[key]
+                                         browserIsVisible:browserIsVisible];
+    };
+    _browserMemoryFootprintMb = sample(@"browser");
+    _gpuMemoryFootprintMb = sample(@"gpu");
+    _networkServiceMemoryFootprintMb = sample(@"network");
+    _extensionMemoryFootprintMb = sample(@"extension");
+    _utilityMemoryFootprintMb = sample(@"utility");
+  }
+  return self;
+}
 
 @end
 

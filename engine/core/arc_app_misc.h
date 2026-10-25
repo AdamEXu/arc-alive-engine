@@ -6,8 +6,10 @@
 namespace arc {
 
 void SetAccessibilityObserver(id<ArcAccessibilityObserver> observer);
+void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate);
 
-// Starts the observers that need the browser process (battery saver).
+// Starts what needs the browser process: the battery saver observer and the
+// periodic histogram samples timer.
 void StartAppMiscObservers();
 
 }  // namespace arc
