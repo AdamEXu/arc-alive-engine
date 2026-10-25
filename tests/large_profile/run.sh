@@ -43,12 +43,29 @@ echo "host exit $?"
 rmdir "$lock" 2>/dev/null
 trap - EXIT
 
-grep '^LP' "$out/run.log"
+grep '^LP' "$out/run.log" | grep -v '^LP stall-stack'
+python3 - "$out/run.log" "$out/LargeProfileHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/ArcCore" <<'EOF'
+import subprocess, sys
+lines = [l.split() for l in open(sys.argv[1], errors="replace") if l.startswith("LP stall-stack ")]
+offsets = sorted({f.split("+")[1] for l in lines for f in l[4:] if f.startswith("ArcCore+")})
+names = {}
+if offsets:
+    out = subprocess.run(["atos", "-o", sys.argv[2], "-offset"] + offsets,
+                         capture_output=True, text=True).stdout.splitlines()
+    names = dict(zip(offsets, out))
+for l in lines:
+    print("stall stack at %s (%s):" % (l[2], l[3]))
+    for f in l[4:30]:
+        image, _, off = f.partition("+")
+        print("    " + (names.get(off, f) if image == "ArcCore" else f))
+EOF
 python3 - "$out/run.log" "${LP_MAX_INIT:-10}" "${LP_MAX_STALL:-1.0}" \
-  "${LP_DOWNLOADS:-3000}" <<'EOF'
+  "${LP_DOWNLOADS:-3000}" "${LP_MAX_BOOT:-3}" "${LP_MAX_FIRST:-5}" \
+  "${LP_MAX_STARTUP_STALL:-0.5}" <<'EOF'
 import re, sys
 log, max_init, max_stall = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
 downloads = int(sys.argv[4])
+max_boot, max_first, max_startup_stall = map(float, sys.argv[5:8])
 lines = [l.rstrip("\n") for l in open(log, errors="replace") if l.startswith("LP ")]
 def find(event):
     return [l for l in lines if l.split()[1] == event]
@@ -81,6 +98,16 @@ for l in contexts:
     engines = field(l, "search-engines")
     check(engines > 0, "%s: getSearchEngines non-empty right after the lookup (%d)"
           % (name(l), engines))
+boot = find("did-initialize")
+t = at(boot[0]) if boot else float("inf")
+check(t <= max_boot, "didInitializeBrowserProcess after %.2f s (max %.1f)" % (t, max_boot))
+first = find("first-contents-ready")
+t = at(first[0]) if first else float("inf")
+check(t <= max_first, "first web contents loaded after %.2f s (max %.1f)" % (t, max_first))
+startup = find("startup-max-stall")
+s = float(startup[0].split()[2]) if startup else float("inf")
+check(s <= max_startup_stall, "longest main-thread stall from didInitializeBrowserProcess to the last profile loaded %.3f s (max %.1f)"
+      % (s, max_startup_stall))
 stall = find("settled-max-stall")
 s = float(stall[0].split()[2]) if stall else float("inf")
 check(s <= max_stall, "longest main-thread stall after startup %.3f s (max %.1f)" % (s, max_stall))

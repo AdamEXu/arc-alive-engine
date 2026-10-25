@@ -51,17 +51,83 @@ case "$keychain_mode" in
 esac
 if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")
-  [[ ",$scenarios," == *,extensions,* ]] && args+=(--load-extension="$here/loadext")
-  [[ ",$scenarios," == *,web_contents,* ]] && args+=(--disable-popup-blocking)
+  [[ ",$scenarios," == *,extensions,* || ",$scenarios," == *,idle_ext,* ]] &&
+    args+=(--load-extension="$here/loadext")
   [[ ",$scenarios," == *,media,* ]] && args+=(--autoplay-policy=no-user-gesture-required)
+  if [[ ",$scenarios," == *,import,* ]]; then
+    python3 "$here/import_fixture.py" create "$out/import-fixture"
+    args+=(--arc-alive-import-root="$out/import-fixture"
+           --arc-alive-import-keychain-prefix="arc-alive-import-test-$(date +%s)-")
+  fi
+  [[ ",$scenarios," == *,soak* ]] && args+=("--host-resolver-rules=MAP *.test 127.0.0.1")
+  [[ ",$scenarios," == *,wc_core,* ]] && args+=("--host-resolver-rules=MAP arcalive.test 127.0.0.1")
 else
   args+=(--host-screenshot="$out/screenshot.png" --host-quit-after=8)
 fi
+if [[ -n "${HOST_ARGS:-}" ]]; then
+  read -ra extra_args <<< "$HOST_ARGS"
+  args+=("${extra_args[@]}")
+fi
+host_handlers() {
+  pgrep -f "$out/ArcAliveTestHost.app/.*/chrome_crashpad_handler" | sort || true
+}
+handlers_before="$(host_handlers)"
+timeout="${HOST_TIMEOUT:-300}"
+if [[ ",$scenarios," == *,soak* ]]; then
+  soak_seconds=600
+  [[ ",$scenarios," == *,soak_short,* ]] && soak_seconds=60
+  [[ "${HOST_ARGS:-}" =~ --host-soak-seconds=([0-9]+) ]] && soak_seconds="${BASH_REMATCH[1]}"
+  (( timeout < soak_seconds + 300 )) && timeout=$((soak_seconds + 300))
+fi
 "$out/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
-  > "$out/run.log" 2>&1 || true
+  > "$out/run.log" 2>&1 &
+host_pid=$!
+timed_out=0
+elapsed=0
+while kill -0 "$host_pid" 2>/dev/null; do
+  if (( elapsed >= timeout )); then
+    timed_out=1
+    kill -TERM "$host_pid" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      kill -0 "$host_pid" 2>/dev/null || break
+      sleep 1
+    done
+    kill -KILL "$host_pid" 2>/dev/null || true
+    break
+  fi
+  sleep 1
+  elapsed=$((elapsed + 1))
+done
+wait "$host_pid" 2>/dev/null || true
 grep -E '^\[host|CHECK' "$out/run.log" | tail -n 60
 status=0
-python3 "$here/check_run.py" "$out/run.log" "$profile" || status=$?
+if (( timed_out )); then
+  echo "FAIL  host timed out after ${timeout} s (HOST_TIMEOUT)"
+  status=1
+fi
+python3 "$here/check_run.py" "$out/run.log" "$profile" || status=1
+# A page server that outlives the host keeps the host's exception port (and
+# so its crashpad handler pair) alive.
+servers="$(pgrep -f 'http.server [0-9]+ --bind 127.0.0.1 --directory .*(arc-alive|tests/host/pages)' || true)"
+if [[ -n "$servers" ]]; then
+  echo "FAIL  page servers stopped with the host ($(echo $servers | wc -w | tr -d ' ') left)"
+  status=1
+  kill $servers 2>/dev/null || true
+fi
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  leftover="$(comm -13 <(echo "$handlers_before") <(host_handlers))"
+  [[ -z "$leftover" ]] && break
+  sleep 0.5
+done
+if [[ -z "$leftover" ]]; then
+  echo "ok    crashpad handlers exited with the host"
+else
+  echo "FAIL  crashpad handlers exited with the host ($(echo $leftover | wc -w | tr -d ' ') left)"
+  status=1
+fi
+if [[ ",$scenarios," == *,import,* ]]; then
+  python3 "$here/import_fixture.py" verify "$profile" || status=1
+fi
 if security find-generic-password -s "$service" -a Arc >/dev/null 2>&1; then
   echo "ok    keychain item \"$service\" / Arc exists"
 else

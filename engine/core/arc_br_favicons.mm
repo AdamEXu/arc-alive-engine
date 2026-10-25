@@ -2,10 +2,13 @@
 
 #import "arc/core/arc_stub_support.h"
 #include "base/functional/bind.h"
+#include "base/hash/sha1.h"
 #include "base/memory/ref_counted_memory.h"
 #include "base/no_destructor.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/cancelable_task_tracker.h"
+#include "base/task/thread_pool.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/favicon/core/favicon_service.h"
@@ -42,7 +45,6 @@ favicon::FaviconService* Service(Profile* profile) {
 // 4 precomposed touch icon, 8 web manifest icon), 0 meaning all. Chromium 156
 // IconType is a plain enum (1 to 4, runtime-observations.md 10.14), so a
 // single type value 3 or 4 would be misread here.
-// TODO(arc-alive): spec-questions.md Q77.
 favicon_base::IconTypeSet IconTypesFromMask(NSInteger mask) {
   favicon_base::IconTypeSet types;
   int bit = 0;
@@ -136,6 +138,20 @@ void GetSizedFavicon(Profile* profile,
                 });
 }
 
+static NSURL* WriteFaviconTempFile(NSData* data) {
+  std::string digest = base::HexEncodeLower(base::SHA1HashString(
+      std::string_view(static_cast<const char*>(data.bytes), data.length)));
+  NSString* name = [NSString
+      stringWithFormat:@"arc-favicon-%s.png", digest.c_str()];
+  NSString* path =
+      [NSTemporaryDirectory() stringByAppendingPathComponent:name];
+  if (![NSFileManager.defaultManager fileExistsAtPath:path] &&
+      ![data writeToFile:path atomically:YES]) {
+    return nil;
+  }
+  return [NSURL fileURLWithPath:path];
+}
+
 void GetFaviconTempFile(Profile* profile,
                         id pageURL,
                         NSInteger iconTypes,
@@ -145,21 +161,22 @@ void GetFaviconTempFile(Profile* profile,
   void (^callback)(NSURL*) = [completion copy];
   GetRawFavicon(profile, pageURL, iconTypes, sizeInPixels, fallbackToHost,
                 ^(NSData* data) {
-                  NSURL* file = nil;
-                  if (data) {
-                    NSString* name = [NSString
-                        stringWithFormat:@"arc-favicon-%@.png",
-                                         NSUUID.UUID.UUIDString];
-                    file = [NSURL fileURLWithPath:[NSTemporaryDirectory()
-                                                      stringByAppendingPathComponent:
-                                                          name]];
-                    if (![data writeToURL:file atomically:YES]) {
-                      file = nil;
+                  if (!data) {
+                    if (callback) {
+                      callback(nil);
                     }
+                    return;
                   }
-                  if (callback) {
-                    callback(file);
-                  }
+                  base::ThreadPool::PostTaskAndReplyWithResult(
+                      FROM_HERE,
+                      {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
+                       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
+                      base::BindOnce(&WriteFaviconTempFile, data),
+                      base::BindOnce(^(NSURL* file) {
+                        if (callback) {
+                          callback(file);
+                        }
+                      }));
                 });
 }
 

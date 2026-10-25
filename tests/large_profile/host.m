@@ -12,6 +12,10 @@
 //          Chromium starts expiring old history about a minute after launch).
 
 #import <AppKit/AppKit.h>
+#import <dlfcn.h>
+#import <mach/mach.h>
+#import <pthread.h>
+#import <stdatomic.h>
 #import <sys/sysctl.h>
 
 #import "ArcCore.h"
@@ -47,6 +51,96 @@ static NSString* Option(NSString* name, NSString* fallback) {
     }
   }
   return fallback;
+}
+
+// Main-thread stall watch: a background thread pings the main queue every
+// 10 ms; a ping not answered after 150 ms gets the main thread's stack
+// sampled (up to 8 samples, 100 ms apart) and logged as "LP stall-stack"
+// with image+offset frames, which run.sh symbolizes with atos.
+static double g_maxStall;
+static double g_maxStallAt;
+static double g_stallResetAt;
+static mach_port_t g_mainThread;
+static pthread_t g_mainPthread;
+static _Atomic double g_pingPostedAt;
+
+static void LogMainStack(double age) {
+  uintptr_t pcs[64];
+  int n = 0;
+  uintptr_t stackTop = (uintptr_t)pthread_get_stackaddr_np(g_mainPthread);
+  uintptr_t stackBottom = stackTop - pthread_get_stacksize_np(g_mainPthread);
+  if (thread_suspend(g_mainThread) != KERN_SUCCESS) {
+    return;
+  }
+  arm_thread_state64_t state;
+  mach_msg_type_number_t count = ARM_THREAD_STATE64_COUNT;
+  if (thread_get_state(g_mainThread, ARM_THREAD_STATE64, (thread_state_t)&state,
+                       &count) == KERN_SUCCESS) {
+    pcs[n++] = (uintptr_t)arm_thread_state64_get_pc(state);
+    pcs[n++] = (uintptr_t)arm_thread_state64_get_lr(state);
+    uintptr_t fp = (uintptr_t)arm_thread_state64_get_fp(state);
+    while (n < 64 && fp >= stackBottom && fp + 16 <= stackTop && !(fp & 7)) {
+      uintptr_t* frame = (uintptr_t*)fp;
+      uintptr_t next = frame[0];
+      uintptr_t ret = frame[1] & 0x0000000fffffffffULL;
+      if (!ret) {
+        break;
+      }
+      pcs[n++] = ret;
+      if (next <= fp) {
+        break;
+      }
+      fp = next;
+    }
+  }
+  thread_resume(g_mainThread);
+  NSMutableString* line = [NSMutableString string];
+  for (int i = 0; i < n; i++) {
+    Dl_info info;
+    if (dladdr((const void*)pcs[i], &info) && info.dli_fname) {
+      const char* base = strrchr(info.dli_fname, '/');
+      [line appendFormat:@" %s+0x%lx", base ? base + 1 : info.dli_fname,
+                         (unsigned long)(pcs[i] - (uintptr_t)info.dli_fbase)];
+    } else {
+      [line appendFormat:@" ?+0x%lx", (unsigned long)pcs[i]];
+    }
+  }
+  Log(@"stall-stack %.3f age=%.3f%@", Now(), age, line);
+}
+
+static void StartStallWatch(void) {
+  g_mainPthread = pthread_self();
+  g_mainThread = pthread_mach_thread_np(g_mainPthread);
+  [NSThread detachNewThreadWithBlock:^{
+    int samples = 0;
+    double nextSample = 0;
+    for (;;) {
+      usleep(10000);
+      double posted = atomic_load(&g_pingPostedAt);
+      double now = Now();
+      if (posted == 0) {
+        samples = 0;
+        nextSample = 0.15;
+        atomic_store(&g_pingPostedAt, now);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          double answered = Now();
+          double latency = answered - MAX(now, g_stallResetAt);
+          if (latency > g_maxStall) {
+            g_maxStall = latency;
+            g_maxStallAt = answered;
+          }
+          if (latency > 1.0) {
+            Log(@"stall %.3f ending %.3f", latency, answered);
+          }
+          atomic_store(&g_pingPostedAt, 0);
+        });
+      } else if (now - posted >= nextSample && samples < 8) {
+        LogMainStack(now - posted);
+        samples++;
+        nextSample += 0.1;
+      }
+    }
+  }];
 }
 
 static double ProcessStartTime(void) {
@@ -165,10 +259,11 @@ static double ProcessStartTime(void) {
 @implementation LPDelegate {
   ArcBrowserApplication* _application;
   NSMutableArray<LPContextProbe*>* _probes;
-  double _lastTick;
-  double _maxStall;
-  double _maxStallAt;
+  ArcBrowser* _browser;
+  ArcWebContents* _firstContents;
+  NSWindow* _window;
   BOOL _finishing;
+  BOOL _initialized;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
@@ -188,19 +283,16 @@ static double ProcessStartTime(void) {
                    userDefaultsSuiteName:nil];
   _application = [[ArcBrowserApplication alloc] init:self];
   [_application setNotificationCenter:nil];
+  Log(@"initialize-start %.3f", Now());
   if ([_application initialize:configuration] != 0) {
     Log(@"initialize-failed");
     exit(1);
   }
+  Log(@"initialize-done %.3f", Now());
   [_application setFeatureEnabled:0 enabled:NO];
   Log(@"encryption %d", _application.isEncryptionAvailable);
   _probes = [NSMutableArray array];
-  _lastTick = Now();
-  [NSTimer scheduledTimerWithTimeInterval:0.02
-                                  repeats:YES
-                                    block:^(NSTimer* timer) {
-                                      [self tick];
-                                    }];
+  StartStallWatch();
   dispatch_async(dispatch_get_main_queue(), ^{
     if (create) {
       [self createProfiles:Option(@"lp-create", @"1").integerValue];
@@ -209,19 +301,6 @@ static double ProcessStartTime(void) {
     }
   });
   [_application run];
-}
-
-- (void)tick {
-  double now = Now();
-  double stall = now - _lastTick;
-  if (stall > _maxStall) {
-    _maxStall = stall;
-    _maxStallAt = now;
-  }
-  if (stall > 1.0) {
-    Log(@"stall %.3f ending %.3f", stall, now);
-  }
-  _lastTick = now;
 }
 
 - (void)createProfiles:(NSInteger)count {
@@ -273,10 +352,54 @@ static double ProcessStartTime(void) {
     Log(@"context %@ %.3f lookup=%.3f search-engines=%lu", probe.name, Now(), Now() - start,
         (unsigned long)[context.preferences getSearchEngines].count);
   }
+  if (_initialized && !_firstContents) {
+    [self openFirstContents];
+  }
 }
 
 - (void)didInitializeBrowserProcess {
   Log(@"did-initialize %.3f", Now());
+  _initialized = YES;
+  g_maxStall = 0;
+  g_stallResetAt = Now();
+  if (!Option(@"lp-create", nil) && _probes.count) {
+    [self openFirstContents];
+  }
+}
+
+- (void)openFirstContents {
+  double start = Now();
+  ArcBrowserContext* context = _probes.firstObject.context;
+  _browser = [_application createBrowser:context
+                             withDelegate:nil
+                                forWindow:NSUUID.UUID.UUIDString];
+  _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 800, 600)
+                                        styleMask:NSWindowStyleMaskTitled
+                                          backing:NSBackingStoreBuffered
+                                            defer:NO];
+  _window.releasedWhenClosed = NO;
+  [_browser setWindow:_window];
+  _firstContents =
+      [_browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  _firstContents.nativeView.frame = _window.contentView.bounds;
+  [_window.contentView addSubview:_firstContents.nativeView];
+  [_window orderFront:nil];
+  [_firstContents.navigationController
+                 load:[NSURL URLWithString:@"data:text/html,<title>lp-ready</title>ready"]
+      initiatorOrigin:nil];
+  Log(@"first-contents-created %.3f took=%.3f", Now(), Now() - start);
+  [self waitForFirstContents];
+}
+
+- (void)waitForFirstContents {
+  if ([_firstContents.title isEqualToString:@"lp-ready"] && !_firstContents.isLoading) {
+    Log(@"first-contents-ready %.3f", Now());
+    return;
+  }
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_MSEC),
+                 dispatch_get_main_queue(), ^{
+                   [self waitForFirstContents];
+                 });
 }
 
 - (void)maybeFinish {
@@ -290,6 +413,10 @@ static double ProcessStartTime(void) {
   }
   _finishing = YES;
   Log(@"all-downloads-initialized %.3f", Now());
+  double pendingPing = atomic_load(&g_pingPostedAt);
+  double pending = pendingPing > 0 ? Now() - MAX(pendingPing, g_stallResetAt) : 0;
+  Log(@"startup-max-stall %.3f at %.3f", MAX(g_maxStall, pending),
+      pending > g_maxStall ? Now() : g_maxStallAt);
   for (LPContextProbe* probe in _probes) {
     double start = Now();
     NSUInteger engagement = [probe.context.metrics getAllSiteEngagementDetails].count;
@@ -300,15 +427,15 @@ static double ProcessStartTime(void) {
         probe.name, start, (unsigned long)engagement, (unsigned long)engines,
         defaultEngine.keyword, (unsigned long)bookmarks, Now() - start);
   }
-  _maxStall = 0;
-  _lastTick = Now();
+  g_maxStall = 0;
+  g_stallResetAt = Now();
   [self quitAfter:Option(@"lp-settle", @"5").doubleValue];
 }
 
 - (void)quitAfter:(double)seconds {
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
                  dispatch_get_main_queue(), ^{
-                   Log(@"settled-max-stall %.3f at %.3f", self->_maxStall, self->_maxStallAt);
+                   Log(@"settled-max-stall %.3f at %.3f", g_maxStall, g_maxStallAt);
                    Log(@"quit %.3f", Now());
                    NSUInteger now = [self->_application tryToTerminate:^(NSUInteger decision) {
                      exit(0);

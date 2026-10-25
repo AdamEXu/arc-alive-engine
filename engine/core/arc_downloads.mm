@@ -182,6 +182,8 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
 @implementation ArcDownloadItem {
   __weak ArcBrowserContext* _context;
   NSString* _guid;
+  std::string _guidUTF8;
+  uint32_t _downloadId;
 }
 
 - (instancetype)initArcWithItem:(download::DownloadItem*)item
@@ -189,6 +191,8 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
   if ((self = [super init])) {
     _context = context;
     _guid = StringOrEmpty(item->GetGuid());
+    _guidUTF8 = item->GetGuid();
+    _downloadId = item->GetId();
   }
   return self;
 }
@@ -197,8 +201,18 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
   Profile* profile = _context.arc_profile;
   content::DownloadManager* manager =
       profile ? profile->GetDownloadManager() : nullptr;
-  return manager ? manager->GetDownloadByGuid(base::SysNSStringToUTF8(_guid))
-                 : nullptr;
+  if (!manager) {
+    return nullptr;
+  }
+  download::DownloadItem* item = manager->GetDownload(_downloadId);
+  if (item && item->GetGuid() == _guidUTF8) {
+    return item;
+  }
+  item = manager->GetDownloadByGuid(_guidUTF8);
+  if (item) {
+    _downloadId = item->GetId();
+  }
+  return item;
 }
 
 - (id)id {
@@ -417,6 +431,12 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
 
 - (void)arc_itemUpdated:(download::DownloadItem*)item {
   if (!_initializedSent || item->IsTransient()) {
+    return;
+  }
+  // Integration report 003, finding 5: stock's updates carry the final target
+  // path, so none go out while the target is still being chosen.
+  if (item->GetState() == download::DownloadItem::IN_PROGRESS &&
+      item->GetTargetFilePath().empty()) {
     return;
   }
   id<ArcBrowserContextDownloadsDelegate> delegate = [self arc_liveDelegate];
