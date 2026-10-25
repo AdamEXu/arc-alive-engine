@@ -1,0 +1,112 @@
+[host 50553.034] application support path: /Users/adam/.t3/projects/arc-alive/out/host/profile
+[host 50553.060] initialize: -> 0
+[host 50553.073] isEncryptionAvailable -> 1
+[8286:1792268:1025/030515.827916:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcBrowserApplication getNonDefaultFlags:]
+[host 50553.074] run: enter, version 156.0.8078.48
+[8286:1792268:1025/030515.932848:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 50553.206] getNonDefaultFlags: completion with 0 flags
+[host 50553.210] <- didInitializeBrowserProcess
+[host 50553.210] availableBrowserContextAttributes: 1 entries
+[host 50553.210] getBrowserContext:Default -> <ArcBrowserContext: 0x12409f90880> (Default, "Your Chromium")
+[host 50553.233] createWebContents: -> <ArcWebContents: 0x12409c7bc80> session 1045878486
+[host 50553.233] KVO title = <null>
+[host 50553.233] KVO url = <null>
+[host 50553.233] KVO isLoading = 0
+[host 50553.233] KVO loadProgress = 0
+[host 50553.233] KVO canGoBack = 0
+[host 50553.233] KVO navigationID = 0
+[host 50553.233] KVO visibility = 0
+[host 50553.233] KVO isReadyToDisplay = 0
+[host 50553.234] KVO visibility = 2
+[host 50553.263] KVO isLoading = 1
+[host 50553.263] KVO loadProgress = 0.1
+[host 50553.263] KVO loadProgress = 0.1
+[host 50553.265] load https://example.com -> https://example.com/
+[host 50553.265] <- didReceiveGPUInfoUpdate: 0
+[host 50553.265] <- didStartProvisionalNavigation: https://example.com/
+[host 50553.272] <- didConnectToNetworkProcess
+[host 50553.287] availableBrowserContextAttributes: 1 entries
+[host 50553.288] getBrowserContext:Default -> <ArcBrowserContext: 0x12409f90880> (Default, "Your Chromium")
+[host 50553.337] KVO url = https://example.com/
+[host 50553.337] KVO title = example.com
+[host 50553.337] KVO canGoBack = 0
+[host 50553.337] KVO navigationID = 1
+[host 50553.337] <- didCommitNavigation: https://example.com/ (200)
+[host 50553.339] KVO title = Example Domain
+[host 50553.339] KVO canGoBack = 0
+[host 50553.360] KVO loadProgress = 1
+[host 50553.361] KVO loadProgress = 1
+[host 50553.361] KVO loadProgress = 1
+[host 50553.361] KVO isLoading = 0
+[host 50553.361] <- didFinishNavigation: https://example.com/
+[host 50553.388] KVO isReadyToDisplay = 1
+[host 50554.304] KVO visibility = 1
+[host 50554.410] scenario web_contents: start
+[host 50554.434] CHECK ok   diagnosticId is an increasing NSNumber (2, 3)
+[host 50554.434] CHECK ok   getMediaContentTypes: returns an NSIndexSet
+[host 50554.434] CHECK ok   emitFreezingVote: returns a token
+[host 50554.434] CHECK ok   isScaleFactorOne YES at default
+[host 50554.434] CHECK ok   createWebContents:
+[host 50554.435] CHECK ok   all 26 key paths deliver an initial value (26)
+[host 50554.435] CHECK ok   title, url, favicon, selectedText start nil
+[host 50554.435] KVO visibility = 0
+[host 50554.555] CHECK ok   local test server answers
+[host 50554.773] CHECK ok   load: returns an ArcNavigation before any navigation callback
+[host 50554.878] CHECK ok   didStartProvisionalNavigation: carries an ArcNavigation equal to the returned one
+[host 50554.878] CHECK ok   index.html loads
+[host 50554.878] CHECK ok   title KVO value (WC Test)
+[host 50554.878] CHECK ok   decidePolicyForNavigationAction: before the request (disposition 1)
+[host 50554.878] CHECK ok   statusText, start, commit, finish order (decidePolicy,statusText,start,mediaSessionState,camera,microphone,renderViewReady,security,commit,statusText,finish)
+[host 50554.878] CHECK ok   renderViewReady, media session, camera, microphone and security state delivered
+[host 50554.878] CHECK ok   didChangeAvailableMediaActions: with an NSMutableIndexSet
+[host 50554.878] CHECK ok   browser:extensionGroupIdForTabWithSessionId: asked
+[host 50554.878] CHECK ok   navigationID 1 (1)
+[host 50554.878] CHECK ok   loadProgress 1.0
+[host 50554.878] CHECK ok   visibility 2 in a visible window (2)
+[host 50554.878] CHECK ok   backForwardList currentItem
+[host 50554.878] CHECK ok   zoomLevel 1.0
+[host 50555.193] CHECK ok   second page: canGoBack YES, canGoForward NO
+[host 50555.194] CHECK ok   backList has the first page
+[host 50555.194] CHECK ok   canGoBack notified on navigation
+[host 50555.194] CHECK ok   backForwardList is a new object per change
+[host 50555.198] CHECK ok   goBack returns an ArcNavigation
+[host 50555.198] CHECK ok   backItem url is an NSURL, no forwardItem yet
+[host 50555.303] CHECK ok   goBack returns to the first page
+[host 50555.303] CHECK ok   forwardList and forwardItem after goBack
+[host 50555.309] CHECK ok   reload returns an ArcNavigation
+[host 50555.518] CHECK ok   webContents:thumbnailReady: with an NSImage
+[host 50555.519] CHECK ok   didDetermineSourceLanguage: (und)
+[host 50555.520] CHECK ok   supportedTranslateLanguages (132)
+[host 50555.521] CHECK ok   setZoomFactor: 1.1 updates zoomLevel (1.100000)
+[host 50555.521] CHECK ok   resetZoomAndScaleFactors
+[host 50555.734] CHECK ok   find completion on main
+[host 50555.734] CHECK ok   find alpha: 2 matches, active 1 (2, 1)
+[host 50555.734] CHECK ok   empty find: 0 matches, ordinal -1
+[host 50555.942] CHECK ok   executeJavascript completes asynchronously
+[host 50555.943] CHECK ok   executeJavascript 1 + 1 -> 2 (2)
+[host 50555.943] CHECK ok   undefined -> null, YES
+[host 50556.471] CHECK ok   confirm answered YES returns true (true)
+[host 50556.471] CHECK ok   confirm title (127.0.0.1:18286 says)
+[host 50556.471] CHECK ok   webContentsWillCloseJavaScriptPanel: after the completion
+[host 50556.471] CHECK ok   javascriptPopupsDisplayedCount 1
+[host 50556.477] CHECK ok   blocked confirm returns false without a panel (false)
+[host 50556.790] CHECK ok   window.open reaches didCreateNewWebContent:targetURL:disposition:
+[host 50556.790] CHECK ok   window.open action has navigationType 4
+[host 50556.790] CHECK ok   popup is a new live ArcWebContents
+[host 50556.790] CHECK ok   popup loads its page
+[host 50557.419] CHECK ok   geolocation asks the UI delegate with type 16 (16)
+[host 50557.420] CHECK ok   denied response reaches the page (geo 1)
+[host 50557.736] CHECK ok   context menu reaches the UI delegate with a model
+[host 50557.955] CHECK ok   close order (closingImminent,didClose(-1),pipDestroyed)
+[host 50557.956] CHECK ok   closed wrapper stays messageable
+[host 50558.165] <- didCloseBrowser: 04BDC0CD-3EC8-4627-871B-86592AD0844D
+[host 50558.166] scenario web_contents: done
+[host 50558.233] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,5717462184297010693,18075804722928204479,262144 --field-trial-handle=1718379636,r,3878667957243865504,14323030505429906192,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14796880807571999181,9057060621899211583,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 50558.233] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,8213917547635595589,8243512121611604788,524288 --field-trial-handle=1718379636,r,3878667957243865504,14323030505429906192,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14796880807571999181,9057060621899211583,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 50558.233] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16455188590076225910,3620029993894111748,524288 --field-trial-handle=1718379636,r,3878667957243865504,14323030505429906192,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14796880807571999181,9057060621899211583,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=44
+[host 50558.233] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=50553266433 --shared-files --metrics-shmem-handle=1752395122,r,6973586671414367912,7905243099062833463,1572864 --field-trial-handle=1718379636,r,3878667957243865504,14323030505429906192,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14796880807571999181,9057060621899211583,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=78
+[host 50558.233] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=50554430898 --shared-files --metrics-shmem-handle=1752395122,r,15951329125516953418,12389681613732292323,1572864 --field-trial-handle=1718379636,r,3878667957243865504,14323030505429906192,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14796880807571999181,9057060621899211583,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=90
+[host 50558.233] child: /bin/ps -axo ppid=,command=
+[host 50558.233] scenarios finished, 0 check(s) failed
+[host 50558.759] tryToTerminate: -> 2
+[host 50558.774] tryToTerminate: deferred decision 1

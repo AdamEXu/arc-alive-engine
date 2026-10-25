@@ -28,17 +28,10 @@
 @synthesize themeColor = _themeColor;
 @synthesize rootBackgroundColor = _rootBackgroundColor;
 @synthesize pendingRenderFrameViewportSize = _pendingRenderFrameViewportSize;
-@synthesize diagnosticId = _diagnosticId;
-@synthesize willRunUnloadEvents = _willRunUnloadEvents;
 @synthesize rootFrameAccessibilityTreeId = _rootFrameAccessibilityTreeId;
-@synthesize contentsMimeType = _contentsMimeType;
-@synthesize zoomFactor = _zoomFactor;
-@synthesize isScaleFactorOne = _isScaleFactorOne;
 @synthesize isScrollOffsetAtTop = _isScrollOffsetAtTop;
 @synthesize isBlockingJavascriptPopups = _isBlockingJavascriptPopups;
-@synthesize javascriptPopupsDisplayedCount = _javascriptPopupsDisplayedCount;
 @synthesize disallowDownloads = _disallowDownloads;
-@synthesize errorStatus = _errorStatus;
 
 - (id)accessibilityTreeForTreeId:(id)treeId {
   ArcStubLog(self, _cmd);
@@ -63,11 +56,6 @@
 
 - (void)attachToPaneHostView:(id)paneHostView {
   ArcStubLog(self, _cmd);
-}
-
-- (BOOL)audible {
-  ArcStubLog(self, _cmd);
-  return NO;
 }
 
 - (void)basicPrint {
@@ -128,37 +116,6 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)discard {
-  ArcStubLog(self, _cmd);
-}
-
-- (ArcFreezingVoteToken *)emitFreezingVote:(NSInteger)emitFreezingVote {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (void)executeJavascript:(id)javascript completion:(id)completion {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)executeJavascript:(id)javascript reason:(id)reason completion:(void (^)(NSString *, BOOL))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil, NO);
-  });
-}
-
-- (void)exitFullscreen {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)find:(id)find forward:(BOOL)forward matchCase:(BOOL)matchCase findMatch:(BOOL)match completion:(void (^)(ArcFindResult *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
 - (void)findTextWithDirectives:(id)directives completion:(id)completion {
   ArcStubLog(self, _cmd);
 }
@@ -173,16 +130,6 @@
 
 - (void)insertStylesheet:(id)stylesheet stylesheet:(id)stylesheet_ {
   ArcStubLog(self, _cmd);
-}
-
-- (BOOL)isFullscreen {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-- (BOOL)muted {
-  ArcStubLog(self, _cmd);
-  return NO;
 }
 
 - (BOOL)performAccessibilityAction:(id)accessibilityAction treeId:(id)treeId nodeId:(int)nodeId {
@@ -203,10 +150,6 @@
 }
 
 - (void)removeStylesheet:(id)stylesheet {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)resetZoomAndScaleFactors {
   ArcStubLog(self, _cmd);
 }
 
@@ -232,10 +175,6 @@
 }
 
 - (void)setGestureHandler:(id)gestureHandler forGestures:(NSInteger)gestures {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)setMuted:(BOOL)muted {
   ArcStubLog(self, _cmd);
 }
 
@@ -265,10 +204,6 @@
 }
 
 - (void)skipUserActivationForPiP:(BOOL)piP {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)stopFind {
   ArcStubLog(self, _cmd);
 }
 

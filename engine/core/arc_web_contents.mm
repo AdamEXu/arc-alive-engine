@@ -2,14 +2,60 @@
 
 #import <objc/message.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 
 #import "arc/core/arc_engine.h"
+#import "arc/core/arc_br_browser.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#import "arc/core/arc_web_contents_dialogs.h"
+#import "arc/core/arc_web_contents_internal.h"
+#include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/raw_ref.h"
+#include "base/process/kill.h"
+#include "base/scoped_observation.h"
+#include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
+#include "chrome/browser/ui/tab_helpers.h"
+#include "components/favicon/content/content_favicon_driver.h"
+#include "components/favicon/core/favicon_driver_observer.h"
+#include "components/find_in_page/find_result_observer.h"
+#include "components/find_in_page/find_tab_helper.h"
+#include "components/find_in_page/find_types.h"
+#include "components/security_state/content/content_utils.h"
+#include "components/security_state/core/security_state.h"
+#include "chrome/browser/browser_process.h"
+#include "chrome/browser/translate/chrome_translate_client.h"
+#include "components/translate/core/browser/language_state.h"
+#include "components/translate/core/browser/translate_download_manager.h"
+#include "components/translate/core/browser/translate_driver.h"
+#include "components/translate/core/browser/translate_manager.h"
+#include "components/translate/core/browser/translate_prefs.h"
+#include "components/translate/core/common/language_detection_details.h"
+#include "components/zoom/zoom_controller.h"
+#include "ui/base/l10n/l10n_util.h"
+#include "components/zoom/zoom_observer.h"
+#include "content/public/browser/context_menu_params.h"
+#include "content/public/browser/focused_node_details.h"
+#include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/navigation_throttle.h"
+#include "content/public/browser/navigation_throttle_registry.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/render_process_host.h"
+#include "content/public/common/isolated_world_ids.h"
+#include "third_party/blink/public/common/context_menu_data/edit_flags.h"
+#include "third_party/blink/public/common/input/web_input_event.h"
+#include "third_party/blink/public/mojom/loader/referrer.mojom.h"
+#include "third_party/blink/public/common/page/page_zoom.h"
+#include "third_party/blink/public/mojom/frame/fullscreen.mojom.h"
+#include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
+#include "ui/base/window_open_disposition.h"
+#include "ui/gfx/image/image.h"
 #include "base/strings/sys_string_conversions.h"
+#include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/sessions/core/session_id.h"
 #include "content/public/browser/navigation_controller.h"
@@ -35,13 +81,10 @@
 @class ArcWebContents;
 
 // Container returned by -[ArcWebContents nativeView]; the content view fills
-// it so the host can move or resize it freely.
+// it so the host can move or resize it freely. Content's own view derives the
+// page visibility from its window and hidden state.
 @interface WebContentsHostView : NSView
 @property(nonatomic, weak) ArcWebContents* owner;
-@end
-
-@interface ArcWebContents ()
-- (void)arc_hostViewVisibilityMayHaveChanged;
 @end
 
 @implementation WebContentsHostView
@@ -52,35 +95,9 @@
   return YES;
 }
 
-- (void)viewWillMoveToWindow:(NSWindow*)newWindow {
-  NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
-  if (self.window) {
-    [center removeObserver:self
-                      name:NSWindowDidChangeOcclusionStateNotification
-                    object:self.window];
-  }
-  if (newWindow) {
-    [center addObserver:self
-               selector:@selector(windowOcclusionChanged:)
-                   name:NSWindowDidChangeOcclusionStateNotification
-                 object:newWindow];
-  }
-}
-
-- (void)viewDidMoveToWindow {
-  [_owner arc_hostViewVisibilityMayHaveChanged];
-}
-
-- (void)viewDidHide {
-  [_owner arc_hostViewVisibilityMayHaveChanged];
-}
-
-- (void)viewDidUnhide {
-  [_owner arc_hostViewVisibilityMayHaveChanged];
-}
-
-- (void)windowOcclusionChanged:(NSNotification*)notification {
-  [_owner arc_hostViewVisibilityMayHaveChanged];
+- (void)setFrameSize:(NSSize)newSize {
+  [super setFrameSize:newSize];
+  _owner.pendingRenderFrameViewportSize = newSize;
 }
 
 @end
@@ -138,22 +155,169 @@ ArcColor4f* ArcColor4fFromSkColor(std::optional<SkColor> color) {
 - (void)arc_focusChanged:(BOOL)focused;
 - (void)arc_firstVisuallyNonEmptyPaint;
 - (void)arc_webContentsDestroyed;
+- (void)arc_renderViewReady;
+- (void)arc_renderProcessGone:(base::TerminationStatus)status;
+- (void)arc_securityStateChanged;
+- (void)arc_audibleChanged:(BOOL)audible;
+- (void)arc_mutedChanged:(BOOL)muted;
+- (void)arc_selectionChanged:(NSString*)selection;
+- (void)arc_focusedNodeChanged:(BOOL)editable;
+- (void)arc_userInteraction:(const blink::WebInputEvent&)event;
+- (void)arc_backForwardListChanged;
+- (void)arc_faviconChanged:(NSImage*)favicon;
+- (void)arc_zoomChanged:(double)zoomLevel;
+- (void)arc_findResultAvailable;
+- (void)arc_statusTextChanged:(NSString*)text;
+- (NSInteger)arc_decidePolicy:(ArcNavigationAction*)action;
+- (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
+                              source:(content::WebContents*)source;
+- (content::WebContents*)arc_addNewContents:
+                             (std::unique_ptr<content::WebContents>)contents
+                                  targetURL:(const GURL&)targetURL
+                                disposition:(WindowOpenDisposition)disposition;
+- (void)arc_activate;
+- (void)arc_requestClose;
+- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params;
+- (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin;
+- (void)arc_exitFullscreen;
+@property(nonatomic, readonly) BOOL arc_isFullscreen;
+- (void)arc_beginNavigationCall;
+- (ArcNavigation*)arc_endNavigationCall;
+- (void)arc_languageDetermined:(const translate::LanguageDetectionDetails&)details;
+@property(nonatomic, readonly) BOOL arc_contextMenusDisallowed;
 @end
+
+// Adopts engine web contents as browser tabs (chromium-patches/0006).
+class ArcTabHelpersAdoption {
+ public:
+  static void Adopt(content::WebContents* contents) {
+    TabHelpers::AttachTabHelpers(contents);
+    // Chrome records history only for tabs of a Browser
+    // (chromium-patches/0007).
+    if (HistoryTabHelper* history = HistoryTabHelper::FromWebContents(contents)) {
+      history->SetIsEmbedderTab(true);
+    }
+  }
+};
 
 namespace arc {
 
+// Lets the app decide each main-frame navigation before its request starts
+// (ArcWebContentsNavigationDelegate). Throttles normally come from the
+// ContentBrowserClient; this one is added per navigation from the observer.
+class PolicyThrottleRegistry : public content::NavigationThrottleRegistry {
+ public:
+  explicit PolicyThrottleRegistry(content::NavigationHandle& handle)
+      : handle_(handle) {}
+  content::NavigationHandle& GetNavigationHandle() override { return *handle_; }
+  void AddThrottle(
+      std::unique_ptr<content::NavigationThrottle> throttle) override {
+    handle_->RegisterThrottleForTesting(std::move(throttle));
+  }
+  bool HasThrottle(const std::string& name) override { return false; }
+  bool EraseThrottleForTesting(const std::string& name) override {
+    return false;
+  }
+
+ private:
+  raw_ref<content::NavigationHandle> handle_;
+};
+
+class PolicyThrottleRegistryHolder {
+ protected:
+  explicit PolicyThrottleRegistryHolder(content::NavigationHandle& handle)
+      : policy_registry_(handle) {}
+  PolicyThrottleRegistry policy_registry_;
+};
+
+class PolicyThrottle : private PolicyThrottleRegistryHolder,
+                       public content::NavigationThrottle {
+ public:
+  PolicyThrottle(content::NavigationHandle& handle, ArcWebContents* owner)
+      : PolicyThrottleRegistryHolder(handle),
+        content::NavigationThrottle(policy_registry_),
+        owner_(owner) {}
+
+  ThrottleCheckResult WillStartRequest() override {
+    ArcWebContents* owner = arc::IsShuttingDown() ? nil : owner_;
+    if (!owner) {
+      return PROCEED;
+    }
+    content::NavigationHandle* handle = navigation_handle();
+    const GURL& referrer = handle->GetReferrer().url;
+    ArcNavigationAction* action = [[ArcNavigationAction alloc]
+        initArcWithURL:net::NSURLWithGURL(handle->GetURL())
+              referrer:referrer.is_valid() ? net::NSURLWithGURL(referrer) : nil
+        navigationType:ui::PageTransitionStripQualifier(
+                           handle->GetPageTransition())
+           disposition:static_cast<NSInteger>(
+                           WindowOpenDisposition::CURRENT_TAB)];
+    return [owner arc_decidePolicy:action] == 0 ? CANCEL_AND_IGNORE : PROCEED;
+  }
+
+  const char* GetNameForLogging() override { return "ArcPolicyThrottle"; }
+
+ private:
+  __weak ArcWebContents* owner_;
+};
+
 class WebContentsBridge : public content::WebContentsObserver,
-                          public content::WebContentsDelegate {
+                          public content::WebContentsDelegate,
+                          public favicon::FaviconDriverObserver,
+                          public zoom::ZoomObserver,
+                          public find_in_page::FindResultObserver,
+                          public translate::TranslateDriver::LanguageDetectionObserver {
  public:
   WebContentsBridge(content::WebContents* web_contents, ArcWebContents* owner)
       : content::WebContentsObserver(web_contents), owner_(owner) {
     web_contents->SetDelegate(this);
+    ObserveHelpers();
+  }
+
+  using content::WebContentsObserver::BeforeUnloadFired;
+  void BeforeUnloadFired(content::WebContents* tab,
+                         bool proceed,
+                         bool* proceed_to_fire_unload) override {
+    *proceed_to_fire_unload = proceed;
+    arc::BrowserBeforeUnloadFired(tab, proceed);
   }
   WebContentsBridge(const WebContentsBridge&) = delete;
   WebContentsBridge& operator=(const WebContentsBridge&) = delete;
   ~WebContentsBridge() override {
+    favicon_observation_.Reset();
+    zoom_observation_.Reset();
+    find_observation_.Reset();
+    translate_observation_.Reset();
     if (web_contents()) {
+      JavaScriptDialogManager::GetInstance()->WebContentsDestroyed(
+          web_contents());
       web_contents()->SetDelegate(nullptr);
+    }
+  }
+
+  // Tab helpers are attached after the bridge for engine-owned contents.
+  void ObserveHelpers() {
+    content::WebContents* contents = web_contents();
+    if (!favicon_observation_.IsObserving()) {
+      if (auto* driver =
+              favicon::ContentFaviconDriver::FromWebContents(contents)) {
+        favicon_observation_.Observe(driver);
+      }
+    }
+    if (!zoom_observation_.IsObserving()) {
+      if (auto* zoom = zoom::ZoomController::FromWebContents(contents)) {
+        zoom_observation_.Observe(zoom);
+      }
+    }
+    if (!translate_observation_.IsObserving()) {
+      if (auto* client = ChromeTranslateClient::FromWebContents(contents)) {
+        translate_observation_.Observe(client->GetTranslateDriver());
+      }
+    }
+    if (!find_observation_.IsObserving()) {
+      if (auto* find = find_in_page::FindTabHelper::FromWebContents(contents)) {
+        find_observation_.Observe(find);
+      }
     }
   }
 
@@ -165,16 +329,31 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   void TitleWasSet(content::NavigationEntry* entry) override {
     [Owner() arc_titleChanged];
+    [Owner() arc_backForwardListChanged];
   }
   void DidStartNavigation(content::NavigationHandle* handle) override {
-    if (handle->IsInPrimaryMainFrame()) {
-      [Owner() arc_didStartNavigation:handle];
+    if (!handle->IsInPrimaryMainFrame()) {
+      return;
     }
+    ArcWebContents* owner = Owner();
+    if (owner && !handle->IsSameDocument() && !handle->IsPageActivation()) {
+      handle->RegisterThrottleForTesting(
+          std::make_unique<PolicyThrottle>(*handle, owner));
+    }
+    [owner arc_didStartNavigation:handle];
   }
   void DidFinishNavigation(content::NavigationHandle* handle) override {
     if (handle->IsInPrimaryMainFrame()) {
       [Owner() arc_didFinishNavigation:handle];
     }
+  }
+  void NavigationListPruned(
+      const content::PrunedDetails& pruned_details) override {
+    [Owner() arc_backForwardListChanged];
+  }
+  void NavigationEntryChanged(
+      const content::EntryChangedDetails& change_details) override {
+    [Owner() arc_backForwardListChanged];
   }
   void OnVisibilityChanged(content::Visibility visibility) override {
     [Owner() arc_visibilityChanged:visibility];
@@ -192,7 +371,168 @@ class WebContentsBridge : public content::WebContentsObserver,
   void DidFirstVisuallyNonEmptyPaint() override {
     [Owner() arc_firstVisuallyNonEmptyPaint];
   }
-  void WebContentsDestroyed() override { [Owner() arc_webContentsDestroyed]; }
+  void RenderViewReady() override { [Owner() arc_renderViewReady]; }
+  void PrimaryMainFrameRenderProcessGone(
+      base::TerminationStatus status) override {
+    [Owner() arc_renderProcessGone:status];
+  }
+  void DidChangeVisibleSecurityState() override {
+    [Owner() arc_securityStateChanged];
+  }
+  void OnAudioStateChanged(bool audible) override {
+    [Owner() arc_audibleChanged:audible];
+  }
+  void DidUpdateAudioMutingState(bool muted) override {
+    [Owner() arc_mutedChanged:muted];
+  }
+  void OnTextSelectionChanged(content::RenderFrameHost* render_frame_host,
+                              std::u16string_view selected_text) override {
+    [Owner() arc_selectionChanged:base::SysUTF16ToNSString(selected_text)];
+  }
+  void OnFocusChangedInPage(
+      const content::FocusedNodeDetails& details) override {
+    [Owner() arc_focusedNodeChanged:details.editable_level !=
+                                    content::EditableLevel::kNotEditable];
+  }
+  void DidGetUserInteraction(const blink::WebInputEvent& event) override {
+    [Owner() arc_userInteraction:event];
+  }
+  void WebContentsDestroyed() override { [owner_ arc_webContentsDestroyed]; }
+
+  // content::WebContentsDelegate:
+  content::WebContents* OpenURLFromTab(
+      content::WebContents* source,
+      const content::OpenURLParams& params,
+      base::OnceCallback<void(content::NavigationHandle&)>
+          navigation_handle_callback) override {
+    ArcWebContents* owner = Owner();
+    if (!owner) {
+      return nullptr;
+    }
+    if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
+      base::WeakPtr<content::NavigationHandle> handle =
+          source->GetController().LoadURLWithParams(
+              content::NavigationController::LoadURLParams(params));
+      if (handle && navigation_handle_callback) {
+        std::move(navigation_handle_callback).Run(*handle);
+      }
+      return source;
+    }
+    return [owner arc_openURL:params source:source];
+  }
+  content::WebContents* AddNewContents(
+      content::WebContents* source,
+      std::unique_ptr<content::WebContents> new_contents,
+      const GURL& target_url,
+      WindowOpenDisposition disposition,
+      const blink::mojom::WindowFeatures& window_features,
+      bool user_gesture,
+      bool* was_blocked) override {
+    ArcWebContents* owner = Owner();
+    if (!owner) {
+      return nullptr;
+    }
+    return [owner arc_addNewContents:std::move(new_contents)
+                           targetURL:target_url
+                         disposition:disposition];
+  }
+  void ActivateContents(content::WebContents* contents) override {
+    [Owner() arc_activate];
+  }
+  void CloseContents(content::WebContents* source) override {
+    [Owner() arc_requestClose];
+  }
+  void UpdateTargetURL(content::WebContents* source, const GURL& url) override {
+    [Owner() arc_statusTextChanged:base::SysUTF8ToNSString(
+                                       url.is_valid() ? url.spec() : "")];
+  }
+  bool HandleContextMenu(content::RenderFrameHost& render_frame_host,
+                         const content::ContextMenuParams& params) override {
+    ArcWebContents* owner = Owner();
+    return owner ? [owner arc_handleContextMenu:params] : true;
+  }
+  content::JavaScriptDialogManager* GetJavaScriptDialogManager(
+      content::WebContents* source) override {
+    return JavaScriptDialogManager::GetInstance();
+  }
+  void EnterFullscreenModeForTab(
+      content::RenderFrameHost* requesting_frame,
+      const blink::mojom::FullscreenOptions& options) override {
+    url::Origin origin = requesting_frame->GetLastCommittedOrigin();
+    [Owner() arc_enterFullscreen:options.display_id
+                          origin:base::SysUTF8ToNSString(origin.Serialize())];
+  }
+  void ExitFullscreenModeForTab(content::WebContents* contents) override {
+    [Owner() arc_exitFullscreen];
+  }
+  bool IsFullscreenForTabOrPending(
+      const content::WebContents* contents) override {
+    return owner_.arc_isFullscreen;
+  }
+  void FindReply(content::WebContents* contents,
+                 int request_id,
+                 int number_of_matches,
+                 const gfx::Rect& selection_rect,
+                 int active_match_ordinal,
+                 bool final_update) override {
+    if (auto* find = find_in_page::FindTabHelper::FromWebContents(contents)) {
+      find->HandleFindReply(request_id, number_of_matches, selection_rect,
+                            active_match_ordinal, final_update);
+    }
+  }
+  void RequestMediaAccessPermission(
+      content::WebContents* contents,
+      const content::MediaStreamRequest& request,
+      content::MediaResponseCallback callback) override {
+    MediaCaptureDevicesDispatcher::GetInstance()->ProcessMediaAccessRequest(
+        contents, request, std::move(callback), nullptr);
+  }
+  bool CheckMediaAccessPermission(content::RenderFrameHost* render_frame_host,
+                                  const url::Origin& security_origin,
+                                  blink::mojom::MediaStreamType type) override {
+    return MediaCaptureDevicesDispatcher::GetInstance()
+        ->CheckMediaAccessPermission(render_frame_host, security_origin, type);
+  }
+
+  // favicon::FaviconDriverObserver:
+  void OnFaviconUpdated(favicon::FaviconDriver* favicon_driver,
+                        NotificationIconType notification_icon_type,
+                        const GURL& icon_url,
+                        bool icon_url_changed,
+                        const gfx::Image& image) override {
+    if (notification_icon_type != NON_TOUCH_16_DIP) {
+      return;
+    }
+    [Owner() arc_faviconChanged:image.IsEmpty() ? nil : image.ToNSImage()];
+  }
+
+  // zoom::ZoomObserver:
+  void OnZoomChanged(
+      const zoom::ZoomController::ZoomChangedEventData& data) override {
+    [Owner() arc_zoomChanged:data.new_zoom_level];
+  }
+
+  void OnZoomControllerDestroyed(
+      zoom::ZoomController* zoom_controller) override {
+    zoom_observation_.Reset();
+  }
+
+  // find_in_page::FindResultObserver:
+  void OnFindResultAvailable(content::WebContents* contents) override {
+    [Owner() arc_findResultAvailable];
+  }
+  void OnFindTabHelperDestroyed(find_in_page::FindTabHelper* helper) override {
+    find_observation_.Reset();
+  }
+
+  // translate::TranslateDriver::LanguageDetectionObserver:
+  void OnLanguageDetermined(
+      const translate::LanguageDetectionDetails& details) override {
+    [Owner() arc_languageDetermined:details];
+  }
+  void OnTranslateDriverDestroyed(translate::TranslateDriver* driver) override {
+    translate_observation_.Reset();
+  }
 
  private:
   // Nothing reaches the app once termination has started
@@ -202,6 +542,17 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
 
   __weak ArcWebContents* owner_;
+  base::ScopedObservation<favicon::FaviconDriver,
+                          favicon::FaviconDriverObserver>
+      favicon_observation_{this};
+  base::ScopedObservation<zoom::ZoomController, zoom::ZoomObserver>
+      zoom_observation_{this};
+  base::ScopedObservation<find_in_page::FindTabHelper,
+                          find_in_page::FindResultObserver>
+      find_observation_{this};
+  base::ScopedObservation<translate::TranslateDriver,
+                          translate::TranslateDriver::LanguageDetectionObserver>
+      translate_observation_{this};
 };
 
 }  // namespace arc
@@ -341,6 +692,33 @@ class WebContentsBridge : public content::WebContentsObserver,
                 : nil;
 }
 
+// Navigation callbacks never arrive inside the call that started the
+// navigation; the call returns its ArcNavigation first (integration report
+// 001, finding 6).
+- (ArcNavigation*)arc_runNavigation:(void (^)(content::NavigationController*))
+                                        start {
+  content::NavigationController* controller = [self arc_controller];
+  ArcWebContents* owner = _owner;
+  if (!controller || !owner) {
+    return nil;
+  }
+  [owner arc_beginNavigationCall];
+  start(controller);
+  ArcNavigation* navigation = [owner arc_endNavigationCall];
+  if (!navigation) {
+    content::NavigationEntry* entry = controller->GetPendingEntry();
+    if (!entry) {
+      entry = controller->GetLastCommittedEntry();
+    }
+    navigation = [[ArcNavigation alloc]
+        initArcWithNavigationId:-1
+                            url:entry ? base::SysUTF8ToNSString(
+                                            entry->GetURL().spec())
+                                      : nil];
+  }
+  return navigation;
+}
+
 - (id)load:(id)load initiatorOrigin:(id)initiatorOrigin {
   return [self load:load
           initiatorOrigin:initiatorOrigin
@@ -361,7 +739,6 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!controller || !url.is_valid()) {
     return nil;
   }
-  content::NavigationController::LoadURLParams params(url);
   int page_transition = static_cast<int>(transition) & ui::PAGE_TRANSITION_CORE_MASK;
   if (page_transition > ui::PAGE_TRANSITION_LAST_CORE) {
     page_transition = ui::PAGE_TRANSITION_LINK;
@@ -369,13 +746,19 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (addressBar) {
     page_transition |= ui::PAGE_TRANSITION_FROM_ADDRESS_BAR;
   }
-  params.transition_type = ui::PageTransitionFromInt(page_transition);
   GURL initiator = GURLFromURLArgument(initiatorOrigin);
-  if (initiator.is_valid()) {
-    params.initiator_origin = url::Origin::Create(initiator);
-  }
   // TODO(arc-alive): navigation area. typedWithHttpScheme is not applied.
-  return [self arc_navigationFrom:controller->LoadURLWithParams(params)];
+  __block base::WeakPtr<content::NavigationHandle> handle;
+  ArcNavigation* started =
+      [self arc_runNavigation:^(content::NavigationController* c) {
+        content::NavigationController::LoadURLParams params(url);
+        params.transition_type = ui::PageTransitionFromInt(page_transition);
+        if (initiator.is_valid()) {
+          params.initiator_origin = url::Origin::Create(initiator);
+        }
+        handle = c->LoadURLWithParams(params);
+      }];
+  return [self arc_navigationFrom:handle] ?: started;
 }
 
 - (id)goBack {
@@ -383,8 +766,9 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!controller || !controller->CanGoBack()) {
     return nil;
   }
-  controller->GoBack();
-  return nil;
+  return [self arc_runNavigation:^(content::NavigationController* c) {
+    c->GoBack();
+  }];
 }
 
 - (id)goForward {
@@ -392,23 +776,50 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!controller || !controller->CanGoForward()) {
     return nil;
   }
-  controller->GoForward();
-  return nil;
+  return [self arc_runNavigation:^(content::NavigationController* c) {
+    c->GoForward();
+  }];
+}
+
+- (id)goToBackForwardListItem:(ArcBackForwardListItem*)backForwardListItem {
+  content::NavigationController* controller = [self arc_controller];
+  if (!controller || !backForwardListItem) {
+    return nil;
+  }
+  int index = -1;
+  for (int i = 0; i < controller->GetEntryCount(); ++i) {
+    if (controller->GetEntryAtIndex(i)->GetUniqueID() ==
+        backForwardListItem.arc_uniqueID) {
+      index = i;
+    }
+  }
+  if (index < 0 || index == controller->GetLastCommittedEntryIndex()) {
+    return nil;
+  }
+  return [self arc_runNavigation:^(content::NavigationController* c) {
+    c->GoToIndex(index);
+  }];
+}
+
+- (NSUInteger)hash {
+  return reinterpret_cast<NSUInteger>((__bridge void*)_owner);
+}
+
+- (BOOL)isEqual:(id)other {
+  return [other isKindOfClass:[ArcWebContentsNavigationController class]] &&
+         ((ArcWebContentsNavigationController*)other).owner == _owner;
 }
 
 - (id)reload {
-  if (content::NavigationController* controller = [self arc_controller]) {
-    controller->Reload(content::ReloadType::NORMAL, /*check_for_repost=*/true);
-  }
-  return nil;
+  return [self arc_runNavigation:^(content::NavigationController* c) {
+    c->Reload(content::ReloadType::NORMAL, /*check_for_repost=*/true);
+  }];
 }
 
 - (id)reloadWithoutCache {
-  if (content::NavigationController* controller = [self arc_controller]) {
-    controller->Reload(content::ReloadType::BYPASSING_CACHE,
-                       /*check_for_repost=*/true);
-  }
-  return nil;
+  return [self arc_runNavigation:^(content::NavigationController* c) {
+    c->Reload(content::ReloadType::BYPASSING_CACHE, /*check_for_repost=*/true);
+  }];
 }
 
 #include "arc/gen/stubs/ArcWebContentsNavigationController.inc"
@@ -426,6 +837,18 @@ class WebContentsBridge : public content::WebContentsObserver,
   WebContentsHostView* _hostView;
   ArcNavigation* _pendingNavigation;
   BOOL _closed;
+  BOOL _fullscreen;
+  BOOL _contextMenusDisallowed;
+  BOOL _canGoBackWasSet;
+  NSMutableArray<void (^)(ArcFindResult*)>* _findCompletions;
+  NSHashTable<ArcFreezingVoteToken*>* _freezingVotes;
+  NSInteger _navigationCallDepth;
+  ArcNavigation* _startedNavigation;
+  NSMutableArray<dispatch_block_t>* _queuedCallbacks;
+  BOOL _queueFlushScheduled;
+  NSInteger _extensionGroupId;
+  NSNumber* _diagnosticId;
+  int _javascriptPopupsDisplayedCount;
 }
 
 @synthesize arc_context = _arc_context;
@@ -437,6 +860,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 @synthesize aiAgent = _aiAgent;
 @synthesize sessionId = _sessionId;
 @synthesize supportedTranslateLanguages = _supportedTranslateLanguages;
+@synthesize errorStatus = _errorStatus;
 
 + (NSArray<ArcWebContents*>*)arc_allWebContents {
   return WrapperRegistry().objectEnumerator.allObjects;
@@ -454,8 +878,32 @@ class WebContentsBridge : public content::WebContentsObserver,
   content::WebContents* contents = webContents.get();
   if ((self = [self initArcWithContents:contents context:context browser:browser])) {
     _ownedWebContents = std::move(webContents);
+    ArcTabHelpersAdoption::Adopt(contents);
+    arc::InstallPermissionPrompt(contents);
+    _bridge->ObserveHelpers();
+    if (auto* zoom = zoom::ZoomController::FromWebContents(contents)) {
+      _zoomLevel = blink::ZoomLevelToZoomFactor(zoom->GetZoomLevel());
+    }
   }
   return self;
+}
+
+- (void)arc_applyConfiguration:(ArcWebContentsConfiguration*)configuration {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || !configuration) {
+    return;
+  }
+  _disallowDownloads = configuration.disallowDownloads;
+  _contextMenusDisallowed = configuration.disallowContextMenus;
+  if (configuration.initiallyMuted) {
+    contents->SetAudioMuted(true);
+  }
+  if (configuration.transparentBackground) {
+    contents->SetPageBaseBackgroundColor(SK_ColorTRANSPARENT);
+  }
+  // TODO(arc-alive): spec-questions.md Q18 (foreground, untracked,
+  // forceDisplayPDFInline, disallowAutoplay, forceAllowAutoplay and
+  // forcedViewSize are accepted but have no effect yet).
 }
 
 + (ArcWebContents*)arc_wrapperForUnownedWebContents:
@@ -484,6 +932,9 @@ class WebContentsBridge : public content::WebContentsObserver,
     _sessionId = [[ArcSessionID alloc] initArcWithSessionID:SessionID::NewUnique()];
     _navigationController =
         [[ArcWebContentsNavigationController alloc] initArcWithOwner:self];
+    static NSInteger nextDiagnosticId = 0;
+    _diagnosticId = @(++nextDiagnosticId);
+    _extensionGroupId = -1;
     _tabTraits = [NSMutableIndexSet indexSet];
     _zoomLevel = 1.0f;
     _visibility = static_cast<NSInteger>(_contents->GetVisibility());
@@ -520,6 +971,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (ArcWebContentsMediaSession*)mediaSession {
   if (!_mediaSession) {
     _mediaSession = [[ArcWebContentsMediaSession alloc] init];
+    _mediaSession.owner = self;
   }
   return _mediaSession;
 }
@@ -554,6 +1006,9 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (NSArray*)supportedTranslateLanguages {
+  if (!_supportedTranslateLanguages.count) {
+    _supportedTranslateLanguages = [self arc_supportedTranslateLanguages];
+  }
   return _supportedTranslateLanguages ?: @[];
 }
 
@@ -605,25 +1060,6 @@ class WebContentsBridge : public content::WebContentsObserver,
       }));
 }
 
-// The host embeds nativeView in its own NSWindow, so the engine derives the
-// page visibility from where that view is, the way a Chrome tab strip would.
-// TODO(arc-alive): web contents area. Occlusion is reported only through the
-// window's occlusion state.
-- (void)arc_hostViewVisibilityMayHaveChanged {
-  content::WebContents* contents = self.arc_webContents;
-  if (!contents) {
-    return;
-  }
-  NSWindow* window = _hostView.window;
-  content::Visibility visibility = content::Visibility::HIDDEN;
-  if (window && window.isVisible && !_hostView.isHiddenOrHasHiddenAncestor) {
-    visibility = (window.occlusionState & NSWindowOcclusionStateVisible)
-                     ? content::Visibility::VISIBLE
-                     : content::Visibility::OCCLUDED;
-  }
-  contents->UpdateWebContentsVisibility(visibility);
-}
-
 - (void)setUIDelegate:(id<ArcWebContentsUIDelegate>)uIDelegate {
   _uiDelegate = uIDelegate;
 }
@@ -654,20 +1090,31 @@ class WebContentsBridge : public content::WebContentsObserver,
   [self arc_closeNotifyingDelegate];
 }
 
+- (void)arc_setBrowser:(ArcBrowser*)browser {
+  _browser = browser;
+}
+
 - (void)arc_closeNotifyingDelegate {
   if (_closed) {
     return;
   }
-  id<ArcWebContentsUIDelegate> delegate = _uiDelegate;
+  id<ArcWebContentsUIDelegate> delegate =
+      arc::IsShuttingDown() ? nil : _uiDelegate;
   if ([delegate respondsToSelector:@selector(webContentsClosingImminent:
                                                          withSessionID:)]) {
     [delegate webContentsClosingImminent:self withSessionID:self.sessionId];
   }
+  [_browser arc_webContentsWillClose:self];
   [self arc_destroyWebContents];
   if ([delegate respondsToSelector:@selector(webContents:
                                        didCloseWithSessionID:)]) {
     [delegate webContents:self
         didCloseWithSessionID:[[ArcSessionID alloc] initWithID:-1]];
+  }
+  id<ArcWebContentsMediaSessionDelegate> media =
+      delegate ? _mediaSession.arc_delegate : nil;
+  if ([media respondsToSelector:@selector(webContentsPiPControllerDestroyed:)]) {
+    [media webContentsPiPControllerDestroyed:self];
   }
   [_browser arc_webContentsDidClose:self];
 }
@@ -705,13 +1152,71 @@ class WebContentsBridge : public content::WebContentsObserver,
   return _navigationDelegate;
 }
 
-- (void)arc_notifyObservers:(SEL)selector navigation:(ArcNavigation*)navigation {
-  for (id observer in [_navigationController arc_observers]) {
-    if ([observer respondsToSelector:selector]) {
-      ((void (*)(id, SEL, ArcWebContents*, ArcNavigation*))objc_msgSend)(
-          observer, selector, self, navigation);
+- (void)arc_beginNavigationCall {
+  if (_navigationCallDepth++ == 0) {
+    _startedNavigation = nil;
+  }
+}
+
+- (ArcNavigation*)arc_endNavigationCall {
+  ArcNavigation* started = _startedNavigation;
+  if (--_navigationCallDepth == 0) {
+    _startedNavigation = nil;
+    if (_queuedCallbacks.count) {
+      [self arc_scheduleQueuedCallbacks];
     }
   }
+  return started;
+}
+
+- (void)arc_scheduleQueuedCallbacks {
+  if (_queueFlushScheduled) {
+    return;
+  }
+  _queueFlushScheduled = YES;
+  __weak ArcWebContents* weakSelf = self;
+  ArcPostToMain(^{
+    [weakSelf arc_flushQueuedCallbacks];
+  });
+}
+
+- (void)arc_flushQueuedCallbacks {
+  _queueFlushScheduled = NO;
+  while (_queuedCallbacks.count && !_navigationCallDepth) {
+    dispatch_block_t callback = _queuedCallbacks.firstObject;
+    [_queuedCallbacks removeObjectAtIndex:0];
+    callback();
+  }
+}
+
+// Runs `callback` now, or after earlier deferred callbacks when a navigation
+// call is on the stack or still has callbacks queued.
+- (void)arc_emit:(dispatch_block_t)callback {
+  if (arc::IsShuttingDown()) {
+    return;
+  }
+  if (!_navigationCallDepth && !_queuedCallbacks.count) {
+    callback();
+    return;
+  }
+  if (!_queuedCallbacks) {
+    _queuedCallbacks = [NSMutableArray array];
+  }
+  [_queuedCallbacks addObject:[callback copy]];
+  if (!_navigationCallDepth) {
+    [self arc_scheduleQueuedCallbacks];
+  }
+}
+
+- (void)arc_notifyObservers:(SEL)selector navigation:(ArcNavigation*)navigation {
+  [self arc_emit:^{
+    for (id observer in [self->_navigationController arc_observers]) {
+      if ([observer respondsToSelector:selector]) {
+        ((void (*)(id, SEL, ArcWebContents*, ArcNavigation*))objc_msgSend)(
+            observer, selector, self, navigation);
+      }
+    }
+  }];
 }
 
 - (void)arc_updateNavigationState {
@@ -720,11 +1225,25 @@ class WebContentsBridge : public content::WebContentsObserver,
     return;
   }
   self.url = net::NSURLWithGURL(contents->GetLastCommittedURL());
+  // A page restored from the back/forward cache sets no new title.
+  NSString* title = base::SysUTF16ToNSString(contents->GetTitle());
+  if (![title isEqualToString:self.title ?: @""]) {
+    self.title = title;
+  }
+  [self arc_backForwardListChanged];
+}
+
+// Every change sends canGoBack/canGoForward and a new list object, also when
+// nothing changed (runtime-observations.md 7.4).
+- (void)arc_backForwardListChanged {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents) {
+    return;
+  }
   self.canGoBack = contents->GetController().CanGoBack();
   self.canGoForward = contents->GetController().CanGoForward();
-  // TODO(arc-alive): navigation area. The back/forward list is an empty
-  // placeholder object for now.
-  self.backForwardList = [[ArcBackForwardList alloc] init];
+  self.backForwardList =
+      [[ArcBackForwardList alloc] initArcWithWebContents:contents];
 }
 
 - (void)arc_didStartLoading {
@@ -740,6 +1259,9 @@ class WebContentsBridge : public content::WebContentsObserver,
     _pendingNavigation = nil;
     [self arc_notifyObservers:@selector(webContents:didFinishNavigation:)
                    navigation:navigation];
+    [self arc_emit:^{
+      [self->_thumbnailsGenerator arc_deliverThumbnailIfObserved];
+    }];
   }
 }
 
@@ -756,11 +1278,54 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (void)arc_didStartNavigation:(content::NavigationHandle*)handle {
   ArcNavigation* navigation =
       [[ArcNavigation alloc] initArcWithNavigationHandle:handle];
-  [self arc_notifyObservers:handle->IsSameDocument()
-                                ? @selector(webContents:didStartInPageNavigation:)
-                                : @selector(webContents:
-                                                didStartProvisionalNavigation:)
+  if (_navigationCallDepth && !_startedNavigation) {
+    _startedNavigation = navigation;
+  }
+  if (handle->IsSameDocument()) {
+    [self arc_notifyObservers:@selector(webContents:didStartInPageNavigation:)
+                   navigation:navigation];
+    return;
+  }
+  [self arc_statusTextChanged:@""];
+  [self arc_notifyObservers:@selector(webContents:didStartProvisionalNavigation:)
                  navigation:navigation];
+  [self arc_emitMediaCaptureState];
+}
+
+// Stock sends these with every provisional navigation (integration report
+// 001, finding 6): MediaSessionInfo::SessionState kInactive (3), no camera or
+// microphone capture (0).
+// TODO(arc-alive): spec-questions.md Q19 (later media session, camera and
+// microphone changes are not observed yet).
+- (void)arc_emitMediaCaptureState {
+  [self arc_emit:^{
+    id<ArcWebContentsMediaSessionDelegate> media =
+        self->_mediaSession.arc_delegate;
+    if ([media respondsToSelector:@selector(webContents:
+                                      didChangeMediaSessionState:)]) {
+      [media webContents:self didChangeMediaSessionState:3];
+    }
+    if ([media respondsToSelector:@selector(webContents:
+                                      didChangeCameraState:)]) {
+      [media webContents:self didChangeCameraState:0];
+    }
+    if ([media respondsToSelector:@selector(webContents:
+                                      didChangeMicrophoneState:)]) {
+      [media webContents:self didChangeMicrophoneState:0];
+    }
+  }];
+}
+
+- (void)arc_askExtensionGroupId {
+  [self arc_emit:^{
+    ArcBrowser* browser = self->_browser;
+    id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+    if ([delegate respondsToSelector:@selector(browser:
+                                         extensionGroupIdForTabWithSessionId:)]) {
+      self->_extensionGroupId = [delegate browser:browser
+             extensionGroupIdForTabWithSessionId:self.sessionId.identifier];
+    }
+  }];
 }
 
 - (void)arc_didFinishNavigation:(content::NavigationHandle*)handle {
@@ -774,14 +1339,16 @@ class WebContentsBridge : public content::WebContentsObserver,
                  userInfo:@{
                    NSURLErrorFailingURLStringErrorKey : navigation.url ?: @""
                  }];
-      for (id observer in [_navigationController arc_observers]) {
-        if ([observer respondsToSelector:@selector
-                      (webContents:didFailProvisionalNavigation:withError:)]) {
-          [observer webContents:self
-              didFailProvisionalNavigation:navigation
-                                 withError:error];
+      [self arc_emit:^{
+        for (id observer in [self->_navigationController arc_observers]) {
+          if ([observer respondsToSelector:@selector
+                        (webContents:didFailProvisionalNavigation:withError:)]) {
+            [observer webContents:self
+                didFailProvisionalNavigation:navigation
+                                   withError:error];
+          }
         }
-      }
+      }];
     }
     return;
   }
@@ -792,6 +1359,10 @@ class WebContentsBridge : public content::WebContentsObserver,
     return;
   }
   self.navigationID = self.navigationID + 1;
+  self.hadFormOrUserEdits = NO;
+  self.hasDirtyTextField = NO;
+  self.selectedText = nil;
+  [self arc_askExtensionGroupId];
   [self arc_notifyObservers:@selector(webContents:didCommitNavigation:)
                  navigation:navigation];
   if (handle->IsErrorPage()) {
@@ -830,6 +1401,592 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (void)arc_firstVisuallyNonEmptyPaint {
   self.isReadyToDisplay = YES;
+}
+
+- (void)arc_statusTextChanged:(NSString*)text {
+  NSString* status = [text copy] ?: @"";
+  [self arc_emit:^{
+    id<ArcWebContentsUIDelegate> ui = self->_uiDelegate;
+    if ([ui respondsToSelector:@selector(webContents:didChangeStatusText:)]) {
+      [ui webContents:self didChangeStatusText:status];
+    }
+  }];
+}
+
+- (void)arc_renderViewReady {
+  [self arc_emit:^{
+    id<ArcWebContentsMediaSessionDelegate> media =
+        self->_mediaSession.arc_delegate;
+    if ([media respondsToSelector:@selector(webContents:
+                                      didChangeAvailableMediaActions:)]) {
+      [media webContents:self
+          didChangeAvailableMediaActions:[NSMutableIndexSet indexSet]];
+    }
+    id<ArcWebContentsUIDelegate> ui = self->_uiDelegate;
+    if ([ui respondsToSelector:@selector(webContentsRenderViewReady:)]) {
+      [ui webContentsRenderViewReady:self];
+    }
+  }];
+}
+
+- (void)arc_renderProcessGone:(base::TerminationStatus)status {
+  content::WebContents* contents = self.arc_webContents;
+  _errorStatus = [[ArcErrorStatus alloc]
+      initArcWithTerminationStatus:static_cast<NSInteger>(status)
+                          exitCode:contents ? contents->GetCrashedErrorCode()
+                                            : 0];
+  self.isLoading = NO;
+  self.isReadyToDisplay = NO;
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector(webContentsProcessGone:)]) {
+    [ui webContentsProcessGone:self];
+  }
+}
+
+- (ArcErrorStatus*)errorStatus {
+  content::WebContents* contents = self.arc_webContents;
+  if (contents && !contents->IsCrashed()) {
+    return nil;
+  }
+  return _errorStatus;
+}
+
+// ArcSecureContext.state carries security_state::SecurityLevel.
+// TODO(arc-alive): spec-questions.md Q14.
+- (void)arc_securityStateChanged {
+  content::WebContents* contents = self.arc_webContents;
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if (!contents ||
+      ![ui respondsToSelector:@selector(webContents:
+                                  didChangeVisibleSecurityState:)]) {
+    return;
+  }
+  std::unique_ptr<security_state::VisibleSecurityState> state =
+      security_state::GetVisibleSecurityState(contents);
+  NSUInteger level =
+      state ? static_cast<NSUInteger>(security_state::GetSecurityLevel(*state))
+            : 0;
+  ArcSecureContext* context = [[ArcSecureContext alloc] initArcWithState:level];
+  [self arc_emit:^{
+    id<ArcWebContentsUIDelegate> delegate = self->_uiDelegate;
+    if ([delegate respondsToSelector:@selector(webContents:
+                                          didChangeVisibleSecurityState:)]) {
+      [delegate webContents:self didChangeVisibleSecurityState:context];
+    }
+  }];
+}
+
+- (void)arc_audibleChanged:(BOOL)audible {
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector(webContents:didChangeAudibleState:)]) {
+    [ui webContents:self didChangeAudibleState:audible];
+  }
+}
+
+- (void)arc_mutedChanged:(BOOL)muted {
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector(webContents:didChangeMuteState:)]) {
+    [ui webContents:self didChangeMuteState:muted];
+  }
+}
+
+- (BOOL)audible {
+  content::WebContents* contents = self.arc_webContents;
+  return contents && contents->IsCurrentlyAudible();
+}
+
+- (BOOL)muted {
+  content::WebContents* contents = self.arc_webContents;
+  return contents && contents->IsAudioMuted();
+}
+
+- (void)setMuted:(BOOL)muted {
+  if (content::WebContents* contents = self.arc_webContents) {
+    contents->SetAudioMuted(muted);
+  }
+}
+
+- (void)arc_selectionChanged:(NSString*)selection {
+  self.selectedText = selection.length ? selection : nil;
+}
+
+// TODO(arc-alive): spec-questions.md Q11 (passwordTextFieldActive and the
+// difference between undoable and freeform fields are not derived yet).
+- (void)arc_focusedNodeChanged:(BOOL)editable {
+  self.undoableFieldActive = editable;
+  self.freeformTextFieldActive = editable;
+  self.passwordTextFieldActive = NO;
+}
+
+- (void)arc_userInteraction:(const blink::WebInputEvent&)event {
+  if (blink::WebInputEvent::IsKeyboardEventType(event.GetType()) &&
+      self.freeformTextFieldActive) {
+    if (!self.hasDirtyTextField) {
+      self.hasDirtyTextField = YES;
+    }
+    if (!self.hadFormOrUserEdits) {
+      self.hadFormOrUserEdits = YES;
+    }
+  }
+}
+
+- (void)arc_faviconChanged:(NSImage*)favicon {
+  self.favicon = favicon;
+}
+
+- (void)arc_zoomChanged:(double)zoomLevel {
+  self.zoomLevel = blink::ZoomLevelToZoomFactor(zoomLevel);
+}
+
+- (zoom::ZoomController*)arc_zoomController {
+  content::WebContents* contents = self.arc_webContents;
+  return contents ? zoom::ZoomController::FromWebContents(contents) : nullptr;
+}
+
+- (float)zoomFactor {
+  zoom::ZoomController* zoom = [self arc_zoomController];
+  return zoom ? blink::ZoomLevelToZoomFactor(zoom->GetZoomLevel())
+              : self.zoomLevel;
+}
+
+// Not in the static spec: the app sends it with 1.1 per Zoom In step
+// (integration report 001, finding 3). setZoomLevel: only records the KVO
+// value the app reports back.
+- (void)setZoomFactor:(float)zoomFactor {
+  zoom::ZoomController* zoom = [self arc_zoomController];
+  if (zoom && zoomFactor > 0) {
+    zoom->SetZoomLevel(blink::ZoomFactorToZoomLevel(zoomFactor));
+  }
+}
+
+- (BOOL)isScaleFactorOne {
+  return std::abs(self.zoomFactor - 1.0f) < 0.001f;
+}
+
+- (void)resetZoomAndScaleFactors {
+  content::WebContents* contents = self.arc_webContents;
+  if (auto* zoom =
+          contents ? zoom::ZoomController::FromWebContents(contents) : nullptr) {
+    zoom->SetZoomLevel(zoom->GetDefaultZoomLevel());
+  }
+}
+
+- (NSString*)contentsMimeType {
+  content::WebContents* contents = self.arc_webContents;
+  return contents ? base::SysUTF8ToNSString(contents->GetContentsMimeType())
+                  : @"";
+}
+
+- (BOOL)willRunUnloadEvents {
+  content::WebContents* contents = self.arc_webContents;
+  return contents && contents->NeedToFireBeforeUnloadOrUnloadEvents();
+}
+
+- (NSNumber*)diagnosticId {
+  return _diagnosticId;
+}
+
+- (int)javascriptPopupsDisplayedCount {
+  return _javascriptPopupsDisplayedCount;
+}
+
+- (void)arc_javascriptPopupShown {
+  _javascriptPopupsDisplayedCount++;
+}
+
+// Each find: call gets exactly one completion: the final result of its own
+// request, or the latest known result when a newer request supersedes it.
+- (void)find:(id)find
+        forward:(BOOL)forward
+      matchCase:(BOOL)matchCase
+      findMatch:(BOOL)match
+     completion:(void (^)(ArcFindResult*))completion {
+  void (^callback)(ArcFindResult*) = [completion copy];
+  content::WebContents* contents = self.arc_webContents;
+  auto* helper =
+      contents ? find_in_page::FindTabHelper::FromWebContents(contents)
+               : nullptr;
+  NSString* text = [find isKindOfClass:[NSString class]] ? find : @"";
+  [self arc_flushFindCompletions];
+  if (!helper || !text.length) {
+    if (helper) {
+      helper->StopFinding(find_in_page::SelectionAction::kKeep);
+    }
+    ArcFindResult* empty = [[ArcFindResult alloc] initArcWithNumMatches:0
+                                                     activeMatchOrdinal:-1];
+    ArcPostCompletion(callback, ^{
+      callback(empty);
+    });
+    return;
+  }
+  if (callback) {
+    if (!_findCompletions) {
+      _findCompletions = [NSMutableArray array];
+    }
+    [_findCompletions addObject:callback];
+  }
+  helper->StartFinding(base::SysNSStringToUTF16(text), forward, matchCase,
+                       match);
+}
+
+- (ArcFindResult*)arc_currentFindResult {
+  content::WebContents* contents = self.arc_webContents;
+  auto* helper =
+      contents ? find_in_page::FindTabHelper::FromWebContents(contents)
+               : nullptr;
+  if (!helper) {
+    return [[ArcFindResult alloc] initArcWithNumMatches:0 activeMatchOrdinal:-1];
+  }
+  const find_in_page::FindNotificationDetails& details = helper->find_result();
+  return [[ArcFindResult alloc]
+      initArcWithNumMatches:std::max(details.number_of_matches(), 0)
+         activeMatchOrdinal:details.active_match_ordinal() > 0
+                                ? details.active_match_ordinal()
+                                : -1];
+}
+
+- (void)arc_flushFindCompletions {
+  if (!_findCompletions.count) {
+    return;
+  }
+  NSArray<void (^)(ArcFindResult*)>* completions = _findCompletions;
+  _findCompletions = nil;
+  ArcFindResult* result = [self arc_currentFindResult];
+  for (void (^completion)(ArcFindResult*) in completions) {
+    ArcPostCompletion(completion, ^{
+      completion(result);
+    });
+  }
+}
+
+- (void)arc_findResultAvailable {
+  content::WebContents* contents = self.arc_webContents;
+  auto* helper =
+      contents ? find_in_page::FindTabHelper::FromWebContents(contents)
+               : nullptr;
+  if (helper && helper->find_result().final_update()) {
+    [self arc_flushFindCompletions];
+  }
+}
+
+- (void)stopFind {
+  [self arc_flushFindCompletions];
+  content::WebContents* contents = self.arc_webContents;
+  if (auto* helper = contents ? find_in_page::FindTabHelper::FromWebContents(
+                                    contents)
+                              : nullptr) {
+    helper->StopFinding(find_in_page::SelectionAction::kKeep);
+  }
+}
+
+// Runs in the page's main world; the result is the JSON form of the value
+// (undefined and null give @"null"), and the BOOL reports success.
+// TODO(arc-alive): spec-questions.md Q10 (the world the stock engine uses and
+// the meaning of `reason`).
+- (void)executeJavascript:(id)javascript
+                   reason:(id)reason
+               completion:(void (^)(NSString*, BOOL))completion {
+  void (^callback)(NSString*, BOOL) = [completion copy];
+  content::WebContents* contents = self.arc_webContents;
+  NSString* script = [javascript isKindOfClass:[NSString class]] ? javascript : nil;
+  if (!contents || !script) {
+    ArcPostCompletion(callback, ^{
+      callback(nil, NO);
+    });
+    return;
+  }
+  contents->GetPrimaryMainFrame()->ExecuteJavaScriptForTests(
+      base::SysNSStringToUTF16(script),
+      base::BindOnce(^(base::Value value) {
+        std::optional<std::string> json = base::WriteJson(value);
+        NSString* result = json ? base::SysUTF8ToNSString(*json) : @"null";
+        ArcPostCompletion(callback, ^{
+          callback(result, json.has_value());
+        });
+      }),
+      content::ISOLATED_WORLD_ID_GLOBAL);
+}
+
+- (void)executeJavascript:(id)javascript completion:(id)completion {
+  void (^callback)(NSString*, BOOL) = completion;
+  [self executeJavascript:javascript reason:nil completion:callback];
+}
+
+- (ArcFreezingVoteToken*)emitFreezingVote:(NSInteger)emitFreezingVote {
+  ArcFreezingVoteToken* token =
+      [[ArcFreezingVoteToken alloc] initArcWithOwner:self type:emitFreezingVote];
+  if (!_freezingVotes) {
+    _freezingVotes = [NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory];
+  }
+  [_freezingVotes addObject:token];
+  return token;
+}
+
+// Display names in the browser locale, as stock sends them (@"English").
+// TODO(arc-alive): spec-questions.md Q27.
+- (void)arc_languageDetermined:
+    (const translate::LanguageDetectionDetails&)details {
+  content::WebContents* contents = self.arc_webContents;
+  ChromeTranslateClient* client =
+      contents ? ChromeTranslateClient::FromWebContents(contents) : nullptr;
+  translate::TranslateManager* manager =
+      client ? client->GetTranslateManager() : nullptr;
+  if (!manager) {
+    return;
+  }
+  std::string locale = g_browser_process->GetApplicationLocale();
+  NSString* source = base::SysUTF16ToNSString(l10n_util::GetDisplayNameForLocale(
+      details.adopted_language, locale, true));
+  NSString* target = base::SysUTF16ToNSString(l10n_util::GetDisplayNameForLocale(
+      manager->GetTargetLanguageForDisplay(client->GetTranslatePrefs().get(),
+                                           nullptr),
+      locale, true));
+  BOOL enabled = manager->CanManuallyTranslate();
+  BOOL pending = manager->GetLanguageState()->translation_pending();
+  [self arc_emit:^{
+    id<ArcWebContentsUIDelegate> ui = self->_uiDelegate;
+    if ([ui respondsToSelector:@selector
+            (webContents:
+                didDetermineSourceLanguage:isTranslateEnabled:targetLanguage:isTranslationPending:)]) {
+      [ui webContents:self
+          didDetermineSourceLanguage:source
+                  isTranslateEnabled:enabled
+                      targetLanguage:target
+                isTranslationPending:pending];
+    }
+  }];
+}
+
+- (NSArray*)arc_supportedTranslateLanguages {
+  std::vector<std::string> codes;
+  translate::TranslateDownloadManager::GetSupportedLanguages(true, &codes);
+  std::string locale = g_browser_process->GetApplicationLocale();
+  NSMutableArray<NSString*>* names = [NSMutableArray array];
+  for (const std::string& code : codes) {
+    [names addObject:base::SysUTF16ToNSString(
+                         l10n_util::GetDisplayNameForLocale(code, locale, true))];
+  }
+  return names;
+}
+
+- (void)arc_freezingVoteCleared:(ArcFreezingVoteToken*)token {
+  [_freezingVotes removeObject:token];
+}
+
+- (void)discard {
+  if (_closed) {
+    return;
+  }
+  self.state = 2;
+  [self arc_closeNotifyingDelegate];
+}
+
+- (BOOL)arc_contextMenusDisallowed {
+  return _contextMenusDisallowed;
+}
+
+- (void)arc_activate {
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector(webContentsActivate:)]) {
+    [ui webContentsActivate:self];
+  }
+}
+
+- (void)arc_requestClose {
+  ArcPostToMain(^{
+    [self arc_closeNotifyingDelegate];
+  });
+}
+
+- (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin {
+  _fullscreen = YES;
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector
+          (webContentsDidRequestEnterFullscreen:withDisplayId:requestingOrigin:)]) {
+    [ui webContentsDidRequestEnterFullscreen:self
+                               withDisplayId:static_cast<NSInteger>(displayId)
+                            requestingOrigin:origin];
+  }
+}
+
+- (void)arc_exitFullscreen {
+  if (!_fullscreen) {
+    return;
+  }
+  _fullscreen = NO;
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector(webContentsDidRequestExitFullscreen:)]) {
+    [ui webContentsDidRequestExitFullscreen:self];
+  }
+}
+
+- (BOOL)arc_isFullscreen {
+  return _fullscreen;
+}
+
+- (BOOL)isFullscreen {
+  return _fullscreen;
+}
+
+- (void)exitFullscreen {
+  if (content::WebContents* contents = self.arc_webContents) {
+    contents->ExitFullscreen(/*will_cause_resize=*/true);
+  }
+  [self arc_exitFullscreen];
+}
+
+// The app shows its own menu built from the element info when the delegate
+// returns YES; otherwise the menu model is offered without a native menu.
+// TODO(arc-alive): spec-questions.md Q16.
+- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params {
+  if (_contextMenusDisallowed) {
+    return YES;
+  }
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if (![ui respondsToSelector:@selector(webContents:
+                                  willShowContextMenu:withElement:)]) {
+    return YES;
+  }
+  ArcContextMenuElementInfo* element =
+      [[ArcContextMenuElementInfo alloc] initArcWithParams:params];
+  ArcMenuModel* model = [self arc_contextMenuModelFor:params];
+  [ui webContents:self willShowContextMenu:model withElement:element];
+  return YES;
+}
+
+// Item types follow ui::MenuModel::ItemType (0 command, 2 separator).
+- (ArcMenuModel*)arc_contextMenuModelFor:
+    (const content::ContextMenuParams&)params {
+  NSMutableArray<ArcMenuItemModel*>* items = [NSMutableArray array];
+  auto add = ^(NSString* label, BOOL enabled, int command) {
+    [items addObject:[[ArcMenuItemModel alloc] initArcWithType:0
+                                                         label:label
+                                                     isEnabled:enabled
+                                                     commandID:command]];
+  };
+  auto separator = ^{
+    [items addObject:[[ArcMenuItemModel alloc] initArcWithType:2
+                                                         label:@""
+                                                     isEnabled:NO
+                                                     commandID:-1]];
+  };
+  if (params.link_url.is_valid()) {
+    add(@"Open Link in New Tab", YES, 50100);
+    add(@"Copy Link Address", YES, 50104);
+    separator();
+  }
+  if (params.has_image_contents) {
+    add(@"Copy Image", YES, 50122);
+    add(@"Copy Image Address", YES, 50121);
+    separator();
+  }
+  if (params.is_editable) {
+    add(@"Cut", (params.edit_flags & blink::ContextMenuDataEditFlags::kCanCut) != 0,
+        50151);
+    add(@"Copy", (params.edit_flags & blink::ContextMenuDataEditFlags::kCanCopy) != 0,
+        50150);
+    add(@"Paste",
+        (params.edit_flags & blink::ContextMenuDataEditFlags::kCanPaste) != 0,
+        50152);
+  } else if (!params.selection_text.empty()) {
+    add(@"Copy", YES, 50150);
+  } else {
+    add(@"Back", self.canGoBack, 33000);
+    add(@"Forward", self.canGoForward, 33001);
+    add(@"Reload", YES, 33002);
+  }
+  return [[ArcMenuModel alloc] initArcWithItems:items];
+}
+
+- (NSInteger)arc_decidePolicy:(ArcNavigationAction*)action {
+  id<ArcWebContentsNavigationDelegate> delegate = _navigationDelegate;
+  if (![delegate respondsToSelector:@selector(webContents:
+                                        decidePolicyForNavigationAction:)]) {
+    return 1;
+  }
+  return [delegate webContents:self decidePolicyForNavigationAction:action];
+}
+
+// window.open and links that target a new tab: the app first decides the
+// action (navigationType 4 for a script-opened window, runtime-observations.md
+// 7.13), then receives the new engine-owned contents and places it itself.
+// Dispositions are WindowOpenDisposition values.
+// TODO(arc-alive): spec-questions.md Q12.
+- (BOOL)arc_allowNewContentsFor:(const GURL&)url
+                       referrer:(const GURL&)referrer
+                    disposition:(WindowOpenDisposition)disposition {
+  ArcNavigationAction* action = [[ArcNavigationAction alloc]
+      initArcWithURL:url.is_valid() ? net::NSURLWithGURL(url) : nil
+            referrer:referrer.is_valid() ? net::NSURLWithGURL(referrer) : nil
+      navigationType:4
+         disposition:static_cast<NSInteger>(disposition)];
+  return [self arc_decidePolicy:action] != 0;
+}
+
+- (ArcWebContents*)arc_announceNewContents:
+                       (std::unique_ptr<content::WebContents>)contents
+                                 targetURL:(const GURL&)targetURL
+                               disposition:(WindowOpenDisposition)disposition {
+  ArcWebContents* wrapper =
+      [[ArcWebContents alloc] initArcWithWebContents:std::move(contents)
+                                             context:_arc_context
+                                             browser:_browser];
+  [_browser takeOwnershipOfWebContents:wrapper];
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if ([ui respondsToSelector:@selector
+          (webContents:didCreateNewWebContent:targetURL:disposition:)]) {
+    [ui webContents:self
+        didCreateNewWebContent:wrapper
+                     targetURL:targetURL.is_valid()
+                                   ? net::NSURLWithGURL(targetURL)
+                                   : nil
+                   disposition:static_cast<NSInteger>(disposition)];
+  } else {
+    [wrapper arc_closeNotifyingDelegate];
+    return nil;
+  }
+  return wrapper;
+}
+
+- (content::WebContents*)arc_addNewContents:
+                             (std::unique_ptr<content::WebContents>)contents
+                                  targetURL:(const GURL&)targetURL
+                                disposition:(WindowOpenDisposition)disposition {
+  content::WebContents* opener = self.arc_webContents;
+  if (!opener ||
+      ![self arc_allowNewContentsFor:targetURL
+                            referrer:opener->GetLastCommittedURL()
+                         disposition:disposition]) {
+    return nullptr;
+  }
+  content::WebContents* raw = contents.get();
+  ArcWebContents* wrapper = [self arc_announceNewContents:std::move(contents)
+                                                targetURL:targetURL
+                                              disposition:disposition];
+  return wrapper ? raw : nullptr;
+}
+
+- (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
+                              source:(content::WebContents*)source {
+  if (![self arc_allowNewContentsFor:params.url
+                            referrer:params.referrer.url
+                         disposition:params.disposition]) {
+    return nullptr;
+  }
+  content::WebContents::CreateParams createParams(source->GetBrowserContext());
+  createParams.initially_hidden = true;
+  std::unique_ptr<content::WebContents> contents =
+      content::WebContents::Create(createParams);
+  content::WebContents* raw = contents.get();
+  ArcWebContents* wrapper = [self arc_announceNewContents:std::move(contents)
+                                                targetURL:params.url
+                                              disposition:params.disposition];
+  if (!wrapper) {
+    return nullptr;
+  }
+  raw->GetController().LoadURLWithParams(
+      content::NavigationController::LoadURLParams(params));
+  return raw;
 }
 
 #include "arc/gen/stubs/ArcWebContents.inc"

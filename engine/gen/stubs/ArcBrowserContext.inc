@@ -27,42 +27,9 @@
   ArcStubLog(self, _cmd);
 }
 
-- (ArcBrowserContextAutocomplete *)createAutocompleteControllerWithProviders:(NSUInteger)providers {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (void)deleteAllCookies:(void (^)(NSUInteger))allCookies {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(allCookies, ^{
-    allCookies(0);
-  });
-}
-
 - (BOOL)editBookmark:(id)editBookmark withNewURL:(id)newURL {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (void)favicon:(id)favicon completion:(void (^)(NSImage *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
-- (void)favicon:(id)favicon iconTypes:(NSInteger)iconTypes sizeInPixels:(NSInteger)pixels fallbackToHost:(BOOL)host completion:(void (^)(NSImage *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
-- (void)faviconTempFileForPage:(id)page iconTypes:(NSInteger)iconTypes sizeInPixels:(NSInteger)pixels fallbackToHost:(BOOL)host completion:(void (^)(NSURL *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
 }
 
 - (void)getAdBlockDebugInfo:(id)adBlockDebugInfo completion:(void (^)(NSString *))completion {
@@ -72,36 +39,12 @@
   });
 }
 
-- (void)getAllCookies:(void (^)(NSArray *))allCookies {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(allCookies, ^{
-    allCookies(@[]);
-  });
-}
-
-- (void)getAllCookies:(id)allCookies completion:(void (^)(NSArray *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(@[]);
-  });
-}
-
 - (ArcBookmarkTreeNode *)getBookmarksTree {
   ArcStubLog(self, _cmd);
   return nil;
 }
 
-- (id)getChangedContentSettingsForOrigin:(id)origin {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
 - (id)getChangedPermissionsForOrigin:(id)origin {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (id)getContentSettingForOrigin:(id)origin withContentSettingType:(NSUInteger)contentSettingType {
   ArcStubLog(self, _cmd);
   return nil;
 }
@@ -165,15 +108,7 @@
   return NO;
 }
 
-- (void)setContentSettingsForOrigin:(id)origin withContentSettingTypes:(id)contentSettingTypes withSiteSetting:(NSUInteger)siteSetting {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)setFavicon:(id)favicon forPage:(id)page iconURL:(id)iconURL iconType:(NSInteger)iconType completion:(id)completion {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)setFaviconData:(id)faviconData forPage:(id)page iconURL:(id)iconURL iconType:(NSInteger)iconType completion:(void (^)(BOOL))completion {
   ArcStubLog(self, _cmd);
 }
 

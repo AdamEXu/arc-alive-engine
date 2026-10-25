@@ -1,0 +1,38 @@
+diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/history/history_tab_helper.cc
+index cff7c3955c..49b0a1a370 100644
+--- a/chrome/browser/history/history_tab_helper.cc
++++ b/chrome/browser/history/history_tab_helper.cc
+@@ -679,7 +679,7 @@ void HistoryTabHelper::WebContentsDestroyed() {
+ 
+ bool HistoryTabHelper::IsEligibleTab(
+     const history::HistoryAddPageArgs& add_page_args) const {
+-  if (force_eligible_tab_for_testing_) {
++  if (force_eligible_tab_for_testing_ || is_embedder_tab_) {
+     return true;
+   }
+ 
+diff --git a/chrome/browser/history/history_tab_helper.h b/chrome/browser/history/history_tab_helper.h
+index aed6337c7d..fd7303ada2 100644
+--- a/chrome/browser/history/history_tab_helper.h
++++ b/chrome/browser/history/history_tab_helper.h
+@@ -59,6 +59,12 @@ class HistoryTabHelper
+   void OnPasswordStateUpdated(
+       sessions::SerializedNavigationEntry::PasswordState password_state);
+ 
++  // Marks the WebContents as a tab of an embedder that hosts tabs without a
++  // Browser (ArcCore), so its navigations are recorded.
++  void SetIsEmbedderTab(bool is_embedder_tab) {
++    is_embedder_tab_ = is_embedder_tab;
++  }
++
+   // Fakes that the WebContents is a tab for testing purposes.
+   void SetForceEligibleTabForTesting(bool force) {
+     force_eligible_tab_for_testing_ = force;
+@@ -147,6 +153,7 @@ class HistoryTabHelper
+ 
+   // Set to true in unit tests to avoid need for a Browser instance.
+   bool force_eligible_tab_for_testing_ = false;
++  bool is_embedder_tab_ = false;
+ 
+   // The `WebContents` that opened the `WebContents` associated with `this` via
+   // "Open in New Tab", "Open in New Window", window.open(), etc.

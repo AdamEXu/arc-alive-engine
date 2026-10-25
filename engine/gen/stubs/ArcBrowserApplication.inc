@@ -33,32 +33,6 @@
   return nil;
 }
 
-- (BOOL)createBrowserContext:(NSString *)browserContext isHidden:(BOOL)hidden type:(NSUInteger)type completion:(void (^)(ArcBrowserContext *))completion error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (NSArray<ArcBrowserApplicationDebugProperty *> *)debugProperties {
-  ArcStubLog(self, _cmd);
-  return @[];
-}
-
-- (BOOL)deleteBrowserContext:(NSString *)browserContext error:(NSError * *)error {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (id)devToolsWebSocketDebugURL {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
 - (void)disableAccessibility {
   ArcStubLog(self, _cmd);
 }
@@ -124,13 +98,6 @@
 
 - (void)quit {
   ArcStubLog(self, _cmd);
-}
-
-- (void)restoreBrowser:(id)browser withSessionID:(ArcSessionID *)sessionID browserCreatedCallback:(void (^)(ArcBrowser *))browserCreatedCallback finishedCallback:(void (^)(ArcBrowser *))finishedCallback {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(finishedCallback, ^{
-    finishedCallback(nil);
-  });
 }
 
 - (void)setAllFlagsToDefault:(id)default_ {

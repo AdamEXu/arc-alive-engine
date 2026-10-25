@@ -1,0 +1,736 @@
+// Web contents checks: the 26 KVO key paths of runtime-observations.md 7.4,
+// navigation callback order (7.7), back/forward list, find, zoom, scripting,
+// a JavaScript confirm, window.open (7.9), a geolocation permission request,
+// a context menu and the close callback order (7.6). Pages are served from a
+// temporary directory by a local python3 http.server, so no network is used.
+
+#import "host.h"
+
+// Sent by the app although the static spec lists zoomFactor as readonly
+// (integration report 001, finding 3).
+@interface ArcWebContents (ZoomSetter)
+- (void)setZoomFactor:(float)zoomFactor;
+@end
+
+static NSArray<NSString*>* KeyPaths(void) {
+  return @[
+    @"title", @"url", @"isLoading", @"loadProgress", @"canGoBack",
+    @"canGoForward", @"favicon", @"backForwardList", @"undoableFieldActive",
+    @"freeformTextFieldActive", @"passwordTextFieldActive", @"tabTraits",
+    @"state", @"zoomLevel", @"themeColor", @"selectedText", @"isReadyToDisplay",
+    @"pendingRenderFrameViewportSize", @"navigationID", @"hadFormOrUserEdits",
+    @"hasDirtyTextField", @"rootBackgroundColor", @"inputEvent",
+    @"blockedResourceCount", @"visibility", @"hasFocus"
+  ];
+}
+
+typedef void (^Step)(dispatch_block_t next);
+
+static void RunSteps(NSArray<Step>* steps, NSUInteger index,
+                     dispatch_block_t done) {
+  if (index >= steps.count) {
+    done();
+    return;
+  }
+  steps[index](^{
+    HostAfter(0.2, ^{
+      RunSteps(steps, index + 1, done);
+    });
+  });
+}
+
+// Implements only the delegate methods it checks; the engine tests
+// respondsToSelector: before each callback.
+@interface WCProbe : NSObject
+@property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@property(nonatomic, strong) NSMutableDictionary<NSString*, NSNumber*>* kvoCounts;
+@property(nonatomic, strong) NSMutableSet<NSValue*>* backForwardLists;
+@property(nonatomic, strong) NSMutableArray<ArcNavigationAction*>* actions;
+@property(nonatomic, strong) ArcWebContents* popup;
+@property(nonatomic) NSInteger popupDisposition;
+@property(nonatomic, copy) NSString* confirmTitle;
+@property(nonatomic, strong) NSArray<ArcPermissionRequest*>* permissionRequests;
+@property(nonatomic, strong) ArcContextMenuElementInfo* menuElement;
+@property(nonatomic, strong) ArcMenuModel* menuModel;
+@property(nonatomic, strong) ArcNavigation* startedNavigation;
+@property(nonatomic, strong) id availableMediaActions;
+@property(nonatomic, strong) NSImage* thumbnail;
+@property(nonatomic, copy) NSString* sourceLanguage;
+@property(nonatomic) NSInteger groupIdQueries;
+@end
+
+@implementation WCProbe
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _events = [NSMutableArray array];
+    _kvoCounts = [NSMutableDictionary dictionary];
+    _backForwardLists = [NSMutableSet set];
+    _actions = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (void)observeValueForKeyPath:(NSString*)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary*)change
+                       context:(void*)context {
+  if (![NSThread isMainThread]) {
+    HostExpect(NO, @"KVO %@ on the main thread", keyPath);
+  }
+  self.kvoCounts[keyPath] = @(self.kvoCounts[keyPath].integerValue + 1);
+  id value = change[NSKeyValueChangeNewKey];
+  if ([keyPath isEqualToString:@"backForwardList"] &&
+      [value isKindOfClass:[ArcBackForwardList class]]) {
+    [self.backForwardLists addObject:[NSValue valueWithNonretainedObject:value]];
+  }
+}
+
+- (BOOL)seen:(NSString*)event {
+  return [self.events containsObject:event];
+}
+
+- (NSUInteger)indexOf:(NSString*)event {
+  return [self.events indexOfObject:event];
+}
+
+// ArcWebContentsNavigationDelegate
+
+- (NSInteger)webContents:(ArcWebContents*)webContents
+    decidePolicyForNavigationAction:(ArcNavigationAction*)navigationAction {
+  [self.actions addObject:navigationAction];
+  [self.events addObject:@"decidePolicy"];
+  return 1;
+}
+
+// ArcWebContentsNavigationObserver
+
+- (void)webContents:(ArcWebContents*)webContents
+    didStartProvisionalNavigation:(ArcNavigation*)provisionalNavigation {
+  [self.events addObject:@"start"];
+  self.startedNavigation = provisionalNavigation;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeCameraState:(NSUInteger)cameraState {
+  [self.events addObject:@"camera"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeMicrophoneState:(NSUInteger)microphoneState {
+  [self.events addObject:@"microphone"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeAvailableMediaActions:(NSIndexSet*)availableMediaActions {
+  self.availableMediaActions = availableMediaActions;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+     thumbnailReady:(NSImage*)thumbnailReady {
+  self.thumbnail = thumbnailReady;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didDetermineSourceLanguage:(NSString*)determineSourceLanguage
+            isTranslateEnabled:(BOOL)translateEnabled
+                targetLanguage:(NSString*)targetLanguage
+          isTranslationPending:(BOOL)translationPending {
+  self.sourceLanguage = determineSourceLanguage;
+}
+
+- (NSInteger)browser:(ArcBrowser*)browser
+    extensionGroupIdForTabWithSessionId:(NSInteger)tabWithSessionId {
+  self.groupIdQueries++;
+  return -1;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCommitNavigation:(ArcNavigation*)commitNavigation {
+  [self.events addObject:@"commit"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFinishNavigation:(ArcNavigation*)navigation {
+  [self.events addObject:@"finish"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didReceiveServerRedirectForProvisionalNavigation:
+        (ArcNavigation*)provisionalNavigation {
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFailNavigation:(ArcNavigation*)navigation {
+  [self.events addObject:@"fail"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFailProvisionalNavigation:(ArcNavigation*)provisionalNavigation
+                       withError:(NSError*)error {
+  [self.events addObject:@"failProvisional"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didStartInPageNavigation:(ArcNavigation*)pageNavigation {
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFinishInPageNavigation:(ArcNavigation*)pageNavigation {
+}
+
+// ArcWebContentsUIDelegate (the subset this scenario looks at; the engine
+// checks respondsToSelector: before every call)
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeStatusText:(NSString*)statusText {
+  if (!statusText.length) {
+    [self.events addObject:@"statusText"];
+  }
+}
+
+- (void)webContentsRenderViewReady:(ArcWebContents*)webContentsRenderViewReady {
+  [self.events addObject:@"renderViewReady"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeVisibleSecurityState:(ArcSecureContext*)visibleSecurityState {
+  [self.events addObject:@"security"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCreateNewWebContent:(ArcWebContents*)createNewWebContent
+                 targetURL:(NSURL*)targetURL
+               disposition:(NSInteger)disposition {
+  [self.events addObject:@"newWebContent"];
+  self.popup = createNewWebContent;
+  self.popupDisposition = disposition;
+  [createNewWebContent setUIDelegate:(id<ArcWebContentsUIDelegate>)self];
+  [createNewWebContent
+      setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)self];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    willRunJavaScriptConfirmPanel:(NSString*)runJavaScriptConfirmPanel
+                      withMessage:(NSString*)message
+                       completion:(void (^)(BOOL))completion {
+  [self.events addObject:@"confirm"];
+  self.confirmTitle = runJavaScriptConfirmPanel;
+  HostAfter(0.3, ^{
+    completion(YES);
+  });
+}
+
+- (void)webContentsWillCloseJavaScriptPanel:
+    (ArcWebContents*)webContentsWillCloseJavaScriptPanel {
+  [self.events addObject:@"panelClosed"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    willAskForPermission:(ArcDisplayNameOrOrigin*)permission
+            withRequests:(NSArray*)requests
+       withQuietUIReason:(NSUInteger)quietUIReason
+              completion:(void (^)(NSUInteger))completion {
+  [self.events addObject:@"permission"];
+  self.permissionRequests = requests;
+  HostAfter(0.3, ^{
+    completion(1);
+  });
+}
+
+- (BOOL)webContents:(ArcWebContents*)webContents
+    willShowContextMenu:(ArcMenuModel*)showContextMenu
+            withElement:(ArcContextMenuElementInfo*)element {
+  [self.events addObject:@"contextMenu"];
+  self.menuModel = showContextMenu;
+  self.menuElement = element;
+  return YES;
+}
+
+- (void)webContentsClosingImminent:(ArcWebContents*)webContentsClosingImminent
+                     withSessionID:(ArcSessionID*)sessionID {
+  [self.events addObject:sessionID.identifier == -1 ? @"closingImminent(-1)"
+                                                    : @"closingImminent"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCloseWithSessionID:(ArcSessionID*)sessionID {
+  [self.events addObject:sessionID.identifier == -1 ? @"didClose(-1)"
+                                                    : @"didClose"];
+}
+
+// ArcWebContentsMediaSessionDelegate
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeMediaSessionState:(NSUInteger)mediaSessionState {
+  [self.events addObject:@"mediaSessionState"];
+}
+
+- (void)webContentsPiPControllerDestroyed:
+    (ArcWebContents*)webContentsPiPControllerDestroyed {
+  [self.events addObject:@"pipDestroyed"];
+}
+
+@end
+
+static NSTask* StartServer(NSString* root, int port) {
+  NSTask* task = [[NSTask alloc] init];
+  task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/python3"];
+  task.arguments = @[
+    @"-m", @"http.server", [NSString stringWithFormat:@"%d", port], @"--bind",
+    @"127.0.0.1", @"--directory", root
+  ];
+  task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+  task.standardError = [NSFileHandle fileHandleWithNullDevice];
+  [task launchAndReturnError:nil];
+  return task;
+}
+
+static void WritePage(NSString* root, NSString* name, NSString* html) {
+  [html writeToFile:[root stringByAppendingPathComponent:name]
+         atomically:YES
+           encoding:NSUTF8StringEncoding
+              error:nil];
+}
+
+static void Click(NSWindow* window, NSView* view, NSEventType down,
+                  NSEventType up) {
+  [NSApp activateIgnoringOtherApps:YES];
+  [window makeKeyAndOrderFront:nil];
+  NSPoint point = [view convertPoint:NSMakePoint(NSMidX(view.bounds), 60)
+                              toView:nil];
+  NSEventType types[2] = {down, up};
+  for (int i = 0; i < 2; ++i) {
+    NSEvent* event = [NSEvent mouseEventWithType:types[i]
+                                        location:point
+                                   modifierFlags:0
+                                       timestamp:NSProcessInfo.processInfo
+                                                     .systemUptime
+                                    windowNumber:window.windowNumber
+                                         context:nil
+                                     eventNumber:0
+                                      clickCount:1
+                                        pressure:i == 0 ? 1.0 : 0.0];
+    [window sendEvent:event];
+  }
+}
+
+HOST_SCENARIO(web_contents) {
+  int port = 18000 + (int)(NSProcessInfo.processInfo.processIdentifier % 1000);
+  NSString* root = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:[NSString stringWithFormat:@"arc-alive-wc-%d",
+                                                                port]];
+  [NSFileManager.defaultManager createDirectoryAtPath:root
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  WritePage(root, @"index.html",
+            @"<html><head><title>WC Test</title></head><body "
+            @"style='margin:0'><button id=b style='width:100%;height:120px' "
+            @"onclick=\"window.clicks=(window.clicks||0)+1;"
+            @"window.opened=!!window.open('popup.html')\">open</button><p>alpha beta "
+            @"alpha</p></body></html>");
+  WritePage(root, @"page2.html",
+            @"<html><head><title>Page Two</title></head><body>two</body></html>");
+  WritePage(root, @"popup.html",
+            @"<html><head><title>Popup</title></head><body>popup</body></html>");
+  NSTask* server = StartServer(root, port);
+  NSString* base = [NSString stringWithFormat:@"http://127.0.0.1:%d/", port];
+
+  WCProbe* probe = [[WCProbe alloc] init];
+  ArcBrowser* browser = [host.application createBrowser:host.context
+                                           withDelegate:nil
+                                              forWindow:NSUUID.UUID.UUIDString];
+  [browser setDelegate:(id<ArcBrowserDelegate>)probe];
+  [browser setWindow:host.window];
+  ArcWebContents* contents =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  ArcWebContents* second =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  HostExpect([contents.diagnosticId isKindOfClass:[NSNumber class]] &&
+                 second.diagnosticId.integerValue >
+                     contents.diagnosticId.integerValue,
+             @"diagnosticId is an increasing NSNumber (%@, %@)",
+             contents.diagnosticId, second.diagnosticId);
+  [second close];
+  HostExpect([[contents.mediaSession getMediaContentTypes:NULL]
+                 isKindOfClass:[NSIndexSet class]],
+             @"getMediaContentTypes: returns an NSIndexSet");
+  ArcFreezingVoteToken* vote = [contents emitFreezingVote:1];
+  HostExpect([vote isKindOfClass:[ArcFreezingVoteToken class]],
+             @"emitFreezingVote: returns a token");
+  [vote clearVote];
+  HostExpect(contents.isScaleFactorOne, @"isScaleFactorOne YES at default");
+  HostExpect(contents != nil, @"createWebContents:");
+  [contents setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+  [contents setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)probe];
+  [contents.mediaSession
+      setDelegate:(id<ArcWebContentsMediaSessionDelegate>)probe];
+  [contents.navigationController
+      addObserver:(id<ArcWebContentsNavigationObserver>)probe];
+  [contents.thumbnailsGenerator
+      addObserver:(id<ArcWebContentsThumbnailsGeneratorObserver>)probe];
+  NSKeyValueObservingOptions options =
+      NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial;
+  for (NSString* keyPath in KeyPaths()) {
+    [contents addObserver:probe forKeyPath:keyPath options:options context:nil];
+  }
+  NSUInteger initialCount = 0;
+  for (NSString* keyPath in KeyPaths()) {
+    initialCount += probe.kvoCounts[keyPath].integerValue >= 1;
+  }
+  HostExpect(initialCount == 26, @"all 26 key paths deliver an initial value (%lu)",
+             (unsigned long)initialCount);
+  HostExpect(contents.title == nil && contents.url == nil &&
+                 contents.favicon == nil && contents.selectedText == nil,
+             @"title, url, favicon, selectedText start nil");
+
+  NSView* view = contents.nativeView;
+  NSView* oldView = host.webContents.nativeView;
+  view.frame = host.window.contentView.bounds;
+  view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  oldView.hidden = YES;
+  [host.window.contentView addSubview:view];
+
+  __block NSUInteger listsBefore = 0;
+  NSArray<Step>* steps = @[
+    ^(dispatch_block_t next) {
+      NSURL* probeURL = [NSURL URLWithString:[base stringByAppendingString:@"page2.html"]];
+      HostWaitUntil(10, ^BOOL {
+        return [NSData dataWithContentsOfURL:probeURL] != nil;
+      },
+                    ^(BOOL up) {
+                      HostExpect(up, @"local test server answers");
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      ArcNavigation* returned = [contents.navigationController
+                         load:[NSURL URLWithString:[base stringByAppendingString:
+                                                              @"index.html"]]
+              initiatorOrigin:nil
+                   transition:1
+               fromAddressBar:YES
+          typedWithHttpScheme:NO];
+      HostExpect(returned != nil && ![probe seen:@"start"] &&
+                     ![probe seen:@"statusText"],
+                 @"load: returns an ArcNavigation before any navigation "
+                 @"callback");
+      HostWaitUntil(5, ^BOOL {
+        return probe.startedNavigation != nil;
+      },
+                    ^(BOOL started) {
+                      HostExpect(started && [probe.startedNavigation isEqual:returned] &&
+                                     probe.startedNavigation.hash == returned.hash,
+                                 @"didStartProvisionalNavigation: carries an "
+                                 @"ArcNavigation equal to the returned one");
+                    });
+      HostWaitUntil(15, ^BOOL {
+        return [probe seen:@"finish"] && !contents.isLoading;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok, @"index.html loads");
+                      HostExpect([contents.title isEqualToString:@"WC Test"],
+                                 @"title KVO value (%@)", contents.title);
+                      HostExpect([probe seen:@"decidePolicy"] &&
+                                     probe.actions.firstObject.navigationDisposition == 1,
+                                 @"decidePolicyForNavigationAction: before the "
+                                 @"request (disposition 1)");
+                      HostExpect([probe indexOf:@"statusText"] < [probe indexOf:@"start"] &&
+                                     [probe indexOf:@"start"] < [probe indexOf:@"commit"] &&
+                                     [probe indexOf:@"commit"] < [probe indexOf:@"finish"],
+                                 @"statusText, start, commit, finish order (%@)",
+                                 [probe.events componentsJoinedByString:@","]);
+                      HostExpect([probe seen:@"renderViewReady"] &&
+                                     [probe seen:@"mediaSessionState"] &&
+                                     [probe seen:@"camera"] &&
+                                     [probe seen:@"microphone"] &&
+                                     [probe seen:@"security"],
+                                 @"renderViewReady, media session, camera, "
+                                 @"microphone and security state delivered");
+                      HostExpect([probe.availableMediaActions
+                                     isKindOfClass:[NSMutableIndexSet class]],
+                                 @"didChangeAvailableMediaActions: with an "
+                                 @"NSMutableIndexSet");
+                      HostExpect(probe.groupIdQueries > 0,
+                                 @"browser:extensionGroupIdForTabWithSessionId: "
+                                 @"asked");
+                      HostExpect(contents.navigationID == 1, @"navigationID 1 (%d)",
+                                 contents.navigationID);
+                      HostExpect(contents.loadProgress == 1.0, @"loadProgress 1.0");
+                      HostExpect(contents.visibility == 2,
+                                 @"visibility 2 in a visible window (%ld)",
+                                 (long)contents.visibility);
+                      HostExpect([contents.backForwardList.currentItem.url.absoluteString
+                                     hasSuffix:@"index.html"],
+                                 @"backForwardList currentItem");
+                      HostExpect(fabsf(contents.zoomLevel - 1.0f) < 0.001,
+                                 @"zoomLevel 1.0");
+                      listsBefore = probe.backForwardLists.count;
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      NSUInteger canGoBackBefore = probe.kvoCounts[@"canGoBack"].integerValue;
+      [contents.navigationController
+                     load:[NSURL URLWithString:[base stringByAppendingString:
+                                                          @"page2.html"]]
+          initiatorOrigin:nil];
+      HostWaitUntil(10, ^BOOL {
+        return [contents.title isEqualToString:@"Page Two"] && !contents.isLoading;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && contents.canGoBack && !contents.canGoForward,
+                                 @"second page: canGoBack YES, canGoForward NO");
+                      HostExpect(contents.backForwardList.backList.count == 1 &&
+                                     [contents.backForwardList.backList.firstObject
+                                         isKindOfClass:[ArcBackForwardListItem class]],
+                                 @"backList has the first page");
+                      HostExpect(probe.kvoCounts[@"canGoBack"].integerValue >
+                                     canGoBackBefore,
+                                 @"canGoBack notified on navigation");
+                      HostExpect(probe.backForwardLists.count > listsBefore,
+                                 @"backForwardList is a new object per change");
+                      ArcNavigation* back = [contents.navigationController goBack];
+                      HostExpect([back isKindOfClass:[ArcNavigation class]],
+                                 @"goBack returns an ArcNavigation");
+                      HostExpect([contents.backForwardList.backItem.url
+                                     isKindOfClass:[NSURL class]] &&
+                                     contents.backForwardList.forwardItem == nil,
+                                 @"backItem url is an NSURL, no forwardItem yet");
+                      HostWaitUntil(10, ^BOOL {
+                        return [contents.title isEqualToString:@"WC Test"] &&
+                               contents.canGoForward;
+                      },
+                                    ^(BOOL back) {
+                                      HostExpect(back, @"goBack returns to the "
+                                                       @"first page");
+                                      HostExpect(contents.backForwardList.forwardList
+                                                         .count == 1 &&
+                                                     contents.backForwardList
+                                                         .forwardItem != nil,
+                                                 @"forwardList and forwardItem "
+                                                 @"after goBack");
+                                      HostExpect([[contents.navigationController
+                                                     reload]
+                                                     isKindOfClass:[ArcNavigation class]],
+                                                 @"reload returns an ArcNavigation");
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      HostWaitUntil(10, ^BOOL {
+        return probe.thumbnail != nil && probe.sourceLanguage != nil &&
+               !contents.isLoading;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(probe.thumbnail != nil,
+                                 @"webContents:thumbnailReady: with an NSImage");
+                      HostExpect(probe.sourceLanguage.length > 0,
+                                 @"didDetermineSourceLanguage: (%@)",
+                                 probe.sourceLanguage);
+                      HostExpect(contents.supportedTranslateLanguages.count > 0,
+                                 @"supportedTranslateLanguages (%lu)",
+                                 (unsigned long)contents
+                                     .supportedTranslateLanguages.count);
+                      [contents setZoomFactor:1.1f];
+                      HostWaitUntil(5, ^BOOL {
+                        return fabsf(contents.zoomLevel - 1.1f) < 0.01f;
+                      },
+                                    ^(BOOL zoomed) {
+                                      HostExpect(zoomed && !contents.isScaleFactorOne,
+                                                 @"setZoomFactor: 1.1 updates "
+                                                 @"zoomLevel (%f)",
+                                                 contents.zoomLevel);
+                                      [contents resetZoomAndScaleFactors];
+                                      HostWaitUntil(5, ^BOOL {
+                                        return contents.isScaleFactorOne;
+                                      },
+                                                    ^(BOOL reset) {
+                                                      HostExpect(reset,
+                                                                 @"resetZoomAndScaleFactors");
+                                                      next();
+                                                    });
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [contents find:@"alpha"
+             forward:YES
+           matchCase:NO
+           findMatch:YES
+          completion:^(ArcFindResult* result) {
+            HostExpect([NSThread isMainThread], @"find completion on main");
+            HostExpect(result.numMatches == 2 && result.activeMatchOrdinal == 1,
+                       @"find alpha: 2 matches, active 1 (%ld, %ld)",
+                       (long)result.numMatches, (long)result.activeMatchOrdinal);
+            [contents find:@""
+                   forward:YES
+                 matchCase:NO
+                 findMatch:YES
+                completion:^(ArcFindResult* empty) {
+                  HostExpect(empty.numMatches == 0 && empty.activeMatchOrdinal == -1,
+                             @"empty find: 0 matches, ordinal -1");
+                  [contents stopFind];
+                  next();
+                }];
+          }];
+    },
+    ^(dispatch_block_t next) {
+      __block BOOL returned = NO;
+      [contents executeJavascript:@"1 + 1"
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success) {
+                         HostExpect(returned, @"executeJavascript completes "
+                                              @"asynchronously");
+                         HostExpect([result isEqualToString:@"2"] && success,
+                                    @"executeJavascript 1 + 1 -> 2 (%@)", result);
+                         [contents executeJavascript:@"undefined"
+                                              reason:@"test"
+                                          completion:^(NSString* r, BOOL s) {
+                                            HostExpect([r isEqualToString:@"null"] && s,
+                                                       @"undefined -> null, YES");
+                                            next();
+                                          }];
+                       }];
+      returned = YES;
+    },
+    ^(dispatch_block_t next) {
+      [contents executeJavascript:@"confirm('Continue?')"
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success) {
+                         HostExpect([result isEqualToString:@"true"],
+                                    @"confirm answered YES returns true (%@)", result);
+                         HostExpect([probe.confirmTitle
+                                        isEqualToString:[NSString
+                                                            stringWithFormat:
+                                                                @"127.0.0.1:%d says",
+                                                                port]],
+                                    @"confirm title (%@)", probe.confirmTitle);
+                         HostExpect([probe indexOf:@"confirm"] <
+                                        [probe indexOf:@"panelClosed"],
+                                    @"webContentsWillCloseJavaScriptPanel: after "
+                                    @"the completion");
+                         HostExpect(contents.javascriptPopupsDisplayedCount == 1,
+                                    @"javascriptPopupsDisplayedCount 1");
+                         contents.isBlockingJavascriptPopups = YES;
+                         [contents
+                             executeJavascript:@"confirm('Again?')"
+                                        reason:@"test"
+                                    completion:^(NSString* blocked, BOOL ok) {
+                                      HostExpect([blocked isEqualToString:@"false"] &&
+                                                     contents
+                                                             .javascriptPopupsDisplayedCount ==
+                                                         1,
+                                                 @"blocked confirm returns false "
+                                                 @"without a panel (%@)",
+                                                 blocked);
+                                      contents.isBlockingJavascriptPopups = NO;
+                                      next();
+                                    }];
+                       }];
+    },
+    ^(dispatch_block_t next) {
+      // run.sh passes --disable-popup-blocking, as in the stock trace (7.9),
+      // so a script click opens the popup without a user gesture.
+      [probe.actions removeAllObjects];
+      [contents executeJavascript:@"document.getElementById('b').click()"
+                           reason:@"test"
+                       completion:^(NSString* r, BOOL s) {
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return probe.popup != nil;
+      },
+                    ^(BOOL ok) {
+                      if (!ok) {
+                        [contents executeJavascript:
+                                      @"JSON.stringify({clicks: window.clicks || 0, "
+                                      @"opened: !!window.opened})"
+                                             reason:@"test"
+                                         completion:^(NSString* state, BOOL s) {
+                                           HostLog(@"window.open page state %@", state);
+                                         }];
+                      }
+                      HostExpect(ok, @"window.open reaches "
+                                     @"didCreateNewWebContent:targetURL:disposition:");
+                      HostExpect(probe.actions.firstObject.navigationType == 4,
+                                 @"window.open action has navigationType 4");
+                      HostExpect(probe.popup != contents &&
+                                     probe.popup.isInitialized,
+                                 @"popup is a new live ArcWebContents");
+                      HostWaitUntil(10, ^BOOL {
+                        return [probe.popup.title isEqualToString:@"Popup"];
+                      },
+                                    ^(BOOL loaded) {
+                                      HostExpect(loaded, @"popup loads its page");
+                                      [probe.popup close];
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [contents executeJavascript:
+                    @"navigator.geolocation.getCurrentPosition(function(){}, "
+                    @"function(e){document.title='geo ' + e.code;}); 0"
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success){
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return [contents.title hasPrefix:@"geo "];
+      },
+                    ^(BOOL ok) {
+                      ArcPermissionRequest* request =
+                          probe.permissionRequests.firstObject;
+                      HostExpect([probe seen:@"permission"] && request.type == 16,
+                                 @"geolocation asks the UI delegate with type 16 "
+                                 @"(%ld)", (long)request.type);
+                      HostExpect(ok && [contents.title isEqualToString:@"geo 1"],
+                                 @"denied response reaches the page (%@)",
+                                 contents.title);
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      Click(host.window, view, NSEventTypeRightMouseDown, NSEventTypeRightMouseUp);
+      HostWaitUntil(5, ^BOOL {
+        return probe.menuElement != nil;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && probe.menuModel.items.count > 0,
+                                 @"context menu reaches the UI delegate with a "
+                                 @"model");
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [probe.events removeAllObjects];
+      for (NSString* keyPath in KeyPaths()) {
+        [contents removeObserver:probe forKeyPath:keyPath];
+      }
+      [contents close];
+      NSString* order = [probe.events componentsJoinedByString:@","];
+      HostExpect([order isEqualToString:
+                            @"closingImminent,didClose(-1),pipDestroyed"],
+                 @"close order (%@)", order);
+      HostExpect(contents.navigationController != nil &&
+                     contents.thumbnailsGenerator != nil && !contents.isInitialized,
+                 @"closed wrapper stays messageable");
+      [contents.navigationController
+          removeObserver:(id<ArcWebContentsNavigationObserver>)probe];
+      [contents.thumbnailsGenerator
+          removeObserver:(id<ArcWebContentsThumbnailsGeneratorObserver>)probe];
+      [view removeFromSuperview];
+      oldView.hidden = NO;
+      next();
+    },
+  ];
+  RunSteps(steps, 0, ^{
+    [browser tryToCloseSkipBeforeUnloadHandlers:NO
+                                       callback:^(NSInteger result){
+                                       }];
+    [server terminate];
+    (void)probe;
+    done();
+  });
+}

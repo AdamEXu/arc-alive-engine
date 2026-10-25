@@ -2,8 +2,3 @@
 
 @synthesize owner = _owner;
 
-- (id)goToBackForwardListItem:(ArcBackForwardListItem *)backForwardListItem {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
