@@ -4,8 +4,6 @@
 
 #import "arc/api/ArcCore.h"
 
-#import <UserNotifications/UserNotifications.h>
-
 #include <memory>
 #include <optional>
 #include <set>
@@ -100,6 +98,13 @@ std::u16string ContextMessage(const message_center::Notification& notification,
       url::Origin::Create(notification.origin_url()),
       url_formatter::SchemeDisplay::OMIT_HTTP_AND_HTTPS);
 }
+
+// The values of UNNotificationDefaultActionIdentifier and
+// UNNotificationDismissActionIdentifier.
+NSString* const kDefaultActionIdentifier =
+    @"com.apple.UNNotificationDefaultActionIdentifier";
+NSString* const kDismissActionIdentifier =
+    @"com.apple.UNNotificationDismissActionIdentifier";
 
 class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
  public:
@@ -392,19 +397,19 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
 // a UNNotificationResponse or a dictionary with "operation", "buttonIndex"
 // and "reply" is accepted).
 - (void)didReceiveResponse:(id)response {
-  if ([response isKindOfClass:[UNNotificationResponse class]]) {
-    UNNotificationResponse* notificationResponse = response;
-    NSString* action = notificationResponse.actionIdentifier;
-    if ([action isEqualToString:UNNotificationDismissActionIdentifier]) {
+  // A UNNotificationResponse, read without linking UserNotifications.
+  if ([response respondsToSelector:@selector(actionIdentifier)]) {
+    NSString* action = [response valueForKey:@"actionIdentifier"];
+    if ([action isEqualToString:kDismissActionIdentifier]) {
       [self didClose:YES];
       return;
     }
-    id reply = nil;
-    if ([response isKindOfClass:[UNTextInputNotificationResponse class]]) {
-      reply = [(UNTextInputNotificationResponse*)response userText];
-    }
+    id reply = [response respondsToSelector:@selector(userText)]
+                   ? [response valueForKey:@"userText"]
+                   : nil;
     int index = kNotificationInvalidButtonIndex;
-    if (![action isEqualToString:UNNotificationDefaultActionIdentifier]) {
+    if ([action isKindOfClass:[NSString class]] &&
+        ![action isEqualToString:kDefaultActionIdentifier]) {
       NSScanner* scanner = [NSScanner scannerWithString:action];
       [scanner scanUpToCharactersFromSet:NSCharacterSet.decimalDigitCharacterSet
                               intoString:nil];
