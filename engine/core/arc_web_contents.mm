@@ -280,7 +280,12 @@ class PolicyThrottle : private PolicyThrottleRegistryHolder,
       return PROCEED;
     }
     content::NavigationHandle* handle = navigation_handle();
-    const GURL& referrer = handle->GetReferrer().url;
+    // The referring page itself, as stock reports it (integration report 002),
+    // rather than the policy-trimmed Referer header.
+    GURL referrer = handle->GetWebContents()->GetLastCommittedURL();
+    if (!referrer.is_valid() || referrer.is_empty()) {
+      referrer = handle->GetReferrer().url;
+    }
     NSUInteger type = ArcNavigationTypeFromTransition(
         handle->GetPageTransition(), handle->IsFormSubmission());
     ArcNavigationAction* action = [[ArcNavigationAction alloc]
@@ -309,6 +314,20 @@ class PolicyThrottle : private PolicyThrottleRegistryHolder,
  private:
   __weak ArcWebContents* owner_;
 };
+
+// Only navigations the page starts (links, forms, scripts, a popup's first
+// load) are offered to the app. Stock sends none for reload (integration
+// report 002, finding 4) and none for the engine's own loads and history
+// navigations.
+bool NeedsPolicyDecision(content::NavigationHandle* handle) {
+  if (handle->IsSameDocument() || handle->IsPageActivation() ||
+      !handle->IsRendererInitiated()) {
+    return false;
+  }
+  ui::PageTransition transition = handle->GetPageTransition();
+  return !(transition & ui::PAGE_TRANSITION_FORWARD_BACK) &&
+         !ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_RELOAD);
+}
 
 class WebContentsBridge : public content::WebContentsObserver,
                           public content::WebContentsDelegate,
@@ -385,7 +404,7 @@ class WebContentsBridge : public content::WebContentsObserver,
       return;
     }
     ArcWebContents* owner = Owner();
-    if (owner && !handle->IsSameDocument() && !handle->IsPageActivation()) {
+    if (owner && NeedsPolicyDecision(handle)) {
       handle->RegisterThrottleForTesting(
           std::make_unique<PolicyThrottle>(*handle, owner));
     }
@@ -1513,6 +1532,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     return;
   }
   self.navigationID = self.navigationID + 1;
+  [self arc_resetPerDocumentState];
   self.hadFormOrUserEdits = NO;
   [self arc_setHasDirtyTextField:NO];
   _dirtyQuery++;
@@ -1530,6 +1550,20 @@ class WebContentsBridge : public content::WebContentsObserver,
   } else {
     [self arc_notifyObservers:@selector(webContents:didFinishNavigation:)
                    navigation:navigation];
+  }
+}
+
+// Stock's engine sets these through their setters for every committed
+// document (integration report 002, finding 8; runtime-observations.md 7.4):
+// the favicon driver then delivers the new page's icon.
+- (void)arc_resetPerDocumentState {
+  content::WebContents* contents = self.arc_webContents;
+  self.favicon = nil;
+  self.tabTraits = [NSMutableIndexSet indexSet];
+  self.themeColor = contents ? ArcColorFromSkColor(contents->GetThemeColor()) : nil;
+  self.hasFocus = self.hasFocus;
+  if (self.state != 2) {
+    self.state = 0;
   }
 }
 

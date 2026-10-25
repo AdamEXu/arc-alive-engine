@@ -426,12 +426,9 @@ HOST_SCENARIO(web_contents) {
                       HostExpect(ok, @"index.html loads");
                       HostExpect([contents.title isEqualToString:@"WC Test"],
                                  @"title KVO value (%@)", contents.title);
-                      HostExpect([probe seen:@"decidePolicy"] &&
-                                     probe.actions.firstObject.navigationDisposition == 1 &&
-                                     probe.actions.firstObject.navigationType <= 4,
-                                 @"decidePolicyForNavigationAction: before the "
-                                 @"request (disposition 1, type %lu)",
-                                 (unsigned long)probe.actions.firstObject.navigationType);
+                      HostExpect(![probe seen:@"decidePolicy"],
+                                 @"no decidePolicyForNavigationAction: for the "
+                                 @"app's own load:");
                       HostExpect([probe indexOf:@"statusText"] < [probe indexOf:@"start"] &&
                                      [probe indexOf:@"start"] < [probe indexOf:@"commit"] &&
                                      [probe indexOf:@"commit"] < [probe indexOf:@"finish"],
@@ -623,6 +620,9 @@ HOST_SCENARIO(web_contents) {
     ^(dispatch_block_t next) {
       // run.sh passes --disable-popup-blocking, as in the stock trace (7.9),
       // so a script click opens the popup without a user gesture.
+      HostExpect(probe.actions.count == 0,
+                 @"no policy callback for load:, goBack or reload (%lu)",
+                 (unsigned long)probe.actions.count);
       [probe.actions removeAllObjects];
       [contents executeJavascript:@"document.getElementById('b').click()"
                            reason:@"test"
@@ -708,6 +708,10 @@ HOST_SCENARIO(web_contents) {
                                  @"disposition 1, type 0 (%ld, %lu)",
                                  (long)action.navigationDisposition,
                                  (unsigned long)action.navigationType);
+                      HostExpect([action.referrer.absoluteString
+                                     hasSuffix:@"index.html"],
+                                 @"its referrer is the referring page (%@)",
+                                 action.referrer);
                       next();
                     });
     },

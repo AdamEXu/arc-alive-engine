@@ -38,6 +38,7 @@ static void CoreRunSteps(NSArray<CoreStep>* steps, NSUInteger index,
 @property(nonatomic) NSInteger hungShown;
 @property(nonatomic) NSInteger hungHidden;
 @property(nonatomic) NSInteger processGone;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* canGoBackValues;
 @end
 
 @implementation WCCoreProbe
@@ -49,8 +50,18 @@ static void CoreRunSteps(NSArray<CoreStep>* steps, NSUInteger index,
     _createdDispositions = [NSMutableArray array];
     _secureStates = [NSMutableArray array];
     _policyAnswer = -1;
+    _canGoBackValues = [NSMutableArray array];
   }
   return self;
+}
+
+- (void)observeValueForKeyPath:(NSString*)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary*)change
+                       context:(void*)context {
+  if ([keyPath isEqualToString:@"canGoBack"]) {
+    [self.canGoBackValues addObject:change[NSKeyValueChangeNewKey] ?: @NO];
+  }
 }
 
 // -1 answers with the action's own disposition.
@@ -239,6 +250,13 @@ HOST_SCENARIO(wc_core) {
                 @"document.addEventListener('freeze', () => window.freezes++);"
                 @"document.addEventListener('resume', () => window.resumes++);"
                 @"</script></head><body>f</body></html>");
+  CoreWritePage(root, @"hist_a.html",
+                @"<html><head><title>Hist A</title></head><body>a</body></html>");
+  CoreWritePage(root, @"hist_b.html",
+                @"<html><head><title>Hist B</title></head><body>"
+                @"<a id=l href='hist_c.html'>c</a></body></html>");
+  CoreWritePage(root, @"hist_c.html",
+                @"<html><head><title>Hist C</title></head><body>c</body></html>");
   NSTask* server = CoreStartServer(root, port);
   NSString* base = [NSString stringWithFormat:@"http://127.0.0.1:%d/", port];
   NSURL* (^page)(NSString*) = ^NSURL*(NSString* name) {
@@ -341,6 +359,130 @@ HOST_SCENARIO(wc_core) {
                                  @"the original tab stays on its page");
                       [probe.created.firstObject close];
                       next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      // The app's call pattern (integration report 002, finding 4): a load
+      // with transition 0, then a typed one, then a link in the page.
+      WCCoreProbe* hist = [[WCCoreProbe alloc] init];
+      ArcWebContents* tab =
+          [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+      [tab setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)hist];
+      [tab addObserver:hist
+            forKeyPath:@"canGoBack"
+               options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial
+               context:nil];
+      void (^finish)(void) = ^{
+        [tab removeObserver:hist forKeyPath:@"canGoBack"];
+        [tab close];
+        next();
+      };
+      ArcNavigation* first = [tab.navigationController load:page(@"hist_a.html")
+                                             initiatorOrigin:nil
+                                                  transition:0
+                                              fromAddressBar:NO
+                                         typedWithHttpScheme:NO];
+      HostExpect([first isKindOfClass:[ArcNavigation class]], @"load: (0, NO) returns "
+                                                              @"an ArcNavigation");
+      HostWaitUntil(10, ^BOOL {
+        return loaded(tab, @"Hist A");
+      },
+                    ^(BOOL a) {
+                      HostExpect(a && !tab.canGoBack, @"first page: canGoBack NO");
+                      [tab.navigationController load:page(@"hist_b.html")
+                                     initiatorOrigin:nil
+                                          transition:1
+                                      fromAddressBar:YES
+                                 typedWithHttpScheme:NO];
+                      HostWaitUntil(10, ^BOOL {
+                        return loaded(tab, @"Hist B");
+                      },
+                                    ^(BOOL b) {
+                                      ArcBackForwardList* list = tab.backForwardList;
+                                      HostExpect(b && tab.canGoBack &&
+                                                     [hist.canGoBackValues
+                                                         containsObject:@YES],
+                                                 @"second load: canGoBack YES through "
+                                                 @"KVO (%@)",
+                                                 hist.canGoBackValues);
+                                      HostExpect(list.backList.count == 1 &&
+                                                     [list.backItem.url.absoluteString
+                                                         hasSuffix:@"hist_a.html"] &&
+                                                     list.forwardItem == nil,
+                                                 @"backItem is the first page, "
+                                                 @"backList 1, no forwardItem");
+                                      HostExpect(hist.actions.count == 0,
+                                                 @"no policy callback for load: "
+                                                 @"(%lu)",
+                                                 (unsigned long)hist.actions.count);
+                                      CoreRun(tab, @"document.getElementById('l')"
+                                                   @".click(); 0",
+                                              nil);
+                                      HostWaitUntil(10, ^BOOL {
+                                        return loaded(tab, @"Hist C");
+                                      },
+                                                    ^(BOOL c) {
+                                                      ArcNavigationAction* link =
+                                                          hist.actions.firstObject;
+                                                      HostExpect(
+                                                          c && hist.actions.count == 1 &&
+                                                              link.navigationType == 0 &&
+                                                              link.navigationDisposition ==
+                                                                  1 &&
+                                                              [link.referrer.absoluteString
+                                                                  hasSuffix:@"hist_b.html"],
+                                                          @"link: policy 1/0 with the "
+                                                          @"referring page (%@)",
+                                                          link.referrer);
+                                                      HostExpect(
+                                                          tab.backForwardList.backList
+                                                                  .count >= 1 &&
+                                                              tab.canGoBack,
+                                                          @"after the link: canGoBack, "
+                                                          @"backList %lu",
+                                                          (unsigned long)tab.backForwardList
+                                                              .backList.count);
+                                                      [hist.actions removeAllObjects];
+                                                      ArcNavigation* back =
+                                                          [tab.navigationController goBack];
+                                                      HostWaitUntil(10, ^BOOL {
+                                                        return tab.canGoForward &&
+                                                               !tab.isLoading;
+                                                      },
+                                                                    ^(BOOL wentBack) {
+                                                                      ArcNavigation* fwd =
+                                                                          [tab.navigationController
+                                                                                  goForward];
+                                                                      HostWaitUntil(
+                                                                          10,
+                                                                          ^BOOL {
+                                                                            return loaded(
+                                                                                tab,
+                                                                                @"Hist C");
+                                                                          },
+                                                                          ^(BOOL wentFwd) {
+                                                                            ArcNavigation* rl =
+                                                                                [tab.navigationController
+                                                                                        reload];
+                                                                            HostAfter(1.5, ^{
+                                                                              HostExpect(
+                                                                                  [back isKindOfClass:[ArcNavigation class]] &&
+                                                                                      [fwd isKindOfClass:[ArcNavigation class]] &&
+                                                                                      [rl isKindOfClass:[ArcNavigation class]] &&
+                                                                                      wentBack && wentFwd,
+                                                                                  @"goBack, goForward and reload return "
+                                                                                  @"ArcNavigation and navigate");
+                                                                              HostExpect(
+                                                                                  hist.actions.count == 0,
+                                                                                  @"no policy callback for goBack, "
+                                                                                  @"goForward or reload (%lu)",
+                                                                                  (unsigned long)hist.actions.count);
+                                                                              finish();
+                                                                            });
+                                                                          });
+                                                                    });
+                                                    });
+                                    });
                     });
     },
     ^(dispatch_block_t next) {
