@@ -733,6 +733,11 @@ std::vector<SourceExtension> ReadFamilyExtensions(const base::FilePath& dir) {
       extension.manifest = std::move(*manifest);
       extension.from_webstore = !unpacked;
       extension.unpacked = unpacked;
+      const base::Value* reasons = entry.Find("disable_reasons");
+      extension.disabled =
+          (reasons && ((reasons->is_list() && !reasons->GetList().empty()) ||
+                       (reasons->is_int() && reasons->GetInt() != 0))) ||
+          entry.FindInt("state").value_or(1) == 0;
       seen.insert(id);
       extensions.push_back(std::move(extension));
     }

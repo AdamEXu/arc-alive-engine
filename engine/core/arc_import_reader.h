@@ -107,6 +107,7 @@ struct SourceExtension {
   base::DictValue manifest;
   bool from_webstore = false;
   bool unpacked = false;
+  bool disabled = false;
 };
 
 // Extensions of a Chromium-family profile that can be installed again: Web

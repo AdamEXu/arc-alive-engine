@@ -4,6 +4,9 @@
 #include <cmath>
 #include <memory>
 #include <optional>
+#include <set>
+#include <string>
+#include <utility>
 #include <vector>
 
 #import "arc/core/arc_internal.h"
@@ -27,13 +30,11 @@
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
-#include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/public/graph/page_node.h"
-#include "components/performance_manager/public/performance_manager.h"
 #include "base/barrier_callback.h"
 #include "base/values.h"
 #include "content/public/browser/media_session.h"
 #include "content/public/browser/navigation_handle.h"
+#include "content/public/browser/peer_connection_tracker_host_observer.h"
 #include "content/public/browser/web_contents_capability_type.h"
 #include "content/public/browser/picture_in_picture_window_controller.h"
 #include "content/public/browser/render_frame_host.h"
@@ -124,7 +125,7 @@ class EngineMediaSessionObserver
       public media_session::mojom::MediaSessionObserver,
       public MediaStreamCaptureIndicator::Observer,
       public vr::VrTabHelper::Observer,
-      public performance_manager::PageNodeObserver {
+      public content::PeerConnectionTrackerHostObserver {
  public:
   EngineMediaSessionObserver(content::WebContents* web_contents,
                              ArcWebContentsMediaSession* owner)
@@ -139,11 +140,6 @@ class EngineMediaSessionObserver
     vr_helper_ = vr::VrTabHelper::FromWebContents(web_contents);
     if (vr_helper_) {
       vr_helper_->AddObserver(this);
-    }
-    if (performance_manager::PerformanceManager::IsAvailable()) {
-      performance_manager::PerformanceManager::GetGraph()->AddPageNodeObserver(
-          this);
-      observing_pages_ = true;
     }
     UpdateTabTraits();
   }
@@ -254,10 +250,36 @@ class EngineMediaSessionObserver
     CaptureChanged(contents);
   }
 
-  void OnPageUsesWebRTCChanged(
-      const performance_manager::PageNode* page_node) override {
-    if (page_node->GetWebContents().get() == web_contents()) {
-      VLOG(1) << "ArcCore: page uses WebRTC " << page_node->UsesWebRTC();
+  // runtime-observations.md 13.6 (Q127): 13 while a peer connection of the
+  // tab is connected, as content's peer connection tracking reports it.
+  void OnPeerConnectionUpdated(content::GlobalRenderFrameHostId frame_id,
+                               int lid,
+                               const std::string& type,
+                               const std::string& value) override {
+    if (!IsOwnFrame(frame_id)) {
+      return;
+    }
+    bool connected;
+    if (type == "onconnectionstatechange") {
+      // Blink sends the state as a JSON string, quotes included.
+      connected = value == "\"connected\"" || value == "connected";
+    } else if (type == "close") {
+      connected = false;
+    } else {
+      return;
+    }
+    SetConnected(frame_id, lid, connected);
+  }
+  void OnPeerConnectionRemoved(content::GlobalRenderFrameHostId frame_id,
+                               int lid) override {
+    SetConnected(frame_id, lid, false);
+  }
+  void RenderFrameDeleted(content::RenderFrameHost* rfh) override {
+    content::GlobalRenderFrameHostId frame_id = rfh->GetGlobalId();
+    size_t before = connected_.size();
+    std::erase_if(connected_,
+                  [&](const auto& key) { return key.first == frame_id; });
+    if (connected_.size() != before) {
       UpdateTabTraits();
     }
   }
@@ -317,15 +339,8 @@ class EngineMediaSessionObserver
     if (vr::VrTabHelper::IsContentDisplayedInHeadset(contents)) {
       [traits addIndex:kTraitVrPresenting];
     }
-    // runtime-observations.md 12.5 (Q94): an open RTCPeerConnection or data
-    // channel in any frame, as performance manager tracks it.
-    if (observing_pages_) {
-      base::WeakPtr<performance_manager::PageNode> page =
-          performance_manager::PerformanceManager::
-              GetPrimaryPageNodeForWebContents(contents);
-      if (page && page->UsesWebRTC()) {
-        [traits addIndex:kTraitWebRtcConnected];
-      }
+    if (!connected_.empty()) {
+      [traits addIndex:kTraitWebRtcConnected];
     }
     [owner_ arc_setTabTraits:traits];
   }
@@ -339,6 +354,22 @@ class EngineMediaSessionObserver
 
   void OnRecentlyAudible(bool audible) { UpdateTabTraits(); }
 
+  bool IsOwnFrame(content::GlobalRenderFrameHostId frame_id) const {
+    content::RenderFrameHost* rfh = content::RenderFrameHost::FromID(frame_id);
+    return rfh && content::WebContents::FromRenderFrameHost(rfh) ==
+                      web_contents();
+  }
+
+  void SetConnected(content::GlobalRenderFrameHostId frame_id,
+                    int lid,
+                    bool connected) {
+    bool changed = connected ? connected_.insert({frame_id, lid}).second
+                             : connected_.erase({frame_id, lid}) > 0;
+    if (changed) {
+      UpdateTabTraits();
+    }
+  }
+
   void StopObservingHelpers() {
     if (indicator_) {
       indicator_->RemoveObserver(this);
@@ -347,13 +378,6 @@ class EngineMediaSessionObserver
     if (vr_helper_) {
       vr_helper_->RemoveObserver(this);
       vr_helper_ = nullptr;
-    }
-    if (observing_pages_) {
-      observing_pages_ = false;
-      if (performance_manager::PerformanceManager::IsAvailable()) {
-        performance_manager::PerformanceManager::GetGraph()
-            ->RemovePageNodeObserver(this);
-      }
     }
     audible_subscription_ = {};
   }
@@ -386,7 +410,7 @@ class EngineMediaSessionObserver
   raw_ptr<vr::VrTabHelper> vr_helper_ = nullptr;
   base::CallbackListSubscription audible_subscription_;
   bool audible_subscribed_ = false;
-  bool observing_pages_ = false;
+  std::set<std::pair<content::GlobalRenderFrameHostId, int>> connected_;
   mojo::Receiver<media_session::mojom::MediaSessionObserver> receiver_{this};
   MediaSessionInfoPtr info_;
   std::vector<MediaSessionAction> actions_;

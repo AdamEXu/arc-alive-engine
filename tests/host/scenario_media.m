@@ -613,26 +613,14 @@ HOST_SCENARIO(media) {
                         @" new Promise(r => setTimeout(r, 3000))]);"
                         @" window.arcPcs.forEach(p => p.close()); window.arcPcs = null; })(); 1",
                         ^(NSString* closed) {
-                          HostWaitUntil(6, ^BOOL {
+                          HostWaitUntil(10, ^BOOL {
                             return ![contents.tabTraits containsIndex:13];
-                          }, ^(BOOL closedClears) {
-                            HostLog(@"tabTraits after close(): 13 %@ (Chromium's "
-                                    @"performance manager may keep it until "
-                                    @"the document goes away)",
-                                    closedClears ? @"cleared" : @"kept");
-                            [contents.navigationController reload];
-                            HostWaitUntil(10, ^BOOL {
-                              return ![contents.tabTraits containsIndex:13];
-                            }, ^(BOOL cleared) {
-                              HostExpect(cleared, @"tabTraits drops 13 once the "
-                                                  @"WebRTC document goes away (%@)",
-                                         contents.tabTraits);
-                              HostWaitUntil(10, ^BOOL {
-                                return !contents.isLoading;
-                              }, ^(BOOL loaded) {
-                                next();
-                              });
-                            });
+                          }, ^(BOOL cleared) {
+                            HostExpect(cleared, @"tabTraits drops 13 after "
+                                                @"close() of the last peer "
+                                                @"connection (%@)",
+                                       contents.tabTraits);
+                            next();
                           });
                         });
                });

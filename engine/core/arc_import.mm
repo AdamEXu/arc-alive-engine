@@ -42,6 +42,8 @@
 #include "components/user_data_importer/common/importer_data_types.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
+#include "extensions/browser/disable_reason.h"
+#include "extensions/browser/extension_registrar.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/extension_l10n_util.h"
@@ -710,15 +712,19 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
     }
   }
 
-  // Installs through the context's normal extension entry points, so the
-  // app hears of each one through its usual extension callbacks.
+  // Installs Web Store extensions through the context's normal entry point,
+  // so the app hears of each one through its usual extension callbacks.
+  // Unpacked ones are skipped: their folder belongs to the other browser and
+  // installing them turns on developer mode; extensions disabled in the
+  // source stay disabled (runtime-observations.md 13.3).
   void InstallExtensions(std::vector<aimport::SourceExtension> sources) {
     ArcBrowserContextExtensions* extensions = context_.extensions;
     extensions::ExtensionRegistry* registry =
         extensions::ExtensionRegistry::Get(profile_);
     std::vector<aimport::SourceExtension> wanted;
     for (auto& source : sources) {
-      if ((!allowed_extensions_ ||
+      if (!source.unpacked &&
+          (!allowed_extensions_ ||
            allowed_extensions_->count(source.id)) &&
           !registry->GetInstalledExtension(source.id)) {
         wanted.push_back(std::move(source));
@@ -743,24 +749,24 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
                              job->EndCategory();
                            },
                            job, failures));
-    void (^installed)(NSString*, NSUInteger) = ^(NSString*, NSUInteger result) {
-      if (result != 0) {
-        ++*failures;
-      }
-      done.Run();
-    };
+    raw_ptr<Profile> profile = profile_;
     for (const auto& source : wanted) {
-      if (source.unpacked) {
-        [extensions
-            installExtensionFromUnpackedPath:base::SysUTF8ToNSString(
-                                                 source.path.value())
-                                  completion:installed];
-      } else {
-        [extensions
-            installExtensionFromWebstore:base::SysUTF8ToNSString(source.id)
-                              unattended:YES
-                              completion:installed];
-      }
+      std::string id = source.id;
+      bool disable = source.disabled;
+      [extensions
+          installExtensionFromWebstore:base::SysUTF8ToNSString(id)
+                            unattended:YES
+                            completion:^(NSString*, NSUInteger result) {
+                              if (result != 0) {
+                                ++*failures;
+                              } else if (disable && profile) {
+                                extensions::ExtensionRegistrar::Get(profile)
+                                    ->DisableExtension(
+                                        id, {extensions::disable_reason::
+                                                 DISABLE_USER_ACTION});
+                              }
+                              done.Run();
+                            }];
     }
   }
 

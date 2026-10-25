@@ -219,9 +219,10 @@ static void RunFixtureImports(HostDelegate* host,
               [info.name isEqualToString:@"Import Unpacked Extension"];
           storeInstalled |= [info.name isEqualToString:@"Import Store Extension"];
         }
-        HostExpect(unpackedInstalled && !storeInstalled,
-                   @"Chrome import 0x80: installs the allowed unpacked source "
-                   @"extension only (%d %d)",
+        HostExpect(!unpackedInstalled && !storeInstalled,
+                   @"Chrome import 0x80: skips the unpacked source extension "
+                   @"even when allowed, installs nothing outside the allow "
+                   @"list (%d %d)",
                    unpackedInstalled, storeInstalled);
         SearchHistory(context, @"Imported Chrome Page", ^(BOOL found) {
           HostExpect(found, @"Chrome import: history visible to searchHistory:");

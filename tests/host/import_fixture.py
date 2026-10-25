@@ -70,7 +70,7 @@ def create(root):
             unpacked_id(unpacked): {'location': 4, 'path': unpacked,
                                     'from_webstore': False},
             webstore_id: {'location': 1, 'path': webstore_id + '/2.0_0',
-                          'from_webstore': True},
+                          'from_webstore': True, 'disable_reasons': [1]},
             'mhjfbmdgcfjbbpaeojofohoefgiehjai': {
                 'location': 5, 'path': 'pdf', 'from_webstore': False},
             'nmmhkkegccagdldgiimedpiccmgmieda': {
