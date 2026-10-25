@@ -1,0 +1,35 @@
+diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+index 0afdeb691c..feb4f5448d 100644
+--- a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
++++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+@@ -420,9 +420,30 @@ std::unique_ptr<VideoOverlayWindowViews> VideoOverlayWindowViews::Create(
+   return overlay_window;
+ }
+ 
++using EmbedderVideoOverlayWindowFactory =
++    std::unique_ptr<content::VideoOverlayWindow> (*)(
++        content::VideoPictureInPictureWindowController*);
++
++namespace {
++EmbedderVideoOverlayWindowFactory g_embedder_video_overlay_window_factory =
++    nullptr;
++}  // namespace
++
++// arc-alive: lets an embedder that hosts the Picture-in-Picture window itself
++// supply the overlay window (declared by the embedder, not in a header).
++void SetEmbedderVideoOverlayWindowFactory(
++    EmbedderVideoOverlayWindowFactory factory);
++void SetEmbedderVideoOverlayWindowFactory(
++    EmbedderVideoOverlayWindowFactory factory) {
++  g_embedder_video_overlay_window_factory = factory;
++}
++
+ // static
+ std::unique_ptr<content::VideoOverlayWindow> CreateVideoOverlayWindow(
+     content::VideoPictureInPictureWindowController* controller) {
++  if (g_embedder_video_overlay_window_factory) {
++    return g_embedder_video_overlay_window_factory(controller);
++  }
+   return VideoOverlayWindowViews::Create(controller);
+ }
+ 
