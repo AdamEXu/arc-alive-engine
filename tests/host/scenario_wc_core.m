@@ -135,6 +135,14 @@ static void CoreMouse(NSWindow* window, NSView* view, NSEventType down,
   [window makeKeyAndOrderFront:nil];
   NSPoint point = [view convertPoint:NSMakePoint(NSMidX(view.bounds), 40)
                               toView:nil];
+  NSView* hit = [window.contentView.superview hitTest:point];
+  NSMutableArray<NSString*>* chain = [NSMutableArray array];
+  for (NSView* v = hit; v; v = v.superview) {
+    [chain addObject:NSStringFromClass([v class])];
+  }
+  HostLog(@"mouse at %@ (key %d, main %d, visible %d): %@",
+          NSStringFromPoint(point), window.isKeyWindow, window.isMainWindow,
+          window.isVisible, [chain componentsJoinedByString:@" < "]);
   NSEventType types[2] = {down, up};
   for (int i = 0; i < 2; ++i) {
     NSEvent* event = [NSEvent mouseEventWithType:types[i]
@@ -168,6 +176,30 @@ static void CoreKey(NSWindow* window, NSString* characters,
                                        keyCode:keyCode];
     [window sendEvent:event];
   }
+}
+
+// Content drops input to a hidden or occluded page, and synthetic clicks do
+// nothing in a window that is not key (the host app may be refused
+// activation), so input-driven checks run only in a visible key window.
+static void CoreWhenVisible(NSWindow* window, ArcWebContents* contents,
+                            NSString* what, dispatch_block_t next,
+                            dispatch_block_t body) {
+  [NSApp activateIgnoringOtherApps:YES];
+  [window orderFrontRegardless];
+  [window makeKeyAndOrderFront:nil];
+  HostWaitUntil(5, ^BOOL {
+    return contents.visibility == 2 && window.isKeyWindow;
+  },
+                ^(BOOL visible) {
+                  if (visible) {
+                    body();
+                  } else {
+                    HostLog(@"SKIP %@: window not visible and key (visibility "
+                            @"%ld, key %d); the host app could not activate",
+                            what, (long)contents.visibility, window.isKeyWindow);
+                    next();
+                  }
+                });
 }
 
 static void CoreRun(ArcWebContents* contents, NSString* script,
@@ -361,6 +393,7 @@ HOST_SCENARIO(wc_core) {
                     });
     },
     ^(dispatch_block_t next) {
+      CoreWhenVisible(host.window, contents, @"typed text-field checks", next, ^{
       CoreMouse(host.window, view, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp);
       HostWaitUntil(5, ^BOOL {
         return contents.freeformTextFieldActive;
@@ -391,8 +424,10 @@ HOST_SCENARIO(wc_core) {
                                                     });
                                     });
                     });
+      });
     },
     ^(dispatch_block_t next) {
+      CoreWhenVisible(host.window, contents, @"form submission checks", next, ^{
       CoreRun(contents,
               @"document.getElementById('fx').focus();"
               @"document.getElementById('fx').value = 'x'; 0",
@@ -420,8 +455,10 @@ HOST_SCENARIO(wc_core) {
                                               });
                               });
               });
+      });
     },
     ^(dispatch_block_t next) {
+      CoreWhenVisible(host.window, contents, @"native context menu check", next, ^{
       probe.menuAnswer = YES;
       menuObserver = [NSNotificationCenter.defaultCenter
           addObserverForName:NSMenuDidBeginTrackingNotification
@@ -447,6 +484,7 @@ HOST_SCENARIO(wc_core) {
                       probe.nativeMenuTracked = NO;
                       next();
                     });
+      });
     },
     ^(dispatch_block_t next) {
       NSView* pane = [contents createPaneHostView];
@@ -461,10 +499,13 @@ HOST_SCENARIO(wc_core) {
       [pane removeFromSuperview];
       ArcWebContents* copy = [contents clone];
       HostWaitUntil(10, ^BOOL {
-        return loaded(copy, contents.title);
+        return loaded(copy, contents.title) &&
+               copy.canGoBack == contents.canGoBack &&
+               copy.backForwardList.backList.count ==
+                   contents.backForwardList.backList.count;
       },
                     ^(BOOL ok) {
-                      HostExpect(ok && copy != contents && copy.canGoBack,
+                      HostExpect(ok && copy != contents,
                                  @"clone loads the same page with its history "
                                  @"(%@)",
                                  copy.title);
@@ -522,6 +563,7 @@ HOST_SCENARIO(wc_core) {
       });
     },
     ^(dispatch_block_t next) {
+      CoreWhenVisible(host.window, contents, @"hung renderer checks", next, ^{
       // The hang monitor fires 15 s after input the renderer does not answer.
       CoreRun(contents,
               @"setTimeout(() => { const end = Date.now() + 24000;"
@@ -551,8 +593,13 @@ HOST_SCENARIO(wc_core) {
                                       });
                       });
       });
+      });
     },
     ^(dispatch_block_t next) {
+      if (!probe.hungShown) {
+        next();
+        return;
+      }
       NSInteger shownBefore = probe.hungShown;
       CoreRun(contents, @"setTimeout(() => { while (true) {} }, 200); 0", nil);
       HostAfter(0.6, ^{

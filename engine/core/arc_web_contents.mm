@@ -1210,6 +1210,7 @@ class WebContentsBridge : public content::WebContentsObserver,
                                              context:_arc_context
                                              browser:_browser];
   [_browser takeOwnershipOfWebContents:wrapper];
+  [wrapper arc_updateNavigationState];
   raw->GetController().LoadIfNecessary();
   return wrapper;
 }
@@ -2348,6 +2349,11 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   content::OpenURLParams load(params);
   load.disposition = arc::ChromiumDispositionFromArc(disposition);
+  // Params taken from a navigation in the source still name its frame;
+  // NavigationController CHECKs that a new contents' load targets none.
+  load.frame_tree_node_id = content::FrameTreeNodeId();
+  load.should_replace_current_entry = false;
+  load.reload_type = content::ReloadType::NONE;
   raw->GetController().LoadURLWithParams(
       content::NavigationController::LoadURLParams(load));
   return raw;
