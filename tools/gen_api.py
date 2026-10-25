@@ -51,6 +51,11 @@ CONTAINER_DEFAULTS = {
     'NSMutableIndexSet': '[NSMutableIndexSet indexSet]',
 }
 
+# Initializer parameters whose name does not match the property they set.
+INIT_PARAM_PROPERTY = {
+    ('ArcSearchEngine', 'init'): 'name',
+}
+
 NSOBJECT_SELECTORS = {'hash', 'isEqual:', 'init', 'description'}
 
 NON_COMPLETION_BLOCK_NAMES = {
@@ -189,10 +194,10 @@ def stub_body(c, m):
     if m.is_init_family:
         lines.append('  self = [super init];')
         lines.append('  if (self) {')
-        lines.append('    ArcStubLog(self, _cmd);')
         props = {p.name.lower(): p for p in c.properties}
+        assigns = []
         for p in m.params:
-            prop = props.get(p.name.lower())
+            prop = props.get(INIT_PARAM_PROPERTY.get((c.name, p.name), p.name).lower())
             if not prop or is_block(p.type):
                 continue
             if is_object_type(prop.type) != is_object_type(p.type):
@@ -202,7 +207,10 @@ def stub_body(c, m):
             value = p.name
             if 'copy' in prop.attrs:
                 value = '[%s copy]' % p.name
-            lines.append('    _%s = %s;' % (prop.name, value))
+            assigns.append('    _%s = %s;' % (prop.name, value))
+        if len(assigns) != len(m.params):
+            lines.append('    ArcStubLog(self, _cmd);')
+        lines.extend(assigns)
         lines.append('  }')
         lines.append('  return self;')
         lines.append('}')

@@ -376,7 +376,6 @@
 - (id)initWithEventType:(NSUInteger)eventType domCode:(id)domCode key:(id)key windowsVirtualKeyCode:(int)windowsVirtualKeyCode {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _eventType = eventType;
     _domCode = [domCode copy];
     _key = [key copy];
@@ -397,7 +396,6 @@
 - (id)initWithR:(unsigned char)r g:(unsigned char)g b:(unsigned char)b a:(unsigned char)a {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _r = r;
     _g = g;
     _b = b;
@@ -418,7 +416,6 @@
 - (id)initWithR:(float)r g:(float)g b:(float)b a:(float)a {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _r = r;
     _g = g;
     _b = b;
@@ -571,7 +568,6 @@
 - (id)initWithKey:(id)key value:(id)value {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _key = [key copy];
     _value = [value copy];
   }
@@ -588,7 +584,6 @@
 - (id)initWithKind:(NSInteger)kind value:(id)value {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _kind = kind;
     _value = [value copy];
   }
@@ -1140,7 +1135,7 @@
 - (id)init:(id)init keyword:(id)keyword url:(id)url faviconUrl:(id)faviconUrl {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
+    _name = [init copy];
     _keyword = [keyword copy];
     _url = [url copy];
     _faviconUrl = [faviconUrl copy];
@@ -1229,7 +1224,6 @@
 - (id)initWithReferenceText:(id)referenceText minimumCharacterCount:(NSInteger)minimumCharacterCount {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _referenceText = [referenceText copy];
     _minimumCharacterCount = minimumCharacterCount;
   }
@@ -1542,7 +1536,6 @@
 - (id)initCategoryId:(id)categoryId weight:(int)weight {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _categoryId = [categoryId copy];
     _weight = weight;
   }
@@ -2537,7 +2530,6 @@
 - (id)initWithBody:(id)body title:(id)title references:(id)references selectorsApplied:(id)selectorsApplied selectorsContentPct:(double)selectorsContentPct metaTags:(id)metaTags {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _body = [body copy];
     _title = [title copy];
     _references = [references copy];
@@ -2577,7 +2569,6 @@
 - (id)initWithAction:(NSUInteger)action {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _action = action;
   }
   return self;
@@ -2586,7 +2577,6 @@
 - (id)initWithAction:(NSUInteger)action value:(id)value {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _action = action;
     _value = value;
   }
@@ -2983,7 +2973,6 @@
 - (id)initWithType:(NSUInteger)type value:(int)value {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _type = type;
     _value = value;
   }
@@ -3065,7 +3054,6 @@
 - (id)initWithName:(id)name units:(id)units value:(NSUInteger)value {
   self = [super init];
   if (self) {
-    ArcStubLog(self, _cmd);
     _name = name;
     _units = units;
     _value = value;

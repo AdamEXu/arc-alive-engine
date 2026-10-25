@@ -19,6 +19,21 @@ mkdir -p "$dist"
 rm -rf "$fw"
 ditto "$src" "$fw"
 
+# Merge the x86_64 build (OUT_DIR_X64) into universal binaries when present.
+src_x64="$CHROMIUM_SRC/${OUT_DIR_X64:-out/Release_x64}/ArcCore.framework"
+if [[ -d "$src_x64" ]]; then
+  while IFS= read -r -d '' file; do
+    rel="${file#"$fw"/}"
+    if file -b "$file" | grep -q 'Mach-O' && [[ -f "$src_x64/$rel" ]]; then
+      lipo -create "$file" "$src_x64/$rel" -output "$file.universal"
+      mv "$file.universal" "$file"
+    fi
+  done < <(find "$fw/Versions/A" -type f -print0)
+  echo "merged x86_64 slices from $src_x64"
+else
+  echo "warning: no x86_64 build at $src_x64; packaging arm64 only" >&2
+fi
+
 versions="$fw/Versions/A"
 for lib in "$versions"/Libraries/*.dylib; do
   codesign "${sign_opts[@]}" "$lib"

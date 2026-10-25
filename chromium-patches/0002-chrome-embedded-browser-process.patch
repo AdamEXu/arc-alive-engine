@@ -1,5 +1,5 @@
 diff --git a/chrome/app/chrome_main.cc b/chrome/app/chrome_main.cc
-index 199142d671..1b1a87840c 100644
+index 199142d671..c8e7499858 100644
 --- a/chrome/app/chrome_main.cc
 +++ b/chrome/app/chrome_main.cc
 @@ -28,6 +28,7 @@
@@ -14,7 +14,7 @@ index 199142d671..1b1a87840c 100644
  #error Unknown platform.
  #endif
  
-+#if BUILDFLAG(IS_MAC)
++#if BUILDFLAG(IS_MAC) && !defined(BUILDING_CHROME_RENDERER)
 +namespace {
 +
 +struct EmbeddedChromeMain {
@@ -60,7 +60,7 @@ index 199142d671..1b1a87840c 100644
 +  }
 +  return rv;
 +}
-+#endif  // BUILDFLAG(IS_MAC)
++#endif  // BUILDFLAG(IS_MAC) && !defined(BUILDING_CHROME_RENDERER)
 +
  #if BUILDFLAG(IS_WIN)
  DLLEXPORT int __cdecl ChromeMain(HINSTANCE instance,
