@@ -57,6 +57,12 @@
 @property(nonatomic, strong) ArcWebContents* restored;
 @property(nonatomic, strong) ArcSessionID* restoredFrom;
 @property(nonatomic, copy) NSString* titleAtRestore;
+@property(nonatomic) BOOL restoreReturned;
+@property(nonatomic) BOOL announcedBeforeReturn;
+@property(nonatomic) BOOL loadingAtRestore;
+@property(nonatomic) NSInteger restoreCallbacks;
+@property(nonatomic) NSInteger otherAnnouncements;
+@property(nonatomic, weak) ArcBrowser* restoreBrowser;
 @end
 
 @implementation BrowserScenarioBrowserDelegate
@@ -67,6 +73,16 @@
   _restored = restoreWebContents;
   _restoredFrom = sessionId;
   _titleAtRestore = restoreWebContents.title;
+  _restoreCallbacks++;
+  _announcedBeforeReturn = !_restoreReturned;
+  _loadingAtRestore = restoreWebContents.isLoading || restoreWebContents.url != nil;
+  _restoreBrowser = browser;
+}
+
+- (void)browser:(ArcBrowser*)browser
+    didCreateNewWebContents:(ArcWebContents*)createNewWebContents
+                   isActive:(BOOL)active {
+  _otherAnnouncements++;
 }
 
 - (void)sidePanelWillUnhide:(ArcBrowserSidePanel*)sidePanel {
@@ -130,7 +146,11 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
                                     [[ArcSessionID alloc] initWithID:-1]],
                   @"%@: only that id is restorable (not the tab's id, not -1)",
                   name);
+              delegate.restoreReturned = NO;
+              delegate.restoreCallbacks = 0;
+              delegate.otherAnnouncements = 0;
               [browser restoreWebContentsWithSessionId:closedID];
+              delegate.restoreReturned = YES;
               HostWaitUntil(
                   15,
                   ^BOOL {
@@ -150,6 +170,18 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
                     HostExpect(
                         ![browser canRestoreWebContentsWithSessionId:closedID],
                         @"%@: a restored tab is no longer restorable", name);
+                    HostExpect(delegate.restoreCallbacks == 1 &&
+                                   !delegate.announcedBeforeReturn &&
+                                   delegate.restoreBrowser == browser &&
+                                   delegate.otherAnnouncements == 0 &&
+                                   delegate.loadingAtRestore,
+                               @"%@: announced once, only through "
+                               @"didRestoreWebContents: on the same browser after "
+                               @"restore returned, already loading its entry "
+                               @"(callbacks %ld, early %d, other %ld)",
+                               name, (long)delegate.restoreCallbacks,
+                               delegate.announcedBeforeReturn,
+                               (long)delegate.otherAnnouncements);
                     HostExpect(closedTitle.length &&
                                    [delegate.titleAtRestore isEqualToString:closedTitle],
                                @"%@: the restored tab has its title when announced "
