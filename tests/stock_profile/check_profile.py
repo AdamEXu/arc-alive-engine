@@ -21,6 +21,7 @@ parser.add_argument('user_data')
 parser.add_argument('before')
 parser.add_argument('--password', required=True)
 parser.add_argument('--device-id')
+parser.add_argument('--expect-reset', action='store_true')
 args = parser.parse_args()
 
 log = open(args.log, errors='replace').read()
@@ -48,9 +49,11 @@ check('<- didInitializeBrowserProcess' in log, 'browser process initialized')
 check(not re.search(r'FATAL|Check failed|DUMP_WILL_BE|NOTREACHED hit|'
                     r'Received signal|crashpad', log),
       'no CHECK, DUMP or crash in the log')
-check(not re.search(r'tracked_preferences_reset|[Pp]references? reset|'
-                    r'TrackedPreferencesReset|ResetOnLoad', log),
-      'no preference reset reported in the log')
+if not args.expect_reset:
+    check(not re.search(r'tracked_preferences_reset|[Pp]references? reset|'
+                        r'TrackedPreferencesReset|ResetOnLoad', log),
+          'no preference reset reported in the log')
+resets = 0
 check('tryToTerminate: deferred decision 1' in log, 'clean termination')
 
 check(after['exited_cleanly'] is True, 'Local State exited_cleanly = true')
@@ -67,20 +70,31 @@ for profile in stock.PROFILES:
     original = os.path.join(before_dir, profile, 'Secure Preferences')
     touched = not os.path.exists(original) or \
         secure != json.load(open(original))
-    check('preference_reset_time' not in secure.get('prefs', {}),
-          '%s: prefs.preference_reset_time absent' % profile)
+    reset = 'preference_reset_time' in secure.get('prefs', {})
+    resets += reset
+    if not args.expect_reset:
+        check(not reset, '%s: prefs.preference_reset_time absent' % profile)
+    changed = []
     check(a['exit_type'] == 'Normal', '%s: profile.exit_type = "Normal"' %
           profile)
     for path, value in b['tracked'].items():
         if path == 'extensions.settings':
             for ext_id, ext in value.items():
                 now = (a['tracked'].get(path) or {}).get(ext_id)
-                check(now is not None and now.get('path') == ext.get('path')
-                      and not now.get('disable_reasons'),
-                      '%s: unpacked extension %s kept and enabled' %
-                      (profile, ext_id))
+                kept = now is not None and now.get('path') == ext.get(
+                    'path') and not now.get('disable_reasons')
+                if args.expect_reset:
+                    print('      %s: unpacked extension %s %s' % (
+                        profile, ext_id, 'kept' if kept else 'not kept'))
+                else:
+                    check(kept, '%s: unpacked extension %s kept and enabled' %
+                          (profile, ext_id))
         else:
             now = a['tracked'].get(path)
+            if now != value:
+                changed.append(path)
+            if args.expect_reset:
+                continue
             check(now == value, '%s: %s unchanged' % (profile, path))
             if now != value and isinstance(now, dict) and \
                     isinstance(value, dict):
@@ -88,6 +102,9 @@ for profile in stock.PROFILES:
                     if now.get(key) != value.get(key):
                         print('      %s: %r -> %r' % (key, value.get(key),
                                                      now.get(key)))
+    if args.expect_reset:
+        print('      %s: reset_time %s, changed tracked values: %s' % (
+            profile, 'set' if reset else 'absent', ', '.join(changed) or '-'))
     problems = stock.verify_protection(secure, args.password, dev_id)
     check(not problems, '%s: every Secure Preferences authenticator valid%s' %
           (profile, (' (' + ', '.join(problems[:5]) + ')') if problems else ''))
@@ -113,6 +130,11 @@ for profile in stock.PROFILES:
         print('      ' + d)
     print('      %s: Secure Preferences %s by the engine' %
           (profile, 'rewritten' if touched else 'not rewritten'))
+
+if args.expect_reset:
+    check(resets == len(stock.PROFILES),
+          'wrong Safe Storage key: every profile reset its protected '
+          'preferences (%d of %d)' % (resets, len(stock.PROFILES)))
 
 feature_state_path = os.path.join(args.user_data, 'ChromeFeatureState')
 if os.path.exists(feature_state_path):

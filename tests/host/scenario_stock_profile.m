@@ -1,11 +1,16 @@
 // Stock-written profiles (tests/stock_profile/run.sh): every profile of the
 // synthetic user-data-dir loads, keeps its default search engine and its
 // unpacked extension, and stays up long enough for Chromium's deferred
-// tracked-preference revalidation with the Safe Storage key to run.
+// tracked-preference revalidation with the Safe Storage key to run. With
+// --host-expect-pref-reset (WRONG_KEY=1) the protected search engines have
+// reset to the build's default (google.com) and the extension is only logged.
 
 #import "host.h"
 
 static void ExpectSearchEngine(ArcBrowserContext* context, NSString* keyword) {
+  if (HostOption(@"host-expect-pref-reset", nil)) {
+    keyword = @"google.com";
+  }
   ArcSearchEngine* engine = [context.preferences getDefaultSearchEngine];
   HostExpect([engine.keyword isEqualToString:keyword],
              @"%@: default search engine %@ (got %@)",
@@ -47,7 +52,13 @@ HOST_SCENARIO(stock_profile) {
               found = info.enabled;
             }
           }
-          HostExpect(found, @"Profile 1: unpacked extension loaded and enabled");
+          if (HostOption(@"host-expect-pref-reset", nil)) {
+            HostLog(@"Profile 1: unpacked extension %@ after the reset",
+                    found ? @"enabled" : @"not enabled");
+          } else {
+            HostExpect(found,
+                       @"Profile 1: unpacked extension loaded and enabled");
+          }
         }
         if (hidden) {
           ExpectSearchEngine(hidden, @"ecosia.org");

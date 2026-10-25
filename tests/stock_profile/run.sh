@@ -8,6 +8,9 @@
 # (--arc-alive-keychain-create-password), so the ad-hoc signed host reads it
 # without a Keychain prompt; an item added with security(1) prompts.
 # KEYCHAIN=mock: Chromium's mock key ("mock_password", --use-mock-keychain).
+# WRONG_KEY=1: the profile is written with one Safe Storage password and the
+# engine runs with another, so every encrypted hash fails (Q74, 11.1) and the
+# enforced tracked preferences must reset.
 # Default scenario: stock_profile (loads all three profiles). SCENARIOS="" runs
 # without scenarios (the host quits 8 s after its first load), for hosts built
 # before scenario_stock_profile.m existed.
@@ -34,6 +37,14 @@ else
   keychain_args=(--arc-alive-keychain-service="$service"
                  --arc-alive-keychain-create-password="$password")
 fi
+profile_password="$password"
+check_args=()
+if [[ -n "${WRONG_KEY:-}" && "$keychain_mode" != mock ]]; then
+  profile_password="$(openssl rand -base64 16)"
+  check_args=(--expect-reset)
+  keychain_args+=(--host-expect-pref-reset=1)
+fi
+python3 "$here/check_seed.py"
 
 had_defaults=0
 old_disabled="$(defaults read "$host_domain" chromiumDisabledFeatures 2>/dev/null)" && had_defaults=1
@@ -50,7 +61,7 @@ cleanup() {
 trap cleanup EXIT
 
 python3 "$root/tools/make_stock_profile.py" create "$user_data" \
-  --password "$password" --extension-dir "$here/fixtures/unpacked"
+  --password "$profile_password" --extension-dir "$here/fixtures/unpacked"
 python3 "$root/tools/make_stock_profile.py" snapshot "$user_data" "$out/before.json"
 [[ -e "$out/profile-before" ]] && /usr/bin/trash "$out/profile-before"
 cp -R "$out/profile" "$out/profile-before"
@@ -76,4 +87,4 @@ wait "$pid" 2>/dev/null || true
 
 grep -E '^\[host|CHECK' "$out/run.log" | tail -n 40 || true
 python3 "$here/check_profile.py" "$out/run.log" "$user_data" "$out/before.json" \
-  --password "$password"
+  --password "$password" ${check_args[@]+"${check_args[@]}"}
