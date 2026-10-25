@@ -22,6 +22,7 @@
 #include "components/translate/core/browser/translate_step.h"
 #include "components/translate/core/common/translate_errors.h"
 #include "content/public/browser/web_contents.h"
+#include "net/base/network_change_notifier.h"
 #include "ui/base/l10n/l10n_util.h"
 
 namespace arc {
@@ -207,6 +208,18 @@ void InstallTranslateUI() {
   std::string source = manager->GetLanguageState()->source_language();
   if (source.empty()) {
     source = language_detection::kUnknownLanguageCode;
+  }
+  // Chromium refuses to translate offline and in builds without a Google API
+  // key; TranslatePage would then never finish, so report it as an error.
+  if (!manager->CanManuallyTranslate()) {
+    TranslateBubbleFactory::Show(
+        nullptr, self.arc_webContents, translate::TRANSLATE_STEP_TRANSLATE_ERROR,
+        source, target,
+        net::NetworkChangeNotifier::IsOffline()
+            ? translate::TranslateErrors::NETWORK
+            : translate::TranslateErrors::INITIALIZATION_ERROR,
+        /*is_user_gesture=*/true);
+    return;
   }
   manager->TranslatePage(source, target, /*triggered_from_menu=*/true,
                          translate::TranslationType::kManualUiInitialTranslation);

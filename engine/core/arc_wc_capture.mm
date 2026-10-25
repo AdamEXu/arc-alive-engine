@@ -16,14 +16,10 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
-#include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_agent_host_client.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
-#include "skia/ext/skia_utils_mac.h"
-#include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/size.h"
 
 namespace arc {
 namespace {
@@ -35,19 +31,27 @@ using ImageCompletion = void (^)(NSImage*);
 constexpr double kMaxCaptureHeight = 16384;
 constexpr base::TimeDelta kCaptureTimeout = base::Seconds(20);
 
-// Captures the whole document through the DevTools protocol, as DevTools'
-// "Capture full size screenshot" does: Page.getLayoutMetrics for the content
-// size, then Page.captureScreenshot with captureBeyondViewport. Deletes
-// itself when done.
-class FullPageCapture : public content::DevToolsAgentHostClient {
+// Captures through the DevTools protocol, as DevTools' "Capture full size
+// screenshot" does: Page.getLayoutMetrics, then Page.captureScreenshot (with
+// captureBeyondViewport for the full page). Unlike CopyFromSurface this also
+// works while the contents is hidden or occluded, when the renderer produces
+// no frames. Deletes itself when done.
+class PageCapture : public content::DevToolsAgentHostClient {
  public:
-  static void Start(content::WebContents* contents, ImageCompletion completion) {
-    (new FullPageCapture(completion))->Begin(contents);
+  // A null `region` captures the whole document; otherwise `region` is in
+  // points relative to the top left of the visible viewport.
+  static void Start(content::WebContents* contents,
+                    std::optional<CGRect> region,
+                    ImageCompletion completion) {
+    content::RenderWidgetHostView* view = contents->GetRenderWidgetHostView();
+    float scale = view ? view->GetDeviceScaleFactor() : 1.0f;
+    (new PageCapture(region, scale > 0 ? scale : 1.0f, completion))
+        ->Begin(contents);
   }
 
-  FullPageCapture(const FullPageCapture&) = delete;
-  FullPageCapture& operator=(const FullPageCapture&) = delete;
-  ~FullPageCapture() override = default;
+  PageCapture(const PageCapture&) = delete;
+  PageCapture& operator=(const PageCapture&) = delete;
+  ~PageCapture() override = default;
 
   // content::DevToolsAgentHostClient:
   void DispatchProtocolMessage(content::DevToolsAgentHost* agent_host,
@@ -75,8 +79,12 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
   }
 
  private:
-  explicit FullPageCapture(ImageCompletion completion)
-      : completion_([completion copy]) {}
+  PageCapture(std::optional<CGRect> region,
+              float device_scale,
+              ImageCompletion completion)
+      : region_(region),
+        device_scale_(device_scale),
+        completion_([completion copy]) {}
 
   void Begin(content::WebContents* contents) {
     host_ = content::DevToolsAgentHost::GetOrCreateFor(contents);
@@ -86,7 +94,7 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
       return;
     }
     timeout_.Start(FROM_HERE, kCaptureTimeout,
-                   base::BindOnce(&FullPageCapture::Finish,
+                   base::BindOnce(&PageCapture::Finish,
                                   weak_factory_.GetWeakPtr(), nil));
     metrics_id_ = Send("Page.getLayoutMetrics", base::DictValue());
   }
@@ -105,33 +113,51 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
   }
 
   void OnLayoutMetrics(const base::DictValue* result) {
-    std::optional<double> width =
-        result ? result->FindDoubleByDottedPath("cssContentSize.width")
-               : std::nullopt;
-    std::optional<double> height =
-        result ? result->FindDoubleByDottedPath("cssContentSize.height")
-               : std::nullopt;
-    if (!width || !height || *width <= 0 || *height <= 0) {
+    auto find = [result](const char* path) -> double {
+      std::optional<double> value =
+          result ? result->FindDoubleByDottedPath(path) : std::nullopt;
+      return value.value_or(0);
+    };
+    double css_width = find("cssContentSize.width");
+    double css_height = find("cssContentSize.height");
+    if (css_width <= 0 || css_height <= 0) {
       Finish(nil);
       return;
     }
-    // contentSize is in DIPs (points), cssContentSize in CSS pixels; they
-    // differ by the page zoom.
-    std::optional<double> dip_width =
-        result->FindDoubleByDottedPath("contentSize.width");
-    double zoom = dip_width && *dip_width > 0 ? *dip_width / *width : 1.0;
-    double css_height = std::min(*height, kMaxCaptureHeight / zoom);
-    point_size_ = NSMakeSize(*width * zoom, css_height * zoom);
+    // contentSize is in physical pixels (CSS pixels times page zoom times
+    // device scale); points are CSS pixels times page zoom.
+    double content_width = find("contentSize.width");
+    double zoom =
+        content_width > 0 ? content_width / device_scale_ / css_width : 1.0;
 
     base::DictValue clip;
-    clip.Set("x", 0);
-    clip.Set("y", 0);
-    clip.Set("width", *width);
-    clip.Set("height", css_height);
+    if (region_) {
+      CGRect viewport = CGRectMake(0, 0,
+                                   find("cssVisualViewport.clientWidth") * zoom,
+                                   find("cssVisualViewport.clientHeight") * zoom);
+      CGRect bounds =
+          CGRectIntersection(CGRectStandardize(*region_), viewport);
+      if (CGRectIsNull(bounds) || CGRectIsEmpty(bounds)) {
+        Finish(nil);
+        return;
+      }
+      point_size_ = bounds.size;
+      clip.Set("x", find("cssVisualViewport.pageX") + bounds.origin.x / zoom);
+      clip.Set("y", find("cssVisualViewport.pageY") + bounds.origin.y / zoom);
+      clip.Set("width", bounds.size.width / zoom);
+      clip.Set("height", bounds.size.height / zoom);
+    } else {
+      double height = std::min(css_height, kMaxCaptureHeight / zoom);
+      point_size_ = NSMakeSize(css_width * zoom, height * zoom);
+      clip.Set("x", 0);
+      clip.Set("y", 0);
+      clip.Set("width", css_width);
+      clip.Set("height", height);
+    }
     clip.Set("scale", 1);
     base::DictValue params;
     params.Set("format", "png");
-    params.Set("captureBeyondViewport", true);
+    params.Set("captureBeyondViewport", !region_.has_value());
     params.Set("fromSurface", true);
     params.Set("clip", std::move(clip));
     screenshot_id_ = Send("Page.captureScreenshot", std::move(params));
@@ -169,6 +195,8 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
                                                                this);
   }
 
+  std::optional<CGRect> region_;
+  float device_scale_;
   ImageCompletion completion_;
   scoped_refptr<content::DevToolsAgentHost> host_;
   int last_id_ = 0;
@@ -177,7 +205,7 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
   NSSize point_size_ = NSZeroSize;
   bool finished_ = false;
   base::OneShotTimer timeout_;
-  base::WeakPtrFactory<FullPageCapture> weak_factory_{this};
+  base::WeakPtrFactory<PageCapture> weak_factory_{this};
 };
 
 }  // namespace
@@ -190,51 +218,27 @@ class FullPageCapture : public content::DevToolsAgentHostClient {
 
 - (void)captureFullPage:(void (^)(NSImage*))fullPage {
   content::WebContents* contents = self.arc_webContents;
-  if (!contents || !contents->GetRenderWidgetHostView()) {
+  if (!contents) {
     ArcPostCompletion(fullPage, ^{
       fullPage(nil);
     });
     return;
   }
-  arc::FullPageCapture::Start(contents, fullPage);
+  arc::PageCapture::Start(contents, std::nullopt, fullPage);
 }
 
 // `region` is in points in the coordinate space of nativeView (origin at the
 // top left of the page viewport); it is clipped to the viewport.
 // TODO(arc-alive): spec-questions.md Q60.
 - (void)captureRegion:(CGRect)region completion:(void (^)(NSImage*))completion {
-  void (^callback)(NSImage*) = [completion copy];
   content::WebContents* contents = self.arc_webContents;
-  content::RenderWidgetHostView* view =
-      contents ? contents->GetRenderWidgetHostView() : nullptr;
-  CGRect bounds = CGRectZero;
-  if (view) {
-    gfx::Size size = view->GetViewBounds().size();
-    bounds = CGRectIntersection(
-        CGRectStandardize(region),
-        CGRectMake(0, 0, size.width(), size.height()));
-  }
-  if (!view || CGRectIsEmpty(bounds) || CGRectIsNull(bounds)) {
-    ArcPostCompletion(callback, ^{
-      callback(nil);
+  if (!contents) {
+    ArcPostCompletion(completion, ^{
+      completion(nil);
     });
     return;
   }
-  gfx::Rect source(static_cast<int>(CGRectGetMinX(bounds)),
-                   static_cast<int>(CGRectGetMinY(bounds)),
-                   static_cast<int>(CGRectGetWidth(bounds)),
-                   static_cast<int>(CGRectGetHeight(bounds)));
-  NSSize pointSize = NSMakeSize(source.width(), source.height());
-  view->CopyFromSurface(
-      source, gfx::Size(), base::Seconds(5),
-      base::BindOnce(^(const content::CopyFromSurfaceResult& result) {
-        NSImage* image =
-            result.has_value() ? skia::SkBitmapToNSImage(result->bitmap) : nil;
-        image.size = pointSize;
-        ArcPostCompletion(callback, ^{
-          callback(image);
-        });
-      }));
+  arc::PageCapture::Start(contents, region, completion);
 }
 
 @end

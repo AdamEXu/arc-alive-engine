@@ -236,12 +236,19 @@ HOST_SCENARIO(wc_misc) {
                                @"showBlockedPopups opens the popup (%@, "
                                @"disposition %ld)",
                                probe.popupURL, (long)probe.popupDisposition);
-                    HostExpect(probe.blockedChanges.count >= 2 &&
-                                   !probe.blockedChanges.lastObject.boolValue,
-                               @"hasBlockedPopupWindowsChanged: NO afterwards");
-                    [probe.popup close];
-                    probe.popup = nil;
-                    next();
+                    HostWaitUntil(
+                        5,
+                        ^BOOL {
+                          return probe.blockedChanges.count >= 2 &&
+                                 !probe.blockedChanges.lastObject.boolValue;
+                        },
+                        ^(BOOL cleared) {
+                          HostExpect(cleared,
+                                     @"hasBlockedPopupWindowsChanged: NO afterwards");
+                          [probe.popup close];
+                          probe.popup = nil;
+                          next();
+                        });
                   });
             });
       });

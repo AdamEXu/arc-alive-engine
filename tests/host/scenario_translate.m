@@ -157,11 +157,26 @@ HOST_SCENARIO(translate) {
   TranslateProbe* probe = g_translateProbe;
   [contents setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
 
+  [NSApp activateIgnoringOtherApps:YES];
+  [host.window makeKeyAndOrderFront:nil];
   HostWaitUntil(
       10, ^BOOL { return [NSData dataWithContentsOfURL:url] != nil; },
       ^(BOOL up) {
         HostExpect(up, @"local test server answers");
         [contents.navigationController load:url initiatorOrigin:nil];
+        // Chromium detects the page language on the first full lifecycle
+        // update after parsing, which an occluded window (a locked or asleep
+        // test machine) never runs. A DevTools screenshot forces one.
+        HostWaitUntil(
+            10, ^BOOL { return [contents.title isEqualToString:@"Bonjour"]; },
+            ^(BOOL loaded) {
+              if (contents.visibility != 2) {
+                HostLog(@"window not visible (%ld), forcing a frame",
+                        (long)contents.visibility);
+                [contents captureFullPage:^(NSImage* image){
+                }];
+              }
+            });
         HostWaitUntil(
             20,
             ^BOOL {
@@ -188,19 +203,20 @@ HOST_SCENARIO(translate) {
                       return probe.completeLanguage != nil || probe.error >= 0;
                     },
                     ^(BOOL finished) {
-                      HostExpect(probe.inProgress,
-                                 @"webContentsShowTranslateInProgress: sent");
                       HostExpect(finished,
                                  @"translate completes or reports an error");
                       if (probe.error >= 0) {
                         HostExpect(probe.error > 0 && probe.error < 11 &&
                                        probe.onError == probe.error,
                                    @"translate error %d delivered to both "
-                                   @"callbacks (network failure tolerated)",
+                                   @"callbacks (no network or no API key "
+                                   @"tolerated)",
                                    probe.error);
                         TranslateFinish(contents, done);
                         return;
                       }
+                      HostExpect(probe.inProgress,
+                                 @"webContentsShowTranslateInProgress: sent");
                       HostExpect([probe.completeLanguage isEqualToString:@"English"] &&
                                      [probe.onCompleteLanguage
                                          isEqualToString:@"English"],

@@ -81,13 +81,13 @@ HOST_SCENARIO(capture) {
                     NSArray* size = [NSJSONSerialization
                         JSONObjectWithData:[result ?: @"[]"
                                                dataUsingEncoding:NSUTF8StringEncoding]
-                                   options:0
+                                   options:NSJSONReadingFragmentsAllowed
                                      error:nil];
                     if ([size isKindOfClass:[NSString class]]) {
                       size = [NSJSONSerialization
                           JSONObjectWithData:[(NSString*)size
                                                  dataUsingEncoding:NSUTF8StringEncoding]
-                                     options:0
+                                     options:NSJSONReadingFragmentsAllowed
                                        error:nil];
                     }
                     double width = [size isKindOfClass:[NSArray class]] && size.count == 3
