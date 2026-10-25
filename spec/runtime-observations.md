@@ -958,7 +958,7 @@ fatal error on 12 or more (Chromium's `NEW_SPLIT_VIEW` is 12).
 | 7 | treated like 3 |
 | 8 | incognito |
 | 9 | split view (the app turns 1 or 2 into 9 when Option is held) |
-| 10 | special handling |
+| 10 | Little Arc window, without a profile choice (14.2; corrects "special handling") |
 | 11 | treated like 3 |
 
 - The policy return is a disposition: with no delegate the app returns the
@@ -2112,6 +2112,9 @@ current behavior as described in its question.
   opening commands go through the contents' delegate as page-opened contents.
   Matches except for the split-view item. Confidence: medium for the
   dispositions and the split-view trap, low for the per-context item lists.
+- Amended by 14.2 (Q130): stock's link menu (report 004) also has Open Link
+  in Split View and Open Link in Little Arc, both the engine's own items, sent
+  as dispositions 9 and 10.
 
 ### 13.6 Tab trait 13 (Q127)
 
@@ -2127,3 +2130,141 @@ current behavior as described in its question.
   away. Keeping Chromium's performance manager state (clears on document
   teardown) is acceptable until the experiment, since the app only shows an
   indicator. Differs (suggested). Confidence: low.
+
+## 14. Answers to implementation questions, sixth batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+call sites, Swift type metadata and switch tables; the framework's load
+commands, segment sizes and symbol-table counts, and the presence of menu
+labels only; no engine code read or disassembled); the stock boundary traces
+of integration rounds 1 to 3 (synthetic test pages only); integration report
+004; public Chromium 156.0.8078.48 source. Question numbers refer to
+open-questions.md, "Implementation questions (handoff v6)". Scripts:
+`tools/re/q-handoff6/`. "Differs" marks answers that contradict arc-alive's
+current behavior as described in its question.
+
+### 14.1 Announcing a restored tab (Q129)
+
+- Observed on stock in three runs (rounds 1 to 3, steps `archive-tab` then
+  `restore-closed`): `restoreWebContentsWithSessionId:` returns first, then
+  `browser:didRestoreWebContents:withSessionId:` arrives on the main thread
+  (it had returned 47 to 53 ms after the restore call returned). Nothing
+  announces the contents earlier: no `browser:didCreateNewWebContents:isActive:`, no UI
+  delegate callback, no `didCreateNewWebContent:` for it.
+- Report 004 read the contents' class in that callback (a KVO subclass on
+  stock) as "already observed before the callback". The boundary logger
+  formats arguments after the call returns, so the class shows the state
+  after the app's handler ran. Inside the callback the app wraps the contents
+  and attaches itself: `setUIDelegate:`, the DevTools, media session,
+  top band color, BoostIDE and navigation delegates, an observer on the
+  navigation controller and on the thumbnails generator, a `diagnosticId`
+  read and `ignoreDisablePiPAttribute:`; it also adds key-value observers,
+  which is what turns the class into the KVO subclass. Then the engine sends
+  `didChangeAvailableMediaActions:` and `webContentsRenderViewReady:` for the
+  restored contents.
+- The app does not load the restored contents: no `load...` call on its
+  navigation controller in the step. The app's handler attaches every
+  restored contents it is given, as long as the window that owns that
+  `ArcBrowser` is still alive; it checks nothing on the contents first.
+- So on arc-alive the plain class after the callback means the app's attach
+  did not run for that object. Within the interface that happens when the
+  callback reaches a browser delegate whose window model is gone (for
+  example the delegate of a different `ArcBrowser` than the one
+  `restoreWebContentsWithSessionId:` was called on), or when the callback is
+  not delivered to `ArcBrowser.delegate` on the main thread. A blank page
+  with the URL shown in the sidebar also points at a contents that never
+  committed its restored entry.
+- Engine behavior: on `restoreWebContentsWithSessionId:` create the
+  contents in the receiving browser's context, restore the tab-restore
+  entry's navigation history into it and start loading its current entry
+  (as Chromium's tab restore does, without waiting for the app), give it the
+  restore id as `sessionId`, and return. Afterwards, asynchronously on the
+  main thread, call `browser:didRestoreWebContents:withSessionId:` exactly
+  once on the delegate of that same `ArcBrowser`, with that contents and the
+  requested id. Do not announce it any other way. `url`, `title` and the back
+  and forward list must already reflect the restored entry when the callback
+  runs, and title changes after the commit must be sent the usual way. The
+  contents may be created hidden; the app shows it through `nativeView`.
+  Differs (timing and target need checking; the callback and its arguments
+  match). Confidence: high for the stock sequence, the absence of an earlier
+  announcement and the app not loading; low for the arc-alive cause.
+
+### 14.2 Open Link in Split View and in Little Arc (Q130)
+
+- Both items are the engine's: their labels are in the framework, not in
+  the app binary or any app resource, and the app returns NO from
+  `willShowContextMenu:withElement:` and makes no call on the `ArcMenuModel`
+  (report 004), so it adds nothing to the menu.
+- The app's conversion of an engine disposition (the one converter used for
+  `navigationDisposition`, the policy return and `didCreateNewWebContent:`,
+  10.5) maps 9 to its split-view case and 10 to its Little Arc case. The app's
+  Little Arc case carries an optional profile; for 10 the converter sets none,
+  so the app picks the profile itself. No other engine value reaches the
+  Little Arc case.
+- Engine behavior: Open Link in Split View opens the link as page-opened
+  contents with disposition 9 (as arc-alive does); Open Link in Little Arc
+  does the same with disposition 10, announced with
+  `didCreateNewWebContent:targetURL:disposition:` like the other opening
+  commands (13.5). Item order on stock: Open Link in New
+  Tab, New Window, Split View, Little Arc, Incognito Window, then Save Link
+  As..., Copy Link Address, Inspect. Differs (Little Arc item missing).
+  Confidence: high that both are engine items and for 10 being the app's
+  Little Arc case; medium that the item sends 10 rather than opening a Little
+  Arc window another way (no stock trace of the item).
+
+### 14.3 Utility process memory samples (Q128)
+
+- Chromium's memory metrics emitter records one private-footprint sample per
+  process. Utility processes are split by service: the network service, the
+  audio service and the CDM service each have their own histogram, every
+  other utility process records a generic utility sample. Arc's
+  `utilityMemoryFootprintMb` is that generic sample, `networkServiceMemory...`
+  and `audioServiceMemory...` are the others (the audio one stays nil while no
+  audio service process runs).
+- Stock traces held one fully logged memory dump (round 2), whose first
+  delivery had exactly one utility value (16 MB) next to the browser, GPU,
+  network and first renderer values; no other traced run logged a memory
+  dump in full. The run had no second generic utility process
+  to tell the two readings apart.
+- Engine behavior: one `utilityMemoryFootprintMb` per generic utility
+  process, under the same batching rule as renderers and extensions (13.2):
+  at most one value per field per delivery, so a second utility process
+  starts a new delivery. Matches. Confidence: medium (per-process meaning from
+  Chromium and the 13.2 rule; one utility process per dump observed).
+
+### 14.4 Stock framework build (Q131)
+
+Observable facts of the stock `ArcCore` binary (Mach-O load commands,
+segment sizes, symbol-table counts):
+
+| | stock arm64 | stock x86_64 | arc-alive `b772e12`, arm64 |
+|---|---|---|---|
+| `__TEXT` | 216.1 MB (code 196.6 MB) | 236.6 MB (code 215.6 MB) | 241.5 MB (code 218.0 MB) |
+| `__DATA_CONST` | 10.2 MB | 10.3 MB | 12.2 MB |
+| `__DATA` (vm / file) | 3.0 / 1.2 MB | 3.0 / 1.2 MB | 4.1 / 1.3 MB |
+| `__LINKEDIT` | 0.7 MB | 2.2 MB | 3.4 MB |
+| symbols (local / exported / undefined) | 2947 (0 / 259 / 2688) | 2953 (0 / 259 / 2694) | 3020 (1 / 300 / 2719) |
+| function starts, data-in-code load commands | absent | absent | present |
+| linked libraries | 67 | 67 | 67 |
+
+- The universal stock binary is about 480 MB on disk (arm64 slice about
+  228 MB), stripped of all local symbols.
+- Official build: yes. Upstream Chromium adds `-Wl,-no_function_starts` and
+  `-Wl,-no_data_in_code_info` on Apple platforms only when
+  `is_official_build` is true, and strips at link time only then
+  (`enable_stripping`). Stock has neither load command; arc-alive has both. In
+  Chromium 156 an official macOS build with lld also turns on ThinLTO with
+  optimizations, and by default PGO (phase 2, with the macOS profiles that
+  ship in Chromium). Whether stock used PGO cannot be told from the binary.
+- Order file: Chromium 156 uses order files only on Android, so a macOS
+  build has none unless one is added downstream. Nothing observable suggests
+  one.
+- What a replacement needs: an official-configuration build
+  (`is_official_build=true`, ThinLTO, default PGO profile acceptable,
+  stripped, no function starts) of about 216 MB `__TEXT` on arm64, with
+  `__DATA_CONST` and `__DATA` no larger than stock's (dirty pages there count
+  in every process that maps the framework, helpers included). arc-alive's
+  25 MB more `__TEXT` alone is less than the measured RSS gap; resident
+  framework pages depend on how scattered the code touched at startup is,
+  which ThinLTO and PGO reduce. Confidence: high for the sizes and the
+  official-build reading; medium for its effect on RSS.

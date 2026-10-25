@@ -117,7 +117,7 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 | `ArcImportSourceID` | enum | import source identifiers: 2 Chrome, 3 Firefox, 4 Safari, 5/6 Edge (app sends 6), 7 Brave, 8 Vivaldi, 9 Opera, 10 Opera GX, 11 Arc, 12 Safari exported data (11.5) |
 | `ArcImportSourceProfileLoadAccess` | enum | integer in the `loadImportSourceProfiles:completion:` block: 0 complete (array required), 1 restricted (nil = empty; Full Disk Access prompt), other = failure (11.5) |
 | `ArcImportCategoryType` | option set (struct) | `import:withCategories:...`, `didImportCategoryStart:withCategory:`. 0x1 history, 0x2 bookmarks and favicons, 0x4 cookies, 0x8 passwords, 0x10 search engines, 0x20 home page, 0x40 autofill form data, 0x80 extensions, 0x100 payments, 0x200 recent history, 0x400 not recent history, 0x800 session commands (runtime-observations.md 12.6) |
-| `ArcNavigationAction.navigationDisposition`, policy return, `didCreateNewWebContent:` disposition | integer | Arc's own disposition numbering 0 to 11 (fatal error at 12 or more); the policy return is a disposition, 0 = do not navigate (10.5) |
+| `ArcNavigationAction.navigationDisposition`, policy return, `didCreateNewWebContent:` disposition | integer | Arc's own disposition numbering 0 to 11 (fatal error at 12 or more); the policy return is a disposition, 0 = do not navigate; 9 split view, 10 Little Arc window (10.5, 14.2) |
 | `ArcNavigationAction.navigationType` | integer | 0 to 4 (fatal error at 5 or more): link, form, back/forward, reload, other (10.5) |
 | `ArcSecureContext.state` | integer | 0 none, 1 secure, 2 insecure; asserts at 3 or more (10.7); plain http on ordinary origins presumably 2 (11.2) |
 | `ArcKeyEventData.eventType` | integer | 0 raw key down, 1 key down, 2 key up, 3 char; `domCode` / `key` are DOM `code` / `key` strings (11.2) |
@@ -647,7 +647,7 @@ Classes: 12 (7 used by the app, 5 exported only). Callback protocols: 2.
 - (void)browser:(ArcBrowser *)browser didUpdateExtensionToolbarAction:(ArcExtensionToolbarAction *)extensionToolbarAction; // ArcCore sends; app implements
 - (void)browser:(ArcBrowser *)browser didUpdateExtensionToolbarActions:(NSArray *)extensionToolbarActions; // ArcCore sends; app implements
 - (void)browser:(ArcBrowser *)browser didCreateNewWebContents:(ArcWebContents *)createNewWebContents isActive:(BOOL)active; // ArcCore sends; app implements
-- (void)browser:(ArcBrowser *)browser didRestoreWebContents:(ArcWebContents *)restoreWebContents withSessionId:(ArcSessionID *)sessionId; // ArcCore sends; app implements
+- (void)browser:(ArcBrowser *)browser didRestoreWebContents:(ArcWebContents *)restoreWebContents withSessionId:(ArcSessionID *)sessionId; // ArcCore sends; app implements. The only announcement of a restored contents: sent on the main thread after `restoreWebContentsWithSessionId:` has returned, with a contents not announced before and already loading its restored entry; the app attaches its delegates inside the call and never loads it (runtime-observations.md 14.1)
 - (void)browser:(ArcBrowser *)browser didChangeFullscreenState:(BOOL)fullscreenState initiatedBy:(NSInteger)initiatedBy; // ArcCore sends; app implements
 - (void)browser:(ArcBrowser *)browser didAskAbout:(NSString *)askAbout; // ArcCore sends; app implements
 - (void)browser:(ArcBrowser *)browser didAskAboutImage:(NSURL *)askAboutImage; // ArcCore sends; app implements
