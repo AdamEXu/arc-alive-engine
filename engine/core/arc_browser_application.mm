@@ -39,6 +39,44 @@ Profile* ContextProfile(Profile* profile, NSUInteger type) {
   return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
 }
 
+std::string ProcessSwitchValue(const char* name) {
+  if (base::CommandLine::InitializedForCurrentProcess()) {
+    return base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(name);
+  }
+  NSString* prefix = [NSString stringWithFormat:@"--%s=", name];
+  for (NSString* arg in NSProcessInfo.processInfo.arguments) {
+    if ([arg hasPrefix:prefix]) {
+      return base::SysNSStringToUTF8([arg substringFromIndex:prefix.length]);
+    }
+  }
+  return std::string();
+}
+
+bool ProcessHasSwitch(const char* name) {
+  if (base::CommandLine::InitializedForCurrentProcess()) {
+    return base::CommandLine::ForCurrentProcess()->HasSwitch(name);
+  }
+  NSString* flag = [@"--" stringByAppendingString:@(name)];
+  for (NSString* arg in NSProcessInfo.processInfo.arguments) {
+    if ([arg isEqualToString:flag] ||
+        [arg hasPrefix:[flag stringByAppendingString:@"="]]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Test hosts only: a per-run item (--arc-alive-keychain-service) can be
+// created with a known password so that a pre-built profile validates
+// (tests/stock_profile). An item added by another binary would raise a
+// Keychain access prompt for an ad-hoc signed host.
+std::string TestItemPassword() {
+  if (!ProcessHasSwitch("arc-alive-keychain-service")) {
+    return std::string();
+  }
+  return ProcessSwitchValue("arc-alive-keychain-create-password");
+}
+
 // The login keychain item "Arc Safe Storage" / "Arc" (chromium-patches/0005).
 // The app asks before -run, when Chromium's FeatureList does not exist yet, so
 // KeychainPassword::GetPassword() (base64 and histograms are feature-gated)
@@ -59,14 +97,17 @@ bool ReadOrCreateSafeStorageKey() {
                << " failed: " << password.error();
     return false;
   }
-  uint8_t bytes[16];
-  if (SecRandomCopyBytes(kSecRandomDefault, sizeof(bytes), bytes) !=
-      errSecSuccess) {
-    return false;
+  std::string value = TestItemPassword();
+  if (value.empty()) {
+    uint8_t bytes[16];
+    if (SecRandomCopyBytes(kSecRandomDefault, sizeof(bytes), bytes) !=
+        errSecSuccess) {
+      return false;
+    }
+    value = base::SysNSStringToUTF8([[NSData dataWithBytes:bytes
+                                                    length:sizeof(bytes)]
+        base64EncodedStringWithOptions:0]);
   }
-  NSString* encoded = [[NSData dataWithBytes:bytes length:sizeof(bytes)]
-      base64EncodedStringWithOptions:0];
-  std::string value = base::SysNSStringToUTF8(encoded);
   OSStatus status =
       keychain.AddGenericPassword(service, account, base::as_byte_span(value));
   if (status != errSecSuccess) {
@@ -75,20 +116,6 @@ bool ReadOrCreateSafeStorageKey() {
     return false;
   }
   return true;
-}
-
-bool ProcessHasSwitch(const char* name) {
-  if (base::CommandLine::InitializedForCurrentProcess()) {
-    return base::CommandLine::ForCurrentProcess()->HasSwitch(name);
-  }
-  NSString* flag = [@"--" stringByAppendingString:@(name)];
-  for (NSString* arg in NSProcessInfo.processInfo.arguments) {
-    if ([arg isEqualToString:flag] ||
-        [arg hasPrefix:[flag stringByAppendingString:@"="]]) {
-      return true;
-    }
-  }
-  return false;
 }
 
 }  // namespace

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Checks a host run on the synthetic stock profile (tests/stock_profile/run.sh):
+no crash or DUMP, no tracked-preference reset, tracked values and keyword rows
+unchanged, every authenticator in Secure Preferences valid for the run's key,
+clean-exit markers, and the stock feature overrides (runtime-observations.md
+10.1, 10.2) in ChromeFeatureState.
+Usage: check_profile.py <run.log> <user-data-dir> <before.json> --password <pw>"""
+import argparse
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                '..', '..', 'tools'))
+import make_stock_profile as stock  # noqa: E402
+
+parser = argparse.ArgumentParser()
+parser.add_argument('log')
+parser.add_argument('user_data')
+parser.add_argument('before')
+parser.add_argument('--password', required=True)
+parser.add_argument('--device-id')
+args = parser.parse_args()
+
+log = open(args.log, errors='replace').read()
+before = json.load(open(args.before))
+after = stock.snapshot(args.user_data)
+dev_id = args.device_id or stock.device_id()
+failures = []
+
+
+def check(cond, message):
+    print(('ok    ' if cond else 'FAIL  ') + message)
+    if not cond:
+        failures.append(message)
+
+
+host_checks = re.findall(r'CHECK (ok  |FAIL) (.*)', log)
+for status, message in host_checks:
+    if status == 'FAIL':
+        check(False, 'host: ' + message)
+print('%d host checks, %d failed' %
+      (len(host_checks), sum(s == 'FAIL' for s, _ in host_checks)))
+
+check('isEncryptionAvailable -> 1' in log, 'isEncryptionAvailable YES')
+check('<- didInitializeBrowserProcess' in log, 'browser process initialized')
+check(not re.search(r'FATAL|Check failed|DUMP_WILL_BE|NOTREACHED hit|'
+                    r'Received signal|crashpad', log),
+      'no CHECK, DUMP or crash in the log')
+check(not re.search(r'tracked_preferences_reset|[Pp]references? reset|'
+                    r'TrackedPreferencesReset|ResetOnLoad', log),
+      'no preference reset reported in the log')
+check('tryToTerminate: deferred decision 1' in log, 'clean termination')
+
+check(after['exited_cleanly'] is True, 'Local State exited_cleanly = true')
+before_dir = os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(args.user_data))), 'profile-before', 'User Data')
+for profile in stock.PROFILES:
+    b = before['profiles'][profile]
+    a = after['profiles'].get(profile)
+    if a is None:
+        check(False, '%s still exists' % profile)
+        continue
+    secure = json.load(open(os.path.join(args.user_data, profile,
+                                         'Secure Preferences')))
+    original = os.path.join(before_dir, profile, 'Secure Preferences')
+    touched = not os.path.exists(original) or \
+        secure != json.load(open(original))
+    check('preference_reset_time' not in secure.get('prefs', {}),
+          '%s: prefs.preference_reset_time absent' % profile)
+    check(a['exit_type'] == 'Normal', '%s: profile.exit_type = "Normal"' %
+          profile)
+    for path, value in b['tracked'].items():
+        if path == 'extensions.settings':
+            for ext_id, ext in value.items():
+                now = (a['tracked'].get(path) or {}).get(ext_id)
+                check(now is not None and now.get('path') == ext.get('path')
+                      and not now.get('disable_reasons'),
+                      '%s: unpacked extension %s kept and enabled' %
+                      (profile, ext_id))
+        else:
+            check(a['tracked'].get(path) == value,
+                  '%s: %s unchanged' % (profile, path))
+    problems = stock.verify_protection(secure, args.password, dev_id)
+    check(not problems, '%s: every Secure Preferences authenticator valid%s' %
+          (profile, (' (' + ', '.join(problems[:5]) + ')') if problems else ''))
+    check(a['keyword_meta'] == b['keyword_meta'],
+          '%s: keyword metadata unchanged %s' % (profile, a['keyword_meta']))
+    check(a['keyword_rows'] == b['keyword_rows'],
+          '%s: keyword rows unchanged' % profile)
+    print('      %s: Secure Preferences %s by the engine' %
+          (profile, 'rewritten' if touched else 'not rewritten'))
+
+feature_state_path = os.path.join(args.user_data, 'ChromeFeatureState')
+if os.path.exists(feature_state_path):
+    fs = json.load(open(feature_state_path))
+    disabled = fs.get('disable-features', '').split(',')
+    enabled = fs.get('enable-features', '').split(',')
+    trials = fs.get('force-fieldtrials', '')
+    names = lambda items: {i.split('<')[0].lstrip('*') for i in items}
+    check('CATransactionV2' in names(disabled) and
+          'ArcFeatureOverrideStudy_CATransactionV2/Disable' in trials,
+          'chromiumDisabledFeatures applied as ArcFeatureOverrideStudy trial')
+    check('BackForwardCache' in names(disabled) and
+          'ArcFeatureOverrideStudy_BackForwardCache/Disable' in trials,
+          'BackForwardCache disabled by default')
+    for f in ('AutofillServerCommunication', 'BrowsingTopics', 'FedCm', 'Glic',
+              'LensOverlay', 'NetworkTimeServiceQuerying'):
+        check(f in names(disabled), 'stock default: %s disabled' % f)
+    for f in ('AnnotatedPageContentExtraction', 'LocationProviderManager',
+              'UkmSamplingRate'):
+        check(f in names(enabled), 'stock default: %s enabled' % f)
+    check('UkmSamplingRate/Sampled_NoSeed_Stable' in trials,
+          'UkmSamplingRate trial group Sampled_NoSeed_Stable')
+    check('PrepopulatedEnginesMigration' not in trials,
+          'no field-trial testing config studies')
+else:
+    check(False, 'ChromeFeatureState written')
+
+sys.exit(1 if failures else 0)

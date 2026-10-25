@@ -1,6 +1,8 @@
 #import "arc/core/arc_engine.h"
 
+#include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -12,6 +14,7 @@
 #include "base/no_destructor.h"
 #include "base/path_service.h"
 #include "base/barrier_closure.h"
+#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
@@ -131,26 +134,59 @@ bool HasSwitch(const std::vector<std::string>& args, const std::string& name) {
   return false;
 }
 
-// Appends `features` to the --<name>=a,b switch in `args`, adding the switch
-// if it is missing.
-void MergeFeatureSwitch(std::vector<std::string>& args,
-                        const std::string& name,
-                        const std::vector<std::string>& features) {
-  if (features.empty()) {
-    return;
-  }
-  const std::string prefix = "--" + name + "=";
-  std::string joined = base::JoinString(features, ",");
-  for (std::string& arg : args) {
-    if (base::StartsWith(arg, prefix)) {
-      arg += (arg.size() > prefix.size() ? "," : "") + joined;
-      return;
-    }
-  }
-  args.push_back(prefix + joined);
+struct FeatureOverride {
+  std::string feature;
+  bool enable;
+  std::string trial;
+  std::string group;
+  std::string params;
+};
+
+// Stock's fixed Chromium feature state (runtime-observations.md 10.2). The
+// trials are named after the file declaring the feature, group ArcDefault;
+// the names are diagnostic only. The engine's own ArcDisableBluetoothForTests
+// has no Chromium counterpart and is left out.
+struct StockFeature {
+  const char* feature;
+  const char* trial;
+  bool enable;
+};
+constexpr StockFeature kStockFeatures[] = {
+    {"AutofillServerCommunication", "autofill_features", false},
+    {"BrowsingTopics", "network_features", false},
+    {"ContextualCueingV2", "contextual_cueing_features", false},
+    {"ContextualTasks", "contextual_tasks_features", false},
+    {"EnforcePrivacySandboxAttestations", "privacy_sandbox_features", false},
+    {"FedCm", "content_features", false},
+    {"Glic", "chrome_features", false},
+    {"Indigo", "chrome_features", false},
+    {"LensOverlay", "lens_features", false},
+    {"LiveCaption", "media_switches", false},
+    {"MacAppCodeSignClone", "code_sign_clone_manager", false},
+    {"MacAppCodeSignCloneRenameAsBundle", "code_sign_clone_manager", false},
+    {"MerchantTrust", "page_info_features", false},
+    {"NetworkTimeServiceQuerying", "network_time_tracker", false},
+    {"PageContentCache", "page_content_annotations_features", false},
+    {"PageInfoAboutThisSite", "page_info_features", false},
+    {"PageInfoAboutThisSiteMoreLangs", "page_info_features", false},
+    {"PreloadMediaEngagementData", "media_switches", false},
+    {"ServiceWorkerAutoPreload", "content_features", false},
+    {"TailoredSecurityIntegration", "safe_browsing_features", false},
+    {"AnnotatedPageContentExtraction", "page_content_annotations_features",
+     true},
+    {"LocationProviderManager", "device_features", true},
+};
+constexpr char kStockGroup[] = "ArcDefault";
+constexpr char kOverrideTrialPrefix[] = "ArcFeatureOverrideStudy_";
+
+bool IsPlainFeatureName(const std::string& name) {
+  return !name.empty() &&
+         std::all_of(name.begin(), name.end(), [](char c) {
+           return base::IsAsciiAlphaNumeric(c) || c == '_' || c == '-';
+         });
 }
 
-std::vector<std::string> FeatureList(id value) {
+std::vector<std::string> FeatureNames(id value) {
   std::vector<std::string> features;
   NSArray* items = nil;
   if ([value isKindOfClass:[NSString class]]) {
@@ -162,32 +198,161 @@ std::vector<std::string> FeatureList(id value) {
     if (![item isKindOfClass:[NSString class]]) {
       continue;
     }
-    NSString* name = [item stringByTrimmingCharactersInSet:
-                               NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    if (name.length) {
-      features.push_back(base::SysNSStringToUTF8(name));
+    std::string name = base::SysNSStringToUTF8([item
+        stringByTrimmingCharactersInSet:NSCharacterSet
+                                            .whitespaceAndNewlineCharacterSet]);
+    if (name.empty()) {
+      continue;
     }
+    if (!IsPlainFeatureName(name)) {
+      LOG(WARNING) << "ArcCore: ignoring invalid feature name \"" << name
+                   << "\" in the user defaults";
+      continue;
+    }
+    features.push_back(name);
   }
   return features;
 }
 
-// The app sets every ArcFeature after initialize: (runtime-observations.md
-// 9.2), too late for Chromium's FeatureList, and keeps the Chromium-facing
-// ones in its user defaults (9.3). Those are applied at startup.
-// TODO(arc-alive): spec-questions.md Q8.
-void ApplyFeatureDefaults(NSString* suite, std::vector<std::string>& args) {
+// Feature names already given on the app's command line; those entries win.
+std::set<std::string> CommandLineFeatures(const std::vector<std::string>& args) {
+  std::set<std::string> names;
+  for (const std::string& arg : args) {
+    for (const char* prefix : {"--enable-features=", "--disable-features="}) {
+      if (!base::StartsWith(arg, prefix)) {
+        continue;
+      }
+      for (const std::string& entry :
+           base::SplitString(arg.substr(strlen(prefix)), ",",
+                             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+        std::string name = entry.substr(0, entry.find_first_of("<:"));
+        if (!name.empty() && name[0] == '*') {
+          name.erase(0, 1);
+        }
+        names.insert(name);
+      }
+    }
+  }
+  return names;
+}
+
+void AppendToSwitch(std::vector<std::string>& args,
+                    const std::string& name,
+                    const std::string& separator,
+                    const std::vector<std::string>& values) {
+  if (values.empty()) {
+    return;
+  }
+  const std::string prefix = "--" + name + "=";
+  std::string joined = base::JoinString(values, separator);
+  for (std::string& arg : args) {
+    if (base::StartsWith(arg, prefix)) {
+      if (arg.size() > prefix.size() && !arg.ends_with(separator)) {
+        arg += separator;
+      }
+      arg += joined;
+      return;
+    }
+  }
+  args.push_back(prefix + joined);
+}
+
+// Builds Chromium's FeatureList input the way the stock engine does
+// (runtime-observations.md 10.1, 10.2): stock's fixed overrides, the
+// Chromium-facing keys of the app's user defaults (each listed feature becomes
+// a forced one-group trial ArcFeatureOverrideStudy_<Feature>, Enable or
+// Disable), and no field-trial testing config. Values the app later passes to
+// the ArcFeature setters are only stored.
+void ApplyFeatureState(NSString* suite, std::vector<std::string>& args) {
   NSUserDefaults* defaults =
       suite.length ? [[NSUserDefaults alloc] initWithSuiteName:suite]
                    : NSUserDefaults.standardUserDefaults;
-  std::vector<std::string> enabled =
-      FeatureList([defaults objectForKey:@"chromiumEnabledFeatures"]);
-  std::vector<std::string> disabled =
-      FeatureList([defaults objectForKey:@"chromiumDisabledFeatures"]);
-  if ([defaults boolForKey:@"disableSkiaGraphite"]) {
-    disabled.push_back("SkiaGraphite");
+  std::vector<FeatureOverride> overrides;
+  auto set = [&overrides](FeatureOverride entry) {
+    std::erase_if(overrides, [&entry](const FeatureOverride& existing) {
+      return existing.feature == entry.feature;
+    });
+    overrides.push_back(std::move(entry));
+  };
+  auto user = [](const std::string& feature, bool enable) {
+    return FeatureOverride{feature, enable, kOverrideTrialPrefix + feature,
+                           enable ? "Enable" : "Disable", ""};
+  };
+  auto has_key = [defaults](NSString* key) {
+    return [defaults objectForKey:key] != nil;
+  };
+
+  for (const StockFeature& stock : kStockFeatures) {
+    set({stock.feature, stock.enable, stock.trial, kStockGroup, ""});
   }
-  MergeFeatureSwitch(args, "enable-features", enabled);
-  MergeFeatureSwitch(args, "disable-features", disabled);
+  set({"UkmSamplingRate", true, "UkmSamplingRate", "Sampled_NoSeed_Stable",
+       "_default_sampling/1000000"});
+
+  if (![defaults boolForKey:@"backForwardCacheEnabled"] ||
+      [defaults boolForKey:@"disableBackForwardCache"]) {
+    set(user("BackForwardCache", false));
+  }
+  if ([defaults boolForKey:@"disableSkiaGraphite"]) {
+    set(user("SkiaGraphite", false));
+  }
+  if (has_key(@"enableCertificateTransparency")) {
+    set(user("CertificateTransparencyAskBeforeEnabling",
+             [defaults boolForKey:@"enableCertificateTransparency"]));
+  }
+  if (has_key(@"autoPictureInPictureOnWindowOccluded")) {
+    set(user("AutoPictureInPictureOnWindowOccluded",
+             [defaults boolForKey:@"autoPictureInPictureOnWindowOccluded"]));
+  }
+  // TODO(arc-alive): spec-questions.md Q66 (disableCompositorRecycling,
+  // useMetalByDefault, useChromiumAutoPiP, useChromiumAutoPiPForGMeetOnly,
+  // macCoalescedResizing, enablePageContentExtraction,
+  // enableTopBandColorSampling, enableDetailedUserActivityEvents and
+  // homeSurfaceExtensionEnabled have no Chromium feature of the same meaning
+  // and are not applied).
+
+  for (const std::string& feature :
+       FeatureNames([defaults objectForKey:@"chromiumEnabledFeatures"])) {
+    set(user(feature, true));
+  }
+  // Chromium lets a disable win over an enable of the same feature.
+  for (const std::string& feature :
+       FeatureNames([defaults objectForKey:@"chromiumDisabledFeatures"])) {
+    set(user(feature, false));
+  }
+
+  std::set<std::string> given = CommandLineFeatures(args);
+  std::vector<std::string> enable;
+  std::vector<std::string> disable;
+  std::vector<std::string> trials;
+  std::set<std::string> created_trials;
+  for (const FeatureOverride& entry : overrides) {
+    if (given.contains(entry.feature)) {
+      continue;
+    }
+    if (entry.enable) {
+      std::string value = entry.feature + "<" + entry.trial;
+      if (!entry.params.empty()) {
+        // ParseEnableFeatures creates trials that carry parameters itself.
+        enable.push_back(value + "." + entry.group + ":" + entry.params);
+        continue;
+      }
+      enable.push_back(value);
+    } else {
+      disable.push_back(entry.feature + "<" + entry.trial);
+    }
+    if (created_trials.insert(entry.trial).second) {
+      trials.push_back(entry.trial + "/" + entry.group);
+    }
+  }
+  AppendToSwitch(args, "force-fieldtrials", "/", trials);
+  AppendToSwitch(args, "enable-features", ",", enable);
+  AppendToSwitch(args, "disable-features", ",", disable);
+  // Stock never applies Chromium's field-trial testing config (10.2); the
+  // build leaves it out (disable_fieldtrial_testing_config) and the switch
+  // keeps that true for a build that includes it.
+  if (!HasSwitch(args, "disable-field-trial-config")) {
+    args.push_back("--disable-field-trial-config");
+  }
 }
 
 ProfileManager* GetProfileManager() {
@@ -233,7 +398,7 @@ int InitializeEngine(const EngineOptions& options) {
   if (!HasSwitch(args, "no-first-run")) {
     args.push_back("--no-first-run");
   }
-  ApplyFeatureDefaults(options.user_defaults_suite, args);
+  ApplyFeatureState(options.user_defaults_suite, args);
   args.push_back(kEmbeddedSwitch);
 
   // CommandLine and the process title keep pointers into argv for the
