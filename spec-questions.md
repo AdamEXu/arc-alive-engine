@@ -445,6 +445,12 @@ Current behavior: system print panel; Chrome's save-page flow with a save panel 
 
 Current behavior: Chromium's rules, no dialog in either case.
 
+## Q65. Google API key for translate
+
+Translation needs a Google API key in the build (`google_api_key` / `google_default_client_id` in build/args.gn, or the `GOOGLE_API_KEY` environment variable); without one Chromium never offers or performs translation. Does stock ship with its own key, and should arc-alive ship one, let users provide one, or treat translation as unavailable?
+
+Current behavior: unavailable, with error 2 on `translateToTargetLanguage:`.
+
 ## Q66. Remaining Chromium-facing defaults keys
 
 10.1 lists `disableCompositorRecycling`, `useMetalByDefault`, `useChromiumAutoPiP`, `useChromiumAutoPiPForGMeetOnly`, `macCoalescedResizing`, `enablePageContentExtraction`, `enableTopBandColorSampling`, `enableDetailedUserActivityEvents` and `homeSurfaceExtensionEnabled` as keys shared by app and engine. Upstream Chromium 156 has no feature or switch with these meanings: compositor recycling and coalesced resizing are not Chromium features, and Metal is ANGLE's default on mac. What does the stock engine change for each when it is YES or NO? In particular, does `enablePageContentExtraction` NO turn off `AnnotatedPageContentExtraction`, which stock enables by default? Current behavior: not applied.
