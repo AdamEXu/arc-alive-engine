@@ -137,10 +137,57 @@ static void CheckSuperseded(ArcBrowser* browser, dispatch_block_t done) {
            });
 }
 
-HOST_SCENARIO(autocomplete) {
-  ArcBrowser* browser = host.browser;
+static BOOL HasExampleVisit(ArcAutocompleteResult* result) {
+  return HasMatch(result, ^BOOL(ArcAutocompleteMatch* m) {
+    return [m.destinationUrlSpec containsString:@"example.com"];
+  });
+}
+
+typedef void (^QueryDone)(ArcAutocompleteResult*, BOOL, NSUInteger, NSUInteger);
+
+static void QueryUntilVisited(ArcBrowser* browser, NSUInteger attemptsLeft,
+                              QueryDone done) {
   RunQuery(browser, @"exam", YES,
            ^(ArcAutocompleteResult* result, BOOL sawDone, NSUInteger syncCalls,
+             NSUInteger calls) {
+             if (!HasExampleVisit(result) && attemptsLeft > 1) {
+               HostAfter(1.0, ^{
+                 QueryUntilVisited(browser, attemptsLeft - 1, done);
+               });
+               return;
+             }
+             done(result, sawDone, syncCalls, calls);
+           });
+}
+
+// History may have been cleared by an earlier group, and visits reach the
+// providers asynchronously: visit example.com here and query until it shows.
+static void QueryAfterOwnVisit(HostDelegate* host, QueryDone done) {
+  ArcWebContents* tab =
+      [host.browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [tab.navigationController
+                 load:[NSURL URLWithString:@"https://example.com/?ef-autocomplete"]
+      initiatorOrigin:nil];
+  HostWaitUntil(
+      15,
+      ^BOOL {
+        return tab.url != nil && !tab.isLoading;
+      },
+      ^(BOOL loaded) {
+        HostExpect(loaded, @"autocomplete: own example.com visit loaded");
+        QueryUntilVisited(host.browser, 10,
+                          ^(ArcAutocompleteResult* result, BOOL sawDone,
+                            NSUInteger syncCalls, NSUInteger calls) {
+                            [tab close];
+                            done(result, sawDone, syncCalls, calls);
+                          });
+      });
+}
+
+HOST_SCENARIO(autocomplete) {
+  ArcBrowser* browser = host.browser;
+  QueryAfterOwnVisit(
+           host, ^(ArcAutocompleteResult* result, BOOL sawDone, NSUInteger syncCalls,
              NSUInteger calls) {
              HostExpect(sawDone, @"\"exam\": a completion with done YES");
              HostExpect(syncCalls == 1,
@@ -167,11 +214,7 @@ HOST_SCENARIO(autocomplete) {
                         @"\"exam\": a search match");
              HostExpect(result.perProviderMatches.count > 0,
                         @"\"exam\": perProviderMatches has providers");
-             HostExpect(HasMatch(result,
-                                 ^BOOL(ArcAutocompleteMatch* m) {
-                                   return [m.destinationUrlSpec
-                                              containsString:@"example.com"];
-                                 }),
+             HostExpect(HasExampleVisit(result),
                         @"\"exam\": the visited example.com page (needs the visit recorded in History)");
              RunQuery(
                  browser, @"example.com", NO,
