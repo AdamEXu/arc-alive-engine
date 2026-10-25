@@ -949,3 +949,9 @@ Report 004 measures main-process RSS 57 MB above stock at startup and 150 MB aft
 Current behavior: a non-official release build, 241 MB `__TEXT`; local symbols are stripped at packaging (`__LINKEDIT` 175 MB to 3.5 MB).
 
 **Answered (v7, 14.4):** official build, stripped, about 216 MB arm64 `__TEXT`, no order file. arc-alive builds an official configuration with `build/args.official.gn` (ThinLTO, no PGO profile).
+
+## Q132. Image menu items and Cast in the native menu
+
+Report 005: stock's image menu has Capture Image... and Search Google for Image, and its page menu enables Cast... (with `isCastEnabled` YES from about 25 s after launch). Chromium builds image search only with a Chrome browser window, and has no Capture Image item. What do Capture Image... and Search Google for Image do on stock (disposition, new contents or app callback, which URL), and what does stock's Cast... item call, and what turns `isCastEnabled` YES?
+
+Current behavior: neither image item is offered; Cast... is shown disabled; `isCastEnabled` is NO.
