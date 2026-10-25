@@ -3,8 +3,57 @@
 
 #import "host.h"
 
+@interface LifecycleURLLoadDelegate : NSObject <ArcURLLoadDelegate>
+@property(nonatomic) int code;
+@property(nonatomic) NSUInteger bytes;
+@property(nonatomic) BOOL finished;
+@property(nonatomic) int error;
+@end
+
+@implementation LifecycleURLLoadDelegate
+- (void)didProgress:(NSString*)progress withProgress:(int)progress_ {
+}
+- (void)didReceiveHeaders:(NSString*)headers
+             withFinalURL:(NSString*)finalURL
+                 withCode:(int)code
+              withHeaders:(NSDictionary*)headers_ {
+  self.code = code;
+}
+- (void)didReceiveData:(NSString*)data withData:(NSData*)data_ {
+  self.bytes += data_.length;
+}
+- (void)didFinish:(NSString*)finish {
+  self.finished = YES;
+}
+- (void)didFail:(NSString*)fail withError:(int)error {
+  self.error = error;
+  self.finished = YES;
+}
+@end
+
+// Application-level helpers (integration report 001 item 14).
+static void CheckApplicationHelpers(ArcBrowserApplication* app) {
+  ArcCpuInfo* cpu = [[ArcCpuInfo alloc] init];
+#if defined(__arm64__)
+  HostExpect([cpu.vendor isEqualToString:@"unknown"] &&
+                 [cpu.architecture isEqualToString:@"arm"],
+             @"ArcCpuInfo vendor \"unknown\", architecture \"arm\" (%@, %@)",
+             cpu.vendor, cpu.architecture);
+#endif
+  HostExpect([[ArcURLUtilities effectiveTopLevelDomainFromHost:@"a.b.example.co.uk"
+                                     includePrivateRegistries:NO]
+                 isEqualToString:@"example.co.uk"],
+             @"effectiveTopLevelDomainFromHost: gives the registrable domain");
+  HostExpect([[ArcURLUtilities formatHostForDisplay:@"xn--bcher-kva.example"]
+                 isEqualToString:@"b\u00fccher.example"],
+             @"formatHostForDisplay: decodes IDN");
+  HostExpect([[app getHistogramsJSON] length] > 0, @"getHistogramsJSON");
+  HostExpect([app getGPULogMessages] != nil, @"getGPULogMessages is an array");
+}
+
 HOST_SCENARIO(lifecycle) {
   ArcBrowserApplication* app = host.application;
+  CheckApplicationHelpers(app);
   HostExpect(app.isEncryptionAvailable, @"isEncryptionAvailable");
   ArcBrowserContext* regular = [app getBrowserContext:@"Default" type:0];
   ArcBrowserContext* incognito = [app getBrowserContext:@"Default" type:1];
@@ -23,6 +72,24 @@ HOST_SCENARIO(lifecycle) {
   [app setFeatureEnabled:2 enabled:YES];
   HostExpect([app isFeatureEnabled:2], @"isFeatureEnabled: reflects set value");
   [app setFeatureEnabled:2 enabled:NO];
+
+  __block BOOL flagsDelivered = NO;
+  __block BOOL flagsOnStack = YES;
+  [app getNonDefaultFlags:^(NSArray* flags) {
+    flagsDelivered = [flags isKindOfClass:[NSArray class]];
+    HostExpect(!flagsOnStack, @"getNonDefaultFlags: completes asynchronously");
+  }];
+  flagsOnStack = NO;
+
+  LifecycleURLLoadDelegate* loadDelegate = [[LifecycleURLLoadDelegate alloc] init];
+  ArcURLLoadConfiguration* loadConfiguration =
+      [[ArcURLLoadConfiguration alloc] init];
+  loadConfiguration.url = [NSURL URLWithString:HostOption(@"host-url", @"https://example.com")];
+  loadConfiguration.followRedirects = YES;
+  ArcURLLoadCancellationToken* token = [app loadUrl:loadConfiguration
+                                       withDelegate:loadDelegate];
+  HostExpect(token != nil, @"loadUrl:withDelegate: returns a token");
+  [app cancelUrlLoad:nil];
 
   [app loadBrowserContext:@"Default"
                      type:1
@@ -58,7 +125,26 @@ HOST_SCENARIO(lifecycle) {
                                                                   callback:^(
                                                                       NSInteger
                                                                           r2) {
-                                                                    done();
+                                                                    HostWaitUntil(
+                                                                        15,
+                                                                        ^BOOL {
+                                                                          return loadDelegate.finished &&
+                                                                                 flagsDelivered;
+                                                                        },
+                                                                        ^(BOOL ok) {
+                                                                          HostExpect(
+                                                                              flagsDelivered,
+                                                                              @"getNonDefaultFlags: delivers an array");
+                                                                          HostExpect(
+                                                                              loadDelegate.finished &&
+                                                                                  (loadDelegate.error != 0 ||
+                                                                                   loadDelegate.code > 0),
+                                                                              @"URL load ends with headers or a net error (code %d, error %d, %lu bytes)",
+                                                                              loadDelegate.code,
+                                                                              loadDelegate.error,
+                                                                              (unsigned long)loadDelegate.bytes);
+                                                                          done();
+                                                                        });
                                                                   }];
                                                   }];
                }];

@@ -488,8 +488,7 @@ bool ReadOrCreateSafeStorageKey() {
 }
 
 // Chromium session restore is off (ArcFeature 6 and 7, runtime-observations.md
-// 7.11), so there is never a window to restore.
-// TODO(arc-alive): spec-questions.md Q23.
+// 7.11, 10.12) and the app never calls this, so there is no window to restore.
 - (void)restoreBrowser:(id)browser
              withSessionID:(ArcSessionID*)sessionID
     browserCreatedCallback:(void (^)(ArcBrowser*))browserCreatedCallback
