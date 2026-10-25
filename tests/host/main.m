@@ -259,7 +259,28 @@ static NSString* HostOption(NSString* name, NSString* fallback) {
   return (NSApplicationTerminateReply)decision;
 }
 
+static void DumpLayers(CALayer* layer, int depth) {
+  HostLog(@"%*s%@ frame=%@ hidden=%d contents=%@ opacity=%.2f", depth * 2, "",
+          layer.class, NSStringFromRect(NSRectFromCGRect(layer.frame)),
+          layer.hidden, layer.contents ? @"yes" : @"no", layer.opacity);
+  for (CALayer* sublayer in layer.sublayers) {
+    DumpLayers(sublayer, depth + 1);
+  }
+}
+
+static void DumpViews(NSView* view, int depth) {
+  HostLog(@"%*s%@ frame=%@ hidden=%d wantsLayer=%d", depth * 2, "", view.class,
+          NSStringFromRect(view.frame), view.hidden, view.wantsLayer);
+  for (NSView* subview in view.subviews) {
+    DumpViews(subview, depth + 1);
+  }
+}
+
 - (void)saveScreenshots {
+  if (HostOption(@"host-dump-views", nil)) {
+    DumpViews(_window.contentView, 0);
+    DumpLayers(_window.contentView.layer, 0);
+  }
   NSString* path = HostOption(@"host-screenshot", nil);
   if (!path) {
     return;

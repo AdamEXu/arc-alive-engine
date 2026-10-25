@@ -34,12 +34,52 @@
 // Container returned by -[ArcWebContents nativeView]; the content view fills
 // it so the host can move or resize it freely.
 @interface WebContentsHostView : NSView
+@property(nonatomic, weak) ArcWebContents* owner;
+@end
+
+@interface ArcWebContents ()
+- (void)arc_hostViewVisibilityMayHaveChanged;
 @end
 
 @implementation WebContentsHostView
+
+@synthesize owner = _owner;
+
 - (BOOL)isFlipped {
   return YES;
 }
+
+- (void)viewWillMoveToWindow:(NSWindow*)newWindow {
+  NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
+  if (self.window) {
+    [center removeObserver:self
+                      name:NSWindowDidChangeOcclusionStateNotification
+                    object:self.window];
+  }
+  if (newWindow) {
+    [center addObserver:self
+               selector:@selector(windowOcclusionChanged:)
+                   name:NSWindowDidChangeOcclusionStateNotification
+                 object:newWindow];
+  }
+}
+
+- (void)viewDidMoveToWindow {
+  [_owner arc_hostViewVisibilityMayHaveChanged];
+}
+
+- (void)viewDidHide {
+  [_owner arc_hostViewVisibilityMayHaveChanged];
+}
+
+- (void)viewDidUnhide {
+  [_owner arc_hostViewVisibilityMayHaveChanged];
+}
+
+- (void)windowOcclusionChanged:(NSNotification*)notification {
+  [_owner arc_hostViewVisibilityMayHaveChanged];
+}
+
 @end
 
 namespace {
@@ -490,11 +530,18 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (NSView*)nativeView {
   if (!_hostView) {
     _hostView = [[WebContentsHostView alloc] initWithFrame:NSZeroRect];
+    _hostView.owner = self;
+    // Chromium's compositor output is a CALayer tree; it only appears on
+    // screen inside a layer-backed view hierarchy.
+    _hostView.wantsLayer = YES;
     _hostView.autoresizesSubviews = YES;
     if (content::WebContents* contents = self.arc_webContents) {
       NSView* contentView = contents->GetNativeView().GetNativeNSView();
       contentView.frame = _hostView.bounds;
       contentView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+      // Content hides the view of initially hidden contents until a views
+      // host shows it; here the host view's own placement decides.
+      contentView.hidden = NO;
       [_hostView addSubview:contentView];
     }
   }
@@ -521,6 +568,25 @@ class WebContentsBridge : public content::WebContentsObserver,
           completion(image);
         });
       }));
+}
+
+// The host embeds nativeView in its own NSWindow, so the engine derives the
+// page visibility from where that view is, the way a Chrome tab strip would.
+// TODO(arc-alive): web contents area. Occlusion is reported only through the
+// window's occlusion state.
+- (void)arc_hostViewVisibilityMayHaveChanged {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents) {
+    return;
+  }
+  NSWindow* window = _hostView.window;
+  content::Visibility visibility = content::Visibility::HIDDEN;
+  if (window && window.isVisible && !_hostView.isHiddenOrHasHiddenAncestor) {
+    visibility = (window.occlusionState & NSWindowOcclusionStateVisible)
+                     ? content::Visibility::VISIBLE
+                     : content::Visibility::OCCLUDED;
+  }
+  contents->UpdateWebContentsVisibility(visibility);
 }
 
 - (void)setUIDelegate:(id<ArcWebContentsUIDelegate>)uIDelegate {

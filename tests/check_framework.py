@@ -100,7 +100,7 @@ def main(fw):
               h.get('NSSupportsAutomaticGraphicsSwitching') is True)
         check(ok, 'helper %s Info.plist (%s, %s)' % (name, h.get('CFBundleIdentifier'), h.get('CFBundleName')))
         exe = os.path.join(helpers, name + '.app', 'Contents', 'MacOS', name)
-        libs = run('otool', '-L', exe)
+        libs = '\n'.join(run('xcrun', 'dyld_info', '-dependents', exe).splitlines()[2:])
         if 'Aperitif' in name:
             check('@executable_path/../../../../ArcCore' in libs and
                   '@executable_path/../../../../Libraries/libaperitif.dylib' in libs,

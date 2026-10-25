@@ -42,9 +42,14 @@ void ArcPostCompletion(id block, dispatch_block_t invoke) {
   if (!block) {
     return;
   }
-  dispatch_async(dispatch_get_main_queue(), invoke);
+  ArcPostToMain(invoke);
 }
 
+// A run loop block rather than the main dispatch queue: completions must also
+// run in nested AppKit loops started from inside a main-queue block (for
+// example NSTerminateLater), which the serial main queue would not service.
 void ArcPostToMain(dispatch_block_t block) {
-  dispatch_async(dispatch_get_main_queue(), block);
+  CFRunLoopRef main_loop = CFRunLoopGetMain();
+  CFRunLoopPerformBlock(main_loop, kCFRunLoopCommonModes, block);
+  CFRunLoopWakeUp(main_loop);
 }

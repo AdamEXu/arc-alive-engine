@@ -1,0 +1,30 @@
+diff --git a/content/browser/scheduler/responsiveness/native_event_observer_mac.mm b/content/browser/scheduler/responsiveness/native_event_observer_mac.mm
+index 511c2ca8d3..240b17edfb 100644
+--- a/content/browser/scheduler/responsiveness/native_event_observer_mac.mm
++++ b/content/browser/scheduler/responsiveness/native_event_observer_mac.mm
+@@ -11,15 +11,21 @@
+ namespace content::responsiveness {
+ 
+ void BrowserUINativeEventObserver::RegisterObserver() {
+-  CHECK([NSApp conformsToProtocol:@protocol(NativeEventProcessor)],
+-        base::NotFatalUntil::M160);
++  // An embedding host application's NSApp may not report native events;
++  // responsiveness metrics then go without them.
++  if (![NSApp conformsToProtocol:@protocol(NativeEventProcessor)]) {
++    return;
++  }
+   id<NativeEventProcessor> processor =
+       static_cast<id<NativeEventProcessor>>(NSApp);
+   [processor addNativeEventProcessorObserver:this];
+ }
+ void BrowserUINativeEventObserver::UnregisterObserver() {
+-  CHECK([NSApp conformsToProtocol:@protocol(NativeEventProcessor)],
+-        base::NotFatalUntil::M160);
++  // An embedding host application's NSApp may not report native events;
++  // responsiveness metrics then go without them.
++  if (![NSApp conformsToProtocol:@protocol(NativeEventProcessor)]) {
++    return;
++  }
+   id<NativeEventProcessor> processor =
+       static_cast<id<NativeEventProcessor>>(NSApp);
+   [processor removeNativeEventProcessorObserver:this];
