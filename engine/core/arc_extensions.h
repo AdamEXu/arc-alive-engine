@@ -3,6 +3,14 @@
 
 #import "arc/api/ArcCore.h"
 
+namespace content {
+class WebContents;
+}  // namespace content
+
+namespace gfx {
+class Size;
+}  // namespace gfx
+
 namespace arc {
 
 // Back the ArcBrowser selectors of the same names (arc_browser.mm).
@@ -15,6 +23,11 @@ void BrowserShowExtensionContextMenu(ArcBrowser* browser, id extensionId);
 // Every toolbar action of the browser's profile, pinned ones first.
 NSArray<ArcExtensionToolbarAction*>* ToolbarActionsForBrowser(
     ArcBrowser* browser);
+
+// Must be called from WebContentsDelegate::ResizeDueToAutoResize of every
+// engine web contents; returns whether `contents` is an extension popup.
+bool ExtensionPopupDidAutoResize(content::WebContents* contents,
+                                 const gfx::Size& size);
 
 void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
                                          id extensionId,

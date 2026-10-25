@@ -1,5 +1,6 @@
 // Extensions: unpacked install, listing, enable/disable, toolbar actions and
-// pinning, uninstall (runtime-observations.md 7.3, 7.5, 7.6).
+// pinning, popups, the context menu, uninstall (runtime-observations.md 7.3,
+// 7.5, 7.6, 10.19).
 
 #import "host.h"
 
@@ -9,6 +10,10 @@
 @property(nonatomic, strong) NSArray* lastActions;
 @property(nonatomic, strong) ArcExtensionToolbarAction* lastAction;
 @property(nonatomic) BOOL ready;
+// "open", "resize WxH", "close" in arrival order.
+@property(nonatomic, strong) NSMutableArray<NSString*>* popupEvents;
+@property(nonatomic, strong) ArcWebContents* popupContents;
+@property(nonatomic, strong) NSView* hostView;
 @end
 
 @implementation ExtensionsRecorder
@@ -16,6 +21,7 @@
 - (instancetype)init {
   if ((self = [super init])) {
     _events = [NSMutableArray array];
+    _popupEvents = [NSMutableArray array];
   }
   return self;
 }
@@ -76,13 +82,30 @@
 - (void)browser:(ArcBrowser*)browser
     didOpenExtensionPopup:(NSString*)openExtensionPopup
               webContents:(ArcWebContents*)webContents {
+  HostLog(@"<- didOpenExtensionPopup: %@", openExtensionPopup);
+  [_popupEvents addObject:@"open"];
+  _popupContents = webContents;
+  NSView* view = webContents.nativeView;
+  view.frame = NSMakeRect(0, 0, 100, 100);
+  [_hostView addSubview:view];
 }
 - (void)browser:(ArcBrowser*)browser
     didResizeExtensionPopup:(NSString*)resizeExtensionPopup
                        size:(CGSize)size {
+  HostLog(@"<- didResizeExtensionPopup: %@ %.0fx%.0f", resizeExtensionPopup,
+          size.width, size.height);
+  [_popupEvents
+      addObject:[NSString stringWithFormat:@"resize %.0fx%.0f", size.width,
+                                           size.height]];
+  NSView* view = _popupContents.nativeView;
+  [view setFrameSize:NSSizeFromCGSize(size)];
 }
 - (void)browser:(ArcBrowser*)browser
     didCloseExtensionPopup:(NSString*)closeExtensionPopup {
+  HostLog(@"<- didCloseExtensionPopup: %@", closeExtensionPopup);
+  [_popupEvents addObject:@"close"];
+  [_popupContents.nativeView removeFromSuperview];
+  _popupContents = nil;
 }
 - (void)browser:(ArcBrowser*)browser
     didCreateNewWebContents:(ArcWebContents*)createNewWebContents
@@ -167,7 +190,7 @@ static NSString* WriteTestExtension(void) {
     @"description" : @"arc-alive test extension",
     @"permissions" : @[ @"storage" ],
     @"host_permissions" : @[ @"<all_urls>" ],
-    @"action" : @{@"default_title" : @"Probe"},
+    @"action" : @{@"default_title" : @"Probe", @"default_popup" : @"popup.html"},
     @"background" : @{@"service_worker" : @"background.js"},
   };
   NSData* json = [NSJSONSerialization dataWithJSONObject:manifest
@@ -177,6 +200,20 @@ static NSString* WriteTestExtension(void) {
          atomically:YES];
   [@"chrome.action.onClicked.addListener(() => {});\n"
       writeToFile:[dir stringByAppendingPathComponent:@"background.js"]
+       atomically:YES
+         encoding:NSUTF8StringEncoding
+            error:nil];
+  // The popup grows once after it is shown, so it is resized twice.
+  [@"<!doctype html><html><body style=\"margin:0\">"
+   @"<div id=\"box\" style=\"width:320px;height:180px\"></div>"
+   @"<script src=\"popup.js\"></script></body></html>\n"
+      writeToFile:[dir stringByAppendingPathComponent:@"popup.html"]
+       atomically:YES
+         encoding:NSUTF8StringEncoding
+            error:nil];
+  [@"setTimeout(() => { const box = document.getElementById('box');"
+   @" box.style.width = '400px'; box.style.height = '250px'; }, 1000);\n"
+      writeToFile:[dir stringByAppendingPathComponent:@"popup.js"]
        atomically:YES
          encoding:NSUTF8StringEncoding
             error:nil];
@@ -280,6 +317,87 @@ static void CheckEnableDisable(ArcBrowserContextExtensions* extensions,
       });
 }
 
+// runtime-observations.md 10.19: didOpenExtensionPopup:, then
+// didResizeExtensionPopup:size: with the auto-sized content size in points
+// (again when it changes), then didCloseExtensionPopup:.
+static void CheckPopup(NSString* extensionId, dispatch_block_t next) {
+  [g_recorder.popupEvents removeAllObjects];
+  [g_browser executeExtensionAction:extensionId];
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return [g_recorder.popupEvents containsObject:@"resize 400x250"];
+      },
+      ^(BOOL grown) {
+        NSArray<NSString*>* events = [g_recorder.popupEvents copy];
+        HostLog(@"popup events: %@", [events componentsJoinedByString:@", "]);
+        HostExpect(events.count >= 2 && [events[0] isEqualToString:@"open"] &&
+                       [events[1] hasPrefix:@"resize "],
+                   @"popup: didOpenExtensionPopup: then "
+                   @"didResizeExtensionPopup:size:");
+        HostExpect([events containsObject:@"resize 320x180"],
+                   @"popup: first resize is the content size 320x180");
+        HostExpect(grown, @"popup: resized again to 400x250 when the content "
+                          @"grew");
+        ArcWebContents* popup = g_recorder.popupContents;
+        HostExpect([popup.url.scheme isEqualToString:@"chrome-extension"],
+                   @"popup web contents shows popup.html (%@)", popup.url);
+        [g_browser executeExtensionAction:extensionId];
+        HostWaitUntil(
+            5,
+            ^BOOL {
+              return [g_recorder.popupEvents.lastObject isEqualToString:@"close"];
+            },
+            ^(BOOL closed) {
+              NSUInteger closes = 0;
+              for (NSString* event in g_recorder.popupEvents) {
+                closes += [event isEqualToString:@"close"];
+              }
+              HostExpect(closed && closes == 1,
+                         @"popup: executing the action again closes it with "
+                         @"one didCloseExtensionPopup:");
+              next();
+            });
+      });
+}
+
+// runtime-observations.md 10.19: the engine shows a native menu itself and
+// returns nothing.
+static void CheckContextMenu(NSString* extensionId, dispatch_block_t next) {
+  __block NSArray<NSString*>* titles = nil;
+  id observer = [NSNotificationCenter.defaultCenter
+      addObserverForName:NSMenuDidBeginTrackingNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification* note) {
+                NSMenu* menu = note.object;
+                if (titles || menu == NSApp.mainMenu) {
+                  return;
+                }
+                NSMutableArray<NSString*>* list = [NSMutableArray array];
+                for (NSMenuItem* item in menu.itemArray) {
+                  [list addObject:item.isSeparatorItem ? @"-" : item.title];
+                }
+                titles = list;
+                [menu performSelector:@selector(cancelTracking)
+                           withObject:nil
+                           afterDelay:0.3
+                              inModes:@[
+                                NSEventTrackingRunLoopMode,
+                                NSDefaultRunLoopMode, NSModalPanelRunLoopMode
+                              ]];
+              }];
+  [g_browser showExtensionContextMenu:extensionId];
+  [NSNotificationCenter.defaultCenter removeObserver:observer];
+  HostLog(@"extension context menu: %@", [titles componentsJoinedByString:@" | "]);
+  HostExpect([titles.firstObject isEqualToString:@"Probe"],
+             @"context menu: first item is the extension name");
+  HostExpect([titles containsObject:@"Pin"] &&
+                 [titles containsObject:@"Manage Extension"],
+             @"context menu: Pin and Manage Extension items");
+  next();
+}
+
 static void CheckToolbar(ArcBrowserContextExtensions* extensions,
                          NSString* extensionId, dispatch_block_t done) {
   HostWaitUntil(
@@ -317,9 +435,11 @@ static void CheckToolbar(ArcBrowserContextExtensions* extensions,
               HostExpect(![[extensions getPinnedExtensionOrder]
                              containsObject:extensionId],
                          @"unpinExtension: unpins");
-              [g_browser executeExtensionAction:extensionId];
-              HostExpect(YES, @"executeExtensionAction: returns");
-              CheckEnableDisable(extensions, extensionId, done);
+              CheckPopup(extensionId, ^{
+                CheckContextMenu(extensionId, ^{
+                  CheckEnableDisable(extensions, extensionId, done);
+                });
+              });
             });
       });
 }
@@ -375,6 +495,7 @@ static void CheckCommandLineExtension(HostDelegate* host,
 
 HOST_SCENARIO(extensions) {
   g_recorder = [[ExtensionsRecorder alloc] init];
+  g_recorder.hostView = host.window.contentView;
   g_browser = [host.application createBrowser:host.context
                                  withDelegate:nil
                                     forWindow:NSUUID.UUID.UUIDString];

@@ -80,9 +80,9 @@ void StoreClosedTab(NSInteger sessionId, EngineBRClosedTab* tab) {
   }
 }
 
+// The app only checks for 0; any other value means the page stayed open
+// (runtime-observations.md 10.8).
 constexpr NSInteger kCloseDone = 0;
-// TODO(arc-alive): spec-questions.md Q21 (callback value when a beforeunload
-// handler cancels the close).
 constexpr NSInteger kCloseCancelled = 1;
 
 }  // namespace
@@ -339,10 +339,11 @@ constexpr NSInteger kCloseCancelled = 1;
   return YES;
 }
 
-// Closed tabs keep their navigation history for "Restore Last Closed Tab";
-// Chromium's own session restore stays off (ArcFeature 6 and 7 NO,
-// runtime-observations.md 7.11, 9.2).
-// TODO(arc-alive): spec-questions.md Q23 (how many tabs, and across launches).
+// Closed tabs keep their navigation history for "Restore Last Closed Tab", up
+// to Chromium's tab-restore cap of 25. ArcSessionID values are fresh per
+// launch, so entries are restorable only within this launch; Chromium's own
+// session restore stays off (ArcFeature 6 and 7 NO, runtime-observations.md
+// 7.11, 9.2, 10.12).
 - (void)arc_webContentsWillClose:(ArcWebContents*)webContents {
   content::WebContents* contents = webContents.arc_webContents;
   if (!contents || !webContents.sessionId) {
@@ -402,6 +403,7 @@ constexpr NSInteger kCloseCancelled = 1;
   });
 }
 
+// The app asserts it never receives didRestoreForeignTab: (10.12).
 - (id)restoreForeignTab:(id)foreignTab {
   return nil;
 }

@@ -62,6 +62,61 @@
 
 static DevToolsScenarioDelegate* g_devToolsDelegate;
 
+// runtime-observations.md 10.10: currentPanel:error: delivers the panel id
+// (`console`, `network`) through its completion, asynchronously.
+static void CheckCurrentPanel(HostDelegate* host, dispatch_block_t next) {
+  ArcWebContentsDevTools* devTools = host.webContents.devTools;
+  [devTools openConsoleView];
+  HostAfter(1.5, ^{
+    __block NSString* panel = nil;
+    __block BOOL called = NO;
+    __block BOOL returned = NO;
+    __block BOOL ranBeforeReturn = NO;
+    NSError* error = nil;
+    BOOL accepted = [devTools
+        currentPanel:^(NSString* name, NSError* failure) {
+          called = YES;
+          ranBeforeReturn = !returned;
+          panel = name ?: failure.localizedDescription;
+        }
+               error:&error];
+    returned = YES;
+    HostExpect(accepted && !error, @"currentPanel:error: accepted (%@)", error);
+    HostWaitUntil(
+        10,
+        ^BOOL {
+          return called;
+        },
+        ^(BOOL satisfied) {
+          HostExpect(satisfied && !ranBeforeReturn,
+                     @"currentPanel completion runs asynchronously");
+          HostExpect([panel isEqualToString:@"console"],
+                     @"currentPanel after openConsoleView is console (%@)",
+                     panel);
+          [devTools openNetworkView];
+          HostAfter(1.5, ^{
+            __block NSString* second = nil;
+            [devTools currentPanel:^(NSString* name, NSError* failure) {
+              second = name ?: failure.localizedDescription;
+            }
+                             error:nil];
+            HostWaitUntil(
+                10,
+                ^BOOL {
+                  return second != nil;
+                },
+                ^(BOOL ok) {
+                  HostExpect([second isEqualToString:@"network"],
+                             @"currentPanel after openNetworkView is network "
+                             @"(%@)",
+                             second);
+                  next();
+                });
+          });
+        });
+  });
+}
+
 static void CheckProtocol(HostDelegate* host, dispatch_block_t next) {
   ArcWebContentsDevTools* devTools = host.webContents.devTools;
   DevToolsScenarioEvent* event = [[DevToolsScenarioEvent alloc] init];
@@ -113,7 +168,7 @@ HOST_SCENARIO(devtools) {
   [devTools setDelegate:g_devToolsDelegate];
   [devTools open];
   HostExpect(g_devToolsDelegate.displayStyle == 3,
-             @"open reports displayAs: 3 (docked)");
+             @"open reports displayAs: 3 (docked right)");
   ArcWebContents* frontend = devTools.webContents;
   HostExpect([frontend isKindOfClass:[ArcWebContents class]] &&
                  frontend != host.webContents,
@@ -132,13 +187,15 @@ HOST_SCENARIO(devtools) {
       ^(BOOL loaded) {
         HostExpect(loaded, @"front end loaded %@", frontend.url);
         CheckProtocol(host, ^{
-          [view removeFromSuperview];
-          [devTools close];
-          HostExpect(g_devToolsDelegate.closed,
-                     @"close sends webContentsDevToolsDidClose:");
-          HostExpect(devTools.webContents == nil,
-                     @"no front end after close");
-          done();
+          CheckCurrentPanel(host, ^{
+            [view removeFromSuperview];
+            [devTools close];
+            HostExpect(g_devToolsDelegate.closed,
+                       @"close sends webContentsDevToolsDidClose:");
+            HostExpect(devTools.webContents == nil,
+                       @"no front end after close");
+            done();
+          });
         });
       });
 }

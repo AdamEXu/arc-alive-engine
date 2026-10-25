@@ -8,6 +8,7 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/containers/span.h"
+#include "base/functional/bind.h"
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
@@ -21,6 +22,7 @@
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_agent_host_client.h"
 #include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/geometry/rect.h"
@@ -39,13 +41,23 @@
 namespace {
 
 constexpr char kFrontendURL[] = "devtools://devtools/bundled/devtools_app.html";
-// ArcDevToolsDisplayStyle: 3 is docked (runtime-observations.md 7.13).
-// TODO(arc-alive): spec-questions.md Q20.
-constexpr NSUInteger kDisplayDocked = 3;
+// ArcDevToolsDisplayStyle: 3 is docked right, the only value observed; the
+// app also models bottom, left and undocked (runtime-observations.md 10.10).
+// TODO(arc-alive): spec-questions.md Q86 (values for undocked, bottom, left).
+constexpr NSUInteger kDisplayDockedRight = 3;
 constexpr NSUInteger kDisplayUndocked = 0;
-// ArcDevToolsInspectMode values are not known; 0 is reported when the
-// element picker ends. TODO(arc-alive): spec-questions.md Q20.
+// TODO(arc-alive): spec-questions.md Q86 (ArcDevToolsInspectMode values; 0 is
+// reported when the element picker ends).
 constexpr NSUInteger kInspectModeNone = 0;
+
+// Panel ids as the front end names them (`console`, `network`, ...): the
+// shown panel in the front end's UI.panels registry.
+constexpr char16_t kCurrentPanelScript[] =
+    u"(() => { const panels = (self.UI && self.UI.panels) || {};"
+    u" for (const name in panels) {"
+    u"   const panel = panels[name];"
+    u"   if (panel && panel.isShowing && panel.isShowing()) return name;"
+    u" } return ''; })()";
 
 NSError* DevToolsError(NSString* message) {
   return [NSError errorWithDomain:ArcErrorDomain
@@ -178,6 +190,7 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   ArcWebContents* _frontend;
   BOOL _frontendLoaded;
   NSMutableArray<dispatch_block_t>* _pendingFrontendCalls;
+  NSString* _lastRequestedPanel;
 
   std::unique_ptr<ProtocolClient> _client;
   int _nextCommandId;
@@ -232,6 +245,9 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   content::WebContents* inspected = _owner.arc_webContents;
   if (!inspected) {
     return NO;
+  }
+  if (panel.length) {
+    _lastRequestedPanel = [panel copy];
   }
   if (_frontendContents) {
     return YES;
@@ -320,7 +336,7 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q20 (which panel names the app expects).
+// runtime-observations.md 10.10: the panel id arrives through the completion.
 - (BOOL)currentPanel:(void (^)(NSString*, NSError*))currentPanel
                error:(NSError**)error {
   if (!_frontendContents) {
@@ -329,11 +345,46 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
     }
     return NO;
   }
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = DevToolsError(@"currentPanel is not available");
+  void (^completion)(NSString*, NSError*) = [currentPanel copy];
+  if (!completion) {
+    return YES;
   }
-  return NO;
+  __weak ArcWebContentsDevTools* weakSelf = self;
+  dispatch_block_t query = ^{
+    ArcWebContentsDevTools* strongSelf = weakSelf;
+    content::WebContents* frontend =
+        strongSelf ? strongSelf->_frontendContents.get() : nullptr;
+    if (!frontend) {
+      ArcPostCompletion(completion, ^{
+        completion(nil, DevToolsError(@"DevTools was closed"));
+      });
+      return;
+    }
+    NSString* requested = strongSelf->_lastRequestedPanel;
+    frontend->GetPrimaryMainFrame()->ExecuteJavaScript(
+        kCurrentPanelScript, base::BindOnce(^(base::Value value) {
+          NSString* name = value.is_string()
+                               ? base::SysUTF8ToNSString(value.GetString())
+                               : @"";
+          if (!name.length) {
+            name = requested;
+          }
+          if (arc::IsShuttingDown()) {
+            return;
+          }
+          if (name.length) {
+            completion(name, nil);
+          } else {
+            completion(nil, DevToolsError(@"no DevTools panel is shown"));
+          }
+        }));
+  };
+  if (_frontendLoaded) {
+    ArcPostToMain(query);
+  } else {
+    [_pendingFrontendCalls addObject:query];
+  }
+  return YES;
 }
 
 - (void)close {
@@ -350,6 +401,7 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
 
 - (void)arc_tearDownFrontend {
   [_pendingFrontendCalls removeAllObjects];
+  _lastRequestedPanel = nil;
   if (_bindings) {
     _bindings->Detach();
     _bindings = nullptr;
@@ -364,7 +416,7 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   id<ArcWebContentsDevToolsDelegate> delegate = _delegate;
   if ([delegate respondsToSelector:@selector(webContentsDevTools:displayAs:)]) {
     [delegate webContentsDevTools:self
-                        displayAs:docked ? kDisplayDocked : kDisplayUndocked];
+                        displayAs:docked ? kDisplayDockedRight : kDisplayUndocked];
   }
 }
 

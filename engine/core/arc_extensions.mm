@@ -1,13 +1,17 @@
 #import "arc/core/arc_extensions.h"
 
+#include <objc/runtime.h>
+
 #include <memory>
 #include <string>
 #include <vector>
 
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
+#import "arc/core/arc_navigation_values.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/files/file_path.h"
+#include "base/task/current_thread.h"
 #include "base/memory/raw_ptr.h"
 #include "base/one_shot_event.h"
 #include "base/memory/weak_ptr.h"
@@ -25,13 +29,18 @@
 #include "chrome/browser/extensions/webstore_install_with_prompt.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_observer.h"
+#include "chrome/browser/ui/extensions/extension_popup_types.h"
 #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
 #include "chrome/common/extensions/api/omnibox/omnibox_handler.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/sessions/content/session_tab_helper.h"
+#include "components/strings/grit/components_strings.h"
+#include "components/url_formatter/url_formatter.h"
+#include "content/public/browser/page_navigator.h"
 #include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/common/isolated_world_ids.h"
@@ -45,6 +54,8 @@
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_observer.h"
 #include "extensions/browser/extension_system.h"
+#include "extensions/browser/management_policy.h"
+#include "extensions/browser/permissions_manager.h"
 #include "extensions/browser/permissions/site_permissions_helper.h"
 #include "extensions/browser/process_manager.h"
 #include "extensions/browser/ui_util.h"
@@ -57,6 +68,8 @@
 #include "extensions/common/manifest_constants.h"
 #include "extensions/common/api/extension_action/action_info.h"
 #include "extensions/common/manifest_handlers/icons_handler.h"
+#include "extensions/common/manifest_handlers/manifest_url_handlers.h"
+#include "extensions/common/manifest_handlers/options_page_info.h"
 #include "extensions/common/permissions/permission_message.h"
 #include "extensions/common/permissions/permission_set.h"
 #include "extensions/common/permissions/permissions_data.h"
@@ -72,9 +85,8 @@ using extensions::ExtensionAction;
 
 namespace {
 
-// TODO(arc-alive): spec-questions.md Q42 (ArcExtensionInstallResult values are
-// taken to be Chromium's webstore_install::Result: 0 success, 1 other error,
-// 8 invalid manifest, 10 user cancelled, ...).
+// Chromium's webstore_install::Result numbering; the app only tells 0
+// (success) from non-zero (runtime-observations.md 10.19).
 NSUInteger InstallResult(extensions::webstore_install::Result result) {
   return static_cast<NSUInteger>(result);
 }
@@ -519,9 +531,9 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
     });
     return;
   }
-  // Chromium keeps unpacked extensions disabled outside developer mode; the
-  // app's own "load unpacked" request is taken as turning it on.
-  // TODO(arc-alive): spec-questions.md Q45.
+  // Chromium keeps unpacked extensions disabled outside developer mode. Stock
+  // profiles have it on only where an unpacked extension is installed
+  // (runtime-observations.md 10.19), so it is turned on here and nowhere else.
   if (!profile->GetPrefs()->GetBoolean(prefs::kExtensionsUIDeveloperMode)) {
     extensions::util::SetDeveloperModeForProfile(profile, true);
   }
@@ -1074,8 +1086,28 @@ namespace {
 class PopupObserver : public content::WebContentsObserver {
  public:
   PopupObserver(content::WebContents* contents, EngineExtensionPopup* popup)
-      : content::WebContentsObserver(contents), popup_(popup) {}
+      : content::WebContentsObserver(contents), popup_(popup) {
+    EnableAutoResize();
+  }
 
+  // Chrome's ExtensionPopup sizes itself to the page's preferred size within
+  // these bounds; the app resizes its popup window on each reported size
+  // (runtime-observations.md 10.19).
+  void EnableAutoResize() {
+    if (content::RenderWidgetHostView* view =
+            web_contents()->GetRenderWidgetHostView()) {
+      view->EnableAutoResize(extensions::kExtensionPopupMinSize,
+                             extensions::kExtensionPopupMaxSize);
+    }
+  }
+
+  void RenderViewReady() override { EnableAutoResize(); }
+  void RenderFrameHostChanged(content::RenderFrameHost* old_host,
+                              content::RenderFrameHost* new_host) override {
+    if (new_host && new_host->IsInPrimaryMainFrame()) {
+      EnableAutoResize();
+    }
+  }
   void WebContentsDestroyed() override;
 
  private:
@@ -1091,7 +1123,9 @@ class PopupObserver : public content::WebContentsObserver {
 @property(nonatomic, strong) ArcWebContents* webContents;
 @property(nonatomic, copy) NSString* extensionId;
 @property(nonatomic, weak) ArcBrowser* browser;
+@property(nonatomic) CGSize lastReportedSize;
 - (void)didClose;
+- (void)didAutoResize:(CGSize)size;
 @end
 
 namespace {
@@ -1116,6 +1150,21 @@ void PopupObserver::WebContentsDestroyed() {
 @synthesize webContents = _webContents;
 @synthesize extensionId = _extensionId;
 @synthesize browser = _browser;
+@synthesize lastReportedSize = _lastReportedSize;
+
+- (void)didAutoResize:(CGSize)size {
+  if (CGSizeEqualToSize(size, _lastReportedSize)) {
+    return;
+  }
+  _lastReportedSize = size;
+  ArcBrowser* browser = _browser;
+  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+  if (!arc::IsShuttingDown() &&
+      [delegate respondsToSelector:@selector(browser:
+                                       didResizeExtensionPopup:size:)]) {
+    [delegate browser:browser didResizeExtensionPopup:_extensionId size:size];
+  }
+}
 
 - (void)didClose {
   ArcBrowser* browser = _browser;
@@ -1132,6 +1181,251 @@ void PopupObserver::WebContentsDestroyed() {
 }
 
 @end
+
+@interface EngineExtensionMenuTarget : NSObject
+- (NSMenuItem*)addItemTo:(NSMenu*)menu
+                   title:(NSString*)title
+                  action:(dispatch_block_t)action;
+@end
+
+@implementation EngineExtensionMenuTarget {
+  NSMutableArray<dispatch_block_t>* _actions;
+}
+
+- (NSMenuItem*)addItemTo:(NSMenu*)menu
+                   title:(NSString*)title
+                  action:(dispatch_block_t)action {
+  if (!_actions) {
+    _actions = [NSMutableArray array];
+  }
+  NSMenuItem* item = [menu addItemWithTitle:title
+                                     action:action ? @selector(run:) : nil
+                              keyEquivalent:@""];
+  if (action) {
+    item.target = self;
+    item.tag = static_cast<NSInteger>(_actions.count);
+    [_actions addObject:[action copy]];
+  } else {
+    item.enabled = NO;
+  }
+  return item;
+}
+
+- (void)run:(NSMenuItem*)item {
+  if (item.tag < 0 || item.tag >= static_cast<NSInteger>(_actions.count) ||
+      arc::IsShuttingDown()) {
+    return;
+  }
+  dispatch_block_t action = _actions[static_cast<NSUInteger>(item.tag)];
+  // Runs after the menu's tracking loop has ended.
+  ArcPostToMain(action);
+}
+
+@end
+
+namespace {
+
+void OpenInNewTab(ArcBrowser* browser, const GURL& url) {
+  content::WebContents* source = ActiveWebContents(browser);
+  if (!source || !url.is_valid()) {
+    return;
+  }
+  source->OpenURL(content::OpenURLParams(url, content::Referrer(),
+                                         WindowOpenDisposition::NEW_FOREGROUND_TAB,
+                                         ui::PAGE_TRANSITION_LINK,
+                                         /*is_renderer_initiated=*/false),
+                  {});
+}
+
+void ConfirmAndUninstall(Profile* profile, const std::string& extension_id) {
+  const Extension* extension =
+      extensions::ExtensionRegistry::Get(profile)->GetInstalledExtension(
+          extension_id);
+  if (!extension) {
+    return;
+  }
+  NSAlert* alert = [[NSAlert alloc] init];
+  alert.messageText = l10n_util::GetNSStringF(
+      IDS_EXTENSION_PROMPT_UNINSTALL_TITLE, base::UTF8ToUTF16(extension->name()));
+  alert.icon = ExtensionIcon(extension);
+  [alert addButtonWithTitle:l10n_util::GetNSString(
+                                IDS_EXTENSION_PROMPT_UNINSTALL_BUTTON)];
+  [alert addButtonWithTitle:l10n_util::GetNSString(IDS_CANCEL)];
+  NSModalResponse response;
+  {
+    base::CurrentThread::ScopedAllowApplicationTasksInNativeNestedLoop allow;
+    response = [alert runModal];
+  }
+  if (response != NSAlertFirstButtonReturn || arc::IsShuttingDown()) {
+    return;
+  }
+  extensions::ExtensionRegistrar::Get(profile)->UninstallExtension(
+      extension_id, extensions::UNINSTALL_REASON_USER_INITIATED, nullptr);
+}
+
+void AddPageAccessItems(NSMenu* menu,
+                        EngineExtensionMenuTarget* target,
+                        Profile* profile,
+                        const Extension* extension,
+                        content::WebContents* web_contents) {
+  using UserSiteAccess = extensions::PermissionsManager::UserSiteAccess;
+  auto* permissions = extensions::PermissionsManager::Get(profile);
+  const GURL& url = web_contents->GetLastCommittedURL();
+  if (!permissions->CanAffectExtension(*extension) &&
+      !permissions->HasActiveTabAndCanAccess(*extension, url)) {
+    return;
+  }
+  if (!permissions->CanUserSelectSiteAccess(*extension, url,
+                                            UserSiteAccess::kOnClick)) {
+    [target addItemTo:menu
+                title:l10n_util::GetNSString(
+                          IDS_EXTENSIONS_CONTEXT_MENU_CANT_ACCESS_PAGE)
+               action:nil];
+    [menu addItem:[NSMenuItem separatorItem]];
+    return;
+  }
+  NSMenu* submenu = [[NSMenu alloc] init];
+  UserSiteAccess current = permissions->GetUserSiteAccess(*extension, url);
+  std::u16string site = base::UTF8ToUTF16(url_formatter::StripWWW(std::string(url.host())));
+  struct Choice {
+    UserSiteAccess access;
+    NSString* title;
+  } choices[] = {
+      {UserSiteAccess::kOnClick,
+       l10n_util::GetNSString(
+           IDS_EXTENSIONS_CONTEXT_MENU_PAGE_ACCESS_RUN_ON_CLICK)},
+      {UserSiteAccess::kOnSite,
+       l10n_util::GetNSStringF(
+           IDS_EXTENSIONS_CONTEXT_MENU_PAGE_ACCESS_RUN_ON_SITE, site)},
+      {UserSiteAccess::kOnAllSites,
+       l10n_util::GetNSString(
+           IDS_EXTENSIONS_CONTEXT_MENU_PAGE_ACCESS_RUN_ON_ALL_SITES)},
+  };
+  std::string extension_id = extension->id();
+  base::WeakPtr<content::WebContents> weak_contents =
+      web_contents->GetWeakPtr();
+  url::Origin origin = web_contents->GetPrimaryMainFrame()->GetLastCommittedOrigin();
+  for (const Choice& choice : choices) {
+    bool selectable =
+        permissions->CanUserSelectSiteAccess(*extension, url, choice.access);
+    UserSiteAccess access = choice.access;
+    dispatch_block_t action = nil;
+    if (selectable) {
+      action = ^{
+        content::WebContents* contents = weak_contents.get();
+        const Extension* live =
+            contents ? extensions::ExtensionRegistry::Get(profile)
+                           ->enabled_extensions()
+                           .GetByID(extension_id)
+                     : nullptr;
+        if (live) {
+          extensions::SitePermissionsHelper(profile).UpdateSiteAccess(
+              *live, contents, access, origin);
+        }
+      };
+    }
+    NSMenuItem* item = [target addItemTo:submenu
+                                   title:choice.title
+                                  action:action];
+    item.state = access == current ? NSControlStateValueOn
+                                   : NSControlStateValueOff;
+  }
+  NSMenuItem* parent = [menu
+      addItemWithTitle:l10n_util::GetNSString(
+                           IDS_EXTENSIONS_CONTEXT_MENU_PAGE_ACCESS)
+                action:nil
+         keyEquivalent:@""];
+  parent.submenu = submenu;
+  [menu addItem:[NSMenuItem separatorItem]];
+}
+
+NSMenu* BuildExtensionContextMenu(ArcBrowser* browser,
+                                  Profile* profile,
+                                  const Extension* extension) {
+  NSMenu* menu = [[NSMenu alloc] init];
+  menu.autoenablesItems = NO;
+  EngineExtensionMenuTarget* target = [[EngineExtensionMenuTarget alloc] init];
+  // NSMenuItem holds its target weakly.
+  objc_setAssociatedObject(menu, @selector(run:), target,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  __weak ArcBrowser* weakBrowser = browser;
+  std::string extension_id = extension->id();
+  bool is_component =
+      extensions::Manifest::IsComponentLocation(extension->location());
+
+  GURL homepage = extensions::ManifestURL::GetHomepageURL(extension);
+  dispatch_block_t open_homepage = nil;
+  if (homepage.is_valid() && !is_component) {
+    open_homepage = ^{
+      OpenInNewTab(weakBrowser, homepage);
+    };
+  }
+  [target addItemTo:menu
+              title:base::SysUTF8ToNSString(extension->name())
+             action:open_homepage];
+  [menu addItem:[NSMenuItem separatorItem]];
+
+  if (content::WebContents* web_contents = ActiveWebContents(browser)) {
+    AddPageAccessItems(menu, target, profile, extension, web_contents);
+  }
+
+  if (extensions::OptionsPageInfo::HasOptionsPage(extension)) {
+    GURL options = extensions::OptionsPageInfo::GetOptionsPage(extension);
+    [target addItemTo:menu
+                title:l10n_util::GetNSString(IDS_EXTENSIONS_OPTIONS_MENU_ITEM)
+               action:^{
+                 OpenInNewTab(weakBrowser, options);
+               }];
+  }
+
+  if (!is_component) {
+    bool removable = extensions::ExtensionSystem::Get(profile)
+                         ->management_policy()
+                         ->UserMayModifySettings(extension, nullptr);
+    NSString* remove = [l10n_util::GetNSString(
+        IDS_EXTENSION_PROMPT_UNINSTALL_BUTTON) stringByAppendingString:@"\u2026"];
+    dispatch_block_t uninstall = nil;
+    if (removable) {
+      uninstall = ^{
+        ConfirmAndUninstall(profile, extension_id);
+      };
+    }
+    [target addItemTo:menu
+                title:removable ? remove
+                                : l10n_util::GetNSString(
+                                      IDS_EXTENSIONS_INSTALLED_BY_ADMIN)
+               action:uninstall];
+  }
+
+  if (ToolbarActionsModel* model = ToolbarActionsModel::Get(profile);
+      model && model->HasAction(extension_id)) {
+    bool pinned = model->IsActionPinned(extension_id);
+    [target addItemTo:menu
+                title:l10n_util::GetNSString(
+                          pinned ? IDS_EXTENSIONS_UNPIN_FROM_TOOLBAR
+                                 : IDS_EXTENSIONS_PIN_TO_TOOLBAR)
+               action:^{
+                 if (ArcBrowser* strong = weakBrowser) {
+                   arc::BrowserPinExtension(strong,
+                                       base::SysUTF8ToNSString(extension_id),
+                                       !pinned);
+                 }
+               }];
+  }
+
+  if (!is_component) {
+    [menu addItem:[NSMenuItem separatorItem]];
+    GURL manage(base::StrCat({"chrome://extensions/?id=", extension_id}));
+    [target addItemTo:menu
+                title:l10n_util::GetNSString(IDS_MANAGE_EXTENSION)
+               action:^{
+                 OpenInNewTab(weakBrowser, manage);
+               }];
+  }
+  return menu;
+}
+
+}  // namespace
 
 namespace arc {
 
@@ -1218,8 +1512,6 @@ void BrowserExecuteExtensionAction(ArcBrowser* browser, id extensionId) {
   [Popups() setObject:popup forKey:browser];
   [popup_contents.navigationController load:net::NSURLWithGURL(popup_url)
                             initiatorOrigin:nil];
-  // TODO(arc-alive): spec-questions.md Q43 (popup sizing: no
-  // browser:didResizeExtensionPopup:size: is sent yet).
   id<ArcBrowserDelegate> delegate = browser.arc_delegate;
   if (!arc::IsShuttingDown() &&
       [delegate respondsToSelector:@selector(browser:
@@ -1254,10 +1546,42 @@ void BrowserMoveExtension(ArcBrowser* browser,
                           std::min(static_cast<size_t>(targetIndex), count - 1));
 }
 
+bool ExtensionPopupDidAutoResize(content::WebContents* contents,
+                                 const gfx::Size& size) {
+  for (EngineExtensionPopup* popup in Popups().objectEnumerator) {
+    if (popup.webContents.arc_webContents != contents) {
+      continue;
+    }
+    gfx::Size clamped = size;
+    clamped.SetToMax(extensions::kExtensionPopupMinSize);
+    clamped.SetToMin(extensions::kExtensionPopupMaxSize);
+    [popup didAutoResize:CGSizeMake(clamped.width(), clamped.height())];
+    return true;
+  }
+  return false;
+}
+
+// runtime-observations.md 10.19: the engine shows the menu itself, at the
+// pointer, and nothing is reported back. The items follow Chrome's
+// ExtensionContextMenuModel, which needs a Chrome Browser and so is not used
+// directly.
 void BrowserShowExtensionContextMenu(ArcBrowser* browser, id extensionId) {
-  // TODO(arc-alive): spec-questions.md Q44 (how the context menu reaches the
-  // app; Chrome's ExtensionContextMenuModel needs a Chrome Browser).
-  ArcStubLog(browser, @selector(showExtensionContextMenu:));
+  Profile* profile = browser.context.arc_profile;
+  std::string extension_id = ExtensionIdFrom(extensionId);
+  if (!profile || extension_id.empty() || arc::IsShuttingDown()) {
+    return;
+  }
+  const Extension* extension =
+      extensions::ExtensionRegistry::Get(profile)->enabled_extensions().GetByID(
+          extension_id);
+  if (!extension) {
+    return;
+  }
+  NSMenu* menu = BuildExtensionContextMenu(browser, profile, extension);
+  base::CurrentThread::ScopedAllowApplicationTasksInNativeNestedLoop allow;
+  [menu popUpMenuPositioningItem:nil
+                      atLocation:[NSEvent mouseLocation]
+                          inView:nil];
 }
 
 void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
@@ -1270,11 +1594,12 @@ void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
   if (extension_id.empty() || !text || !web_contents) {
     return;
   }
+  // Arc's disposition numbering (runtime-observations.md 10.5).
+  if (disposition == kArcDispositionIgnore) {
+    return;
+  }
   WindowOpenDisposition open_disposition =
-      disposition >= static_cast<NSInteger>(WindowOpenDisposition::CURRENT_TAB) &&
-              disposition <= static_cast<NSInteger>(WindowOpenDisposition::MAX_VALUE)
-          ? static_cast<WindowOpenDisposition>(disposition)
-          : WindowOpenDisposition::CURRENT_TAB;
+      ChromiumDispositionFromArc(ClampArcDisposition(disposition));
   extensions::ExtensionOmniboxEventRouter::OnInputEntered(
       web_contents, extension_id, base::SysNSStringToUTF8(text),
       open_disposition);
