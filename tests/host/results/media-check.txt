@@ -1,64 +1,64 @@
-[host 67433.002] CHECK ok   exitPictureInPicture:error: returns YES
-[host 67433.002] CHECK ok   webContentsHidePiP:, not webContentsClosePiP:, after exitPictureInPicture: ((
-[host 67433.002] CHECK ok   pipController is kept for the next session
-[host 67433.002] CHECK ok   tabTraits drops 10 after PiP (<NSMutableIndexSet: 0x12403292970>(no indexes))
-[host 67433.010] CHECK ok   the page left Picture-in-Picture and NO did not pause the video ("out,false")
-[host 67433.010] CHECK ok   exitPictureInPicture:error: returns NO when not in PiP
-[host 67433.221] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240248fdb0>[number of indexes: 10 (in 3 ranges), indexes: (0-5 7-9 21)]
-[host 67433.222] CHECK ok   requestPictureInPicture: returns YES with the attribute set
-[host 67435.223] CHECK ok   no PiP for a video with disablePictureInPicture ((
-[host 67435.224] CHECK ok   requestPictureInPicture: returns YES
-[host 67435.224] <- pipVideoResolutionChanged: {160, 120}
-[host 67435.225] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124024817a0>[number of indexes: 11 (in 4 ranges), indexes: (0-5 7-9 11 21)]
-[host 67435.226] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240248fed0>[number of indexes: 10 (in 3 ranges), indexes: (0-5 7-9 21)]
-[host 67435.328] CHECK ok   ignoreDisablePiPAttribute:YES enters PiP with the same controller ((
-[host 67435.328] Blink exits PiP for a disablePictureInPicture video after entry: 1
-[host 67435.329] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12402487aa0>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)]
-[host 67435.330] CHECK ok   requestPictureInPicture: returns YES
-[host 67435.330] <- pipVideoResolutionChanged: {160, 120}
-[host 67435.435] CHECK ok   a third session reuses the controller ((
-[host 67435.435] CHECK ok   exitPictureInPicture:YES returns YES
-[host 67435.437] <- didChangeMediaSessionState: 2
-[host 67435.438] CHECK ok   exitPictureInPicture:YES hides and pauses the video (true)
-[host 67435.645] <- didChangeMediaSessionState: 0
-[host 67437.219] CHECK ok   no engine auto-PiP without useChromiumAutoPiP
-[host 67437.439] <- didChangeMediaSessionState: 3
-[host 67437.440] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124024872f0>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
-[host 67437.440] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240248eeb0>(no indexes)
-[host 67437.537] <- didChangeMediaSessionState: 0
-[host 67437.537] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400f59f60>[number of indexes: 10 (in 4 ranges), indexes: (0-1 4-5 7-11 21)]
-[host 67437.538] tone play() -> {}
-[host 67437.640] CHECK ok   tabTraits holds 3 (audio playing) for audible media (<NSMutableIndexSet: 0x12402480bd0>[number of indexes: 1 (in 1 ranges), indexes: (3)])
-[host 67437.640] CHECK ok   no media recording trait without capture
-[host 67437.640] CHECK ok   tabTraits holds 4 (audio muting) once the audible tab is muted (<NSMutableIndexSet: 0x12400f5f480>[number of indexes: 2 (in 1 ranges), indexes: (3-4)])
-[host 67437.640] <- didChangeMediaSessionState: 3
-[host 67437.641] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400fb9a20>(no indexes)
-[host 67437.641] <- didChangeMediaSessionState: 2
-[host 67437.642] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400f5cfc0>[number of indexes: 10 (in 4 ranges), indexes: (0-1 4-5 7-11 21)]
-[host 67437.864] <- didChangeMediaSessionState: 3
-[host 67437.864] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12401b4e970>(no indexes)
-[host 67438.507] <- didCreateNewBrowser: type 3
-[host 67438.508] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240329b8b0>[number of indexes: 1 (in 1 ranges), indexes: (11)]
-[host 67438.590] CHECK ok   Document PiP is announced as an engine-created browser of type 3 (3)
-[host 67438.590] CHECK ok   browserCreateParams.pipSize is the requested 400x300 ({400, 300})
-[host 67438.591] CHECK ok   documentPictureInPicture.requestWindow resolves ("opened")
-[host 67438.591] <- didCloseBrowser: DC1A323B-CC5B-4563-905E-6B44F10A28C5
-[host 67438.598] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124005d5be0>(no indexes)
-[host 67438.807] CHECK ok   media callbacks arrive on the main thread
-[host 67438.818] CHECK ok   closing the contents sends webContentsClosePiP: once, then webContentsPiPControllerDestroyed: ((
-[host 67438.818] scenario media: done
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7159177339400729935,4511929417477477197,262144 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,14251519770652086411,17057996864921458480,524288 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,10262742057828776827,5063679277305545357,524288 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 67438.854] child: (Browser Helper ()
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=67426969298 --shared-files --metrics-shmem-handle=1752395122,r,5019747674650975187,15243060002381031685,1572864 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=67428119260 --shared-files --metrics-shmem-handle=1752395122,r,14003901078270773643,4878853177223462805,1572864 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=104
-[host 67438.854] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --message-loop-type-ui --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,11212091624493003149,6380777163030457244,524288 --field-trial-handle=1718379636,r,973722273661014673,367121692057880987,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10253201138083951636,5961974711255630452,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=112
-[host 67438.854] child: /bin/ps -axo ppid=,command=
-[host 67438.854] scenarios finished, 0 check(s) failed
-[host 67439.379] tryToTerminate: -> 2
-[host 67439.390] tryToTerminate: deferred decision 1
-59 host checks, 0 failed
+[host 72087.382] CHECK ok   exitPictureInPicture:error: returns NO when not in PiP
+[host 72087.589] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400f4e520>[number of indexes: 10 (in 3 ranges), indexes: (0-5 7-9 21)]
+[host 72087.589] CHECK ok   requestPictureInPicture: returns YES with the attribute set
+[host 72089.688] CHECK ok   no PiP for a video with disablePictureInPicture ((
+[host 72089.689] CHECK ok   requestPictureInPicture: returns YES
+[host 72091.788] CHECK ok   ignoreDisablePiPAttribute:YES still opens no window Blink would close ((
+[host 72091.789] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12402122d30>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)]
+[host 72091.789] CHECK ok   requestPictureInPicture: returns YES
+[host 72091.789] <- pipVideoResolutionChanged: {160, 120}
+[host 72091.893] CHECK ok   a second session reuses the controller ((
+[host 72091.894] CHECK ok   exitPictureInPicture:YES returns YES
+[host 72091.895] <- didChangeMediaSessionState: 2
+[host 72091.897] CHECK ok   exitPictureInPicture:YES hides and pauses the video (true)
+[host 72092.218] CHECK ok   tabTraits has 13 while a connected RTCPeerConnection is open (<NSMutableIndexSet: 0x12400f71ce0>[number of indexes: 1 (in 1 ranges), indexes: (13)])
+[host 72098.259] tabTraits after close(): 13 kept (Chromium's performance manager may keep it until the document goes away)
+[host 72098.275] <- didChangeMediaSessionState: 3
+[host 72098.275] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12401905b80>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
+[host 72098.275] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400f74a40>(no indexes)
+[host 72098.282] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240184ef70>[number of indexes: 1 (in 1 ranges), indexes: (3)]
+[host 72098.282] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124018ef480>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
+[host 72098.371] CHECK ok   tabTraits drops 13 once the WebRTC document goes away (<NSMutableIndexSet: 0x12400f711d0>(no indexes))
+[host 72098.580] <- didChangeMediaSessionState: 0
+[host 72098.581] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124018ebca0>[number of indexes: 9 (in 2 ranges), indexes: (0-5 7-9)]
+[host 72100.155] CHECK ok   no engine auto-PiP without useChromiumAutoPiP
+[host 72100.375] <- didChangeMediaSessionState: 3
+[host 72100.376] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240212d260>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
+[host 72100.376] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12401901590>(no indexes)
+[host 72100.473] <- didChangeMediaSessionState: 0
+[host 72100.473] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240212c840>[number of indexes: 10 (in 4 ranges), indexes: (0-1 4-5 7-11 21)]
+[host 72100.473] tone play() -> {}
+[host 72100.576] CHECK ok   tabTraits holds 3 (audio playing) for audible media (<NSMutableIndexSet: 0x1240190ecd0>[number of indexes: 1 (in 1 ranges), indexes: (3)])
+[host 72100.576] CHECK ok   no media recording trait without capture
+[host 72100.576] CHECK ok   tabTraits holds 4 (audio muting) once the audible tab is muted (<NSMutableIndexSet: 0x1240190ffc0>[number of indexes: 2 (in 1 ranges), indexes: (3-4)])
+[host 72100.579] <- didChangeMediaSessionState: 3
+[host 72100.579] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240212c870>(no indexes)
+[host 72100.579] <- didChangeMediaSessionState: 2
+[host 72100.580] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240212c0c0>[number of indexes: 10 (in 4 ranges), indexes: (0-1 4-5 7-11 21)]
+[host 72100.803] <- didChangeMediaSessionState: 3
+[host 72100.803] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12402161290>(no indexes)
+[host 72101.444] <- didCreateNewBrowser: type 3
+[host 72101.445] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x1240216be20>[number of indexes: 1 (in 1 ranges), indexes: (11)]
+[host 72101.530] CHECK ok   Document PiP is announced as an engine-created browser of type 3 (3)
+[host 72101.530] CHECK ok   browserCreateParams.pipSize is the requested 400x300 ({400, 300})
+[host 72101.530] CHECK ok   documentPictureInPicture.requestWindow resolves ("opened")
+[host 72101.530] <- didCloseBrowser: 1A0712A3-D99E-47CA-A77F-70285205573B
+[host 72101.533] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124019003f0>(no indexes)
+[host 72101.742] CHECK ok   media callbacks arrive on the main thread
+[host 72101.747] CHECK ok   closing the contents sends webContentsClosePiP: once, then webContentsPiPControllerDestroyed: ((
+[host 72101.747] scenario media: done
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,6638351462538817542,14098458992541290251,262144 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,12948257505955450347,16826691778926142144,524288 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,18273441296925332692,7278100951375437846,524288 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 72101.790] child: (Browser Helper ()
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=72081462422 --shared-files --metrics-shmem-handle=1752395122,r,8832633942595258106,9766994925449655461,1572864 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=72082601737 --shared-files --metrics-shmem-handle=1752395122,r,1284719025417945260,12554200041685950431,1572864 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=92
+[host 72101.790] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --message-loop-type-ui --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,9495596517867260868,12955028432256996218,524288 --field-trial-handle=1718379636,r,14502893196505133299,13325447200864888014,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,6322114983288077526,2411711585374819799,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=113
+[host 72101.790] child: /bin/ps -axo ppid=,command=
+[host 72101.790] scenarios finished, 0 check(s) failed
+[host 72102.316] tryToTerminate: -> 2
+[host 72102.326] tryToTerminate: deferred decision 1
+61 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
 ok    no Aperitif helper launched
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1792939589" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1792944244" / Arc exists

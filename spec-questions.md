@@ -178,7 +178,7 @@ What does `-[ArcMenuItemModel setDelegate:]` expect, which items and types does 
 
 Current behavior: a small model (link, image, edit or navigation items; types 0 command, 2 separator), the delegate is stored and never called, and no native menu is shown in either case.
 
-**Answered (v3, 10.9):** YES shows Chromium's native context menu, NO or no handler shows none; separator type 3.
+**Answered (v3, 10.9):** YES shows Chromium's native context menu, NO or no handler shows none; separator type 3. **Superseded by Q114 (v5).**
 
 ## Q17. `ArcFreezingVoteType`
 
@@ -630,11 +630,15 @@ The first argument is typed `id`; `ArcAccessibilityActionData` (exported only) h
 
 Current behavior: an `NSNumber` or `ArcAccessibilityActionData` read as `ax::mojom::Action`, with `value` as the action's value; anything else returns NO.
 
+**Answered (spec handoff v5, runtime-observations.md 12.4):** accept `ArcAccessibilityActionData`, `NSNumber` and `NSString` Chromium action names; YES once dispatched.
+
 ## Q92. Accessibility state for `accessibilityTreeForTreeId:`
 
 Does the app turn accessibility on (`ensureBasicAccessibilityEnabled`, `setAccessibilityOverrideActive:YES`) before asking for a tree, and does stock return a tree synchronously when accessibility was off?
 
 Current behavior: the tree comes from Chromium's accessibility tree when it exists; otherwise the first call turns on web-contents-only accessibility for that contents and returns nil until the renderer has sent the tree.
+
+**Answered (v5, 12.4):** an `NSArray<ArcAccessibilityTreeNode *>` (the root, children nested), empty until the renderer has sent the tree; `setAccessibilityOverrideActive:` is the per-contents switch.
 
 ## Q93. `activateTab:`
 
@@ -642,11 +646,15 @@ What does `activateTab:` (`[U?]`, `NSError **`) do and when does the app call it
 
 Current behavior: stub (logs, returns NO).
 
+**Answered (v5, 12.4):** an app request to make the contents Chromium's foreground, focused tab (shown, focused, activated for extensions); YES unless closed or browserless.
+
 ## Q94. Tab trait 13 (WebRTC connected)
 
 Chromium has no tab alert for an open WebRTC peer connection. When does stock set 13: any `RTCPeerConnection` in the tab, only a connected one, only one sending media; is it cleared on close or on navigation?
 
 Current behavior: never set.
+
+**Answered (v5, 12.5):** while the page uses WebRTC in Chromium's performance manager sense (`PageNode::UsesWebRTC`); implemented in arc_wc_media.mm.
 
 ## Q95. `skipUserActivationForPiP:` effect
 
@@ -654,11 +662,15 @@ Engine-initiated entry through `requestPictureInPicture:` never needs a user act
 
 Current behavior: stored without effect.
 
+**Answered (v5, 12.5):** never used by stock; stored without effect.
+
 ## Q96. `ignoreDisablePiPAttribute:YES` and Blink
 
 Blink exits PiP right after entry for a video with `disablePictureInPicture` (`PictureInPictureControllerImpl::OnEnteredPictureInPicture`). Does stock keep such a video in PiP (a renderer change), and is the flag ever non-zero in practice?
 
 Current behavior: with NO, engine-initiated entry is refused up front; with YES the window opens and Blink closes it again.
+
+**Answered (v5, 12.5):** always 0 on stock; YES now refuses up front like NO, so no window flashes open.
 
 ## Q97. Notification context id formats
 
@@ -666,11 +678,15 @@ Current behavior: with NO, engine-initiated entry is refused up front; with YES 
 
 Current behavior: as described.
 
+**Answered (v5, 12.5):** not parsed by the app; formats kept.
+
 ## Q98. Notification icon versus favicon
 
 The engine writes the page-provided notification `icon` to `iconURL` and leaves it nil when the page gave none. Does stock put the site's favicon there instead, or as a fallback?
 
 Current behavior: page icon only.
+
+**Answered (v5, 12.5):** page icon only; the favicon fallback is the app's. Unchanged.
 
 ## Q99. Keychain items and directories of Chromium-family import sources
 
@@ -678,9 +694,13 @@ The engine reads `Chrome Safe Storage`/`Chrome`, `Microsoft Edge Safe Storage`/`
 
 Current behavior: as described; a denied prompt ends the cookie, password and card categories with an error.
 
+**Answered (v5, 12.6):** table confirmed; Chrome Canary's directory added, reported as Chrome (type 2).
+
 ## Q100. `ArcImportType` values and `ArcImportCategoryType` bits
 
 Current behavior: the source id as `type`, Chromium's `ImportItem` bits as categories (1 history, 2 bookmarks, 4 cookies, 8 passwords, 64 autofill and cards). Which values does stock use for an "everything" and a bookmarks-only import, and for each source's `type`?
+
+**Answered (v5, 12.6):** `type` is the source id; Arc's category bits 0x1 to 0x800 (cards 0x100, extensions 0x80) are mapped to Chromium's importer items; Chromium-family profiles report 0x1CF, Safari 0x3. The engine's own Arc profiles are listed as type 11.
 
 ## Q101. Import extensions and session windows
 
@@ -688,11 +708,15 @@ What does `availableExtensions:` deliver (element class), how does the app apply
 
 Current behavior: `@[]`, ignored, never sent.
 
+**Answered (v5, 12.6):** `availableExtensions:` lists `ArcExtensionInfo`; with 0x80 and nil `allowedExtensions` every importable extension is installed through the normal extension callbacks; `didImportSessionWindows:` is never sent.
+
 ## Q102. Import source 12 (Safari exported data)
 
 How does the app hand a Safari export to the engine: `initWithSafariExportedData:profileName:name:categories:` with a zip path or a directory, and which categories?
 
 Current behavior: not offered; the initializer is a stub.
+
+**Answered (v5, 12.6):** not used by the app; stays not offered.
 
 ## Q103. `for:` argument of `browserContext:showDevTools:for:` and `didCloseDevTools:`
 
@@ -700,11 +724,15 @@ What string does stock send, what does the app do with it, and which targets (se
 
 Current behavior: the DevTools agent host id, the same string in both calls.
 
+**Answered (v5, 12.6):** opaque per-window key; the agent host id is kept.
+
 ## Q104. `ArcDevToolsConnectionDialog disable`
 
 Does disable turn remote debugging off for good, or only deny and send the user to a settings page as Chrome's "Disable" button does?
 
 Current behavior: clears `devtools.remote_debugging.user-enabled`, then denies.
+
+**Answered (v5, 12.6):** `disable` denies only and leaves the preference alone.
 
 ## Q105. `ArcTracingConfiguration.filePath`
 
@@ -712,11 +740,15 @@ Absolute or relative, and is the `.gz` file gzip of a Perfetto proto trace or JS
 
 Current behavior: relative paths and nil go under `NSTemporaryDirectory()` (nil becomes `trace_log.perfetto-trace.gz`); proto trace, gzip when the name ends in `.gz`.
 
+**Answered (v5, 12.7):** matches (absolute path, gzip Perfetto proto written before `didCompleteTracing:`).
+
 ## Q106. `cast`, `shareThisTab`, `stopSharingThisTab`
 
 When does the app call them, what does the BOOL from `cast` mean, and when is `webContents:onShareThisTabStateChanged:` sent?
 
 Current behavior: `cast` returns NO; the other two are no-ops; the callback is never sent.
+
+**Answered (v5, 12.7):** matches while the engine offers no tab-capture switching; `cast` stays NO.
 
 ## Q107. `frameForDisplayId:error:`
 
@@ -724,11 +756,15 @@ What class is returned, in which coordinate space, and is `displayId` a `CGDirec
 
 Current behavior: `NSValue` of the `NSScreen` frame in Cocoa coordinates; nil plus an error for an unknown id.
 
+**Answered (v5, 12.7):** matches (`NSValue` of the `NSScreen` frame for a `CGDirectDisplayID`).
+
 ## Q108. `didConsumeKey:withModifierFlags:underlyingEventType:` and `inputEvent`
 
 When does stock send `didConsumeKey:` (every key, keys the page handled, or keys the engine handled for the app), and what are its values (macOS key code or Windows VK; `NSEventModifierFlags` or Blink modifiers; `NSEventType`)? What does the `id` in `inputEvent` count, and which events produce one? (Integration report 003, finding 1.)
 
 Current behavior: `{"click":{"id":n}}` per left mouse down and `{"input":{"id":n,"value":<DOM key>}}` per key down, one counter per contents; `didConsumeKey:` for keys the page consumed, with the macOS key code, `NSEventModifierFlags` and `NSEventTypeKeyDown` / `KeyUp`.
+
+**Answered (v5, 12.4):** DOM-level `click` / `input` / `selectionchange` / `copy` / `paste` with the target element's id and whole field values; `didConsumeKey:` for consumed keys only with `NSEvent.keyCode`, `NSEventModifierFlags` and Blink's keyboard type counted from raw key down.
 
 ## Q109. Crash keys stock sends
 
@@ -736,11 +772,15 @@ Report 003 says stock sends `onCrashKeyEmitted:value:` at startup and on navigat
 
 Current behavior: every set Crashpad string annotation, once per change, at observer registration, at startup and after committed main-frame navigations.
 
+**Answered (v5, 12.7):** no replay at registration; each key once per change; no clears. Keys set to an empty value are not sent (Q119).
+
 ## Q110. `windowId` for engine browsers in the extension APIs
 
 Which window ids do `chrome.windows` / `chrome.tabs` report for engine browsers in stock (`ArcBrowser.sessionId`?), and does stock honor an explicit `windowId`, `index` or `pinned` in `chrome.tabs.create`?
 
 Current behavior: ignored; the tab goes to the opener's browser, else the key, main or a visible normal browser, announced with `browser:didCreateNewWebContents:isActive:` YES.
+
+**Answered (v5, 12.5):** the target is the explicit `windowId`'s browser (the browser's session id), else the current one; announced after `browser:extensionGroupIdForTabWithSessionId:` with `isActive` from `active`. Extension window APIs and tab events for engine browsers are Q115.
 
 ## Q111. Fields that decide the typed-load arguments
 
@@ -748,11 +788,15 @@ For a typed URL the app calls `load:initiatorOrigin:transition:fromAddressBar:ty
 
 Current behavior: unchanged.
 
+**Answered (v5, 12.3):** `load:initiatorOrigin:` loads as typed from the address bar (transition 1, `FROM_ADDRESS_BAR`, `typedWithHttpScheme` NO), so history counts typed visits; `perProviderMatches` lists only providers with matches.
+
 ## Q112. CPU histogram sample semantics
 
 Units and interval of the `average...CpuPercent` samples (one core or all cores, averaged over which window), how stock splits extension processes into event and persistent ones, what "idle wakeups" counts, and when the AI service, fullscreen video, interaction, navigation, idle foreground and battery samples are filled.
 
 Current behavior: CPU and wakeups from `ProcessMetrics` per process type, percent of one core, averaged over the sampling interval; memory footprint samples nil; the other samples nil.
+
+**Answered (v5, 12.7):** one CPU delivery every 120 s (percent of one core x 100, child kinds 0, one scenario total), memory in separate deliveries (MB, per process then totals). Unexercised scenario mappings are Q117.
 
 ## Q113. Session id passed to restore after archiving
 
@@ -760,8 +804,90 @@ Which `ArcSessionID` does the app pass to `canRestoreWebContentsWithSessionId:` 
 
 Current behavior: positive ids match exactly; -1, 0 or nil means the most recently closed tab of the browser's context. Both calls log the id.
 
+**Answered (v5, 12.1):** `didCloseWithSessionID:` carries a fresh positive restore id from the session id space (-1 when nothing is restorable, including popups the page closed); only that exact id restores, and the restored contents' `sessionId` is that id.
+
 ## Q114. Right-click event path in stock
 
 For a right click on a page in stock, which view receives `rightMouseDown:` (Chromium's `RenderWidgetHostViewCocoa`, or an app view that forwards it), and does the app intercept right clicks before AppKit dispatch (local event monitor, `sendEvent:` override)? (Report 003, finding 2: no `willShowContextMenu:` arrives.)
 
 Current behavior: Chromium's path; every renderer context-menu request is logged ("ArcCore: context menu requested"), so the next integration run can tell "never requested" from "suppressed".
+
+**Answered (v5, 12.2, supersedes Q16):** on NO the engine pops up Chromium's own `RenderViewContextMenu` as an `NSMenu` at the click and tells the contents when it closes; on YES it shows nothing. `selectedText` is set before the callback.
+
+## Q115. Extension window APIs and tab events for engine browsers
+
+Does stock report Arc windows (main and Little Arc) to extensions through `chrome.windows.getAll` / `getCurrent`, with which `type` and `focused` values, and do `tabs.onCreated` / `onActivated` / `onRemoved` fire for app-created tabs?
+
+Current behavior: `tabs.Tab.windowId` is the browser's session id and `activateTab:` sends `tabs.onActivated`; `chrome.windows.*` sees no engine browsers and no other tab events fire for engine tabs.
+
+## Q116. Chrome Canary import profiles
+
+What name does stock give a Chrome Canary profile, and can Chrome and Canary profiles both appear under `type` 2?
+
+Current behavior: Canary profiles are listed as type 2 with Chrome's Keychain item and their Local State names.
+
+## Q117. CPU usage-scenario totals outside navigation intervals
+
+Which scenario total does stock fill for an idle visible foreground, typing without navigation, fullscreen video, audio only, camera capture and all windows hidden (`WhileInBackground` plus `idleWakeupsTotalWhileInBackground`)?
+
+Current behavior: Chromium's `GetLongIntervalScenario` order from the state at the end of the interval; at most one total per delivery.
+
+## Q118. Memory sample deliveries
+
+How many memory deliveries does stock send per dump, is `rendererMemoryFootprintMb` one delivery per renderer or one aggregate, and does stock fill `totalPrivateSwapFootprintMb`, `aiServiceMemoryFootprintMb` or the `memoryPressureWindowDuration*` samples?
+
+Current behavior: one delivery per process (private footprint in MB), then one with the totals; the others nil.
+
+## Q119. Crash keys with empty values
+
+12.7 says empty strings are sent as set, but Crashpad's annotation list cannot tell an empty value from a cleared key. Which keys did stock send with an empty value?
+
+Current behavior: keys set to an empty value are not sent.
+
+## Q120. Arc's own profiles as an import source
+
+When the engine lists Arc's own profiles as import source 11, does stock leave out the import target profile or profiles already loaded?
+
+Current behavior: every profile of the engine's user-data-dir is listed.
+
+## Q121. Imported unpacked and disabled extensions
+
+Does stock reinstall unpacked extensions from a source profile, and are extensions disabled in the source installed, and if so installed disabled?
+
+Current behavior: unpacked extensions whose folder still exists are installed (developer mode on); disabled ones are installed enabled.
+
+## Q122. `value` in `inputEvent` click JSON
+
+Does stock's `click` JSON carry a `value` key, and with what?
+
+Current behavior: `{"click":{"id":n,"value":""}}`.
+
+## Q123. `inputEvent` copy and paste values
+
+What is `value` for `copy` and `paste`: the selected text, the pasted text, empty?
+
+Current behavior: the selection for copy, the pasted plain text for paste.
+
+## Q124. `inputEvent` for non-text controls
+
+Does stock send anything when a checkbox, radio, range, select, date or color control changes, or for keys pressed while one is focused?
+
+Current behavior: the DOM key for key presses on them, nothing for their DOM `input` events.
+
+## Q125. `inputEvent` inside iframes
+
+Are clicks and input inside same-site and cross-site iframes reported, and from which id space?
+
+Current behavior: reported for every frame of the primary page, ids per renderer process.
+
+## Q126. Items of the native page context menu
+
+Stock's menu for a page body was Back, Forward, Reload, Save As..., Print..., Cast..., Translate to English, View Page Source, Inspect (12.2). Chromium's `RenderViewContextMenu` adds Chrome-window items in some contexts (for example Open Link in New Window, Open Link in Incognito Window, Search with Google Lens, Send to Your Devices, QR code). Which items does stock show for links, images, selections and editable fields, and do commands that open contents (Open Link in New Tab) reach the app as `didCreateNewWebContent:` with disposition 3?
+
+Current behavior: Chromium's menu as built without a Chrome browser window; opening commands go through the contents' delegate as for page-opened contents.
+
+## Q127. Tab trait 13 after `close()`
+
+12.5 says trait 13 clears on `close()` of the last peer connection. In Chromium 156 the page's `UsesWebRTC` stays set after both ends of a connected pair and their data channels are closed, and clears only when the document goes away. Did stock clear 13 right after `close()` with the page still open?
+
+Current behavior: Chromium's performance manager state, so 13 clears when the document goes away.

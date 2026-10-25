@@ -1,63 +1,63 @@
-[host 67397.217] KVO url = https://example.com/
-[host 67397.217] KVO title = example.com
-[host 67397.218] KVO canGoBack = 0
-[host 67397.218] KVO navigationID = 1
-[host 67397.218] <- didCommitNavigation: https://example.com/ (200)
-[host 67397.219] KVO title = Example Domain
-[host 67397.219] KVO canGoBack = 0
-[host 67397.253] KVO loadProgress = 1
-[host 67397.253] KVO loadProgress = 1
-[host 67397.253] KVO loadProgress = 1
-[host 67397.253] KVO isLoading = 0
-[host 67397.253] <- didFinishNavigation: https://example.com/
-[host 67397.263] KVO isReadyToDisplay = 1
-[host 67398.194] KVO visibility = 1
-[host 67398.303] scenario autocomplete: start
-[host 67398.423] CHECK ok   autocomplete: own example.com visit loaded
-[host 67398.430] CHECK ok   autocomplete:exam returns YES
-[host 67398.536] CHECK ok   "exam": a completion with done YES
-[host 67398.536] CHECK ok   "exam": exactly one completion before the method returned (got 1)
-[host 67398.536] "exam": 2 completion(s), 8 combined match(es)
-[host 67398.536] CHECK ok   "exam": combinedMatches are ArcAutocompleteMatch
-[host 67398.536]   history-url 1413 example.com -> https://example.com/
-[host 67398.536]   search-suggest-entity 1300 Exam -> https://www.google.com/search?gs_ssp=eJzj4tLP1TewLEnLyrEwYPRiSa1IzAUAMe8FWw&q=exam&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   search-suggest-entity 601 ExamSoft -> https://www.google.com/search?gs_ssp=eJzj4tVP1zc0TEsyTC8oy801YLRSNaiwMDNJNjJMNTVKNDIzTE42tzKosExOMU5LNk42NzdKNE8xSvLiSK1IzC3OTysBAFNWEx8&q=examsoft&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   search-suggest 557 examplify -> https://www.google.com/search?q=examplify&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   search-suggest-entity 556 Example -> https://www.google.com/search?gs_ssp=eJzj4tLP1TcwTjPNM4w3YPRiT61IzC3ISQUAP40GSg&q=example&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   search-suggest-entity 555 ExamFX -> https://www.google.com/search?gs_ssp=eJzj4tFP1zc0MjPMrcxINzRgtFI1qLAwTzZItUwytEhKNLZINkqzMqgwN05Nsky0TE5NMklJNTEw8GJLrUjMTasAAA4REdI&q=examfx&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   search-suggest 554 examine synonym -> https://www.google.com/search?q=examine+synonym&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
-[host 67398.536]   history-url 590 example.com/?ef-autocomplete -> https://example.com/?ef-autocomplete
-[host 67398.536] CHECK ok   "exam": a search match
-[host 67398.536] CHECK ok   "exam": perProviderMatches has providers
-[host 67398.536] CHECK ok   "exam": the visited example.com page (needs the visit recorded in History)
-[host 67398.537] CHECK ok   autocomplete:example.com returns YES
-[host 67398.640] CHECK ok   "example.com": done
-[host 67398.640] CHECK ok   "example.com": a URL match for example.com
-[host 67398.640] CHECK ok   deleteAutocompleteMatch: returns
-[host 67398.643] CHECK ok   autocomplete:exam returns YES
-[host 67398.848] CHECK ok   superseded and superseding queries: one synchronous call each (1, 1)
-[host 67398.849] CHECK ok   superseded query: no calls after the next query started (got 0)
-[host 67398.850] synchronous first match: url-what-you-typed 1203 http://example.org/typed transition typed
-[host 67398.850] CHECK ok   typed URL: the synchronous result's default match is url-what-you-typed, allowed as default, transition typed
-[host 67398.851] CHECK ok   autocomplete:127.0.0.1:8765/index.html returns YES
-[host 67398.954] typed URL: first url-what-you-typed 1203 127.0.0.1:8765/index.html -> http://127.0.0.1:8765/index.html
-[host 67398.954] CHECK ok   typed host:port/path: first match is url-what-you-typed to http://127.0.0.1:8765/index.html
-[host 67398.954] CHECK ok   typed host:port/path: a lower search-what-you-typed
-[host 67398.954] CHECK ok   additionalData items have NSString key/value
-[host 67398.957] CHECK ok   autocomplete:e returns YES
-[host 67399.061] "e": first search-what-you-typed 851
-[host 67399.061] CHECK ok   single character: a search-what-you-typed match
-[host 67399.061] scenario autocomplete: done
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15431617685817840436,17141396549230488298,262144 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,9345002761496574065,11189402618794078669,524288 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16840798537464694568,8928012767342901698,524288 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=67397158801 --shared-files --metrics-shmem-handle=1752395122,r,18347309740502942644,4288066237914821885,1572864 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=67398304178 --shared-files --metrics-shmem-handle=1752395122,r,10179605519762438762,1335257652286174266,1572864 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=105
-[host 67399.179] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=data_decoder.mojom.DataDecoderService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,7603843776901589962,1086041394763142250,524288 --field-trial-handle=1718379636,r,16119129585650504671,16950923930765078998,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3669839040920333367,8634614556686954983,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=105
-[host 67399.179] child: /bin/ps -axo ppid=,command=
-[host 67399.179] scenarios finished, 0 check(s) failed
-[host 67399.706] tryToTerminate: -> 2
-[host 67399.718] tryToTerminate: deferred decision 1
+[host 72051.737] KVO url = https://example.com/
+[host 72051.737] KVO title = example.com
+[host 72051.738] KVO canGoBack = 0
+[host 72051.738] KVO navigationID = 1
+[host 72051.738] <- didCommitNavigation: https://example.com/ (200)
+[host 72051.739] KVO title = Example Domain
+[host 72051.739] KVO canGoBack = 0
+[host 72051.782] KVO loadProgress = 1
+[host 72051.782] KVO loadProgress = 1
+[host 72051.782] KVO loadProgress = 1
+[host 72051.782] KVO isLoading = 0
+[host 72051.782] <- didFinishNavigation: https://example.com/
+[host 72051.790] KVO isReadyToDisplay = 1
+[host 72052.729] KVO visibility = 1
+[host 72052.830] scenario autocomplete: start
+[host 72052.951] CHECK ok   autocomplete: own example.com visit loaded
+[host 72052.954] CHECK ok   autocomplete:exam returns YES
+[host 72053.060] CHECK ok   "exam": a completion with done YES
+[host 72053.060] CHECK ok   "exam": exactly one completion before the method returned (got 1)
+[host 72053.060] "exam": 2 completion(s), 8 combined match(es)
+[host 72053.060] CHECK ok   "exam": combinedMatches are ArcAutocompleteMatch
+[host 72053.060]   history-url 1413 example.com -> https://example.com/
+[host 72053.060]   search-suggest-entity 1300 Exam -> https://www.google.com/search?gs_ssp=eJzj4tLP1TewLEnLyrEwYPRiSa1IzAUAMe8FWw&q=exam&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   search-suggest-entity 601 ExamSoft -> https://www.google.com/search?gs_ssp=eJzj4tVP1zc0TEsyTC8oy801YLRSNaiwMDNJNjJMNTVKNDIzTE42tzKosExOMU5LNk42NzdKNE8xSvLiSK1IzC3OTysBAFNWEx8&q=examsoft&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   search-suggest 557 examplify -> https://www.google.com/search?q=examplify&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   search-suggest-entity 556 Example -> https://www.google.com/search?gs_ssp=eJzj4tLP1TcwTjPNM4w3YPRiT61IzC3ISQUAP40GSg&q=example&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   search-suggest-entity 555 ExamFX -> https://www.google.com/search?gs_ssp=eJzj4tFP1zc0MjPMrcxINzRgtFI1qLAwTzZItUwytEhKNLZINkqzMqgwN05Nsky0TE5NMklJNTEw8GJLrUjMTasAAA4REdI&q=examfx&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   search-suggest 554 examine synonym -> https://www.google.com/search?q=examine+synonym&oq=exam&sourceid=chrome&source=chrome.ob&ie=UTF-8
+[host 72053.060]   history-url 1390 example.com/?ef-autocomplete -> https://example.com/?ef-autocomplete
+[host 72053.060] CHECK ok   "exam": a search match
+[host 72053.060] CHECK ok   "exam": perProviderMatches has providers
+[host 72053.060] CHECK ok   "exam": the visited example.com page (needs the visit recorded in History)
+[host 72053.061] CHECK ok   autocomplete:example.com returns YES
+[host 72053.164] CHECK ok   "example.com": done
+[host 72053.164] CHECK ok   "example.com": a URL match for example.com
+[host 72053.164] CHECK ok   deleteAutocompleteMatch: returns
+[host 72053.167] CHECK ok   autocomplete:exam returns YES
+[host 72053.372] CHECK ok   superseded and superseding queries: one synchronous call each (1, 1)
+[host 72053.372] CHECK ok   superseded query: no calls after the next query started (got 0)
+[host 72053.374] synchronous first match: url-what-you-typed 1203 http://example.org/typed transition typed
+[host 72053.374] CHECK ok   typed URL: the synchronous result's default match is url-what-you-typed, allowed as default, transition typed
+[host 72053.375] CHECK ok   autocomplete:127.0.0.1:8765/index.html returns YES
+[host 72053.476] typed URL: first url-what-you-typed 1203 127.0.0.1:8765/index.html -> http://127.0.0.1:8765/index.html
+[host 72053.476] CHECK ok   typed host:port/path: first match is url-what-you-typed to http://127.0.0.1:8765/index.html
+[host 72053.476] CHECK ok   typed host:port/path: a lower search-what-you-typed
+[host 72053.476] CHECK ok   additionalData items have NSString key/value
+[host 72053.479] CHECK ok   autocomplete:e returns YES
+[host 72053.584] "e": first search-what-you-typed 851
+[host 72053.584] CHECK ok   single character: a search-what-you-typed match
+[host 72053.584] scenario autocomplete: done
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,4887184724034811061,7994008945323884404,262144 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3647478167535329415,6739781449940621781,524288 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,10130461560138130565,7951691339887214357,524288 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=72051690657 --shared-files --metrics-shmem-handle=1752395122,r,13346887499525190123,2954539745902365254,1572864 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=88
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=72052831920 --shared-files --metrics-shmem-handle=1752395122,r,6568677792930865992,3347738033412185651,1572864 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=86
+[host 72053.700] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=data_decoder.mojom.DataDecoderService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,592571800571160922,13889686906631035970,524288 --field-trial-handle=1718379636,r,4734425960869401422,16569291023641624717,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10221931360117125606,18353334757166940563,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=86
+[host 72053.700] child: /bin/ps -axo ppid=,command=
+[host 72053.701] scenarios finished, 0 check(s) failed
+[host 72054.227] tryToTerminate: -> 2
+[host 72054.237] tryToTerminate: deferred decision 1
 22 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1792939559" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1792944214" / Arc exists
