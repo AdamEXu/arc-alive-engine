@@ -2,6 +2,7 @@
 
 #include <string>
 
+#import "arc/core/arc_app_misc.h"
 #import "arc/core/arc_br_profiles.h"
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
@@ -149,11 +150,13 @@ bool ReadOrCreateSafeStorageKey() {
 
 @end
 
+// Some selectors live in categories (arc_app_misc.mm, arc_import.mm).
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
 @implementation ArcBrowserApplication {
   __weak id<ArcBrowserApplicationDelegate> _delegate;
   __weak id<ArcNotificationCenter> _notificationCenter;
   __weak id<ArcHistogramSamplesDelegate> _histogramSamplesDelegate;
-  __weak id<ArcAccessibilityObserver> _accessibilityObserver;
   ArcBrowserApplicationConfiguration* _configuration;
   ArcTracingController* _tracingController;
   NSMutableDictionary<NSNumber*, id>* _featureValues;
@@ -263,7 +266,7 @@ bool ReadOrCreateSafeStorageKey() {
 
 - (void)setAccessibilityObserver:
     (id<ArcAccessibilityObserver>)accessibilityObserver {
-  _accessibilityObserver = accessibilityObserver;
+  arc::SetAccessibilityObserver(accessibilityObserver);
 }
 
 - (void)setBreadcrumbCallback:(void (^)(ArcBreadcrumb*))breadcrumbCallback {
@@ -426,6 +429,7 @@ bool ReadOrCreateSafeStorageKey() {
 }
 
 - (void)arc_browserProcessDidStart {
+  arc::StartAppMiscObservers();
   if (_configuration.shouldLoadAllProfilesAtStartup) {
     for (ArcBrowserContextAttributes* attributes in
          [self availableBrowserContextAttributes]) {
@@ -507,3 +511,4 @@ bool ReadOrCreateSafeStorageKey() {
 #include "arc/gen/stubs/ArcBrowserApplication.inc"
 
 @end
+#pragma clang diagnostic pop
