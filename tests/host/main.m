@@ -255,11 +255,7 @@ void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
 
   NSURL* url = [NSURL URLWithString:HostOption(@"host-url", @"https://example.com")];
   ArcNavigation* navigation =
-      [_webContents.navigationController load:url
-                              initiatorOrigin:nil
-                                   transition:1
-                               fromAddressBar:YES
-                          typedWithHttpScheme:NO];
+      [_webContents.navigationController load:url initiatorOrigin:nil];
   HostLog(@"load %@ -> %@", url, navigation.url);
 }
 

@@ -56,6 +56,19 @@ HOST_SCENARIO(history) {
       [history searchHistory:all completion:^(NSArray* everything) {
         HostLog(@"searchHistory: all -> %lu items (the loaded page is recorded "
                 @"only once tab helpers are attached)", (unsigned long)everything.count);
+        NSString* hostPage = HostOption(@"host-url", @"https://example.com");
+        NSString* pageSpec = [NSURL URLWithString:@"/" relativeToURL:[NSURL URLWithString:hostPage]]
+                                 .absoluteString;
+        ArcHistoryItem* loaded = nil;
+        for (ArcHistoryItem* candidate in everything) {
+          if ([candidate.urlSpec isEqualToString:pageSpec]) {
+            loaded = candidate;
+          }
+        }
+        HostExpect(!loaded || loaded.typedCount >= 1,
+                   @"a page loaded with load:initiatorOrigin: counts as typed "
+                   @"(%@, typed %d)",
+                   loaded.urlSpec, loaded.typedCount);
         [history getTopSitesFromHistory:^(NSArray* sites) {
           HostExpect([sites isKindOfClass:[NSArray class]] &&
                          AllOfClass(sites, [ArcMostVisitedURL class]),
@@ -65,7 +78,11 @@ HOST_SCENARIO(history) {
           for (ArcMostVisitedURL* site in sites) {
             listed = listed || [site.url isEqual:url];
           }
-          HostExpect(listed, @"top sites include the added URL");
+          HostExpect(listed || sites.count >= 20,
+                     @"top sites include the added URL, unless the list is "
+                     @"full of earlier (typed) visits from other groups "
+                     @"(listed %d, %lu sites)",
+                     listed, (unsigned long)sites.count);
           NSArray* engagement = [host.context.metrics getAllSiteEngagementDetails];
           BOOL engagementOK = [engagement isKindOfClass:[NSArray class]] &&
                               AllOfClass(engagement, [ArcSiteEngagementDetails class]);

@@ -1,0 +1,210 @@
+#include "arc/core/arc_wc_context_menu.h"
+
+#import <Cocoa/Cocoa.h>
+
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
+
+#include "base/containers/flat_set.h"
+#include "base/functional/bind.h"
+#include "base/logging.h"
+#include "base/memory/weak_ptr.h"
+#include "base/strings/sys_string_conversions.h"
+#include "base/strings/utf_string_conversions.h"
+#include "chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h"
+#include "chrome/browser/ui/tab_contents/chrome_web_contents_menu_helper.h"
+#include "content/public/browser/browser_context.h"
+#include "content/public/browser/context_menu_params.h"
+#include "content/public/browser/global_routing_id.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/render_widget_host_view.h"
+#include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_user_data.h"
+#include "ui/base/clipboard/clipboard.h"
+#include "ui/base/clipboard/clipboard_format_type.h"
+#include "ui/base/cocoa/menu_utils.h"
+#include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
+#import "ui/menus/cocoa/menu_controller.h"
+
+namespace arc {
+namespace {
+
+NSMenuItem* MenuItemForCommand(ui::MenuModel* model,
+                               NSMenu* menu,
+                               int command_id) {
+  for (size_t i = 0; i < model->GetItemCount() &&
+                     i < static_cast<size_t>(menu.numberOfItems);
+       ++i) {
+    NSMenuItem* item = [menu itemAtIndex:i];
+    if (model->GetCommandIdAt(i) == command_id) {
+      return item;
+    }
+    ui::MenuModel* submenu = model->GetSubmenuModelAt(i);
+    if (submenu && item.hasSubmenu) {
+      if (NSMenuItem* found =
+              MenuItemForCommand(submenu, item.submenu, command_id)) {
+        return found;
+      }
+    }
+  }
+  return nil;
+}
+
+// RenderViewContextMenuMacCocoa needs a views::Widget around the contents for
+// its menu delegate; engine tabs live in the app's own windows.
+class EngineContextMenu : public RenderViewContextMenuMac {
+ public:
+  EngineContextMenu(content::RenderFrameHost& render_frame_host,
+                    const content::ContextMenuParams& params,
+                    bool is_paste_enabled,
+                    bool is_paste_and_match_style_enabled,
+                    NSView* parent_view)
+      : RenderViewContextMenuMac(render_frame_host,
+                                 params,
+                                 is_paste_enabled,
+                                 is_paste_and_match_style_enabled),
+        parent_view_(parent_view) {}
+
+  ~EngineContextMenu() override { [menu_controller_ cancel]; }
+
+  void Show() override {
+    NSView* view = parent_view_;
+    if (!view.window) {
+      return;
+    }
+    menu_controller_ = [[MenuControllerCocoa alloc] initWithModel:&menu_model_
+                                                    isContextMenu:YES
+                                                         delegate:nil];
+    NSPoint position =
+        NSMakePoint(params_.x, NSHeight(view.bounds) - params_.y);
+    position = [view convertPoint:position toView:nil];
+    NSEvent* event =
+        ui::EventForPositioningContextMenuRelativeToWindow(position,
+                                                           view.window);
+    ui::ShowContextMenu(menu_controller_.menu, event, view,
+                        /*allow_nested_tasks=*/true);
+  }
+
+ private:
+  void CancelToolkitMenu() override { [menu_controller_ cancel]; }
+
+  void UpdateToolkitMenuItem(int command_id,
+                             bool enabled,
+                             bool hidden,
+                             const std::u16string& title) override {
+    NSMenuItem* item =
+        MenuItemForCommand(&menu_model_, menu_controller_.menu, command_id);
+    if (!item) {
+      return;
+    }
+    item.enabled = enabled;
+    item.title = base::SysUTF16ToNSString(title);
+    item.hidden = hidden;
+  }
+
+  MenuControllerCocoa* __strong menu_controller_;
+  NSView* __weak parent_view_;
+};
+
+// Keeps the last menu alive after it closes, as Chrome's web contents view
+// delegate does: its commands can still be running when the menu closes.
+class ContextMenuHolder
+    : public content::WebContentsUserData<ContextMenuHolder> {
+ public:
+  ~ContextMenuHolder() override = default;
+
+  void Request(content::RenderFrameHost& render_frame_host,
+               const content::ContextMenuParams& params) {
+    content::WebContents* contents = &GetWebContents();
+    std::optional<ui::DataTransferEndpoint> data_dst;
+    if (params.page_url.is_valid()) {
+      data_dst.emplace(
+          params.page_url,
+          ui::DataTransferEndpointOptions{
+              .notify_if_restricted = false,
+              .off_the_record =
+                  contents->GetBrowserContext()->IsOffTheRecord(),
+          });
+    }
+    content::ContextMenuParams full_params =
+        AddContextMenuParamsPropertiesFromPreferences(contents, params);
+    ui::Clipboard::GetForCurrentThread()->ReadAvailableTypes(
+        ui::ClipboardBuffer::kCopyPaste, data_dst,
+        base::BindOnce(&ContextMenuHolder::OnReadAvailableTypes,
+                       weak_factory_.GetWeakPtr(),
+                       render_frame_host.GetGlobalId(), std::move(full_params),
+                       data_dst));
+  }
+
+ private:
+  friend class content::WebContentsUserData<ContextMenuHolder>;
+  explicit ContextMenuHolder(content::WebContents* contents)
+      : content::WebContentsUserData<ContextMenuHolder>(*contents) {}
+
+  void OnReadAvailableTypes(content::GlobalRenderFrameHostId frame_id,
+                            content::ContextMenuParams params,
+                            std::optional<ui::DataTransferEndpoint> data_dst,
+                            std::vector<std::u16string> types) {
+    bool paste_enabled = !types.empty();
+    ui::Clipboard::GetForCurrentThread()->GetAllAvailableFormats(
+        ui::ClipboardBuffer::kCopyPaste, std::move(data_dst),
+        base::BindOnce(&ContextMenuHolder::OnFormats,
+                       weak_factory_.GetWeakPtr(), frame_id, std::move(params),
+                       paste_enabled));
+  }
+
+  void OnFormats(content::GlobalRenderFrameHostId frame_id,
+                 content::ContextMenuParams params,
+                 bool paste_enabled,
+                 base::flat_set<ui::ClipboardFormatType> formats) {
+    content::RenderFrameHost* frame =
+        content::RenderFrameHost::FromID(frame_id);
+    content::WebContents* contents = &GetWebContents();
+    content::RenderWidgetHostView* view =
+        contents->GetTopLevelRenderWidgetHostView();
+    if (!frame || !view || contents->IsShowingContextMenu()) {
+      return;
+    }
+    bool paste_and_match_style =
+        formats.contains(ui::ClipboardFormatType::PlainTextType());
+    menu_ = std::make_unique<EngineContextMenu>(
+        *frame, params, paste_enabled, paste_and_match_style,
+        view->GetNativeView().GetNativeNSView());
+    menu_->Init();
+    const ui::SimpleMenuModel& model = menu_->menu_model();
+    std::string labels;
+    for (size_t i = 0; i < model.GetItemCount(); ++i) {
+      if (model.GetTypeAt(i) != ui::MenuModel::TYPE_SEPARATOR) {
+        labels += (labels.empty() ? "" : " | ") +
+                  base::UTF16ToUTF8(model.GetLabelAt(i));
+      }
+    }
+    LOG(INFO) << "ArcCore: showing the native context menu: " << labels;
+    menu_->Show();
+  }
+
+  std::unique_ptr<EngineContextMenu> menu_;
+  base::WeakPtrFactory<ContextMenuHolder> weak_factory_{this};
+
+  WEB_CONTENTS_USER_DATA_KEY_DECL();
+};
+
+WEB_CONTENTS_USER_DATA_KEY_IMPL(ContextMenuHolder);
+
+}  // namespace
+
+void ShowNativeContextMenu(content::RenderFrameHost& render_frame_host,
+                           const content::ContextMenuParams& params) {
+  content::WebContents* contents =
+      content::WebContents::FromRenderFrameHost(&render_frame_host);
+  if (!contents) {
+    return;
+  }
+  ContextMenuHolder::CreateForWebContents(contents);
+  ContextMenuHolder::FromWebContents(contents)->Request(render_frame_host,
+                                                        params);
+}
+
+}  // namespace arc

@@ -552,9 +552,8 @@ bool ReadOrCreateSafeStorageKey() {
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q107 (return class and coordinate
-// space of frameForDisplayId:error:; an NSValue with the screen's frame in
-// Cocoa screen coordinates is returned).
+// NSValue of the NSScreen frame in Cocoa coordinates for a CGDirectDisplayID
+// (runtime-observations.md 12.7).
 - (id)frameForDisplayId:(NSInteger)displayId error:(NSError**)error {
   for (NSScreen* screen in [NSScreen screens]) {
     NSNumber* number = screen.deviceDescription[@"NSScreenNumber"];

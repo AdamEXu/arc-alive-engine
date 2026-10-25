@@ -93,9 +93,9 @@ SFCertificatePanel* g_certificate_panel = nil;
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q106 (cast, shareThisTab and
-// stopSharingThisTab: Chromium's Cast dialog and "share this tab instead" are
-// anchored to Chrome browser windows; the engine offers neither yet).
+// Stock reports cast off and the app shows nothing for NO; the engine offers
+// no tab-capture switching, so onShareThisTabStateChanged: is never sent
+// (runtime-observations.md 12.7).
 - (BOOL)cast {
   return NO;
 }

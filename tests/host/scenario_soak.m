@@ -18,6 +18,7 @@ void HostWriteStaticPages(NSString* root, int count);
 @interface SoakObserver : NSObject
 @property(nonatomic, strong) NSMutableArray<ArcWebContents*>* restored;
 @property(nonatomic) NSUInteger kvoChanges;
+@property(nonatomic) NSInteger lastClosedId;
 @end
 
 @implementation SoakObserver
@@ -31,6 +32,10 @@ void HostWriteStaticPages(NSString* root, int count);
     didRestoreWebContents:(ArcWebContents*)restoreWebContents
             withSessionId:(ArcSessionID*)sessionId {
   [_restored addObject:restoreWebContents];
+}
+- (void)webContents:(ArcWebContents*)webContents
+    didCloseWithSessionID:(ArcSessionID*)sessionID {
+  _lastClosedId = sessionID.identifier;
 }
 - (void)browser:(ArcBrowser*)browser
     didOpenExtensionPopup:(NSString*)openExtensionPopup
@@ -349,16 +354,18 @@ static const NSUInteger kTabRestoreEntries = 25;
         ArcWebContents* tab = s.tabs.lastObject;
         [s.tabs removeLastObject];
         NSUInteger index = closed++;
+        s.observer.lastClosedId = 0;
+        [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)s.observer];
+        [s closeTab:tab];
         if (index % 5 == 0) {
           ArcSessionID* sid =
-              [[ArcSessionID alloc] initWithID:tab.sessionId.identifier];
+              [[ArcSessionID alloc] initWithID:s.observer.lastClosedId];
           if (s.tabCount - index > kTabRestoreEntries) {
             [evicted addObject:sid];
           } else {
             [toRestore addObject:sid];
           }
         }
-        [s closeTab:tab];
         HostAfter(0.05, closeNext);
       };
       closeNext = closeBlock;

@@ -1,3 +1,4 @@
+#include <map>
 #include <memory>
 #include <string>
 
@@ -8,7 +9,11 @@
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
 #include "base/json/values_util.h"
+#include "base/no_destructor.h"
 #include "base/values.h"
+#include "components/sessions/content/session_tab_helper.h"
+#include "extensions/browser/event_router.h"
+#include "extensions/browser/extension_event_histogram_value.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "content/public/browser/browser_accessibility_state.h"
 #include "content/public/browser/render_frame_host.h"
@@ -104,6 +109,60 @@ blink::WebInputEvent::Type KeyEventType(NSUInteger arcType) {
     default:
       return blink::WebInputEvent::Type::kUndefined;
   }
+}
+
+std::optional<ax::mojom::Action> ActionFromArgument(id argument, id* value) {
+  NSInteger action = -1;
+  if ([argument isKindOfClass:[NSNumber class]]) {
+    action = [argument integerValue];
+  } else if ([argument isKindOfClass:[NSString class]]) {
+    std::optional<ax::mojom::Action> parsed =
+        ui::MaybeParseAXEnum<ax::mojom::Action>([argument UTF8String]);
+    action = parsed ? static_cast<NSInteger>(*parsed) : -1;
+  } else if ([argument isKindOfClass:[ArcAccessibilityActionData class]]) {
+    ArcAccessibilityActionData* data = argument;
+    action = static_cast<NSInteger>(data.action);
+    *value = data.value;
+  }
+  if (action <= static_cast<NSInteger>(ax::mojom::Action::kNone) ||
+      action > static_cast<NSInteger>(ax::mojom::Action::kMaxValue)) {
+    return std::nullopt;
+  }
+  return static_cast<ax::mojom::Action>(action);
+}
+
+std::map<int, int>& ActivatedTabPerWindow() {
+  static base::NoDestructor<std::map<int, int>> tabs;
+  return *tabs;
+}
+
+void DispatchTabActivated(content::WebContents* contents) {
+  SessionID tab = sessions::SessionTabHelper::IdForTab(contents);
+  SessionID window =
+      sessions::SessionTabHelper::IdForWindowContainingTab(contents);
+  if (!tab.is_valid() || !window.is_valid()) {
+    return;
+  }
+  auto [it, inserted] = ActivatedTabPerWindow().emplace(window.id(), tab.id());
+  if (!inserted) {
+    if (it->second == tab.id()) {
+      return;
+    }
+    it->second = tab.id();
+  }
+  extensions::EventRouter* router =
+      extensions::EventRouter::Get(contents->GetBrowserContext());
+  if (!router) {
+    return;
+  }
+  base::DictValue info;
+  info.Set("tabId", tab.id());
+  info.Set("windowId", window.id());
+  base::ListValue args;
+  args.Append(std::move(info));
+  router->BroadcastEvent(std::make_unique<extensions::Event>(
+      extensions::events::TABS_ON_ACTIVATED, "tabs.onActivated",
+      std::move(args), contents->GetBrowserContext()));
 }
 
 }  // namespace
@@ -227,54 +286,40 @@ blink::WebInputEvent::Type KeyEventType(NSUInteger arcType) {
   return YES;
 }
 
+// runtime-observations.md 12.4: an array holding the root, children nested.
 // The tree exists only while accessibility is on for the contents; the first
-// call turns it on and returns nil until the renderer has sent the tree.
-// TODO(arc-alive): spec-questions.md Q92.
-- (id)accessibilityTreeForTreeId:(id)treeId {
+// call turns it on and returns an empty array until the renderer has sent it.
+- (NSArray<ArcAccessibilityTreeNode*>*)accessibilityTreeForTreeId:(id)treeId {
   content::WebContents* contents = self.arc_webContents;
-  if (!contents) {
-    return nil;
-  }
-  content::RenderFrameHost* frame = FrameForTreeId(contents, treeId);
+  content::RenderFrameHost* frame =
+      contents ? FrameForTreeId(contents, treeId) : nullptr;
   if (!frame) {
-    return nil;
+    return @[];
   }
   AccessibilityModeHolder::CreateForWebContents(contents);
   AccessibilityModeHolder::FromWebContents(contents)->EnsureTree();
   ui::AXTreeManager* manager = ui::AXTreeManager::FromID(frame->GetAXTreeID());
   ui::AXNode* root = manager ? manager->GetRoot() : nullptr;
   if (!root) {
-    return nil;
+    return @[];
   }
   int budget = kMaxTreeNodes;
-  return [[ArcAccessibilityTreeNode alloc] initArcWithNode:root budget:&budget];
+  return @[ [[ArcAccessibilityTreeNode alloc] initArcWithNode:root
+                                                       budget:&budget] ];
 }
 
-// The action is an ax::mojom::Action value, as an NSNumber or an
-// ArcAccessibilityActionData.
-// TODO(arc-alive): spec-questions.md Q91.
+// runtime-observations.md 12.4: an ArcAccessibilityActionData, an NSNumber
+// (ax::mojom::Action) or a Chromium action name such as "doDefault".
 - (BOOL)performAccessibilityAction:(id)accessibilityAction
                             treeId:(id)treeId
                             nodeId:(int)nodeId {
   content::WebContents* contents = self.arc_webContents;
-  if (!contents) {
-    return NO;
-  }
-  content::RenderFrameHost* frame = FrameForTreeId(contents, treeId);
-  if (!frame) {
-    return NO;
-  }
-  NSInteger action = -1;
+  content::RenderFrameHost* frame =
+      contents ? FrameForTreeId(contents, treeId) : nullptr;
   id value = nil;
-  if ([accessibilityAction isKindOfClass:[NSNumber class]]) {
-    action = [accessibilityAction integerValue];
-  } else if ([accessibilityAction isKindOfClass:[ArcAccessibilityActionData class]]) {
-    ArcAccessibilityActionData* data = accessibilityAction;
-    action = static_cast<NSInteger>(data.action);
-    value = data.value;
-  }
-  if (action <= static_cast<NSInteger>(ax::mojom::Action::kNone) ||
-      action > static_cast<NSInteger>(ax::mojom::Action::kMaxValue)) {
+  std::optional<ax::mojom::Action> action =
+      ActionFromArgument(accessibilityAction, &value);
+  if (!frame || !action) {
     return NO;
   }
   ui::AXActionHandlerBase* handler =
@@ -284,13 +329,38 @@ blink::WebInputEvent::Type KeyEventType(NSUInteger arcType) {
     return NO;
   }
   ui::AXActionData data;
-  data.action = static_cast<ax::mojom::Action>(action);
+  data.action = *action;
   data.target_tree_id = frame->GetAXTreeID();
   data.target_node_id = nodeId;
   if ([value isKindOfClass:[NSString class]]) {
     data.value = base::SysNSStringToUTF8(value);
   }
   handler->PerformAction(data);
+  return YES;
+}
+
+// runtime-observations.md 12.4 (Q93): the app asks for this contents to be
+// Chromium's foreground, focused tab; it selects the tab in its own UI.
+- (BOOL)activateTab:(NSError**)error {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || self.arc_isClosed || !self.arc_browser) {
+    if (error) {
+      *error = [NSError
+          errorWithDomain:ArcErrorDomain
+                     code:0
+                 userInfo:@{
+                   NSLocalizedDescriptionKey :
+                       contents && !self.arc_isClosed ? @"No browser"
+                                                      : @"Contents closed"
+                 }];
+    }
+    return NO;
+  }
+  NSView* view = contents->GetNativeView().GetNativeNSView();
+  if (view.window && !view.isHiddenOrHasHiddenAncestor) {
+    contents->Focus();
+  }
+  DispatchTabActivated(contents);
   return YES;
 }
 

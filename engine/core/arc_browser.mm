@@ -71,41 +71,20 @@ NSMutableArray<NSNumber*>* ClosedTabOrder() {
   return order;
 }
 
-// A closed tab is found by the wrapper's ArcSessionID and by Chromium's own
-// tab id (SessionTabHelper), whichever the app hands back.
-NSMutableDictionary<NSNumber*, NSNumber*>* ClosedTabAliases() {
-  static NSMutableDictionary<NSNumber*, NSNumber*>* aliases =
-      [NSMutableDictionary dictionary];
-  return aliases;
-}
-
-NSNumber* ClosedTabKey(NSInteger sessionId) {
-  NSNumber* key = @(sessionId);
-  if (ClosedTabs()[key]) {
-    return key;
-  }
-  NSNumber* primary = ClosedTabAliases()[key];
-  return primary && ClosedTabs()[primary] ? primary : nil;
+NSNumber* ClosedTabKey(NSInteger restoreId) {
+  NSNumber* key = @(restoreId);
+  return restoreId > 0 && ClosedTabs()[key] ? key : nil;
 }
 
 void ForgetClosedTab(NSNumber* key) {
   [ClosedTabs() removeObjectForKey:key];
   [ClosedTabOrder() removeObject:key];
-  for (NSNumber* alias in [ClosedTabAliases() allKeysForObject:key]) {
-    [ClosedTabAliases() removeObjectForKey:alias];
-  }
 }
 
-void StoreClosedTab(NSInteger sessionId,
-                    NSInteger tabId,
-                    EngineBRClosedTab* tab) {
-  NSNumber* key = @(sessionId);
-  ForgetClosedTab(key);
+void StoreClosedTab(NSInteger restoreId, EngineBRClosedTab* tab) {
+  NSNumber* key = @(restoreId);
   [ClosedTabOrder() addObject:key];
   ClosedTabs()[key] = tab;
-  if (tabId != sessionId && tabId >= 0) {
-    ClosedTabAliases()[@(tabId)] = key;
-  }
   while (ClosedTabOrder().count > kMaxClosedTabs) {
     ForgetClosedTab(ClosedTabOrder().firstObject);
   }
@@ -126,85 +105,6 @@ EngineBRClosedTab* SnapshotTab(content::WebContents* contents,
   }
   tab.selectedIndex = controller.GetLastCommittedEntryIndex();
   return tab;
-}
-
-NSInteger ChromiumTabId(content::WebContents* contents) {
-  SessionID id = sessions::SessionTabHelper::IdForTab(contents);
-  return id.is_valid() ? id.id() : -1;
-}
-
-// Keeps each tab's history from its last commit, so the tab is restorable
-// however its web contents goes away (integration report 002, finding 5),
-// not only through -[ArcWebContents close].
-class ClosedTabRecorder : public content::WebContentsObserver {
- public:
-  ClosedTabRecorder(content::WebContents* contents,
-                    NSInteger session_id,
-                    ArcBrowserContext* context)
-      : content::WebContentsObserver(contents),
-        session_id_(session_id),
-        context_(context) {
-    Snapshot();
-  }
-
-  void NavigationEntryCommitted(
-      const content::LoadCommittedDetails& details) override {
-    Snapshot();
-  }
-  void NavigationListPruned(
-      const content::PrunedDetails& pruned_details) override {
-    Snapshot();
-  }
-  void NavigationEntriesDeleted() override { Snapshot(); }
-
-  void WebContentsDestroyed() override {
-    if (!ClosedTabKey(session_id_) && snapshot_ && ![snapshot_ isEmpty]) {
-      StoreClosedTab(session_id_, tab_id_, snapshot_);
-    }
-    Observe(nullptr);
-  }
-
- private:
-  void Snapshot() {
-    snapshot_ = SnapshotTab(web_contents(), context_);
-    tab_id_ = ChromiumTabId(web_contents());
-  }
-
-  NSInteger session_id_;
-  NSInteger tab_id_ = -1;
-  __weak ArcBrowserContext* context_;
-  EngineBRClosedTab* snapshot_;
-};
-
-}  // namespace
-
-@interface EngineBRTabRecorderHolder : NSObject {
- @public
-  std::unique_ptr<ClosedTabRecorder> recorder;
-}
-@end
-
-@implementation EngineBRTabRecorderHolder
-@end
-
-namespace {
-
-NSMapTable<ArcWebContents*, EngineBRTabRecorderHolder*>* TabRecorders() {
-  static NSMapTable<ArcWebContents*, EngineBRTabRecorderHolder*>* recorders =
-      [NSMapTable weakToStrongObjectsMapTable];
-  return recorders;
-}
-
-void TrackTab(ArcWebContents* webContents, ArcBrowserContext* context) {
-  content::WebContents* contents = webContents.arc_webContents;
-  if (!contents || !webContents.sessionId || webContents.arc_isUntracked ||
-      [TabRecorders() objectForKey:webContents]) {
-    return;
-  }
-  EngineBRTabRecorderHolder* holder = [[EngineBRTabRecorderHolder alloc] init];
-  holder->recorder = std::make_unique<ClosedTabRecorder>(
-      contents, webContents.sessionId.identifier, context);
-  [TabRecorders() setObject:holder forKey:webContents];
 }
 
 // The app only checks for 0; any other value means the page stayed open
@@ -328,7 +228,7 @@ constexpr NSInteger kCloseCancelled = 1;
                                                      browser:self];
   if (contents) {
     [_webContents addObject:contents];
-    TrackTab(contents, _context);
+    arc::SetExtensionWindowForTab(contents.arc_webContents, self);
   }
   return contents;
 }
@@ -344,7 +244,7 @@ constexpr NSInteger kCloseCancelled = 1;
     }
   }
   [_webContents addObject:webContents];
-  TrackTab(webContents, _context);
+  arc::SetExtensionWindowForTab(webContents.arc_webContents, self);
   SEL setBrowser = NSSelectorFromString(@"arc_setBrowser:");
   if ([webContents respondsToSelector:setBrowser]) {
     ((void (*)(id, SEL, ArcBrowser*))[webContents methodForSelector:setBrowser])(
@@ -470,49 +370,33 @@ constexpr NSInteger kCloseCancelled = 1;
 }
 
 // Closed tabs keep their navigation history for "Restore Last Closed Tab", up
-// to Chromium's tab-restore cap of 25. ArcSessionID values are fresh per
-// launch, so entries are restorable only within this launch; Chromium's own
-// session restore stays off (ArcFeature 6 and 7 NO, runtime-observations.md
+// to Chromium's tab-restore cap of 25, under a fresh id from the session id
+// space that the app hands back exactly (runtime-observations.md 12.1). Ids are
+// per launch; Chromium's own session restore stays off (ArcFeature 6 and 7 NO,
 // 7.11, 9.2, 10.12).
-- (void)arc_webContentsWillClose:(ArcWebContents*)webContents {
+- (NSInteger)arc_webContentsWillClose:(ArcWebContents*)webContents {
   content::WebContents* contents = webContents.arc_webContents;
   if (!contents || !webContents.sessionId || webContents.arc_isUntracked) {
-    return;
+    return -1;
   }
   EngineBRClosedTab* tab = SnapshotTab(contents, _context);
-  if (![tab isEmpty]) {
-    StoreClosedTab(webContents.sessionId.identifier, ChromiumTabId(contents),
-                   tab);
+  if ([tab isEmpty]) {
+    return -1;
   }
-}
-
-// An invalid id (-1, what webContents:didCloseWithSessionID: carries, or nil)
-// means the most recently closed tab of this browser's context, as Chromium's
-// "reopen closed tab" does.
-// TODO(arc-alive): spec-questions.md Q113 (which id the app passes
-// after archiving a tab).
-- (NSNumber*)arc_closedTabKeyFor:(ArcSessionID*)sessionId {
-  if (sessionId && sessionId.identifier > 0) {
-    return ClosedTabKey(sessionId.identifier);
-  }
-  for (NSNumber* key in [ClosedTabOrder() reverseObjectEnumerator]) {
-    EngineBRClosedTab* tab = ClosedTabs()[key];
-    if (!tab.context || tab.context == _context) {
-      return key;
-    }
-  }
-  return nil;
+  NSInteger restoreId = SessionID::NewUnique().id();
+  StoreClosedTab(restoreId, tab);
+  return restoreId;
 }
 
 - (BOOL)canRestoreWebContentsWithSessionId:(ArcSessionID*)sessionId {
-  BOOL can = [self arc_closedTabKeyFor:sessionId] != nil;
+  BOOL can = ClosedTabKey(sessionId ? sessionId.identifier : -1) != nil;
   LOG(INFO) << "ArcCore: canRestoreWebContentsWithSessionId "
             << (sessionId ? sessionId.identifier : -1) << " -> " << can;
   return can;
 }
 
 - (void)restoreWebContentsWithSessionId:(ArcSessionID*)sessionId {
-  NSNumber* key = [self arc_closedTabKeyFor:sessionId];
+  NSNumber* key = ClosedTabKey(sessionId ? sessionId.identifier : -1);
   LOG(INFO) << "ArcCore: restoreWebContentsWithSessionId "
             << (sessionId ? sessionId.identifier : -1) << " -> "
             << (key ? key.integerValue : -1);
@@ -529,6 +413,8 @@ constexpr NSInteger kCloseCancelled = 1;
   if (!contents) {
     return;
   }
+  ArcSessionID* restoredId = [[ArcSessionID alloc] initWithID:key.integerValue];
+  [restored arc_setSessionId:restoredId];
   std::vector<std::unique_ptr<content::NavigationEntry>> entries =
       [tab navigationEntriesFor:contents->GetBrowserContext()];
   int selected = std::clamp(tab.selectedIndex, 0,
@@ -536,10 +422,6 @@ constexpr NSInteger kCloseCancelled = 1;
   contents->GetController().Restore(selected, content::RestoreType::kRestored,
                                     &entries);
   contents->GetController().LoadIfNecessary();
-  ArcSessionID* restoredFrom =
-      [[ArcSessionID alloc] initWithID:sessionId.identifier > 0
-                                           ? sessionId.identifier
-                                           : key.integerValue];
   __weak ArcBrowser* weakSelf = self;
   ArcPostToMain(^{
     ArcBrowser* strongSelf = weakSelf;
@@ -549,7 +431,7 @@ constexpr NSInteger kCloseCancelled = 1;
                   (browser:didRestoreWebContents:withSessionId:)]) {
       [delegate browser:strongSelf
           didRestoreWebContents:restored
-                  withSessionId:restoredFrom];
+                  withSessionId:restoredId];
     }
   });
 }

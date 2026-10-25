@@ -80,6 +80,7 @@ class WebContents;
 @property(nonatomic, readonly) BOOL arc_isClosed;
 @property(nonatomic, readonly) BOOL arc_isUntracked;
 - (void)arc_closeNotifyingDelegate;
+- (void)arc_setSessionId:(ArcSessionID*)sessionId;
 @end
 
 @interface ArcWebContentsDevTools ()

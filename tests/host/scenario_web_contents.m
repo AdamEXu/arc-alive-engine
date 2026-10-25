@@ -56,6 +56,8 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 @property(nonatomic, strong) ArcNavigation* startedNavigation;
 @property(nonatomic, strong) NSImage* thumbnail;
 @property(nonatomic) BOOL nativeMenuTracked;
+@property(nonatomic) BOOL menuAnswer;
+@property(nonatomic) NSInteger menuQueries;
 @property(nonatomic, copy) NSString* sourceLanguage;
 @property(nonatomic) NSInteger groupIdQueries;
 @end
@@ -244,7 +246,8 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
   [self.events addObject:@"contextMenu"];
   self.menuModel = showContextMenu;
   self.menuElement = element;
-  return NO;
+  self.menuQueries++;
+  return self.menuAnswer;
 }
 
 - (void)webContentsClosingImminent:(ArcWebContents*)webContentsClosingImminent
@@ -811,23 +814,35 @@ HOST_SCENARIO(web_contents) {
                     });
     },
     ^(dispatch_block_t next) {
+      __block NSInteger nativeMenus = 0;
+      __block NSString* firstTitle = nil;
       id tracking = [NSNotificationCenter.defaultCenter
           addObserverForName:NSMenuDidBeginTrackingNotification
                       object:nil
                        queue:nil
                   usingBlock:^(NSNotification* note) {
+                    NSMenu* menu = note.object;
+                    if (menu.supermenu) {
+                      return;
+                    }
+                    nativeMenus++;
                     probe.nativeMenuTracked = YES;
-                    [note.object performSelector:@selector(cancelTracking)
-                                      withObject:nil
-                                      afterDelay:0.1
-                                         inModes:@[ NSRunLoopCommonModes ]];
+                    if (!firstTitle && menu.numberOfItems) {
+                      firstTitle = [menu itemAtIndex:0].title;
+                    }
+                    [menu performSelector:@selector(cancelTracking)
+                               withObject:nil
+                               afterDelay:0.2
+                                  inModes:@[ NSRunLoopCommonModes ]];
                   }];
+      probe.menuAnswer = NO;
       Click(host.window, view, NSEventTypeRightMouseDown, NSEventTypeRightMouseUp);
       HostWaitUntil(5, ^BOOL {
-        return probe.menuElement != nil;
+        return probe.menuElement != nil && nativeMenus > 0;
       },
                     ^(BOOL ok) {
-                      HostExpect(ok && probe.menuModel.items.count > 0,
+                      HostExpect(probe.menuElement != nil &&
+                                     probe.menuModel.items.count > 0,
                                  @"context menu reaches the UI delegate with a "
                                  @"model");
                       BOOL typesOk = YES;
@@ -836,11 +851,41 @@ HOST_SCENARIO(web_contents) {
                       }
                       HostExpect(typesOk, @"menu item types are command 0 or "
                                           @"separator 3");
-                      HostAfter(1.5, ^{
-                        HostExpect(!probe.nativeMenuTracked,
-                                   @"no native menu when the delegate answers NO");
-                        [NSNotificationCenter.defaultCenter removeObserver:tracking];
-                        next();
+                      HostExpect(ok, @"NO from willShowContextMenu: shows "
+                                     @"Chromium's native menu (first item %@)",
+                                 firstTitle);
+                      NSInteger queries = probe.menuQueries;
+                      HostAfter(0.8, ^{
+                        Click(host.window, view, NSEventTypeRightMouseDown,
+                              NSEventTypeRightMouseUp);
+                        HostWaitUntil(5, ^BOOL {
+                          return probe.menuQueries > queries && nativeMenus > 1;
+                        },
+                                      ^(BOOL again) {
+                                        HostExpect(again,
+                                                   @"after the native menu "
+                                                   @"closes, the next right click "
+                                                   @"asks again and shows it again");
+                                        probe.menuAnswer = YES;
+                                        NSInteger shown = nativeMenus;
+                                        NSInteger asked = probe.menuQueries;
+                                        HostAfter(0.8, ^{
+                                          Click(host.window, view,
+                                                NSEventTypeRightMouseDown,
+                                                NSEventTypeRightMouseUp);
+                                          HostAfter(1.5, ^{
+                                            HostExpect(
+                                                probe.menuQueries > asked &&
+                                                    nativeMenus == shown,
+                                                @"YES from willShowContextMenu: "
+                                                @"shows no native menu");
+                                            probe.menuAnswer = NO;
+                                            [NSNotificationCenter.defaultCenter
+                                                removeObserver:tracking];
+                                            next();
+                                          });
+                                        });
+                                      });
                       });
                     });
     },
@@ -852,7 +897,7 @@ HOST_SCENARIO(web_contents) {
       [contents close];
       NSString* order = [probe.events componentsJoinedByString:@","];
       HostExpect([order isEqualToString:
-                            @"closingImminent,didClose(-1),pipDestroyed"],
+                            @"closingImminent,didClose,pipDestroyed"],
                  @"close order (%@)", order);
       HostExpect(contents.navigationController != nil &&
                      contents.thumbnailsGenerator != nil && !contents.isInitialized,

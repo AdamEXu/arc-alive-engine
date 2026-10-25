@@ -4,6 +4,7 @@
 
 @interface BrowserScenarioTab : NSObject
 @property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@property(nonatomic) NSInteger closedId;
 @end
 
 @implementation BrowserScenarioTab
@@ -23,6 +24,7 @@
 
 - (void)webContents:(ArcWebContents*)webContents
     didCloseWithSessionID:(ArcSessionID*)sessionID {
+  _closedId = sessionID.identifier;
   [_events addObject:[NSString stringWithFormat:@"didClose:%ld",
                                                 (long)sessionID.identifier]];
 }
@@ -73,7 +75,8 @@
 typedef void (^CloseTab)(ArcWebContents* tab);
 
 // Integration report 002, finding 5: a closed tab is restorable whichever way
-// it was closed.
+// it was closed. runtime-observations.md 12.1: by exactly the new id that
+// webContents:didCloseWithSessionID: carried, which the restored tab takes.
 static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
                               BrowserScenarioBrowserDelegate* delegate,
                               NSArray<NSString*>* names, NSArray<CloseTab>* closers,
@@ -90,6 +93,8 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
   delegate.restoredFrom = nil;
   ArcWebContents* tab =
       [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  BrowserScenarioTab* recorder = [[BrowserScenarioTab alloc] init];
+  [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)recorder];
   NSURL* url = [NSURL URLWithString:HostOption(@"host-url", @"https://example.com")];
   [tab.navigationController load:url initiatorOrigin:nil];
   HostWaitUntil(
@@ -100,24 +105,26 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
       ^(BOOL loaded) {
         ArcSessionID* tabID =
             [[ArcSessionID alloc] initWithID:tab.sessionId.identifier];
-        BOOL byInvalidId = [name hasSuffix:@"(-1)"];
-        ArcSessionID* closedID =
-            byInvalidId ? [[ArcSessionID alloc] initWithID:-1] : tabID;
-        if (!byInvalidId) {
-          HostExpect(![browser canRestoreWebContentsWithSessionId:closedID],
-                     @"%@: an open tab is not restorable", name);
-        }
         closers[index](tab);
         HostWaitUntil(
             5,
             ^BOOL {
-              return [browser canRestoreWebContentsWithSessionId:closedID];
+              return recorder.closedId != 0;
             },
-            ^(BOOL restorable) {
-              HostExpect(restorable,
-                         @"%@: canRestoreWebContentsWithSessionId: YES after "
-                         @"close",
-                         name);
+            ^(BOOL closed) {
+              NSInteger restoreId = recorder.closedId;
+              ArcSessionID* closedID = [[ArcSessionID alloc] initWithID:restoreId];
+              HostExpect(closed && restoreId > 0 && restoreId != tabID.identifier,
+                         @"%@: didCloseWithSessionID: carries a new positive "
+                         @"restore id (%ld, tab %ld)",
+                         name, (long)restoreId, (long)tabID.identifier);
+              HostExpect(
+                  [browser canRestoreWebContentsWithSessionId:closedID] &&
+                      ![browser canRestoreWebContentsWithSessionId:tabID] &&
+                      ![browser canRestoreWebContentsWithSessionId:
+                                    [[ArcSessionID alloc] initWithID:-1]],
+                  @"%@: only that id is restorable (not the tab's id, not -1)",
+                  name);
               [browser restoreWebContentsWithSessionId:closedID];
               HostWaitUntil(
                   15,
@@ -126,15 +133,17 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
                   },
                   ^(BOOL restored) {
                     HostExpect(restored &&
-                                   [delegate.restoredFrom isEqual:tabID],
+                                   [delegate.restoredFrom isEqual:closedID] &&
+                                   [delegate.restored.sessionId isEqual:closedID],
                                @"%@: browser:didRestoreWebContents:withSessionId: "
-                               @"with the closed tab's id",
+                               @"with the restore id, which the restored tab's "
+                               @"sessionId equals",
                                name);
                     HostExpect([delegate.restored.url.host isEqual:url.host],
                                @"%@: restored tab reloads %@", name,
                                delegate.restored.url);
                     HostExpect(
-                        ![browser canRestoreWebContentsWithSessionId:tabID],
+                        ![browser canRestoreWebContentsWithSessionId:closedID],
                         @"%@: a restored tab is no longer restorable", name);
                     [delegate.restored close];
                     CheckRestoreAfter(host, browser, delegate, names, closers,
@@ -156,7 +165,7 @@ static void CheckRestore(HostDelegate* host, dispatch_block_t next) {
   HostExpect(!browser.isCastEnabled, @"isCastEnabled is NO");
   NSArray<NSString*>* names =
       @[ @"close", @"closeWithForegroundCommitTiming:", @"discard",
-         @"window.close()", @"close, restored by the invalid id (-1)" ];
+         @"window.close()" ];
   NSArray<CloseTab>* closers = @[
     ^(ArcWebContents* tab) {
       [tab close];
@@ -172,9 +181,6 @@ static void CheckRestore(HostDelegate* host, dispatch_block_t next) {
                       reason:@"test"
                   completion:^(NSString* result, BOOL success){
                   }];
-    },
-    ^(ArcWebContents* tab) {
-      [tab close];
     },
   ];
   CheckRestoreAfter(host, browser, delegate, names, closers, 0, next);

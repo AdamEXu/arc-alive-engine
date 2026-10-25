@@ -54,6 +54,9 @@ ArcAutocompleteResult* ConvertResult(AutocompleteController* controller) {
   NSMutableDictionary<NSString*, NSArray*>* perProvider =
       [NSMutableDictionary dictionary];
   for (const auto& provider : controller->providers()) {
+    if (provider->matches().empty()) {
+      continue;
+    }
     NSMutableArray<ArcAutocompleteMatch*>* matches = [NSMutableArray array];
     for (const AutocompleteMatch& match : provider->matches()) {
       [matches addObject:[[ArcAutocompleteMatch alloc] initArcWithMatch:match]];

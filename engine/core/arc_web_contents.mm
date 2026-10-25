@@ -13,6 +13,8 @@
 #import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #include "arc/core/arc_navigation_values.h"
+#include "arc/core/arc_wc_context_menu.h"
+#import "arc/core/arc_wc_page_events.h"
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_dialogs.h"
 #import "arc/core/arc_web_contents_internal.h"
@@ -292,7 +294,8 @@ NSUInteger ArcSecureContextState(
                 arcDisposition:(NSInteger)disposition;
 - (void)arc_activate;
 - (void)arc_requestClose;
-- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params;
+- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params
+                        frame:(content::RenderFrameHost&)frame;
 - (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin;
 - (void)arc_exitFullscreen;
 @property(nonatomic, readonly) BOOL arc_isFullscreen;
@@ -303,7 +306,6 @@ NSUInteger ArcSecureContextState(
                        restarter:(base::RepeatingClosure)restarter;
 - (void)arc_rendererResponsive;
 - (void)arc_applyAutoplayOverride;
-- (void)arc_reportInput:(const char*)kind value:(const std::string*)value;
 - (void)arc_keyConsumed:(const blink::WebKeyboardEvent&)event;
 - (void)arc_requestFocusAfterCommit;
 - (void)arc_focusPage;
@@ -419,9 +421,7 @@ bool NeedsPolicyDecision(content::NavigationHandle* handle) {
          !ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_RELOAD);
 }
 
-// Reports page input to the app (runtime-observations.md 7.4 `inputEvent`,
-// integration report 003 finding 1): one `inputEvent` JSON per click and key
-// press, and didConsumeKey: for key presses the page consumed.
+// Reports keys the page consumed to didConsumeKey: (runtime-observations.md 12.4).
 class PageInputObserver : public content::RenderWidgetHost::InputEventObserver,
                           public content::RenderWidgetHostObserver {
  public:
@@ -436,40 +436,13 @@ class PageInputObserver : public content::RenderWidgetHost::InputEventObserver,
   }
 
   // content::RenderWidgetHost::InputEventObserver:
-  void OnInputEvent(const content::RenderWidgetHost& host,
-                    const blink::WebInputEvent& event,
-                    InputEventSource source) override {
-    if (arc::IsShuttingDown()) {
-      return;
-    }
-    switch (event.GetType()) {
-      case blink::WebInputEvent::Type::kRawKeyDown:
-      case blink::WebInputEvent::Type::kKeyDown: {
-        std::string key = ui::KeycodeConverter::DomKeyToKeyString(
-            ui::DomKey(static_cast<const blink::WebKeyboardEvent&>(event).dom_key));
-        if (!key.empty()) {
-          [owner_ arc_reportInput:"input" value:&key];
-        }
-        break;
-      }
-      case blink::WebInputEvent::Type::kMouseDown:
-        if (static_cast<const blink::WebMouseEvent&>(event).button ==
-            blink::WebPointerProperties::Button::kLeft) {
-          [owner_ arc_reportInput:"click" value:nullptr];
-        }
-        break;
-      default:
-        break;
-    }
-  }
   void OnInputEventAck(const content::RenderWidgetHost& host,
                        blink::mojom::InputEventResultSource source,
                        blink::mojom::InputEventResultState state,
                        const blink::WebInputEvent& event) override {
     if (arc::IsShuttingDown() ||
         state != blink::mojom::InputEventResultState::kConsumed ||
-        !blink::WebInputEvent::IsKeyboardEventType(event.GetType()) ||
-        event.GetType() == blink::WebInputEvent::Type::kChar) {
+        !blink::WebInputEvent::IsKeyboardEventType(event.GetType())) {
       return;
     }
     [owner_ arc_keyConsumed:static_cast<const blink::WebKeyboardEvent&>(event)];
@@ -504,6 +477,7 @@ class WebContentsBridge : public content::WebContentsObserver,
         input_observer_(owner) {
     web_contents->SetDelegate(this);
     ObserveHelpers();
+    arc::AttachPageEventReporter(web_contents, owner);
     web_contents->ForEachRenderFrameHost([this](content::RenderFrameHost* rfh) {
       if (!rfh->GetParent() && rfh->IsRenderFrameLive()) {
         input_observer_.Observe(rfh->GetRenderWidgetHost());
@@ -588,7 +562,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (handle->IsInPrimaryMainFrame()) {
       [Owner() arc_didFinishNavigation:handle];
       if (handle->HasCommitted()) {
-        arc::EmitChangedCrashKeys();
+        arc::NoteMainFrameNavigationCommitted();
       }
     }
   }
@@ -650,6 +624,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     }
   }
   void DidGetUserInteraction(const blink::WebInputEvent& event) override {
+    arc::NoteUserInteraction();
     [Owner() arc_userInteraction:event];
   }
   void WebContentsDestroyed() override { [owner_ arc_webContentsDestroyed]; }
@@ -732,7 +707,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   bool HandleContextMenu(content::RenderFrameHost& render_frame_host,
                          const content::ContextMenuParams& params) override {
     ArcWebContents* owner = Owner();
-    return owner ? [owner arc_handleContextMenu:params] : true;
+    return owner ? [owner arc_handleContextMenu:params frame:render_frame_host]
+                 : true;
   }
   content::JavaScriptDialogManager* GetJavaScriptDialogManager(
       content::WebContents* source) override {
@@ -761,6 +737,9 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (auto* find = find_in_page::FindTabHelper::FromWebContents(contents)) {
       find->HandleFindReply(request_id, number_of_matches, selection_rect,
                             active_match_ordinal, final_update);
+    }
+    if (final_update) {
+      arc::FetchPageEvents(contents);
     }
   }
   void RequestMediaAccessPermission(
@@ -1003,11 +982,13 @@ class WebContentsBridge : public content::WebContentsObserver,
   return navigation;
 }
 
+// Stock forwards every two-argument load as a typed address-bar navigation
+// (runtime-observations.md 12.3).
 - (id)load:(id)load initiatorOrigin:(id)initiatorOrigin {
   return [self load:load
           initiatorOrigin:initiatorOrigin
-               transition:ui::PAGE_TRANSITION_LINK
-           fromAddressBar:NO
+               transition:ui::PAGE_TRANSITION_TYPED
+           fromAddressBar:YES
       typedWithHttpScheme:NO];
 }
 
@@ -1032,12 +1013,12 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   GURL initiator = GURLFromURLArgument(initiatorOrigin);
   [_owner arc_requestFocusAfterCommit];
-  // TODO(arc-alive): navigation area. typedWithHttpScheme is not applied.
   __block base::WeakPtr<content::NavigationHandle> handle;
   ArcNavigation* started =
       [self arc_runNavigation:^(content::NavigationController* c) {
         content::NavigationController::LoadURLParams params(url);
         params.transition_type = ui::PageTransitionFromInt(page_transition);
+        params.force_no_https_upgrade = httpScheme;
         if (initiator.is_valid()) {
           params.initiator_origin = url::Origin::Create(initiator);
         }
@@ -1128,9 +1109,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   BOOL _closed;
   BOOL _fullscreen;
   BOOL _contextMenusDisallowed;
+  ArcMenuModel* _pendingMenuModel;
+  BOOL _closeRequestedByPage;
   BOOL _untracked;
   NSInteger _pdfWatchedDocument;
-  NSInteger _inputEventId;
   BOOL _focusAfterCommit;
   int _pdfRetries;
   std::optional<blink::mojom::AutoplayPolicy> _autoplayOverride;
@@ -1515,8 +1497,13 @@ class WebContentsBridge : public content::WebContentsObserver,
   [self arc_closeNotifyingDelegate];
 }
 
+- (void)arc_setSessionId:(ArcSessionID*)sessionId {
+  _sessionId = sessionId;
+}
+
 - (void)arc_setBrowser:(ArcBrowser*)browser {
   _browser = browser;
+  arc::SetExtensionWindowForTab(self.arc_webContents, browser);
 }
 
 - (void)arc_closeNotifyingDelegate {
@@ -1525,7 +1512,11 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   id<ArcWebContentsUIDelegate> delegate =
       arc::IsShuttingDown() ? nil : _uiDelegate;
-  [_browser arc_webContentsWillClose:self];
+  content::WebContents* contents = self.arc_webContents;
+  BOOL pageClosedPopup = _closeRequestedByPage && contents &&
+                         contents->HasOpener();
+  NSInteger restoreId =
+      pageClosedPopup ? -1 : [_browser arc_webContentsWillClose:self];
   if ([delegate respondsToSelector:@selector(webContentsClosingImminent:
                                                          withSessionID:)]) {
     [delegate webContentsClosingImminent:self withSessionID:self.sessionId];
@@ -1534,7 +1525,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   if ([delegate respondsToSelector:@selector(webContents:
                                        didCloseWithSessionID:)]) {
     [delegate webContents:self
-        didCloseWithSessionID:[[ArcSessionID alloc] initWithID:-1]];
+        didCloseWithSessionID:[[ArcSessionID alloc] initWithID:restoreId]];
   }
   id<ArcWebContentsMediaSessionDelegate> media =
       delegate ? _mediaSession.arc_delegate : nil;
@@ -1873,23 +1864,6 @@ class WebContentsBridge : public content::WebContentsObserver,
   self.themeColor = color;
 }
 
-- (void)arc_reportInput:(const char*)kind value:(const std::string*)value {
-  base::DictValue event;
-  event.Set("id", static_cast<int>(++_inputEventId));
-  if (value) {
-    event.Set("value", *value);
-  }
-  base::DictValue wrapper;
-  wrapper.Set(kind, std::move(event));
-  std::string json;
-  base::JSONWriter::Write(wrapper, &json);
-  NSString* inputEvent = base::SysUTF8ToNSString(json);
-  [self arc_emit:^{
-    self.inputEvent = inputEvent;
-  }];
-}
-
-// TODO(arc-alive): spec-questions.md Q108 (argument values).
 - (void)arc_keyConsumed:(const blink::WebKeyboardEvent&)event {
   NSEventModifierFlags flags = 0;
   int modifiers = event.GetModifiers();
@@ -1909,9 +1883,8 @@ class WebContentsBridge : public content::WebContentsObserver,
     flags |= NSEventModifierFlagCapsLock;
   }
   int key = event.native_key_code;
-  NSUInteger type = event.GetType() == blink::WebInputEvent::Type::kKeyUp
-                        ? NSEventTypeKeyUp
-                        : NSEventTypeKeyDown;
+  NSUInteger type = static_cast<NSUInteger>(event.GetType()) -
+                    static_cast<NSUInteger>(blink::WebInputEvent::Type::kRawKeyDown);
   id<ArcWebContentsUIDelegate> ui = _uiDelegate;
   if (![ui respondsToSelector:@selector
            (webContents:didConsumeKey:withModifierFlags:underlyingEventType:)]) {
@@ -2510,6 +2483,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (void)arc_requestClose {
+  _closeRequestedByPage = YES;
   ArcPostToMain(^{
     [self arc_closeNotifyingDelegate];
   });
@@ -2552,24 +2526,38 @@ class WebContentsBridge : public content::WebContentsObserver,
   [self arc_exitFullscreen];
 }
 
-// runtime-observations.md 10.9: YES from the delegate shows the engine's
-// native menu (Chromium's RenderViewContextMenu, through the web contents
-// view delegate), NO or no handler shows none. Returns whether the menu was
-// handled here, that is, suppressed.
-- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params {
+// runtime-observations.md 12.2: NO from the delegate means the app did not
+// handle the request and the engine shows Chromium's own menu; YES means the
+// app showed its own. Always returns YES to Chromium, whose web contents view
+// delegate cannot show menus outside a views widget.
+- (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params
+                        frame:(content::RenderFrameHost&)frame {
   id<ArcWebContentsUIDelegate> ui = _uiDelegate;
   BOOL responds = [ui respondsToSelector:@selector(webContents:
                                              willShowContextMenu:withElement:)];
   LOG(INFO) << "ArcCore: context menu requested (disallowed "
             << _contextMenusDisallowed << ", delegate " << (ui != nil)
             << ", responds " << responds << ")";
-  if (_contextMenusDisallowed || !responds) {
+  if (_contextMenusDisallowed) {
     return YES;
   }
-  ArcContextMenuElementInfo* element =
-      [[ArcContextMenuElementInfo alloc] initArcWithParams:params];
-  ArcMenuModel* model = [self arc_contextMenuModelFor:params];
-  return ![ui webContents:self willShowContextMenu:model withElement:element];
+  NSString* selection = base::SysUTF16ToNSString(params.selection_text);
+  self.selectedText = selection.length ? selection : nil;
+  BOOL handled = NO;
+  if (responds) {
+    ArcContextMenuElementInfo* element =
+        [[ArcContextMenuElementInfo alloc] initArcWithParams:params];
+    ArcMenuModel* model = [self arc_contextMenuModelFor:params];
+    _pendingMenuModel = model;
+    handled = [ui webContents:self willShowContextMenu:model withElement:element];
+    if (!handled) {
+      _pendingMenuModel = nil;
+    }
+  }
+  if (!handled) {
+    arc::ShowNativeContextMenu(frame, params);
+  }
+  return YES;
 }
 
 // The app reads nothing from the items; types follow ui::MenuModel::ItemType.

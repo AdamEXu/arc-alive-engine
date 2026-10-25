@@ -685,7 +685,7 @@ ARC_EXPORT
 @property (nonatomic, readonly) int javascriptPopupsDisplayedCount;
 @property (nonatomic) BOOL disallowDownloads;
 @property (nonatomic, readonly) ArcErrorStatus *errorStatus;
-- (id)accessibilityTreeForTreeId:(id)treeId;
+- (NSArray<ArcAccessibilityTreeNode *> *)accessibilityTreeForTreeId:(id)treeId;
 - (BOOL)activateTab:(NSError * *)activateTab;
 - (void)applyColorFilter:(ArcHSLAMatrix *)colorFilter;
 - (void)applyColorScheme:(NSInteger)colorScheme;

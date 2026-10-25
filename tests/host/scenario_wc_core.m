@@ -621,7 +621,7 @@ HOST_SCENARIO(wc_core) {
     },
     ^(dispatch_block_t next) {
       CoreWhenVisible(host.window, contents, @"native context menu check", next, ^{
-      probe.menuAnswer = YES;
+      probe.menuAnswer = NO;
       menuObserver = [NSNotificationCenter.defaultCenter
           addObserverForName:NSMenuDidBeginTrackingNotification
                       object:nil
@@ -640,7 +640,7 @@ HOST_SCENARIO(wc_core) {
       },
                     ^(BOOL shown) {
                       HostExpect(probe.menuQueries > 0 && shown,
-                                 @"YES from willShowContextMenu: shows a native "
+                                 @"NO from willShowContextMenu: shows a native "
                                  @"menu");
                       [NSNotificationCenter.defaultCenter removeObserver:menuObserver];
                       probe.nativeMenuTracked = NO;
@@ -888,7 +888,7 @@ HOST_SCENARIO(wc_core) {
       NSString* tree = contents.rootFrameAccessibilityTreeId;
       __block ArcAccessibilityTreeNode* root = nil;
       HostWaitUntil(10, ^BOOL {
-        root = [contents accessibilityTreeForTreeId:tree];
+        root = [contents accessibilityTreeForTreeId:tree].firstObject;
         return root.children.count > 0;
       },
                     ^(BOOL ok) {

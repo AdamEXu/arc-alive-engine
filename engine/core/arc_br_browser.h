@@ -18,8 +18,10 @@ class WebContents;
 // For browsers the engine creates itself (type 2).
 - (void)arc_setBrowserCreateParams:(ArcBrowserCreateParams*)params;
 // Must be called by -[ArcWebContents arc_closeNotifyingDelegate] while the
-// web contents still exists, so that the tab can be restored later.
-- (void)arc_webContentsWillClose:(ArcWebContents*)webContents;
+// web contents still exists. Returns the new restore id for
+// webContents:didCloseWithSessionID:, or -1 when nothing is restorable
+// (runtime-observations.md 12.1).
+- (NSInteger)arc_webContentsWillClose:(ArcWebContents*)webContents;
 @end
 
 namespace arc {

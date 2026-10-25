@@ -6,7 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 groups=("$@")
 if [[ ${#groups[@]} -eq 0 ]]; then
-  groups=(lifecycle,import web_contents wc_core browser devtools
+  groups=(lifecycle,import web_contents wc_core input browser devtools
           downloads,history,profile_data,bookmarks autocomplete extensions,toolbar_idle toolbar_idle
           media translate capture external_protocol wc_misc notifications
           passwords app_services background idle idle_ext soak_short)
