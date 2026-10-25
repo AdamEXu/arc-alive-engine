@@ -8,3 +8,11 @@ Not affiliated with or endorsed by The Browser Company. arc-alive ships no Arc c
 
 - `spec/` is the only description of ArcCore available to the implementation. It is written by a separate spec team that analyzes Arc; it is handed over as a whole, and each handoff is recorded in `LOG.md` with its source commit and hashes (`spec/HANDOFF.sha256`).
 - Everyone writing code in this repo works only from `spec/`, upstream Chromium and public documentation. They never see Arc's or Dia's binaries, disassembly, class-dumps or the spec team's notes.
+
+## Layout
+
+- `engine/`: the ArcCore sources, seen by Chromium as `//arc` (symlink). `engine/api/ArcCore.h` and `engine/gen/` are generated from `spec/arccore-interface.md` by `tools/gen_api.py`; hand-written classes live in `engine/core/`.
+- `chromium-patches/`: every change to upstream Chromium, applied by `scripts/setup_chromium.sh` and reverted by `scripts/reset_chromium.sh`.
+- `scripts/build.sh` builds `ArcCore.framework` (`build/args.gn`), `scripts/package.sh` signs a copy into `out/dist/`.
+- `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`).
+- `spec-questions.md`: questions for the spec team, referenced from TODOs in the code.

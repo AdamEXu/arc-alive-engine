@@ -1,0 +1,42 @@
+#!/bin/bash
+# Copies the built ArcCore.framework to out/dist and code-signs it inside out.
+# Signs ad-hoc without the hardened runtime unless ARC_SIGN_IDENTITY is set
+# (ad-hoc code has no Team ID, so library validation would reject it).
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+src="$CHROMIUM_SRC/$OUT_DIR/ArcCore.framework"
+dist="$ARC_ALIVE_ROOT/out/dist"
+fw="$dist/ArcCore.framework"
+identity="${ARC_SIGN_IDENTITY:--}"
+sign_opts=(--force --sign "$identity")
+if [[ "$identity" != "-" ]]; then
+  sign_opts+=(--options runtime --timestamp)
+fi
+ent="$ARC_ALIVE_ROOT/build/entitlements"
+
+mkdir -p "$dist"
+rm -rf "$fw"
+ditto "$src" "$fw"
+
+versions="$fw/Versions/A"
+for lib in "$versions"/Libraries/*.dylib; do
+  codesign "${sign_opts[@]}" "$lib"
+done
+for tool in app_mode_loader chrome_crashpad_handler web_app_shortcut_copier; do
+  [[ -f "$versions/Helpers/$tool" ]] && codesign "${sign_opts[@]}" "$versions/Helpers/$tool"
+done
+for helper in "$versions"/Helpers/*.app; do
+  name="$(basename "$helper" .app)"
+  case "$name" in
+    *"(Renderer)"|*"(GPU)"|*"(Aperitif Renderer)"|*"(Aperitif GPU)")
+      codesign "${sign_opts[@]}" --entitlements "$ent/helper-jit.plist" "$helper" ;;
+    *"(Alerts)"|*"(Aperitif Alerts)")
+      codesign "${sign_opts[@]}" "$helper" ;;
+    *)
+      codesign "${sign_opts[@]}" --entitlements "$ent/helper.plist" "$helper" ;;
+  esac
+done
+codesign "${sign_opts[@]}" "$fw"
+codesign --verify --deep --strict "$fw"
+echo "packaged $fw"

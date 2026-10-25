@@ -1,0 +1,428 @@
+// Minimal stand-in for the Arc app's boot path (spec/boot-and-process-model.md
+// section 5, runtime-observations.md section 7.3): a host-owned NSApplication
+// subclass, ArcBrowserApplication init/initialize/run from the app delegate,
+// then a browser window whose web contents loads a URL.
+//
+// Options: --host-url=<url> (default https://example.com),
+//          --host-profile-path=<dir>, --host-screenshot=<png path>,
+//          --host-quit-after=<seconds after the first finished load>.
+
+#import <AppKit/AppKit.h>
+
+#import "ArcCore.h"
+
+@protocol CrAppProtocol
+- (BOOL)isHandlingSendEvent;
+@end
+
+@protocol CrAppControlProtocol <CrAppProtocol>
+- (void)setHandlingSendEvent:(BOOL)handlingSendEvent;
+@end
+
+static void HostLog(NSString* format, ...) NS_FORMAT_FUNCTION(1, 2);
+static void HostLog(NSString* format, ...) {
+  va_list args;
+  va_start(args, format);
+  NSString* message = [[NSString alloc] initWithFormat:format arguments:args];
+  va_end(args);
+  fprintf(stderr, "[host %.3f] %s\n", NSProcessInfo.processInfo.systemUptime,
+          message.UTF8String);
+}
+
+static NSString* HostOption(NSString* name, NSString* fallback) {
+  NSString* prefix = [NSString stringWithFormat:@"--%@=", name];
+  for (NSString* arg in NSProcessInfo.processInfo.arguments) {
+    if ([arg hasPrefix:prefix]) {
+      return [arg substringFromIndex:prefix.length];
+    }
+  }
+  return fallback;
+}
+
+@interface HostApplication : NSApplication <CrAppControlProtocol>
+@end
+
+@implementation HostApplication {
+  BOOL _handlingSendEvent;
+}
+
+- (BOOL)isHandlingSendEvent {
+  return _handlingSendEvent;
+}
+
+- (void)setHandlingSendEvent:(BOOL)handlingSendEvent {
+  _handlingSendEvent = handlingSendEvent;
+}
+
+- (void)sendEvent:(NSEvent*)event {
+  BOOL wasHandling = _handlingSendEvent;
+  _handlingSendEvent = YES;
+  CallWithEHFrame(^{
+    [super sendEvent:event];
+  });
+  _handlingSendEvent = wasHandling;
+}
+
+- (BOOL)sendAction:(SEL)action to:(id)target from:(id)sender {
+  BOOL wasHandling = _handlingSendEvent;
+  _handlingSendEvent = YES;
+  __block BOOL handled = NO;
+  CallWithEHFrame(^{
+    handled = [super sendAction:action to:target from:sender];
+  });
+  _handlingSendEvent = wasHandling;
+  return handled;
+}
+
+- (NSEvent*)nextEventMatchingMask:(NSEventMask)mask
+                        untilDate:(NSDate*)expiration
+                           inMode:(NSRunLoopMode)mode
+                          dequeue:(BOOL)deqFlag {
+  __block NSEvent* event = nil;
+  CallWithEHFrame(^{
+    event = [super nextEventMatchingMask:mask
+                               untilDate:expiration
+                                  inMode:mode
+                                 dequeue:deqFlag];
+  });
+  return event;
+}
+
+@end
+
+@interface HostDelegate : NSObject <NSApplicationDelegate,
+                                    ArcBrowserApplicationDelegate,
+                                    ArcNotificationCenter,
+                                    ArcWebContentsNavigationObserver>
+@end
+
+@implementation HostDelegate {
+  ArcBrowserApplication* _application;
+  ArcBrowserContext* _context;
+  ArcBrowser* _browser;
+  ArcWebContents* _webContents;
+  NSWindow* _window;
+  BOOL _finishedFirstLoad;
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification*)notification {
+  NSString* profilePath = HostOption(
+      @"host-profile-path",
+      [NSHomeDirectory()
+          stringByAppendingPathComponent:
+              @"Library/Application Support/ArcAliveTestHost"]);
+  [NSFileManager.defaultManager createDirectoryAtPath:profilePath
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  NSArray<NSString*>* argv = NSProcessInfo.processInfo.arguments;
+  HostLog(@"application support path: %@", profilePath);
+
+  ArcBrowserApplicationConfiguration* configuration =
+      [[ArcBrowserApplicationConfiguration alloc]
+                                    init:(int)argv.count
+                                    argv:argv
+                             profilePath:profilePath
+                           applicationID:0
+                            isProduction:NO
+                sessionRestorationPolicy:0
+          shouldLoadAllProfilesAtStartup:NO
+                quitRunLoopOnTermination:NO
+                   userDefaultsSuiteName:nil];
+  _application = [[ArcBrowserApplication alloc] init:self];
+  [_application setNotificationCenter:self];
+  [_application setHistogramSamplesDelegate:nil];
+  NSInteger result = [_application initialize:configuration];
+  HostLog(@"initialize: -> %ld", (long)result);
+  if (result != 0) {
+    [NSApp terminate:nil];
+    return;
+  }
+  [_application setFeatureEnabled:0 enabled:NO];
+  HostLog(@"isEncryptionAvailable -> %d", _application.isEncryptionAvailable);
+  [_application getNonDefaultFlags:^(NSArray* flags) {
+    HostLog(@"getNonDefaultFlags: completion with %lu flags",
+            (unsigned long)flags.count);
+  }];
+  [_application setAccessibilityObserver:nil];
+
+  // Arc looks up its profile from inside -run, before
+  // didInitializeBrowserProcess arrives (runtime-observations.md 7.3).
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [self lookUpProfile];
+  });
+
+  HostLog(@"run: enter, version %@", _application.version);
+  NSInteger exitCode = [_application run];
+  HostLog(@"run: returned %ld", (long)exitCode);
+}
+
+- (void)lookUpProfile {
+  NSArray* attributes = [_application availableBrowserContextAttributes];
+  HostLog(@"availableBrowserContextAttributes: %lu entries",
+          (unsigned long)attributes.count);
+  _context = [_application getBrowserContext:@"Default" type:0];
+  HostLog(@"getBrowserContext:Default -> %@ (%@, \"%@\")", _context,
+          _context.id.directoryBasename, _context.userVisibleName);
+}
+
+- (void)openBrowserWindow {
+  if (!_context) {
+    [self lookUpProfile];
+  }
+  if (!_context) {
+    HostLog(@"no browser context; giving up");
+    return;
+  }
+  NSString* windowIdentifier = NSUUID.UUID.UUIDString;
+  _browser = [_application createBrowser:_context
+                            withDelegate:nil
+                               forWindow:windowIdentifier];
+  [_browser setDelegate:(id<ArcBrowserDelegate>)self];
+
+  _window = [[NSWindow alloc]
+      initWithContentRect:NSMakeRect(120, 120, 1100, 760)
+                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                          NSWindowStyleMaskResizable |
+                          NSWindowStyleMaskMiniaturizable
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  _window.releasedWhenClosed = NO;
+  _window.title = @"arc-alive test host";
+  [_browser setWindow:_window];
+  _browser.windowIdentifier = windowIdentifier;
+
+  ArcWebContentsConfiguration* config =
+      [[ArcWebContentsConfiguration alloc] init];
+  config.foreground = NO;
+  config.untracked = NO;
+  config.initiallyHidden = YES;
+  config.forcedViewSize = CGSizeZero;
+  _webContents = [_browser createWebContents:config];
+  HostLog(@"createWebContents: -> %@ session %ld", _webContents,
+          (long)_webContents.sessionId.identifier);
+  [self observeWebContents];
+  [_webContents.navigationController addObserver:self];
+
+  NSView* view = _webContents.nativeView;
+  view.frame = _window.contentView.bounds;
+  view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  [_window.contentView addSubview:view];
+  [_window makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+
+  NSURL* url = [NSURL URLWithString:HostOption(@"host-url", @"https://example.com")];
+  ArcNavigation* navigation =
+      [_webContents.navigationController load:url
+                              initiatorOrigin:nil
+                                   transition:1
+                               fromAddressBar:YES
+                          typedWithHttpScheme:NO];
+  HostLog(@"load %@ -> %@", url, navigation.url);
+}
+
+- (void)observeWebContents {
+  NSKeyValueObservingOptions options =
+      NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial;
+  for (NSString* keyPath in @[
+         @"title", @"url", @"isLoading", @"loadProgress", @"canGoBack",
+         @"navigationID", @"visibility", @"isReadyToDisplay"
+       ]) {
+    [_webContents addObserver:self
+                   forKeyPath:keyPath
+                      options:options
+                      context:nil];
+  }
+}
+
+- (void)observeValueForKeyPath:(NSString*)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary*)change
+                       context:(void*)context {
+  id value = change[NSKeyValueChangeNewKey];
+  HostLog(@"KVO %@ = %@", keyPath, value);
+  if ([keyPath isEqualToString:@"title"] && [value isKindOfClass:NSString.class] &&
+      [value length]) {
+    _window.title = [NSString stringWithFormat:@"%@ - arc-alive test host", value];
+  }
+}
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication*)sender {
+  if (!_application) {
+    return NSTerminateNow;
+  }
+  NSUInteger decision = [_application tryToTerminate:^(NSUInteger later) {
+    HostLog(@"tryToTerminate: deferred decision %lu", (unsigned long)later);
+    [NSApp replyToApplicationShouldTerminate:later == NSTerminateNow];
+  }];
+  HostLog(@"tryToTerminate: -> %lu", (unsigned long)decision);
+  return (NSApplicationTerminateReply)decision;
+}
+
+- (void)saveScreenshots {
+  NSString* path = HostOption(@"host-screenshot", nil);
+  if (!path) {
+    return;
+  }
+  CGWindowID windowID = (CGWindowID)_window.windowNumber;
+  NSTask* task = [NSTask
+      launchedTaskWithExecutableURL:[NSURL fileURLWithPath:@"/usr/sbin/screencapture"]
+                          arguments:@[
+                            @"-x", @"-o",
+                            [NSString stringWithFormat:@"-l%u", windowID], path
+                          ]
+                              error:nil
+                 terminationHandler:nil];
+  [task waitUntilExit];
+  HostLog(@"window screenshot (screencapture -l%u) -> %@ status %d", windowID,
+          path, task.terminationStatus);
+
+  NSString* viewportPath =
+      [[path stringByDeletingPathExtension] stringByAppendingString:@"-viewport.png"];
+  [_webContents captureViewport:^(NSImage* image) {
+    NSBitmapImageRep* rep =
+        image ? [[NSBitmapImageRep alloc]
+                    initWithCGImage:[image CGImageForProposedRect:nil
+                                                          context:nil
+                                                            hints:nil]]
+              : nil;
+    NSData* png = [rep representationUsingType:NSBitmapImageFileTypePNG
+                                    properties:@{}];
+    BOOL ok = [png writeToFile:viewportPath atomically:YES];
+    HostLog(@"captureViewport: %@ -> %@ (%@)",
+            image ? NSStringFromSize(image.size) : @"nil", viewportPath,
+            ok ? @"written" : @"failed");
+  }];
+}
+
+// ArcBrowserApplicationDelegate
+
+- (void)didInitializeBrowserProcess {
+  HostLog(@"<- didInitializeBrowserProcess");
+  [self openBrowserWindow];
+}
+
+- (void)didConnectToNetworkProcess {
+  HostLog(@"<- didConnectToNetworkProcess");
+}
+
+- (void)didReceiveGPUInfoUpdate:(BOOL)gPUInfoUpdate {
+  HostLog(@"<- didReceiveGPUInfoUpdate: %d", gPUInfoUpdate);
+}
+
+- (void)didQuitRunLoop {
+  HostLog(@"<- didQuitRunLoop");
+}
+
+- (void)didCreateNewBrowser:(ArcBrowser*)createNewBrowser {
+}
+
+- (void)didCloseBrowser:(NSString*)closeBrowser
+         forBrowserContextID:(ArcBrowserContextID*)browserContextID
+                      ofType:(NSInteger)type
+    withRestorationSessionID:(ArcSessionID*)restorationSessionID {
+  HostLog(@"<- didCloseBrowser: %@", closeBrowser);
+}
+
+- (void)didReceiveGPUCrashNotification:(int)gPUCrashNotification
+                     withFallbackCount:(int)fallbackCount {
+}
+
+- (void)didChangeBrowserContextAttributes:
+    (ArcBrowserContextAttributes*)browserContextAttributes {
+}
+
+- (void)didRequestDevToolsDebugging:
+    (ArcDevToolsConnectionDialog*)devToolsDebugging {
+}
+
+// ArcNotificationCenter
+
+- (void)display:(ArcNotification*)display {
+}
+
+- (void)close:(NSString*)close {
+}
+
+// ArcWebContentsNavigationObserver
+
+- (void)webContents:(ArcWebContents*)webContents
+    didStartProvisionalNavigation:(ArcNavigation*)provisionalNavigation {
+  HostLog(@"<- didStartProvisionalNavigation: %@", provisionalNavigation.url);
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCommitNavigation:(ArcNavigation*)commitNavigation {
+  HostLog(@"<- didCommitNavigation: %@ (%ld)", commitNavigation.url,
+          (long)commitNavigation.responseStatusCode);
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFinishNavigation:(ArcNavigation*)navigation {
+  HostLog(@"<- didFinishNavigation: %@", navigation.url);
+  if (_finishedFirstLoad) {
+    return;
+  }
+  _finishedFirstLoad = YES;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC),
+                 dispatch_get_main_queue(), ^{
+                   [self saveScreenshots];
+                 });
+  NSString* quitAfter = HostOption(@"host-quit-after", nil);
+  if (quitAfter) {
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW,
+                      (int64_t)(quitAfter.doubleValue * NSEC_PER_SEC)),
+        dispatch_get_main_queue(), ^{
+          HostLog(@"quitting");
+          [NSApp terminate:nil];
+        });
+  }
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didReceiveServerRedirectForProvisionalNavigation:
+        (ArcNavigation*)provisionalNavigation {
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFailNavigation:(ArcNavigation*)navigation {
+  HostLog(@"<- didFailNavigation: %@", navigation.url);
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFailProvisionalNavigation:(ArcNavigation*)provisionalNavigation
+                       withError:(NSError*)error {
+  HostLog(@"<- didFailProvisionalNavigation: %@ %@", provisionalNavigation.url,
+          error);
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didStartInPageNavigation:(ArcNavigation*)pageNavigation {
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didFinishInPageNavigation:(ArcNavigation*)pageNavigation {
+}
+
+@end
+
+int main(int argc, const char** argv) {
+  @autoreleasepool {
+    [HostApplication sharedApplication];
+    NSMenu* menu = [[NSMenu alloc] init];
+    NSMenuItem* appItem = [[NSMenuItem alloc] init];
+    NSMenu* appMenu = [[NSMenu alloc] init];
+    [appMenu addItemWithTitle:@"Quit arc-alive test host"
+                       action:@selector(terminate:)
+                keyEquivalent:@"q"];
+    appItem.submenu = appMenu;
+    [menu addItem:appItem];
+    NSApp.mainMenu = menu;
+    HostDelegate* delegate = [[HostDelegate alloc] init];
+    NSApp.delegate = delegate;
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    [NSApp run];
+  }
+  return 0;
+}

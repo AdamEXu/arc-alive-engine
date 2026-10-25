@@ -1,0 +1,180 @@
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+index d98c86e5da..ca41ba6135 100644
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -485,9 +485,13 @@ if (is_win) {
+     outputs = [ "$root_out_dir/First Run" ]
+   }
+ } else if (is_mac) {
+-  chrome_helper_name = chrome_product_full_name + " Helper"
+-  chrome_framework_name = chrome_product_full_name + " Framework"
+-  chrome_framework_version = chrome_version_full
++  # The framework and helpers are laid out as the ArcCore.framework drop-in
++  # (arc-alive); //arc links to the arc-alive engine sources.
++  chrome_helper_name = "Browser Helper"
++  chrome_framework_name = "ArcCore"
++  chrome_framework_version = "A"
++  arc_bundle_id = "company.thebrowser.browser"
++  arc_short_name = "Arc"
+ 
+   verify_dynamic_libraries = !is_component_build && !is_asan && !is_ubsan_any
+   if (host_os == "mac") {
+@@ -786,8 +790,8 @@ if (is_win) {
+       }
+ 
+       extra_substitutions = [
+-        "CHROMIUM_BUNDLE_ID=$chrome_mac_bundle_id",
+-        "CHROMIUM_SHORT_NAME=$chrome_product_short_name",
++        "CHROMIUM_BUNDLE_ID=$arc_bundle_id",
++        "CHROMIUM_SHORT_NAME=$arc_short_name",
+         "CHROMIUM_HELPER_SUFFIX=${invoker.helper_name_suffix}",
+         "CHROMIUM_HELPER_BUNDLE_ID_SUFFIX=${invoker.helper_bundle_id_suffix}",
+       ]
+@@ -860,7 +864,7 @@ if (is_win) {
+           "-Wl,-rpath,@loader_path/../../../../../../../../../..",
+         ]
+       } else if (_is_aperitif_helper) {
+-        ldflags += [ "-Wcrl,installnametool,-change,@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_version_full/Libraries/libaperitif.dylib,@executable_path/../../../../Libraries/libaperitif.dylib,-change,@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_version_full/$chrome_framework_name,@executable_path/../../../../$chrome_framework_name" ]
++        ldflags += [ "-Wcrl,installnametool,-change,@executable_path/../Frameworks/$chrome_product_full_name Framework.framework/Versions/$chrome_version_full/Libraries/libaperitif.dylib,@executable_path/../../../../Libraries/libaperitif.dylib,-change,@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_framework_version/$chrome_framework_name,@executable_path/../../../../$chrome_framework_name" ]
+       }
+ 
+       if (enable_stripping) {
+@@ -1323,6 +1327,7 @@ if (is_win) {
+ 
+     deps = [
+       ":dependencies",
++      "//arc:arc_core",
+       "//build:chromeos_buildflags",
+       "//chrome/app:command_ids",
+       "//chrome/browser:chrome_browser_application_mac",
+@@ -1382,8 +1387,8 @@ if (is_win) {
+ 
+     info_plist_target = ":chrome_framework_plist"
+     extra_substitutions = [
+-      "CHROMIUM_BUNDLE_ID=$chrome_mac_bundle_id",
+-      "CHROMIUM_SHORT_NAME=$chrome_product_short_name",
++      "CHROMIUM_BUNDLE_ID=$arc_bundle_id",
++      "CHROMIUM_SHORT_NAME=$arc_short_name",
+     ]
+ 
+     public_deps = [ ":chrome_dll" ]
+diff --git a/chrome/app/chrome_exe_main_mac.cc b/chrome/app/chrome_exe_main_mac.cc
+index 1b47647161..745e9b21e9 100644
+--- a/chrome/app/chrome_exe_main_mac.cc
++++ b/chrome/app/chrome_exe_main_mac.cc
+@@ -182,8 +182,7 @@ __attribute__((visibility("default"))) int main(int argc, char* argv[]) {
+   // The helper lives within the versioned framework directory, so simply
+   // go up to find the main dylib.
+   static constexpr char entry_symbol[] = "ChromeMain";
+-  static constexpr char rel_path[] =
+-      "../../../../" PRODUCT_FULLNAME_STRING " Framework";
++  static constexpr char rel_path[] = "../../../../ArcCore";
+ #else                             // defined(HELPER_EXECUTABLE)
+   static constexpr char entry_symbol[] = "ChromeMain";
+   static constexpr char rel_path[] =
+diff --git a/chrome/app/framework.exports b/chrome/app/framework.exports
+index 37c881f5d2..8d1850dd85 100644
+--- a/chrome/app/framework.exports
++++ b/chrome/app/framework.exports
+@@ -19,3 +19,12 @@
+ _ChromeAppModeStart_v8
+ _ChromeMain
+ _ChromeWebAppShortcutCopierMain
++
++# ArcCore.framework API (arc-alive).
++_OBJC_CLASS_$_Arc*
++_OBJC_METACLASS_$_Arc*
++_ArcErrorDomain
++_CallWithEHFrame
++_arcCategoryEnabledFlag
++_emitTraceEvent
++_SetLogMessageHandler
+diff --git a/chrome/app/helper-Info.plist b/chrome/app/helper-Info.plist
+index 7e1bbe0582..fbdad31a27 100644
+--- a/chrome/app/helper-Info.plist
++++ b/chrome/app/helper-Info.plist
+@@ -5,7 +5,7 @@
+ 	<key>CFBundleDevelopmentRegion</key>
+ 	<string>en</string>
+ 	<key>CFBundleDisplayName</key>
+-	<string>${EXECUTABLE_NAME}</string>
++	<string>${CHROMIUM_SHORT_NAME}</string>
+ 	<key>CFBundleExecutable</key>
+ 	<string>${EXECUTABLE_NAME}</string>
+ 	<key>CFBundleIdentifier</key>
+diff --git a/chrome/app_shim/BUILD.gn b/chrome/app_shim/BUILD.gn
+index c5629cdbac..3d61fc46d4 100644
+--- a/chrome/app_shim/BUILD.gn
++++ b/chrome/app_shim/BUILD.gn
+@@ -64,7 +64,7 @@ mac_info_plist("app_mode_loader_plist") {
+   executable_name = "app_mode_loader"
+ 
+   extra_substitutions = [
+-    "APP_MODE_APP_BUNDLE_ID=$chrome_mac_bundle_id.app.@APP_MODE_SHORTCUT_ID@",
++    "APP_MODE_APP_BUNDLE_ID=company.thebrowser.browser.app.@APP_MODE_SHORTCUT_ID@",
+   ]
+ }
+ 
+diff --git a/chrome/common/chrome_constants.cc b/chrome/common/chrome_constants.cc
+index 1a6b899b4b..025e82414f 100644
+--- a/chrome/common/chrome_constants.cc
++++ b/chrome/common/chrome_constants.cc
+@@ -39,7 +39,7 @@ const base::FilePath::CharType kHelperProcessExecutableName[] =
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+     FPL(PRODUCT_FULLNAME_STRING);
+ const base::FilePath::CharType kHelperProcessExecutableName[] =
+-    FPL(PRODUCT_FULLNAME_STRING " Helper");
++    FPL("Browser Helper");
+ #elif BUILDFLAG(IS_ANDROID)
+ // NOTE: Keep it synced with the process names defined in AndroidManifest.xml.
+ const base::FilePath::CharType kBrowserProcessExecutableName[] = FPL("chrome");
+@@ -69,8 +69,7 @@ const base::FilePath::CharType kGoogleChromeBrowserProcessExecutablePath[] =
+ const base::FilePath::CharType kChromiumBrowserProcessExecutablePath[] =
+     FPL("Chromium.app/Contents/MacOS/Chromium");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] =
+-    FPL(PRODUCT_FULLNAME_STRING
+-        " Helper.app/Contents/MacOS/" PRODUCT_FULLNAME_STRING " Helper");
++    FPL("Browser Helper.app/Contents/MacOS/Browser Helper");
+ #elif BUILDFLAG(IS_ANDROID)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] = FPL("chrome");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] = FPL("chrome");
+@@ -80,10 +79,8 @@ const base::FilePath::CharType kHelperProcessExecutablePath[] = FPL("chrome");
+ #endif  // OS_*
+ 
+ #if BUILDFLAG(IS_MAC)
+-const base::FilePath::CharType kFrameworkName[] =
+-    FPL(PRODUCT_FULLNAME_STRING " Framework.framework");
+-const base::FilePath::CharType kFrameworkExecutableName[] =
+-    FPL(PRODUCT_FULLNAME_STRING " Framework");
++const base::FilePath::CharType kFrameworkName[] = FPL("ArcCore.framework");
++const base::FilePath::CharType kFrameworkExecutableName[] = FPL("ArcCore");
+ const char kMacHelperSuffixAlerts[] = " (Alerts)";
+ #endif  // BUILDFLAG(IS_MAC)
+ 
+diff --git a/chrome/common/chrome_paths_mac.mm b/chrome/common/chrome_paths_mac.mm
+index 6829c9cb92..2d0554fd31 100644
+--- a/chrome/common/chrome_paths_mac.mm
++++ b/chrome/common/chrome_paths_mac.mm
+@@ -131,6 +131,10 @@ bool GetUserVideosDirectory(base::FilePath* result) {
+ }
+ 
+ base::FilePath GetFrameworkBundlePath() {
++  // ArcCore.framework uses the standard single-version layout (Versions/A)
++  // instead of Chrome's per-release version directories.
++  static constexpr char kFrameworkVersion[] = "A";
++
+   // It's tempting to use +[NSBundle bundleWithIdentifier:], but it's really
+   // slow (about 30ms on 10.5 and 10.6), despite Apple's documentation stating
+   // that it may be more efficient than +bundleForClass:.  +bundleForClass:
+@@ -160,9 +164,9 @@ bool GetUserVideosDirectory(base::FilePath* result) {
+     path = path.Append("Frameworks")
+                .Append(kFrameworkName)
+                .Append("Versions")
+-               .Append(kChromeVersion);
++               .Append(kFrameworkVersion);
+   }
+-  DCHECK_EQ(path.BaseName().value(), kChromeVersion);
++  DCHECK_EQ(path.BaseName().value(), kFrameworkVersion);
+   DCHECK_EQ(path.DirName().BaseName().value(), "Versions");
+   DCHECK_EQ(path.DirName().DirName().BaseName().value(), kFrameworkName);
+   DCHECK_EQ(path.DirName().DirName().DirName().BaseName().value(),

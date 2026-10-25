@@ -1,0 +1,177 @@
+diff --git a/chrome/app/chrome_main.cc b/chrome/app/chrome_main.cc
+index 199142d671..1b1a87840c 100644
+--- a/chrome/app/chrome_main.cc
++++ b/chrome/app/chrome_main.cc
+@@ -28,6 +28,7 @@
+ #include "chrome/common/chrome_result_codes.h"
+ #include "chrome/common/chrome_switches.h"
+ #include "content/public/app/content_main.h"
++#include "content/public/app/content_main_runner.h"
+ #include "content/public/common/content_switches.h"
+ #include "partition_alloc/buildflags.h"
+ 
+@@ -98,6 +99,54 @@ NO_STACK_PROTECTOR __attribute__((visibility("default"))) int ChromeMain(
+ #error Unknown platform.
+ #endif
+ 
++#if BUILDFLAG(IS_MAC)
++namespace {
++
++struct EmbeddedChromeMain {
++  ChromeMainDelegate delegate{{.exe_entry_point_ticks = base::TimeTicks::Now()}};
++  std::unique_ptr<content::ContentMainRunner> runner =
++      content::ContentMainRunner::Create();
++};
++
++EmbeddedChromeMain& GetEmbeddedChromeMain() {
++  static base::NoDestructor<EmbeddedChromeMain> embedded;
++  return *embedded;
++}
++
++}  // namespace
++
++int ChromeMainEmbeddedInitialize(
++    int argc,
++    const char** argv,
++    content::CreatedMainPartsClosure created_main_parts_closure) {
++  EmbeddedChromeMain& embedded = GetEmbeddedChromeMain();
++  content::ContentMainParams params(&embedded.delegate);
++  params.argc = argc;
++  params.argv = argv;
++  params.created_main_parts_closure = std::move(created_main_parts_closure);
++  base::CommandLine::Init(params.argc, params.argv);
++  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
++  CHECK(!command_line->HasSwitch(switches::kProcessType));
++  GetInitialCommandLineStorage() = *command_line;
++
++  chrome::InitializeExitSixtyNineDetector();
++  SetUpBundleOverrides();
++  base::PoissonAllocationSampler::Init();
++
++  return content::InitializeContentProcess(std::move(params),
++                                           embedded.runner.get());
++}
++
++int ChromeMainEmbeddedRun() {
++  int rv = content::RunInitializedContentProcess(
++      GetEmbeddedChromeMain().runner.get());
++  if (IsNormalResultCode(static_cast<ResultCode>(rv))) {
++    return content::RESULT_CODE_NORMAL_EXIT;
++  }
++  return rv;
++}
++#endif  // BUILDFLAG(IS_MAC)
++
+ #if BUILDFLAG(IS_WIN)
+ DLLEXPORT int __cdecl ChromeMain(HINSTANCE instance,
+                                  sandbox::SandboxInterfaceInfo* sandbox_info,
+diff --git a/chrome/app/chrome_main.h b/chrome/app/chrome_main.h
+index dc97352790..e027927107 100644
+--- a/chrome/app/chrome_main.h
++++ b/chrome/app/chrome_main.h
+@@ -5,6 +5,12 @@
+ #ifndef CHROME_APP_CHROME_MAIN_H_
+ #define CHROME_APP_CHROME_MAIN_H_
+ 
++#include "build/build_config.h"
++
++#if BUILDFLAG(IS_MAC)
++#include "content/public/app/content_main.h"
++#endif
++
+ namespace base {
+ class CommandLine;
+ }
+@@ -15,4 +21,15 @@ class CommandLine;
+ // This function is only available in the browser process.
+ const base::CommandLine& GetInitialBrowserCommandLine();
+ 
++#if BUILDFLAG(IS_MAC)
++// Browser-process entry points for an embedder that owns NSApp and the main
++// run loop. ChromeMainEmbeddedInitialize() returns -1 on success or an exit
++// code; ChromeMainEmbeddedRun() runs the browser main loop until it quits.
++int ChromeMainEmbeddedInitialize(
++    int argc,
++    const char** argv,
++    content::CreatedMainPartsClosure created_main_parts_closure);
++int ChromeMainEmbeddedRun();
++#endif
++
+ #endif  // CHROME_APP_CHROME_MAIN_H_
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+index c6dfce70e6..d1019f1b17 100644
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -1935,8 +1935,12 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
+   // MessageLoop API, which works out ok for us because it's a wrapper around
+   // CFRunLoop.
+ 
+-  // Initialize NSApplication using the custom subclass.
+-  chrome_browser_application_mac::RegisterBrowserCrApp();
++  // Initialize NSApplication using the custom subclass, unless an embedding
++  // host application (--arc-embedded) already created its own NSApp, which
++  // must conform to CrAppProtocol.
++  if (!base::CommandLine::ForCurrentProcess()->HasSwitch("arc-embedded")) {
++    chrome_browser_application_mac::RegisterBrowserCrApp();
++  }
+ 
+   if (l10n_util::GetLocaleOverride().empty()) {
+     // The browser process only wants to support the language Cocoa will use,
+diff --git a/chrome/browser/chrome_browser_main_mac.mm b/chrome/browser/chrome_browser_main_mac.mm
+index b269f1610a..bc55b7a899 100644
+--- a/chrome/browser/chrome_browser_main_mac.mm
++++ b/chrome/browser/chrome_browser_main_mac.mm
+@@ -61,6 +61,12 @@
+   return base::apple::OuterBundlePath();
+ }
+ 
++// The host application owns NSApp, its delegate and the main menu when the
++// browser is embedded (--arc-embedded).
++bool IsEmbeddedInHostApplication() {
++  return base::CommandLine::ForCurrentProcess()->HasSwitch("arc-embedded");
++}
++
+ base::FilePath GetMainExecutableName() {
+   if (!base::apple::AmIBundled()) {
+     return base::FilePath();
+@@ -90,7 +96,9 @@
+     singleton_command_line->AppendSwitch(switches::kNoStartupWindow);
+   }
+ 
+-  [ChromeSwizzleServicesMenuUpdater install];
++  if (!IsEmbeddedInHostApplication()) {
++    [ChromeSwizzleServicesMenuUpdater install];
++  }
+ 
+   return ChromeBrowserMainPartsPosix::PreEarlyInitialization();
+ }
+@@ -115,7 +123,8 @@
+   // anyone tries doing anything silly like firing off an import job, and
+   // before anything creating preferences like Local State in order for the
+   // relaunched installed application to still consider itself as first-run.
+-  if (!first_run::IsFirstRunSuppressed(
++  if (!IsEmbeddedInHostApplication() &&
++      !first_run::IsFirstRunSuppressed(
+           *base::CommandLine::ForCurrentProcess())) {
+     if (MaybeInstallFromDiskImage()) {
+       // The application was installed and the installed copy has been
+@@ -154,6 +163,10 @@
+     return ret;
+   }
+ 
++  if (IsEmbeddedInHostApplication()) {
++    return content::RESULT_CODE_NORMAL_EXIT;
++  }
++
+   // Create the app delegate by requesting the shared AppController.
+   CHECK_EQ(nil, NSApp.delegate);
+   AppController* app_controller = AppController.sharedController;
+@@ -182,5 +195,8 @@
+ }
+ 
+ void ChromeBrowserMainPartsMac::DidEndMainMessageLoop() {
++  if (IsEmbeddedInHostApplication()) {
++    return;
++  }
+   [AppController.sharedController didEndMainMessageLoop];
+ }

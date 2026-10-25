@@ -1,0 +1,64 @@
+# ArcCore.framework engine sources (arc-alive). The Chromium checkout sees
+# this directory as //arc through a symlink created by scripts/setup_chromium.sh,
+# and //chrome:chrome_dll links :arc_core into the framework
+# (chromium-patches/).
+
+assert(is_mac)
+
+source_set("arc_core") {
+  sources = [
+    "api/ArcCore.h",
+    "api/ArcCoreFunctions.h",
+    "core/arc_browser.mm",
+    "core/arc_browser_application.mm",
+    "core/arc_browser_context.mm",
+    "core/arc_c_functions.mm",
+    "core/arc_engine.h",
+    "core/arc_engine.mm",
+    "core/arc_internal.h",
+    "core/arc_stub_support.h",
+    "core/arc_stub_support.mm",
+    "core/arc_web_contents.mm",
+    "gen/arc_stub_classes.mm",
+  ]
+
+  inputs = [
+    "gen/stubs/ArcBrowser.inc",
+    "gen/stubs/ArcBrowserApplication.inc",
+    "gen/stubs/ArcBrowserApplicationConfiguration.inc",
+    "gen/stubs/ArcBrowserContext.inc",
+    "gen/stubs/ArcBrowserContextAttributes.inc",
+    "gen/stubs/ArcBrowserContextID.inc",
+    "gen/stubs/ArcNavigation.inc",
+    "gen/stubs/ArcSessionID.inc",
+    "gen/stubs/ArcWebContents.inc",
+    "gen/stubs/ArcWebContentsNavigationController.inc",
+  ]
+
+  deps = [
+    "//base",
+    "//chrome/browser",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui",
+    "//chrome/common",
+    "//components/keep_alive_registry",
+    "//components/os_crypt/common",
+    "//components/prefs",
+    "//components/sessions",
+    "//components/version_info",
+    "//components/viz/common",
+    "//content/public/app",
+    "//content/public/browser",
+    "//crypto",
+    "//net",
+    "//skia",
+    "//ui/base",
+    "//ui/gfx",
+    "//url",
+  ]
+
+  frameworks = [
+    "AppKit.framework",
+    "Foundation.framework",
+  ]
+}
