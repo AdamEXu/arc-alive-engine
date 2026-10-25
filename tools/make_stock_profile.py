@@ -346,7 +346,8 @@ ENGINES = {
         '{google:prefetchSource}{google:searchClient}{google:sourceId}'
         '{google:searchSource}{google:contextualSearchVersion}'
         'ie={inputEncoding}',
-        '{google:baseSuggestURL}search?{google:searchFieldtrialParameter}'
+        '{google:baseSuggestURL}{google:suggestPath}?'
+        '{google:searchFieldtrialParameter}'
         'client={google:suggestClient}&gs_ri={google:suggestRid}&xssi=t&'
         'q={searchTerms}&{google:inputType}{google:omniboxFocusType}'
         '{google:cursorPosition}{google:currentPageUrl}'
@@ -354,9 +355,9 @@ ENGINES = {
         '{google:searchVersion}{google:sessionToken}{google:prefetchQuery}'
         'sugkey={google:suggestAPIKeyParameter}', ''),
     3: ('Microsoft Bing', 'bing.com', 'https://www.bing.com/favicon.ico',
-        'https://www.bing.com/search?q={searchTerms}&PC=U316&FORM=CHROMN',
+        'https://www.bing.com/search?q={searchTerms}',
         'https://www.bing.com/osjson.aspx?query={searchTerms}&'
-        'language={language}&PC=U316',
+        'language={language}',
         'https://www.bing.com/chrome/newtab'),
     92: ('DuckDuckGo', 'duckduckgo.com', 'https://duckduckgo.com/favicon.ico',
          'https://duckduckgo.com/?q={searchTerms}',
@@ -364,18 +365,17 @@ ENGINES = {
          'https://duckduckgo.com/chrome_newtab'),
     101: ('Ecosia', 'ecosia.org',
           'https://cdn.ecosia.org/assets/images/ico/favicon.ico',
-          'https://www.ecosia.org/search?q={searchTerms}&addon=opensearch',
+          'https://www.ecosia.org/search?q={searchTerms}',
           'https://ac.ecosia.org?q={searchTerms}&mkt={language}&type=list&'
           'language={language}', 'https://www.ecosia.org/newtab/'),
     109: ('Brave', 'search.brave.com',
           'https://cdn.search.brave.com/serp/favicon.ico',
-          'https://search.brave.com/search?q={searchTerms}&source=csChrome',
+          'https://search.brave.com/search?q={searchTerms}',
           'https://search.brave.com/api/suggest?q={searchTerms}&rich=true&'
           'rich_verticals=true', 'https://search.brave.com/chrome_newtab'),
     117: ('Perplexity', 'perplexity.ai', 'https://www.perplexity.ai/favicon.ico',
-          'https://www.perplexity.ai/search?q={searchTerms}&utm_source=chrome',
-          'https://suggest.perplexity.ai/suggest?q={searchTerms}&'
-          'source=chrome', ''),
+          'https://www.perplexity.ai/search?q={searchTerms}',
+          'https://suggest.perplexity.ai/suggest?q={searchTerms}', ''),
 }
 # Chromium refreshes a prepopulated default engine from its built-in data at
 # load (UpdateTemplateURLDataIfPrepopulated), so stock-written data carries the
@@ -386,6 +386,23 @@ LOGO_URLS = {
     101: 'https://www.ecosia.org/static/icons/ecosia-logo-app-144x144.png',
     117: 'https://frontend-cdn.perplexity.ai/_agi_assets/chrome/'
          'new-tab-logo-v1.png',
+}
+# Built-in fields stored in keyword rows beyond the ENGINES tuple:
+# (alternate_urls JSON, image_url, image_url_post_params). Regulatory search
+# parameters are added at runtime, not stored in the url column.
+EXTRA_COLUMNS = {
+    1: ('["{google:baseURL}#q={searchTerms}","{google:baseURL}search#q='
+        '{searchTerms}","{google:baseURL}webhp#q={searchTerms}",'
+        '"{google:baseURL}s#q={searchTerms}","{google:baseURL}s?q='
+        '{searchTerms}"]',
+        '{google:baseSearchByImageURL}upload',
+        'encoded_image={google:imageThumbnail},image_url={google:imageURL},'
+        'sbisrc={google:imageSearchSource},original_width='
+        '{google:imageOriginalWidth},original_height='
+        '{google:imageOriginalHeight},processed_image_dimensions='
+        '{google:processedImageDimensions}'),
+    3: ('[]', 'https://www.bing.com/images/detail/search?iss=sbiupload&'
+        'FORM=CHROMI#enterInsights', 'imageBin={google:imageThumbnailBase64}'),
 }
 STARTER_PACK = {
     1: ('Bookmarks', '@bookmarks', 'chrome://bookmarks/?q={searchTerms}'),
@@ -421,10 +438,11 @@ def keyword_rows(profile):
     rows = []
     row_id = 1
     for pid, (name, keyword, favicon, url, suggest, ntp) in ENGINES.items():
+        alternate, image, image_post = EXTRA_COLUMNS.get(pid, ('[]', '', ''))
         rows.append((row_id, name, keyword, favicon, url, 1, '',
                      0, 0, 'UTF-8', suggest, pid, 0, 0,
-                     _guid(profile, row_id), '[]', '', '', '', '', ntp, 0, 0,
-                     0, 0, 0, 0, None))
+                     _guid(profile, row_id), alternate, image, '', '',
+                     image_post, ntp, 0, 0, 0, 0, 0, 0, None))
         row_id += 1
     for sid, (name, keyword, url) in STARTER_PACK.items():
         rows.append((row_id, name, keyword, '', url, 1, '', 0, 0, '', '', 0,
@@ -476,13 +494,14 @@ def read_web_data(path):
 def template_url_data(profile, prepopulate_id):
     row = next(r for r in keyword_rows(profile) if r[11] == prepopulate_id)
     return {
-        'alternate_urls': [], 'contextual_search_url': '',
+        'alternate_urls': json.loads(row[15]), 'contextual_search_url': '',
         'created_from_play_api': False, 'date_created': '0',
         'doodle_url': '', 'enforced_by_policy': False,
         'favicon_url': row[3], 'featured_by_policy': False, 'id': str(row[0]),
         'image_search_branding_label': '', 'image_translate_source_language_param_key': '',
         'image_translate_target_language_param_key': '',
-        'image_translate_url': '', 'image_url': '', 'image_url_post_params': '',
+        'image_translate_url': '', 'image_url': row[16],
+        'image_url_post_params': row[19],
         'input_encodings': ['UTF-8'], 'is_active': 0, 'keyword': row[2],
         'last_modified': '0', 'last_visited': '0',
         'logo_url': LOGO_URLS.get(prepopulate_id, ''),

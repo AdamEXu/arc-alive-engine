@@ -80,15 +80,37 @@ for profile in stock.PROFILES:
                       '%s: unpacked extension %s kept and enabled' %
                       (profile, ext_id))
         else:
-            check(a['tracked'].get(path) == value,
-                  '%s: %s unchanged' % (profile, path))
+            now = a['tracked'].get(path)
+            check(now == value, '%s: %s unchanged' % (profile, path))
+            if now != value and isinstance(now, dict) and \
+                    isinstance(value, dict):
+                for key in sorted(set(now) | set(value)):
+                    if now.get(key) != value.get(key):
+                        print('      %s: %r -> %r' % (key, value.get(key),
+                                                     now.get(key)))
     problems = stock.verify_protection(secure, args.password, dev_id)
     check(not problems, '%s: every Secure Preferences authenticator valid%s' %
           (profile, (' (' + ', '.join(problems[:5]) + ')') if problems else ''))
     check(a['keyword_meta'] == b['keyword_meta'],
           '%s: keyword metadata unchanged %s' % (profile, a['keyword_meta']))
-    check(a['keyword_rows'] == b['keyword_rows'],
-          '%s: keyword rows unchanged' % profile)
+    rows_before = {r[0]: r for r in b['keyword_rows']}
+    rows_after = {r[0]: r for r in a['keyword_rows']}
+    row_diffs = []
+    for row_id in sorted(set(rows_before) | set(rows_after)):
+        r1, r2 = rows_before.get(row_id), rows_after.get(row_id)
+        if r1 == r2:
+            continue
+        if r1 is None or r2 is None:
+            row_diffs.append('row %d %s' % (row_id, 'added' if r1 is None
+                                             else 'removed'))
+            continue
+        for i, (v1, v2) in enumerate(zip(r1, r2)):
+            if v1 != v2:
+                row_diffs.append('row %d %s: %r -> %r' % (
+                    row_id, stock.KEYWORD_COLUMNS[i], v1, v2))
+    check(not row_diffs, '%s: keyword rows unchanged' % profile)
+    for d in row_diffs:
+        print('      ' + d)
     print('      %s: Secure Preferences %s by the engine' %
           (profile, 'rewritten' if touched else 'not rewritten'))
 
