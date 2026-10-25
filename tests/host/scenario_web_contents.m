@@ -906,7 +906,7 @@ HOST_SCENARIO(web_contents) {
                       NSString* title = [menu itemAtIndex:i].title;
                       [all addObject:title];
                       if (newTab < 0 &&
-                          [title rangeOfString:@"New Tab"
+                          [title rangeOfString:@"Split View"
                                        options:NSCaseInsensitiveSearch]
                                   .location != NSNotFound) {
                         newTab = i;
@@ -938,7 +938,7 @@ HOST_SCENARIO(web_contents) {
                       ^(BOOL opened) {
                         BOOL clean = titles.count > 0;
                         for (NSString* title in titles) {
-                          for (NSString* banned in @[ @"split", @"lens", @"qr code",
+                          for (NSString* banned in @[ @"lens", @"qr code",
                                                       @"send to", @"reading mode" ]) {
                             clean &= [title rangeOfString:banned
                                                   options:NSCaseInsensitiveSearch]
@@ -946,14 +946,14 @@ HOST_SCENARIO(web_contents) {
                           }
                         }
                         HostExpect(clean,
-                                   @"the native link menu has no split-view, Lens, "
-                                   @"QR, send-to-devices or reading-mode item (%@)",
+                                   @"the native link menu has no Lens, QR, "
+                                   @"send-to-devices or reading-mode item (%@)",
                                    [titles componentsJoinedByString:@" | "]);
-                        HostExpect(opened && probe.popupDisposition == 3 &&
+                        HostExpect(opened && probe.popupDisposition == 9 &&
                                        [probe actionsInRange],
-                                   @"Open Link in New Tab from the native menu "
-                                   @"arrives with disposition 3, every disposition "
-                                   @"in 0...11 (%ld)",
+                                   @"Open Link in Split View from the native menu "
+                                   @"arrives with Arc's split-view disposition 9, "
+                                   @"every disposition in 0...11 (%ld)",
                                    (long)probe.popupDisposition);
                         [NSNotificationCenter.defaultCenter removeObserver:tracking];
                         [probe.popup close];

@@ -14,6 +14,8 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/app/chrome_command_ids.h"
+#include "chrome/grit/generated_resources.h"
+#include "content/public/browser/page_navigator.h"
 #include "chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h"
 #include "chrome/browser/ui/tab_contents/chrome_web_contents_menu_helper.h"
 #include "content/public/browser/browser_context.h"
@@ -92,11 +94,18 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         IDC_QRCODE_GENERATOR,
         IDC_NEW_SPLIT_TAB,
     };
+
     for (int command : kRemoved) {
       while (std::optional<size_t> index =
                  menu_model_.GetIndexOfCommandId(command)) {
         menu_model_.RemoveItemAt(*index);
       }
+    }
+    if (std::optional<size_t> new_window = menu_model_.GetIndexOfCommandId(
+            IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW)) {
+      menu_model_.InsertItemWithStringIdAt(
+          *new_window + 1, IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW,
+          IDS_CONTENT_CONTEXT_OPENLINKSPLITVIEW);
     }
     for (size_t i = 0; i < menu_model_.GetItemCount();) {
       bool separator =
@@ -111,6 +120,30 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         ++i;
       }
     }
+  }
+
+  // Chromium's own split-view command needs a Chrome tab strip; stock opens
+  // the link as page-opened contents in Arc's split view, disposition 9
+  // (runtime-observations.md 13.5, integration report 004).
+  bool IsCommandIdEnabled(int command_id) const override {
+    if (command_id == IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW) {
+      return params_.link_url.is_valid() && params_.link_url.IsStandard();
+    }
+    return RenderViewContextMenuMac::IsCommandIdEnabled(command_id);
+  }
+
+  void ExecuteCommand(int command_id, int event_flags) override {
+    if (command_id != IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW) {
+      RenderViewContextMenuMac::ExecuteCommand(command_id, event_flags);
+      return;
+    }
+    source_web_contents_->OpenURL(
+        GetOpenURLParamsWithExtraHeaders(
+            params_.link_url, params_.frame_url, params_.frame_origin,
+            WindowOpenDisposition::NEW_SPLIT_VIEW, ui::PAGE_TRANSITION_LINK,
+            /*extra_headers=*/std::string(),
+            /*started_from_context_menu=*/true),
+        base::NullCallback());
   }
 
   void Show() override {
