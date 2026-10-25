@@ -29,14 +29,44 @@ for path, keys, value in (("Local State", ("user_experience_metrics", "stability
     json.dump(data, open(p, "w"))
 EOF
 
-args=(--use-mock-keychain --enable-logging=stderr --v=0
-      --host-profile-path="$profile" --host-url="$url")
+# Keychain: the real Safe Storage path on a test item instead of the user's
+# "Arc Safe Storage". KEYCHAIN=create (default): a fresh item per run that the
+# engine creates and then reads (removed afterwards); an item made by another
+# binary, including an earlier ad-hoc build of the host, would raise a
+# Keychain access prompt. KEYCHAIN=real: a persistent item, for a host signed
+# with a stable identity. KEYCHAIN=mock: Chromium's mock key.
+keychain_mode="${KEYCHAIN:-create}"
+service="arc-alive Test Safe Storage"
+args=(--enable-logging=stderr --v=0 --host-profile-path="$profile" --host-url="$url")
+case "$keychain_mode" in
+  mock) args+=(--use-mock-keychain) ;;
+  real)
+    security find-generic-password -s "$service" -a Arc >/dev/null 2>&1 ||
+      security add-generic-password -s "$service" -a Arc -A \
+        -w "$(openssl rand -base64 16)"
+    args+=(--arc-alive-keychain-service="$service") ;;
+  create)
+    service="arc-alive Test Safe Storage $(date +%s)"
+    args+=(--arc-alive-keychain-service="$service") ;;
+esac
 if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")
+  [[ ",$scenarios," == *,extensions,* ]] && args+=(--load-extension="$here/loadext")
+  [[ ",$scenarios," == *,web_contents,* ]] && args+=(--disable-popup-blocking)
 else
   args+=(--host-screenshot="$out/screenshot.png" --host-quit-after=8)
 fi
 "$out/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
   > "$out/run.log" 2>&1 || true
 grep -E '^\[host|CHECK' "$out/run.log" | tail -n 60
-python3 "$here/check_run.py" "$out/run.log" "$profile"
+status=0
+python3 "$here/check_run.py" "$out/run.log" "$profile" || status=$?
+if security find-generic-password -s "$service" -a Arc >/dev/null 2>&1; then
+  echo "ok    keychain item \"$service\" / Arc exists"
+else
+  echo "FAIL  keychain item \"$service\" / Arc exists"; status=1
+fi
+if [[ "$keychain_mode" == create ]]; then
+  security delete-generic-password -s "$service" -a Arc >/dev/null 2>&1 || true
+fi
+exit $status

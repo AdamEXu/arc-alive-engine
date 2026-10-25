@@ -27,7 +27,7 @@ for status, message in checks:
     if status == 'FAIL':
         print('FAIL  host: ' + message)
 
-children = [c for c in re.findall(r'child: (.*)', log) if 'Browser Helper' in c]
+children = [c for c in re.findall(r'child: (.*)', log) if 'Browser Helper' in c and not c.startswith('(')]
 if children:
     user_data = os.path.join(profile, 'User Data')
     check(all('--user-data-dir=' + user_data in c for c in children),
@@ -37,6 +37,7 @@ if children:
     check(not any('Aperitif' in c for c in children),
           'no Aperitif helper launched')
 
+check('isEncryptionAvailable -> 1' in log, 'isEncryptionAvailable YES before run')
 check('tryToTerminate: -> 2' in log, 'tryToTerminate: returned 2')
 check('tryToTerminate: deferred decision 1' in log, 'deferred decision 1')
 state = json.load(open(os.path.join(profile, 'User Data', 'Local State')))

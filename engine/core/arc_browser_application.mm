@@ -2,10 +2,15 @@
 
 #include <string>
 
+#import "arc/core/arc_br_profiles.h"
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#import <Security/Security.h>
+
 #include "base/command_line.h"
+#include "base/containers/span.h"
+#include "base/types/expected.h"
 #include "base/logging.h"
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/browser_process.h"
@@ -32,6 +37,44 @@ Profile* ContextProfile(Profile* profile, NSUInteger type) {
     return profile;
   }
   return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
+}
+
+// The login keychain item "Arc Safe Storage" / "Arc" (chromium-patches/0005).
+// The app asks before -run, when Chromium's FeatureList does not exist yet, so
+// KeychainPassword::GetPassword() (base64 and histograms are feature-gated)
+// cannot be used here. A missing item is created the way Chromium creates it:
+// 16 random bytes, base64-encoded. An unreadable item reports NO; there is no
+// fallback key.
+bool ReadOrCreateSafeStorageKey() {
+  crypto::apple::KeychainV2& keychain = crypto::apple::KeychainV2::GetInstance();
+  const std::string& service = KeychainPassword::GetServiceName();
+  const std::string& account = KeychainPassword::GetAccountName();
+  base::expected<std::vector<uint8_t>, OSStatus> password =
+      keychain.FindGenericPassword(service, account);
+  if (password.has_value()) {
+    return !password->empty();
+  }
+  if (password.error() != errSecItemNotFound) {
+    LOG(ERROR) << "ArcCore: keychain lookup of " << service
+               << " failed: " << password.error();
+    return false;
+  }
+  uint8_t bytes[16];
+  if (SecRandomCopyBytes(kSecRandomDefault, sizeof(bytes), bytes) !=
+      errSecSuccess) {
+    return false;
+  }
+  NSString* encoded = [[NSData dataWithBytes:bytes length:sizeof(bytes)]
+      base64EncodedStringWithOptions:0];
+  std::string value = base::SysNSStringToUTF8(encoded);
+  OSStatus status =
+      keychain.AddGenericPassword(service, account, base::as_byte_span(value));
+  if (status != errSecSuccess) {
+    LOG(ERROR) << "ArcCore: creating keychain item " << service
+               << " failed: " << status;
+    return false;
+  }
+  return true;
 }
 
 bool ProcessHasSwitch(const char* name) {
@@ -151,11 +194,7 @@ bool ProcessHasSwitch(const char* name) {
                       "validate with the mock key";
       available = YES;
     } else {
-      // The login keychain item "Arc Safe Storage" / "Arc"
-      // (chromium-patches/0005). An unreadable item reports NO; there is no
-      // fallback key.
-      KeychainPassword password(crypto::apple::KeychainV2::GetInstance());
-      available = !password.GetPassword().empty();
+      available = ReadOrCreateSafeStorageKey();
       if (!available) {
         LOG(ERROR) << "ArcCore: the Arc Safe Storage keychain item is not "
                       "readable; encryption is unavailable";
@@ -244,23 +283,7 @@ bool ProcessHasSwitch(const char* name) {
       g_browser_process->profile_manager()->GetProfileAttributesStorage();
   NSMutableArray<ArcBrowserContextAttributes*>* result = [NSMutableArray array];
   for (ProfileAttributesEntry* entry : storage.GetAllProfilesAttributes()) {
-    ArcColor* color = nil;
-    if (std::optional<ProfileThemeColors> colors =
-            entry->GetProfileThemeColorsIfSet()) {
-      SkColor c = colors->profile_highlight_color;
-      color = [[ArcColor alloc] initWithR:SkColorGetR(c)
-                                        g:SkColorGetG(c)
-                                        b:SkColorGetB(c)
-                                        a:SkColorGetA(c)];
-    }
-    [result addObject:[[ArcBrowserContextAttributes alloc]
-                          initArcWithDirectoryBasename:
-                              base::SysUTF8ToNSString(
-                                  entry->GetPath().BaseName().value())
-                                        userVisibleName:
-                                            base::SysUTF16ToNSString(
-                                                entry->GetLocalProfileName())
-                                              userColor:color]];
+    [result addObject:arc::AttributesForEntry(entry)];
   }
   return result;
 }
@@ -418,6 +441,40 @@ bool ProcessHasSwitch(const char* name) {
      withRestorationSessionID:nil];
   }
   [_openBrowsers removeObject:browser];
+}
+
+- (BOOL)createBrowserContext:(NSString*)browserContext
+                    isHidden:(BOOL)hidden
+                        type:(NSUInteger)type
+                  completion:(void (^)(ArcBrowserContext*))completion
+                       error:(NSError**)error {
+  return arc::CreateBrowserContext(browserContext, hidden, type, completion,
+                                   error);
+}
+
+- (BOOL)deleteBrowserContext:(NSString*)browserContext error:(NSError**)error {
+  return arc::DeleteBrowserContext(browserContext, error);
+}
+
+// Chromium session restore is off (ArcFeature 6 and 7, runtime-observations.md
+// 7.11), so there is never a window to restore.
+// TODO(arc-alive): spec-questions.md Q23.
+- (void)restoreBrowser:(id)browser
+             withSessionID:(ArcSessionID*)sessionID
+    browserCreatedCallback:(void (^)(ArcBrowser*))browserCreatedCallback
+          finishedCallback:(void (^)(ArcBrowser*))finishedCallback {
+  void (^finished)(ArcBrowser*) = [finishedCallback copy];
+  ArcPostCompletion(finished, ^{
+    finished(nil);
+  });
+}
+
+- (id)devToolsWebSocketDebugURL {
+  return arc::DevToolsWebSocketDebugURL();
+}
+
+- (NSArray<ArcBrowserApplicationDebugProperty*>*)debugProperties {
+  return arc::DebugProperties();
 }
 
 #include "arc/gen/stubs/ArcBrowserApplication.inc"
