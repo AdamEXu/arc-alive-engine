@@ -1,5 +1,6 @@
 // History (spec: History area): add, search, top sites, delete with the
-// didDeleteHistory: callback, expire.
+// didDeleteHistory: callback, expire by URL set and all history with an empty
+// set (runtime-observations.md 10.17).
 
 #import "host.h"
 
@@ -85,13 +86,30 @@ HOST_SCENARIO(history) {
                          @"didDeleteHistory: lists the deleted URL");
               [history searchHistory:query completion:^(NSArray* after) {
                 HostExpect(after.count == 0, @"deleted URL no longer found");
+                NSURL* other = [NSURL URLWithString:@"https://arc-alive.test/history-other"];
                 [history addUrlToHistory:url title:title];
-                ArcHistoryQueryOptions* range = [[ArcHistoryQueryOptions alloc] init];
-                range.beginTime = [NSDate dateWithTimeIntervalSinceNow:-60];
-                [history expireHistory:range completion:^(NSInteger expireStatus) {
-                  HostExpect(expireStatus == 0, @"expireHistory: status 0");
-                  done();
-                }];
+                [history addUrlToHistory:other title:title];
+                HostAfter(0.5, ^{
+                  [history expireHistory:[NSSet setWithObject:url]
+                              completion:^(NSInteger setStatus) {
+                    HostExpect(setStatus == 0, @"expireHistory: with one URL, status 0");
+                    [history searchHistory:query completion:^(NSArray* left) {
+                      ArcHistoryItem* remaining = left.firstObject;
+                      HostExpect(left.count == 1 && [remaining.url isEqual:other],
+                                 @"expireHistory: with a URL set removes only that URL "
+                                 @"(%lu left)", (unsigned long)left.count);
+                      [history expireHistory:[NSSet set] completion:^(NSInteger allStatus) {
+                        HostExpect(allStatus == 0, @"expireHistory: empty set, status 0");
+                        [history searchHistory:all completion:^(NSArray* none) {
+                          HostExpect(none.count == 0,
+                                     @"expireHistory: empty set expires all history "
+                                     @"(%lu left)", (unsigned long)none.count);
+                          done();
+                        }];
+                      }];
+                    }];
+                  }];
+                });
               }];
             });
           }];
