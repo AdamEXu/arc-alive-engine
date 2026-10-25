@@ -53,6 +53,32 @@ static BOOL HasMatch(ArcAutocompleteResult* result,
 }
 
 static void CheckTypedURL(ArcBrowser* browser, dispatch_block_t done) {
+  // Integration report 002, finding 3: Return acts on the result the app
+  // holds, so the synchronous first result must already have the typed URL
+  // as its default match.
+  __block ArcAutocompleteMatch* syncFirst = nil;
+  __block BOOL returned = NO;
+  [browser autocomplete:@"example.org/typed"
+             cursorPosition:17
+      preventInlineAutocomplete:NO
+                 startFresh:YES
+                    keyword:@""
+                      error:nil
+                 completion:^(ArcAutocompleteResult* result, BOOL isDone) {
+                   if (!returned) {
+                     syncFirst = result.combinedMatches.firstObject;
+                   }
+                 }];
+  returned = YES;
+  HostLog(@"synchronous first match: %@ %d %@ transition %@", syncFirst.matchType,
+          syncFirst.relevance, syncFirst.destinationUrlSpec, syncFirst.transition);
+  HostExpect([syncFirst.matchType isEqualToString:@"url-what-you-typed"] &&
+                 [syncFirst.destinationUrlSpec
+                     isEqualToString:@"http://example.org/typed"] &&
+                 syncFirst.allowedToBeDefaultMatch &&
+                 [syncFirst.transition isEqualToString:@"typed"],
+             @"typed URL: the synchronous result's default match is "
+             @"url-what-you-typed, allowed as default, transition typed");
   // Integration report 001, finding 4: without a url-what-you-typed match the
   // app turns every typed URL into a search.
   RunQuery(browser, @"127.0.0.1:8765/index.html", YES,
