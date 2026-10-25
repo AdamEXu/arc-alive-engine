@@ -293,7 +293,8 @@ static void CheckEnableDisable(ArcBrowserContextExtensions* extensions,
   HostWaitUntil(
       5,
       ^BOOL {
-        return [g_recorder has:[@"disable:" stringByAppendingString:extensionId]];
+        return [g_recorder has:[@"disable:" stringByAppendingString:extensionId]] &&
+               FindAction(g_recorder.lastActions, extensionId) == nil;
       },
       ^(BOOL disabled) {
         HostExpect(disabled, @"didDisableExtension:");

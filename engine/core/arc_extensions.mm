@@ -223,6 +223,7 @@ ArcBrowser* AnyBrowserForProfile(Profile* profile) {
 - (void)arc_pinnedActionsChanged;
 - (void)arc_extensionSystemReady;
 - (void)arc_announceToolbar;
+- (BOOL)arc_hasUnannouncedBrowser;
 @end
 
 namespace arc {
@@ -411,6 +412,8 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
   __weak id<ArcBrowserContextExtensionsDelegate> _delegate;
   std::unique_ptr<arc::ExtensionsBridge> _bridge;
   BOOL _readyNotified;
+  BOOL _toolbarChangePending;
+  NSMutableSet<NSString*>* _pendingActionUpdates;
 }
 
 - (Profile*)arc_profile {
@@ -448,11 +451,15 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
     return @[];
   }
   // The app lists extensions right after creating a browser and stock then
-  // announces the toolbar (runtime-observations.md 7.3, 7.6).
-  __weak ArcBrowserContextExtensions* weakSelf = self;
-  ArcPostToMain(^{
-    [weakSelf arc_announceToolbar];
-  });
+  // announces the toolbar once (runtime-observations.md 7.3, 7.6). The app
+  // also lists extensions in answer to every toolbar update, so a listing
+  // must never announce to a browser again (integration report 002, 1).
+  if ([self arc_hasUnannouncedBrowser]) {
+    __weak ArcBrowserContextExtensions* weakSelf = self;
+    ArcPostToMain(^{
+      [weakSelf arc_announceToolbar];
+    });
+  }
   NSMutableArray<ArcExtensionInfo*>* result = [NSMutableArray array];
   for (const auto& extension :
        extensions::ExtensionRegistry::Get(profile)
@@ -832,17 +839,75 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
   [self arc_toolbarActionsChanged];
 }
 
+// What the app sees of a browser's toolbar; updates whose actions read the
+// same are not sent.
+NSString* ToolbarSignature(NSArray<ArcExtensionToolbarAction*>* actions) {
+  NSMutableArray<NSString*>* parts = [NSMutableArray array];
+  for (ArcExtensionToolbarAction* action in actions) {
+    [parts addObject:[NSString stringWithFormat:@"%@|%@|%d|%@", action.id,
+                                                action.pinnedPosition,
+                                                action.enabled,
+                                                action.accessibleName]];
+  }
+  return [parts componentsJoinedByString:@"\n"];
+}
+
+NSMapTable<ArcBrowser*, NSString*>* SentToolbars() {
+  static NSMapTable<ArcBrowser*, NSString*>* sent =
+      [NSMapTable weakToStrongObjectsMapTable];
+  return sent;
+}
+
+- (BOOL)arc_hasUnannouncedBrowser {
+  Profile* profile = self.owner.arc_profile;
+  if (!profile) {
+    return NO;
+  }
+  for (ArcBrowser* browser in BrowsersForProfile(profile)) {
+    if (![SentToolbars() objectForKey:browser]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+// Model notifications come in bursts (one per action, several per load);
+// they are folded into one update per browser per main loop turn.
 - (void)arc_toolbarActionsChanged {
+  if (_toolbarChangePending) {
+    return;
+  }
+  _toolbarChangePending = YES;
+  __weak ArcBrowserContextExtensions* weakSelf = self;
+  ArcPostToMain(^{
+    ArcBrowserContextExtensions* strongSelf = weakSelf;
+    if (strongSelf) {
+      strongSelf->_toolbarChangePending = NO;
+      [strongSelf arc_sendToolbarIfChanged];
+    }
+  });
+}
+
+- (void)arc_sendToolbarIfChanged {
   Profile* profile = self.owner.arc_profile;
   if (!profile || arc::IsShuttingDown()) {
     return;
   }
   for (ArcBrowser* browser in BrowsersForProfile(profile)) {
+    NSArray<ArcExtensionToolbarAction*>* actions =
+        arc::ToolbarActionsForBrowser(browser);
+    NSString* signature = ToolbarSignature(actions);
+    NSString* sent = [SentToolbars() objectForKey:browser];
+    if (!sent || [sent isEqualToString:signature]) {
+      // Browsers that were never announced get the full announcement on
+      // their first listing instead.
+      continue;
+    }
+    [SentToolbars() setObject:signature forKey:browser];
     id<ArcBrowserDelegate> delegate = browser.arc_delegate;
     if ([delegate respondsToSelector:@selector(browser:
                                          didUpdateExtensionToolbarActions:)]) {
-      [delegate browser:browser
-          didUpdateExtensionToolbarActions:arc::ToolbarActionsForBrowser(browser)];
+      [delegate browser:browser didUpdateExtensionToolbarActions:actions];
     }
   }
 }
@@ -853,9 +918,13 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
     return;
   }
   for (ArcBrowser* browser in BrowsersForProfile(profile)) {
-    id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+    if ([SentToolbars() objectForKey:browser]) {
+      continue;
+    }
     NSArray<ArcExtensionToolbarAction*>* actions =
         arc::ToolbarActionsForBrowser(browser);
+    [SentToolbars() setObject:ToolbarSignature(actions) forKey:browser];
+    id<ArcBrowserDelegate> delegate = browser.arc_delegate;
     if ([delegate respondsToSelector:@selector(browser:
                                          didUpdateExtensionToolbarAction:)]) {
       for (ArcExtensionToolbarAction* action in actions) {
@@ -870,6 +939,25 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
 }
 
 - (void)arc_toolbarActionUpdated:(const std::string&)extensionId {
+  NSString* identifier = base::SysUTF8ToNSString(extensionId);
+  if ([_pendingActionUpdates containsObject:identifier]) {
+    return;
+  }
+  if (!_pendingActionUpdates) {
+    _pendingActionUpdates = [NSMutableSet set];
+  }
+  [_pendingActionUpdates addObject:identifier];
+  __weak ArcBrowserContextExtensions* weakSelf = self;
+  ArcPostToMain(^{
+    ArcBrowserContextExtensions* strongSelf = weakSelf;
+    if (strongSelf) {
+      [strongSelf->_pendingActionUpdates removeObject:identifier];
+      [strongSelf arc_sendActionUpdate:base::SysNSStringToUTF8(identifier)];
+    }
+  });
+}
+
+- (void)arc_sendActionUpdate:(const std::string&)extensionId {
   Profile* profile = self.owner.arc_profile;
   if (!profile || arc::IsShuttingDown()) {
     return;
@@ -881,6 +969,9 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
     return;
   }
   for (ArcBrowser* browser in BrowsersForProfile(profile)) {
+    if (![SentToolbars() objectForKey:browser]) {
+      continue;
+    }
     id<ArcBrowserDelegate> delegate = browser.arc_delegate;
     if ([delegate respondsToSelector:@selector(browser:
                                          didUpdateExtensionToolbarAction:)]) {
@@ -890,6 +981,8 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
                                                            browser:browser]];
     }
   }
+  // An action's state is part of the toolbar the app lists.
+  [self arc_sendToolbarIfChanged];
 }
 
 #include "arc/gen/stubs/ArcBrowserContextExtensions.inc"
