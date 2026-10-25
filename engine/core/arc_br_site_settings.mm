@@ -49,6 +49,8 @@ GURL URLFromArgument(id url) {
 // ArcContentSettingsType is Arc's own enum (runtime-observations.md 10.13).
 constexpr auto kArcContentSettingsTypes = std::to_array<ContentSettingsType>({
     ContentSettingsType::GEOLOCATION,
+    // Not a ContentSettingsRegistry type in Chromium 156, so reads report no
+    // rule and writes are ignored. TODO(arc-alive): spec-questions.md Q80.
     ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
     ContentSettingsType::MEDIASTREAM_CAMERA,
     ContentSettingsType::CAMERA_PAN_TILT_ZOOM,

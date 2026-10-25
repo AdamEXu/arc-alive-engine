@@ -108,8 +108,8 @@ NSDate* DateFromTime(base::Time time) {
 }
 
 // Nodes are named by an ArcBookmarkTreeNode, a UUID (NSUUID or string), or a
-// node id (NSNumber or decimal string). TODO(arc-alive): spec-questions.md
-// Q79.
+// node id (NSNumber or decimal string).
+// TODO(arc-alive): spec-questions.md Q79.
 const BookmarkNode* ResolveNode(BookmarkModel* model, id value) {
   if (!model || !value) {
     return nullptr;
