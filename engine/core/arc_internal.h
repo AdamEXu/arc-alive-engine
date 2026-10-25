@@ -12,6 +12,7 @@ class SessionID;
 
 namespace content {
 class NavigationHandle;
+struct OpenURLParams;
 class WebContents;
 }  // namespace content
 
@@ -104,5 +105,15 @@ class WebContents;
 @interface ArcSessionID ()
 - (instancetype)initArcWithSessionID:(const SessionID&)sessionID;
 @end
+
+namespace arc {
+
+// Opens `params` from `source` as page-opened contents with an Arc
+// disposition that has no Chromium equivalent (10, Little Arc).
+void OpenURLWithArcDisposition(content::WebContents* source,
+                               const content::OpenURLParams& params,
+                               NSInteger arc_disposition);
+
+}  // namespace arc
 
 #endif  // ARC_CORE_ARC_INTERNAL_H_

@@ -247,6 +247,13 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
   self.menuModel = showContextMenu;
   self.menuElement = element;
   self.menuQueries++;
+  if (self.menuAnswer) {
+    [showContextMenu menuWillShow];
+    ArcMenuModel* model = showContextMenu;
+    HostAfter(0.2, ^{
+      [model menuWillClose];
+    });
+  }
   return self.menuAnswer;
 }
 
@@ -890,77 +897,99 @@ HOST_SCENARIO(web_contents) {
                     });
     },
     ^(dispatch_block_t next) {
-      __block NSArray<NSString*>* titles = nil;
-      id tracking = [NSNotificationCenter.defaultCenter
-          addObserverForName:NSMenuDidBeginTrackingNotification
-                      object:nil
-                       queue:nil
-                  usingBlock:^(NSNotification* note) {
-                    NSMenu* menu = note.object;
-                    if (menu.supermenu || titles) {
-                      return;
-                    }
-                    NSMutableArray<NSString*>* all = [NSMutableArray array];
-                    NSInteger newTab = -1;
-                    for (NSInteger i = 0; i < menu.numberOfItems; ++i) {
-                      NSString* title = [menu itemAtIndex:i].title;
-                      [all addObject:title];
-                      if (newTab < 0 &&
-                          [title rangeOfString:@"Split View"
-                                       options:NSCaseInsensitiveSearch]
-                                  .location != NSNotFound) {
-                        newTab = i;
-                      }
-                    }
-                    titles = all;
-                    HostAfter(0.2, ^{
-                      if (newTab >= 0) {
-                        [menu performActionForItemAtIndex:newTab];
-                      }
-                      [menu cancelTracking];
-                    });
-                  }];
-      probe.menuAnswer = NO;
-      probe.popup = nil;
-      [probe.actions removeAllObjects];
       [contents executeJavascript:@"document.body.innerHTML = '<a id=\"l\" "
                                   @"href=\"/target\" style=\"display:block;"
                                   @"height:100vh\">link</a>'; 0"
                            reason:@"test"
                        completion:^(NSString* result, BOOL success){
                        }];
-      HostAfter(0.5, ^{
-        Click(host.window, view, NSEventTypeRightMouseDown,
-              NSEventTypeRightMouseUp);
-        HostWaitUntil(8, ^BOOL {
-          return titles != nil && probe.popup != nil;
-        },
-                      ^(BOOL opened) {
-                        BOOL clean = titles.count > 0;
-                        for (NSString* title in titles) {
-                          for (NSString* banned in @[ @"lens", @"qr code",
-                                                      @"send to", @"reading mode" ]) {
-                            clean &= [title rangeOfString:banned
-                                                  options:NSCaseInsensitiveSearch]
-                                         .location == NSNotFound;
-                          }
+      __block void (^pick)(NSArray*, NSUInteger);
+      void (^pickBlock)(NSArray*, NSUInteger) = ^(NSArray* items, NSUInteger i) {
+        if (i >= items.count) {
+          pick = nil;
+          next();
+          return;
+        }
+        NSString* item = items[i][0];
+        NSInteger expected = [items[i][1] integerValue];
+        __block NSArray<NSString*>* titles = nil;
+        id tracking = [NSNotificationCenter.defaultCenter
+            addObserverForName:NSMenuDidBeginTrackingNotification
+                        object:nil
+                         queue:nil
+                    usingBlock:^(NSNotification* note) {
+                      NSMenu* menu = note.object;
+                      if (menu.supermenu || titles) {
+                        return;
+                      }
+                      NSMutableArray<NSString*>* all = [NSMutableArray array];
+                      NSInteger chosen = -1;
+                      for (NSInteger k = 0; k < menu.numberOfItems; ++k) {
+                        NSString* title = [menu itemAtIndex:k].title;
+                        [all addObject:title];
+                        if (chosen < 0 && [title isEqualToString:item]) {
+                          chosen = k;
                         }
-                        HostExpect(clean,
-                                   @"the native link menu has no Lens, QR, "
-                                   @"send-to-devices or reading-mode item (%@)",
-                                   [titles componentsJoinedByString:@" | "]);
-                        HostExpect(opened && probe.popupDisposition == 9 &&
-                                       [probe actionsInRange],
-                                   @"Open Link in Split View from the native menu "
-                                   @"arrives with Arc's split-view disposition 9, "
-                                   @"every disposition in 0...11 (%ld)",
-                                   (long)probe.popupDisposition);
-                        [NSNotificationCenter.defaultCenter removeObserver:tracking];
-                        [probe.popup close];
-                        probe.popup = nil;
-                        next();
+                      }
+                      titles = all;
+                      HostAfter(0.2, ^{
+                        if (chosen >= 0) {
+                          [menu performActionForItemAtIndex:chosen];
+                        }
+                        [menu cancelTracking];
                       });
-      });
+                    }];
+        probe.menuAnswer = NO;
+        probe.popup = nil;
+        [probe.actions removeAllObjects];
+        HostAfter(0.5, ^{
+          Click(host.window, view, NSEventTypeRightMouseDown,
+                NSEventTypeRightMouseUp);
+          HostWaitUntil(8, ^BOOL {
+            return titles != nil && probe.popup != nil;
+          },
+                        ^(BOOL opened) {
+                          NSArray* order = @[
+                            @"Open Link in New Tab", @"Open Link in New Window",
+                            @"Open Link in Split View", @"Open Link in Little Arc",
+                            @"Open Link in Incognito Window"
+                          ];
+                          NSUInteger at = 0;
+                          BOOL clean = titles.count > 0;
+                          for (NSString* title in titles) {
+                            if (at < order.count && [title isEqualToString:order[at]]) {
+                              at++;
+                            }
+                            for (NSString* banned in @[ @"lens", @"qr code",
+                                                        @"send to", @"reading mode" ]) {
+                              clean &= [title rangeOfString:banned
+                                                    options:NSCaseInsensitiveSearch]
+                                           .location == NSNotFound;
+                            }
+                          }
+                          HostExpect(clean && at == order.count,
+                                     @"the native link menu has stock's opening "
+                                     @"items in order and no Lens, QR, "
+                                     @"send-to-devices or reading-mode item (%@)",
+                                     [titles componentsJoinedByString:@" | "]);
+                          HostExpect(opened && probe.popupDisposition == expected &&
+                                         [probe actionsInRange],
+                                     @"%@ from the native menu arrives with "
+                                     @"disposition %ld, every disposition in "
+                                     @"0...11 (%ld)",
+                                     item, (long)expected,
+                                     (long)probe.popupDisposition);
+                          [NSNotificationCenter.defaultCenter removeObserver:tracking];
+                          [probe.popup close];
+                          probe.popup = nil;
+                          pick(items, i + 1);
+                        });
+        });
+      };
+      pick = pickBlock;
+      pick(@[ @[ @"Open Link in Split View", @9 ],
+              @[ @"Open Link in Little Arc", @10 ] ],
+           0);
     },
     ^(dispatch_block_t next) {
       [probe.events removeAllObjects];

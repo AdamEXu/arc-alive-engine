@@ -24,7 +24,7 @@ enum ArcDisposition : NSInteger {
   kArcDispositionLikeBackgroundTab7 = 7,
   kArcDispositionIncognito = 8,
   kArcDispositionSplitView = 9,
-  kArcDispositionSpecial = 10,
+  kArcDispositionLittleArc = 10,
   kArcDispositionLikeBackgroundTab11 = 11,
   kArcDispositionMax = 11,
 };

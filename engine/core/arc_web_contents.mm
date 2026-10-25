@@ -286,6 +286,9 @@ NSUInteger ArcSecureContextState(
 - (NSInteger)arc_decidePolicy:(ArcNavigationAction*)action;
 - (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
                               source:(content::WebContents*)source;
+- (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
+                              source:(content::WebContents*)source
+                      arcDisposition:(NSInteger)requested;
 - (content::WebContents*)arc_addNewContents:
                              (std::unique_ptr<content::WebContents>)contents
                                   targetURL:(const GURL&)targetURL
@@ -2564,7 +2567,21 @@ class WebContentsBridge : public content::WebContentsObserver,
     ArcMenuModel* model = [self arc_contextMenuModelFor:params];
     _pendingMenuModel = model;
     handled = [ui webContents:self willShowContextMenu:model withElement:element];
-    if (!handled) {
+    if (handled) {
+      // The renderer sends no further context menu requests until the
+      // contents is told this one closed.
+      __weak ArcWebContents* weakSelf = self;
+      __weak ArcMenuModel* weakModel = model;
+      model.arc_onClose = ^{
+        ArcWebContents* strongSelf = weakSelf;
+        if (content::WebContents* contents = strongSelf.arc_webContents) {
+          contents->NotifyContextMenuClosed(GURL());
+        }
+        if (strongSelf && strongSelf->_pendingMenuModel == weakModel) {
+          strongSelf->_pendingMenuModel = nil;
+        }
+      };
+    } else {
       _pendingMenuModel = nil;
     }
   }
@@ -2718,14 +2735,21 @@ class WebContentsBridge : public content::WebContentsObserver,
 // clicks, context menu items, engine-opened URLs).
 - (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
                               source:(content::WebContents*)source {
+  return [self arc_openURL:params
+                    source:source
+            arcDisposition:arc::ArcDispositionFromChromium(params.disposition)];
+}
+
+- (content::WebContents*)arc_openURL:(const content::OpenURLParams&)params
+                              source:(content::WebContents*)source
+                      arcDisposition:(NSInteger)requested {
   NSInteger decision = [self
       arc_decidePolicy:[self arc_actionFor:params.url
                                   referrer:params.referrer.url
                             navigationType:arc::ArcNavigationTypeFromTransition(
                                                params.transition,
                                                params.post_data != nullptr)
-                               disposition:arc::ArcDispositionFromChromium(
-                                               params.disposition)]];
+                               disposition:requested]];
   if (decision == arc::kArcDispositionIgnore) {
     return nullptr;
   }
@@ -2821,3 +2845,17 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 @end
 #pragma clang diagnostic pop
+
+namespace arc {
+
+void OpenURLWithArcDisposition(content::WebContents* source,
+                               const content::OpenURLParams& params,
+                               NSInteger arc_disposition) {
+  ArcWebContents* owner = [ArcWebContents arc_wrapperForWebContents:source];
+  if (owner) {
+    [owner arc_openURL:params source:source arcDisposition:arc_disposition];
+  }
+}
+
+}  // namespace arc
+

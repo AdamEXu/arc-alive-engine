@@ -310,6 +310,7 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
 @implementation ArcMenuModel
 
 @synthesize items = _items;
+@synthesize arc_onClose = _arc_onClose;
 
 - (instancetype)initArcWithItems:(NSArray<ArcMenuItemModel*>*)items {
   if ((self = [super init])) {
@@ -322,6 +323,11 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
 }
 
 - (void)menuWillClose {
+  void (^onClose)(void) = self.arc_onClose;
+  self.arc_onClose = nil;
+  if (onClose) {
+    onClose();
+  }
 }
 
 #include "arc/gen/stubs/ArcMenuModel.inc"

@@ -13,6 +13,8 @@
 #include "base/memory/weak_ptr.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "arc/core/arc_internal.h"
+#include "arc/core/arc_navigation_values.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/grit/generated_resources.h"
 #include "content/public/browser/page_navigator.h"
@@ -33,6 +35,9 @@
 
 namespace arc {
 namespace {
+
+// Engine-only command id, outside Chromium's IDC ranges.
+constexpr int kOpenLinkInLittleArc = 59900;
 
 NSMenuItem* MenuItemForCommand(ui::MenuModel* model,
                                NSMenu* menu,
@@ -106,6 +111,9 @@ class EngineContextMenu : public RenderViewContextMenuMac {
       menu_model_.InsertItemWithStringIdAt(
           *new_window + 1, IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW,
           IDS_CONTENT_CONTEXT_OPENLINKSPLITVIEW);
+      // TODO(arc-alive): localize; Chromium has no string for Little Arc.
+      menu_model_.InsertItemAt(*new_window + 2, kOpenLinkInLittleArc,
+                               u"Open Link in Little Arc");
     }
     for (size_t i = 0; i < menu_model_.GetItemCount();) {
       bool separator =
@@ -126,24 +134,28 @@ class EngineContextMenu : public RenderViewContextMenuMac {
   // the link as page-opened contents in Arc's split view, disposition 9
   // (runtime-observations.md 13.5, integration report 004).
   bool IsCommandIdEnabled(int command_id) const override {
-    if (command_id == IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW) {
+    if (command_id == IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW ||
+        command_id == kOpenLinkInLittleArc) {
       return params_.link_url.is_valid() && params_.link_url.IsStandard();
     }
     return RenderViewContextMenuMac::IsCommandIdEnabled(command_id);
   }
 
   void ExecuteCommand(int command_id, int event_flags) override {
-    if (command_id != IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW) {
+    if (command_id != IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW &&
+        command_id != kOpenLinkInLittleArc) {
       RenderViewContextMenuMac::ExecuteCommand(command_id, event_flags);
       return;
     }
-    source_web_contents_->OpenURL(
-        GetOpenURLParamsWithExtraHeaders(
-            params_.link_url, params_.frame_url, params_.frame_origin,
-            WindowOpenDisposition::NEW_SPLIT_VIEW, ui::PAGE_TRANSITION_LINK,
-            /*extra_headers=*/std::string(),
-            /*started_from_context_menu=*/true),
-        base::NullCallback());
+    content::OpenURLParams params = GetOpenURLParamsWithExtraHeaders(
+        params_.link_url, params_.frame_url, params_.frame_origin,
+        WindowOpenDisposition::NEW_SPLIT_VIEW, ui::PAGE_TRANSITION_LINK,
+        /*extra_headers=*/std::string(),
+        /*started_from_context_menu=*/true);
+    arc::OpenURLWithArcDisposition(
+        source_web_contents_, params,
+        command_id == kOpenLinkInLittleArc ? arc::kArcDispositionLittleArc
+                                           : arc::kArcDispositionSplitView);
   }
 
   void Show() override {

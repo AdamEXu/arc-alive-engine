@@ -65,6 +65,8 @@ struct ContextMenuParams;
 
 @interface ArcMenuModel ()
 - (instancetype)initArcWithItems:(NSArray<ArcMenuItemModel*>*)items;
+// Runs once, on menuWillClose of a menu the app showed itself.
+@property(nonatomic, copy) void (^arc_onClose)(void);
 @end
 
 @interface ArcErrorStatus ()
