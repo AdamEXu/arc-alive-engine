@@ -104,6 +104,8 @@ them to `--enable-features` / `--disable-features`. Values set through the
 `ArcFeature` setters are stored and answered by `isFeatureEnabled:`; 2 is
 read by the downloads area.
 
+**Answered (v3, 10.1):** the engine reads `chromiumEnabledFeatures`/`chromiumDisabledFeatures` (string, array tolerated) and the BOOL keys from the defaults domain while building the FeatureList. Each listed feature becomes forced trial `ArcFeatureOverrideStudy_<Feature>` with group Enable/Disable. `BackForwardCache` is disabled unless `backForwardCacheEnabled` is YES (`disableBackForwardCache` YES forces it off). `disableSkiaGraphite`, `enableCertificateTransparency` and `autoPictureInPictureOnWindowOccluded` map to SkiaGraphite, CertificateTransparencyAskBeforeEnabling and AutoPictureInPictureOnWindowOccluded. ArcFeature setter values after `initialize:` are only stored. Implemented in arc_engine.mm; the remaining keys are Q66.
+
 ## Q9. Chromium feature state behind stock profiles' keyword database
 
 A test profile written by a build with a different feature configuration
@@ -120,11 +122,15 @@ Current behavior: Chromium 156 default feature states (field-trial testing
 config disabled); a profile with extra migration bits stops the process at
 startup in this (non-official) build.
 
+**Answered (v3, 10.2):** stock's fixed overrides (plus `UkmSamplingRate` Sampled_NoSeed_Stable, `_default_sampling` 1000000) are applied at startup, with no variations seed and no field-trial testing config (`disable_fieldtrial_testing_config` plus `--disable-field-trial-config`). A stock keyword table (version 158, Builtin Keyword Version 100033, country 21843, starter pack 13, migration state 0) loads in Chromium 156 without DUMP and without rewriting rows. Verified with `tests/stock_profile/run.sh`.
+
 ## Q10. World and reason for `executeJavascript:reason:completion:`
 
 Which JavaScript world does the stock engine run scripts in (page main world or an isolated world), with or without a user gesture, and what does `reason` change?
 
 Current behavior: main world, no user gesture, `reason` ignored; result is the JSON form of the value (`@"null"` for undefined/null), BOOL YES on success.
+
+**Answered (v3, 10.3):** reason is diagnostic; scripts share the page's main world, no user gesture; implemented as before, TODO removed.
 
 ## Q11. Text-field state properties
 
@@ -132,11 +138,15 @@ How do `undoableFieldActive`, `freeformTextFieldActive`, `passwordTextFieldActiv
 
 Current behavior: the first two follow "focused node is editable", the password one stays NO, and `hasDirtyTextField`/`hadFormOrUserEdits` turn YES on the first key event in an editable field and reset on each committed navigation.
 
+**Answered (v3, 10.4):** password field tracked from the focused element; hasDirtyTextField is NO again when the field is emptied (value empty or default) or a form is submitted; hadFormOrUserEdits stays YES until a new document.
+
 ## Q12. Dispositions and policy values for new windows
 
 `ArcNavigationAction.navigationDisposition` was 6 for `window.open` and 1 for a normal load, `didCreateNewWebContent:...disposition:` carried 2, and `decidePolicyForNavigationAction:` returned 2 and 1. Are these `WindowOpenDisposition` values or an Arc enum, and what does each policy value mean?
 
 Current behavior: dispositions are Chromium `WindowOpenDisposition` raw values, navigation type is the page transition core value (4 for script-opened windows), and policy 0 cancels while any other value allows.
+
+**Answered (v3, 10.5):** Arc dispositions 0-11 and types 0-4 via arc_navigation_values.h; the policy return is the disposition to open with (0 cancels), honored for same-tab, window.open and OpenURL navigations; window.open is announced as 6.
 
 ## Q13. `ArcPermissionRequestType` and `ArcPermissionResponseType` values
 
@@ -144,11 +154,15 @@ Only geolocation (16) is known. What are the other request types, and what value
 
 Current behavior: geolocation is 16, every other type is 1000 + `permissions::RequestType`; responses follow `permissions::PermissionAction` (0 grant, 1 deny, 2 dismiss, 3 ignore, 5 grant once); quiet reason is 0 or `QuietUiReason` + 1.
 
+**Answered (v3, 10.6):** request types map explicitly onto Arc's 0-27 table (geolocation 9, notifications 16); response values remain open as Q49.
+
 ## Q14. `ArcSecureContext.state` values
 
 0 was seen for http and 1 after a load. Which states exist?
 
 Current behavior: the raw `security_state::SecurityLevel`.
+
+**Answered (v3, 10.7):** 0 none, 1 secure, 2 dangerous or (on HTTPS) warning; plain http stays 0 (see Q48).
 
 ## Q15. `ArcContextMenuElementInfo.inputType` / `nodeType`
 
@@ -156,11 +170,15 @@ Which values do these two properties carry?
 
 Current behavior: `inputType` is `blink::mojom::FormControlType` + 1 (0 = none), `nodeType` is `ContextMenuDataMediaType`.
 
+**Answered (v3, 10.8):** the app reads neither; values unchanged, TODO removed.
+
 ## Q16. Context menu model and item delegate
 
 What does `-[ArcMenuItemModel setDelegate:]` expect, which items and types does the engine put in the model, and what should happen when `willShowContextMenu:` returns NO?
 
 Current behavior: a small model (link, image, edit or navigation items; types 0 command, 2 separator), the delegate is stored and never called, and no native menu is shown in either case.
+
+**Answered (v3, 10.9):** YES shows Chromium's native context menu, NO or no handler shows none; separator type 3.
 
 ## Q17. `ArcFreezingVoteType`
 
@@ -168,11 +186,15 @@ What do votes 0 and 1 mean (allow freezing, prevent freezing)?
 
 Current behavior: tokens are recorded and cleared, with no effect on page freezing.
 
+**Answered (v3, 10.8):** vote 1 keeps running, vote 0 freezes hidden tabs unless a vote 1 is held; clearing re-evaluates.
+
 ## Q18. Unapplied `ArcWebContentsConfiguration` flags
 
 What should `foreground`, `untracked`, `forceDisplayPDFInline`, `disallowAutoplay`, `forceAllowAutoplay` and `forcedViewSize` do?
 
 Current behavior: accepted, no effect.
+
+**Answered (v3, 10.8):** forcedViewSize {0,0} not forced, otherwise the page view has that size; disallowDownloads applied; remaining flags in Q47.
 
 ## Q19. Media session callbacks
 
@@ -180,11 +202,15 @@ When does the engine send `didChangeMediaSessionState:`, the camera/microphone s
 
 Current behavior: media session state 3, camera 0 and microphone 0 with every provisional navigation start, and an empty `NSMutableIndexSet` of available actions at render-view-ready; nothing else is observed.
 
+**Answered (v3, 10.8):** media session values are Chromium's mojom numbers (state 0..3, camera 1 on, microphone 2 unmuted, actions as an index set of `MediaSessionAction`). They are sent once when a new renderer's main frame is created (before `webContentsRenderViewReady:`) and then on each change, no longer with every provisional navigation. Implemented in `engine/core/arc_wc_media.mm`.
+
 ## Q20. DevTools display styles, inspect modes and panel names
 
 Only `ArcDevToolsDisplayStyle` 3 (docked) was observed (runtime-observations.md 7.13). Which values stand for undocked or other dock sides, which `ArcDevToolsInspectMode` values exist (`webContentsDevTools:inspectModeDidChange:`), and which panel names should `-[ArcWebContentsDevTools currentPanel:error:]` deliver?
 
 Current behavior: `webContentsDevTools:displayAs:` gets 3 when the front end is docked (always on open) and 0 when it undocks; `inspectModeDidChange:` gets 0 when the element picker ends; `currentPanel:error:` returns NO with an error.
+
+**Answered (v3, 10.10):** `currentPanel:error:` delivers the shown DevTools panel id (`console`, `network`, ...) asynchronously through its completion; 3 is docked right. The values for undocked, bottom, left and `ArcDevToolsInspectMode` remain open (Q86).
 
 ## Q21. tryToCloseSkipBeforeUnloadHandlers:callback: result when a beforeunload handler cancels
 
@@ -192,11 +218,15 @@ Only 0 (closed) was observed (7.9). What value does the callback get when the us
 
 Current behavior: the browser stays open and every pending callback gets 1.
 
+**Answered (v3, 10.8):** the app only checks for 0 (closed); the engine sends 1 when a beforeunload handler keeps the page open.
+
 ## Q22. ArcCookie sameSite and expirationDate encoding
 
 Which `NSInteger` values does `ArcCookie.sameSite` use for unspecified, none, lax and strict, and is `expirationDate` seconds since 1970 (as in chrome.cookies)?
 
 Current behavior: Chromium's `net::CookieSameSite` values (-1 unspecified, 0 none, 1 lax, 2 strict); `expirationDate` is seconds since the Unix epoch, 0 for session cookies; `hostOnly` YES drops the domain when setting.
+
+**Answered (v3, 10.11):** `sameSite` is `net::CookieSameSite` + 1 (0 unspecified, 1 none, 2 lax, 3 strict) both ways, out-of-range input from the app is unspecified; `expirationDate` is seconds since 1970, 0 for session cookies.
 
 ## Q23. Restore selectors
 
@@ -204,11 +234,15 @@ How many closed tabs should be restorable through `canRestoreWebContentsWithSess
 
 Current behavior: the last 25 tabs closed in this launch keep their navigation history and are restorable once, into the browser asked, answered with `browser:didRestoreWebContents:withSessionId:` carrying the closed tab's id; `restoreBrowser:` calls `finishedCallback` with nil asynchronously and never `browserCreatedCallback`; `restoreForeignTab:` returns nil.
 
+**Answered (v3, 10.12):** up to 25 closed tabs (Chromium's cap) are restorable within the launch (`ArcSessionID`s are per launch); `restoreBrowser:...` belongs to the session-restore path the app leaves off; `restoreForeignTab:` returning nil is harmless.
+
 ## Q24. ArcContentSettingsType, ArcSiteSetting and ArcSiteSettingInfo.permissionType values
 
 `getContentSettingForOrigin:withContentSettingType:` with 29 returned `permissionType` 28 and `siteSetting` 0 (7.5). Are these Chromium's `ContentSettingsType` and `ContentSetting` numbers, and in which Chromium version's numbering (156 added `GEOLOCATION_WITH_OPTIONS`, which shifts later values)? What is `permissionType`?
 
 Current behavior: values are passed through as Chromium 156 `ContentSettingsType` / `ContentSetting` (0 default, 1 allow, 2 block, 3 ask, 4 session only); `siteSetting` 0 means the origin has no user rule of its own; `permissionType` equals the content settings type; types that are not content settings report 0 and are ignored when setting.
+
+**Answered (v3, 10.13):** `ArcContentSettingsType` is Arc's own 0-36 table, mapped explicitly to Chromium 156 types in both directions (unmapped Chromium types are never exposed, 37+ gives nil); `ArcSiteSetting` 0 = no rule, otherwise Chromium `ContentSetting` 1 allow, 2 block, 3 ask; `permissionType` carries the Arc type. `setPermissionsForOrigin:` reads `ArcPermissionRequestType` values (new Q76).
 
 ## Q25. iconTypes in the favicon methods
 
@@ -216,11 +250,15 @@ Is the `iconTypes` argument of `favicon:iconTypes:sizeInPixels:fallbackToHost:co
 
 Current behavior: read as Chromium's former IconType mask (1 favicon, 2 touch icon, 4 precomposed touch icon, 8 web manifest icon), 0 means all; `setFaviconData:` uses the single type if exactly one bit is set, else favicon.
 
+**Unsettled (v3, 10.14):** behavior kept (bit mask over IconType order, 0 = all); refined as Q77.
+
 ## Q26. ArcSearchEngine url template format and status
 
 Does the app pass search URLs with `%s` or `{searchTerms}` to `init:keyword:url:faviconUrl:`, which form does it expect back from `getSearchEngines` / `getDefaultSearchEngine`, and what does `status` mean (stock showed 0 for prepopulated engines)?
 
 Current behavior: `%s` is converted to `{searchTerms}` when adding; URLs are returned in Chromium's `{searchTerms}` form; `status` is always 0.
+
+**Answered (v3, 10.15):** `%s` stored as `{searchTerms}`; returned URLs are expanded through `ReplaceSearchTerms` with the literal `{searchTerms}`, giving `%7BsearchTerms%7D`; `status` is `TemplateURLData::ActiveStatus`, app-added engines are stored active (1), prepopulated report their real status.
 
 ## Q27. Language strings in translate callbacks
 
@@ -228,11 +266,15 @@ Current behavior: `%s` is converted to `{searchTerms}` when adding; URLs are ret
 
 Current behavior: display names in the browser's application locale for all three. An undetermined language arrives as @"und" and is passed through unchanged.
 
+**Answered (v3, 10.16):** targetLanguage @"" (and isTranslateEnabled NO) when translation is not offered; supported languages stay display names in the app locale.
+
 ## Q30. ArcDownloadItem.currentState values
 
 runtime-observations.md 7.6 shows 1 while a download is in progress and 2 once complete, but not the values for cancelled, interrupted or any "none" state.
 
 Current behavior: Chromium's `DownloadItem::DownloadState` plus one (1 in progress, 2 complete, 3 cancelled, 4 interrupted; 0 when the download no longer exists).
+
+**Answered (v3, 10.17):** `currentState` is Chromium `DownloadState` + 1; implemented as before.
 
 ## Q31. Status codes of deleteUrlsFromHistory:completion: and expireHistory:completion:
 
@@ -240,11 +282,15 @@ The `NSInteger` passed to both completions is not described.
 
 Current behavior: 0 when the request was handed to the history service (for expiry, after it finished); 1 when there is no history service (off-the-record or unloaded profile).
 
+**Answered (v3, 10.17):** `deleteUrlsFromHistory:` status is ignored by the app; `expireHistory:` 0 success, 1 when there is no history service.
+
 ## Q32. Argument of -[ArcBrowserContextHistory expireHistory:completion:]
 
 Its class is not known (a URL list, a date, query options?).
 
 Current behavior: `ArcHistoryQueryOptions` expires visits between `beginTime` and `endTime` (open ends allowed); an `NSDate` expires everything before it; an `NSArray`/`NSSet` of `NSURL` or URL strings expires all visits to those URLs; nil or anything else expires all history.
+
+**Answered (v3, 10.17):** `NSSet<NSURL *>`; empty set or nil expires all history, a non-empty set expires all visits to those URLs (a set with no valid URL expires nothing).
 
 ## Q33. Argument of -[ArcBrowserContextDownloads startDownload:error:]
 
@@ -252,11 +298,15 @@ Its class is not known.
 
 Current behavior: an `NSURL` or a URL string is downloaded as a browser-initiated download with no initiator, frame or referrer; anything else fails with an `ArcErrorDomain` error.
 
+**Answered (v3, 10.17):** `startDownload:error:` takes an `NSURL` (URL strings still accepted).
+
 ## Q34. ArcHistoryQueryOptions.duplicateHandlingPolicy and matchingAlgorithm values
 
 The app sets both but the values are not known.
 
 Current behavior: Chromium's `QueryOptions` values (0 remove all duplicates, 1 per day, 2 keep all; `matchingAlgorithm` 1 = always prefix search, else default); out-of-range policies keep the default (remove all duplicates). `maxResults` 0 means unlimited.
+
+**Answered (v3, 10.17):** the app sends 0/0, Chromium's default policy and algorithm; implemented as before.
 
 ## Q40. Autocomplete completion BOOL, superseded queries and match type strings
 
@@ -264,11 +314,15 @@ The completion of `autocomplete:cursorPosition:preventInlineAutocomplete:startFr
 
 Current behavior: the BOOL is YES once per query when the controller is done; superseded queries get no further calls; `matchType` uses Chromium's strings and `providerType` the provider name.
 
+**Answered (v3, 10.18):** the completion runs once synchronously inside `autocomplete:...` with the first result, later asynchronously; YES = done; a superseded query gets no further calls; `matchType` is `AutocompleteMatchType::ToString`.
+
 ## Q41. Provider bits of createAutocompleteControllerWithProviders:
 
 Which bits does the `providers` argument use?
 
 Current behavior: Chromium's `AutocompleteProvider::Type` bits; 0 selects the default providers.
+
+**Answered (v3, 10.18):** Chromium `AutocompleteProvider::Type` bits, 0 for the defaults.
 
 ## Q42. ArcExtensionInstallResult values
 
@@ -276,11 +330,15 @@ Which values does the install completion deliver?
 
 Current behavior: Chromium's `webstore_install::Result` numbering: 0 success, 1 other error, 5 invalid id, 8 invalid manifest, 10 user cancelled; failed unpacked installs report 8.
 
+**Answered (v3, 10.19):** the app only tells 0 from non-zero (`webstore_install::Result` numbering kept); a failed unpacked load also sends `browserContext:didFailLoadUnpacked:withManifestError:`.
+
 ## Q43. Extension popup sizing
 
 How is an extension popup's size reported to the app, and is `didResizeExtensionPopup:size:` (or similar) expected?
 
 Current behavior: the popup is a hidden `ArcWebContents`; no resize callback is sent.
+
+**Answered (v3, 10.19):** `browser:didOpenExtensionPopup:webContents:`, then `browser:didResizeExtensionPopup:size:` with the auto-sized content size in points (again on each change), then `browser:didCloseExtensionPopup:`.
 
 ## Q44. showExtensionContextMenu: delivery
 
@@ -288,8 +346,196 @@ How does the engine deliver the extension context menu the app asks for with `-[
 
 Current behavior: not implemented.
 
+**Answered (v3, 10.19):** the argument is the extension id; the engine shows a native extension context menu at the pointer itself, with no reply.
+
 ## Q45. Developer mode for unpacked extensions
 
 Chromium keeps unpacked extensions disabled unless the profile's developer-mode preference is on. Does stock turn it on, keep unpacked extensions enabled regardless, or reject unpacked installs without it?
 
 Current behavior: the engine turns developer mode on for the profile before loading an unpacked extension.
+
+**Answered (v3, 10.19):** developer mode is turned on only for the profile, and only before an unpacked load, matching stock profiles.
+
+## Q46. Disposition of target=_blank link clicks
+
+Chromium creates new windows both for `window.open` and for links with `target=_blank` (both reach `AddNewContents` with `NEW_FOREGROUND_TAB`). Stock announced `window.open` with 6 (10.5). Does a plain `target=_blank` link click carry 6 too, or 2 (new foreground tab)?
+
+Current behavior: `NEW_FOREGROUND_TAB` and `NEW_POPUP` from `AddNewContents` are 6; `NEW_BACKGROUND_TAB` (modifier clicks) 3.
+
+## Q47. Remaining ArcWebContentsConfiguration flags
+
+What do `foreground`, `untracked` and `forceDisplayPDFInline` change in the engine (for example, does `untracked` keep a contents out of history, session restore or tab lists)? Should `disallowAutoplay` / `forceAllowAutoplay` set Chromium's per-page autoplay policy, and does stock apply them to every document of the contents? The spec's 10.8 field list also names `setupForDarkMode`, but it is missing from the interface listing of `ArcWebContentsConfiguration`. Is it a property the app sets, and what does it do?
+
+Current behavior: accepted, no effect. Chromium recomputes `autoplay_policy` after each navigation in `ChromeContentBrowserClient`, so a sticky per-contents policy would need a Chromium patch.
+
+## Q48. Secure state for http pages on ordinary origins
+
+Stock reported 0 for http, but the 12 observations may all have been `127.0.0.1` (potentially trustworthy, Chromium level NONE). Chromium 156 rates plain http on other origins `WARNING`. Does stock send 0 or 2 for, say, `http://example.com/`?
+
+Current behavior: 0 (`WARNING` counts as 2 only on cryptographic schemes).
+
+## Q49. ArcPermissionResponseType values
+
+10.6 says the response values were not found. Which value means grant, deny, dismiss, grant once?
+
+Current behavior: `permissions::PermissionAction` numbering (0 granted, 1 denied, 2 dismissed, 3 ignored, 5 granted once).
+
+## Q50. `getMediaContentTypes:` contents
+
+Stock returns an `NSIndexSet` (empty on a plain page, 7.5). What does it hold while media plays? arc-alive returns `media::MediaContentType` values: 0 (persistent) while the session is controllable, 1 (transient) while it is active but not controllable, empty when inactive. Is it `MediaContentType`, `MediaAudioVideoState` (1 audio only, 2 audio and video), or something else, and for which players?
+
+## Q51. Camera and microphone without page-reported state
+
+The mojom camera/microphone states are only set by pages that call `navigator.mediaSession.setCameraActive` / `setMicrophoneActive`. arc-alive also reports camera 1 / microphone 2 when the state is unknown (0) but Chrome's capture indicator shows the tab capturing video / audio (plain `getUserMedia`). Does stock do this, or report 0 until the page sets a state? Is screen sharing reported anywhere?
+
+## Q52. Volume
+
+What range does `setVolume:error:` take (arc-alive assumes 0.0 to 1.0, clamped), what does it change (arc-alive sets `volume` on every media element of the page), and when does stock send `didChangeVolume:` (arc-alive: only after `setVolume:error:`, with the clamped value)?
+
+## Q53. Seek units
+
+What unit do `seekTo:error:` and `scrubTo:error:` take (`NSInteger`)? arc-alive assumes seconds, matching `ArcMediaPosition` (which reports seconds as doubles). Are `ArcMediaPosition.duration` / `currentTime` in seconds?
+
+## Q54. PiP window semantics
+
+- (a) When does stock send `webContentsHidePiP:` as opposed to `webContentsClosePiP:`? arc-alive sends hide then close when a PiP session ends, and creates a new PiP controller (`pipControllerCreated:`) per session.
+- (b) The meaning of the BOOL of `exitPictureInPicture:error:` (arc-alive: pause the video).
+- (c) The numbering of `pipFeatureStateChanged:turnedOn:` (arc-alive: the `MediaSessionAction` of the PiP control whose availability changed, turnedOn = available).
+- (d) Which controls the engine draws inside `videoView` and what its buttons do besides the callbacks (arc-alive: back to tab, close, and settings during auto-PiP; they only notify).
+
+## Q55. Auto-PiP and PiP flags
+
+- `notifyAutoPipTabActivationChanged:error:` now feeds Chromium's `AutoPictureInPictureTabHelper`. What are stock's own auto-PiP rules, and how do the defaults keys `useChromiumAutoPiP`, `useChromiumAutoPiPForGMeetOnly` and `autoPictureInPictureOnWindowOccluded` (10.1) change them?
+- Do `ignoreDisablePiPAttribute:` and `skipUserActivationForPiP:` apply to page-initiated `requestPictureInPicture()` (which needs a Blink change) or only to engine-initiated entry?
+- Is Document Picture-in-Picture reported to the app at all?
+
+## Q56. Translate completion and error callbacks
+
+The UI delegate has `showTranslateComplete:` / `onTranslateCompleteToLanguage:` and `showTranslateError:` / `onTranslateError:`. Does stock send both of each pair, and when (bubble UI vs. event)? What are the error ints (Chromium's `translate::TranslateErrors`: 1 network, 2 initialization, 3 unknown language, 4 unsupported language, 5 identical languages, 6 translation error, 7 timeout, 8 unexpected script error, 9 bad origin, 10 script load error)? What is the first argument of `showTranslateBubble:withTargetLanguage:` (assumed: source language display name), and is it sent automatically when a foreign page loads? Is anything sent after `revertTranslation`? Current behavior: both of each pair, raw TranslateErrors values, source display name, bubble sent whenever Chromium would offer translation, nothing after revert.
+
+## Q57. `insertStylesheet:stylesheet:` argument order and lifetime
+
+Which argument is the identifier and which the CSS (the identifier is presumably what `removeStylesheet:` takes)? Does the stylesheet apply only to the current document, or also to later documents of the same contents until removed? Main frame only or all frames? Current behavior: (identifier, CSS), swapped if only the first looks like CSS; kept until removed, re-applied on each new main-frame document; main frame only.
+
+## Q58. `ArcExternalProtocolDialog.origin` and `programName` format
+
+Is `origin` a serialized origin (`https://example.com`), a display form, or a host? What is it for browser-initiated launches? Is `programName` the handler application name? Current behavior: `FormatOriginForSecurityDisplay` (scheme shown, default port omitted), @"" when there is no or an opaque initiator; programName from LaunchServices.
+
+## Q59. What does `-[ArcWebContents consumeExternalProtocolLaunchPermission]` mean and when does the app call it?
+
+Current behavior: consumes the transient user activation of the focused (else main) frame and returns whether there was one.
+
+## Q60. `captureRegion:completion:` coordinates
+
+Is `region` in points of the `nativeView` (top-left origin, viewport-relative), in page (document) coordinates, or in device pixels? What `NSImage.size` does the app expect from the capture methods (points or pixels)? Current behavior: viewport points, top-left origin, clipped to the viewport; image sizes in points with device-scale bitmaps (full page and region).
+
+## Q61. `setSafeAreaInsets:left:bottom:right:`
+
+What does the app use it for (CSS `env(safe-area-inset-*)` for content under a toolbar, or view layout insets)? Chromium supports safe-area insets from the embedder only on Android. Current behavior: stored, no effect.
+
+## Q62. `sendKeyEvent:treeId:` and `ArcKeyEventData.eventType` values (key down, key up, raw key down, char?), and whether `domCode` / `key` are DOM `code` / `key` strings
+
+Current behavior: stub.
+
+## Q63. Does stock `print` show print preview or the system print panel, and does `save` show a save panel or save somewhere directly?
+
+Current behavior: system print panel; Chrome's save-page flow with a save panel on the contents' window.
+
+## Q64. Does stock ask the app with `showExternalProtocolDialog:` for a scheme no application handles (Chromium only logs a console error), and for `mailto:` (Chromium launches without asking)?
+
+Current behavior: Chromium's rules, no dialog in either case.
+
+## Q66. Remaining Chromium-facing defaults keys
+
+10.1 lists `disableCompositorRecycling`, `useMetalByDefault`, `useChromiumAutoPiP`, `useChromiumAutoPiPForGMeetOnly`, `macCoalescedResizing`, `enablePageContentExtraction`, `enableTopBandColorSampling`, `enableDetailedUserActivityEvents` and `homeSurfaceExtensionEnabled` as keys shared by app and engine. Upstream Chromium 156 has no feature or switch with these meanings: compositor recycling and coalesced resizing are not Chromium features, and Metal is ANGLE's default on mac. What does the stock engine change for each when it is YES or NO? In particular, does `enablePageContentExtraction` NO turn off `AnnotatedPageContentExtraction`, which stock enables by default? Current behavior: not applied.
+
+## Q67. `getNonDefaultFlags:` contents
+
+Stock delivered an empty array in s5. Is it always empty, or does it list the profile's `chrome://flags` entries (`browser.enabled_labs_experiments`, for example `canvas-draw-element@1`)? If it lists them, in which format (flag name, `name@index`, or something else) and with which element class? Current behavior: always an empty array.
+
+## Q68. `ArcURLLoadConfiguration` enums
+
+What are the raw values of `method` and `cachePolicy`, and what does `didProgress:withProgress:` report (percent, bytes, or something else)? Also: which error code does stock send for a `blockLocalRequest` refusal, and does it send any callback after `cancelUrlLoad:`? Current behavior: method 0 GET, 1 POST, 2 PUT, 3 DELETE, 4 HEAD, 5 PATCH. cachePolicy 0 normal, 1 bypass cache, 2 skip validation, 3 cache only. Progress is a percent when the content length is known. Local refusals get `ERR_ACCESS_DENIED` (-10). Nothing is sent after cancel.
+
+## Q69. `setExcludedDomains:`
+
+What are the domains excluded from (ad blocker, Boosts, history, something else), what is the element type, and when does the app pass a non-empty list? Current behavior: stored, no effect.
+
+## Q70. `effectiveTopLevelDomainFromHost:includePrivateRegistries:`
+
+Does it return the registrable domain (eTLD+1, `example.co.uk` for `a.b.example.co.uk`) or the public suffix itself (`co.uk`)? What does it return for IP addresses, single-label hosts and hosts that are a registry (empty string or the host)? Current behavior: eTLD+1; the host unchanged when there is none.
+
+## Q71. `getBase64EncodedEncryptionKey`
+
+When does the app call it, and what does it expect? Options: base64 of the Safe Storage password, of the derived AES key, or of something else entirely. Is nil acceptable? This exposes the key that protects cookies, passwords and tracked preferences, so arc-alive will not guess. Current behavior: the generated stub (logs, returns nil).
+
+## Q72. `-[ArcLocalState getBrowserPolicy:error:]`
+
+What are the raw values of the `browserPolicy` argument (which enterprise policies), what object class is returned, and what does stock return when the policy is not set (nil with an error, nil without one, or NSNull)? Current behavior: the generated stub (nil with an `ArcErrorDomain` error).
+
+## Q73. Import enums and semantics
+
+Raw values of `ArcImportType`, `ArcImportSourceID`, `ArcImportCategoryType` bits and `ArcImportSourceProfileLoadAccess`. Which sources stock offers on macOS (Chrome, Edge, Brave, Safari, Firefox, ...). We ask because Chromium's mac importer reads only Safari and Firefox, so Chrome-family sources would need an engine-own importer. Also:
+- the argument and effect of `importPasswords:`;
+- how `withAllowedExtensions:` and `withBookmarkImportTargets:` are used, and whether bookmarks are written into the profile's BookmarkModel or only returned through `getImportedBookmarksTree:`;
+- what `skipExistingCookies` does;
+- when `didImportLockDialogShow:withDialogBody:completion:` and `didImportSessionWindows:` are sent.
+
+Current behavior: Chromium importer numbering, imports written to the profile and also kept for `getImportedBookmarksTree:`, headless (no lock dialog), `importPasswords:` a no-op.
+
+## Q74. Tracked-preference seed of the stock engine
+
+Unbranded Chromium uses an empty seed for the legacy MACs and encrypted hashes in `Secure Preferences` (`CreateProfilePrefStoreManager`). Does stock use the empty seed? If it is Google-branded or has its own `pref_hash_seed.bin`, every protected preference of an existing profile fails validation in arc-alive even with the right Safe Storage key. A check: the stock `Secure Preferences` `protection.super_mac` of a profile equals HMAC-SHA256 with key "" over IOPlatformUUID + "" + the JSON of `protection.macs`; `tools/make_stock_profile.py verify` checks exactly that.
+
+## Q76. Element type of `setPermissionsForOrigin:withPermissionTypes:withSiteSetting:`
+
+The collection's class and the numbering of its elements were never observed (open-questions.md 2 lists `withPermissionTypes:` as open). Are they `ArcPermissionRequestType` (0-27, 10.6) or `ArcContentSettingsType` (0-36) values, in an NSArray or NSSet, and is `siteSetting` the same `ArcSiteSetting` as for content settings? Current behavior: NSArray/NSSet/NSIndexSet/NSNumber of `ArcPermissionRequestType`, mapped as Chromium's `RequestTypeToContentSettingsType` (plus multiple downloads -> automatic downloads, file system access -> file system write guard); 0 resets, 1-3 allow/block/ask.
+
+## Q77. Favicon `iconTypes` / `iconType` values (refines Q25)
+
+Chromium 156's `favicon_base::IconType` is a plain enum (0 invalid, 1 favicon, 2 touch icon, 3 touch precomposed, 4 web manifest), not a mask. Which integers does the app pass to `favicon:iconTypes:sizeInPixels:fallbackToHost:completion:`, `faviconTempFileForPage:...` and `setFaviconData:...:iconType:` (log the integer at a call site or read the constant loaded before the call), and is it a single type, a mask of `1 << type`, or Arc's own numbering? Current behavior: a mask over IconType order (1 favicon, 2 touch, 4 precomposed, 8 manifest), 0 = all, so single values 1 and 2 coincide with the plain enum but 3 and 4 are misread.
+
+## Q78. Bookmark model observer methods
+
+`addBookmarkModelObserver:`'s object has no protocol metadata (arccore-interface.md, open-questions.md 10). Which selectors does ArcCore send to it (names and argument classes: the context, `ArcBookmarkTreeNode`, ids?), and does the app rely on per-node callbacks or a single "changed" notification, and on a "loaded" one? Current behavior: `bookmarkModelLoaded` and `bookmarkModelChanged` with no arguments, sent only if the observer responds, changes coalesced per main-loop turn and held back during extensive changes (import).
+
+## Q79. Argument classes of the bookmark methods
+
+All are `id`. For `addBookmark:withUrl:withParent:withIndexInParent:withUuid:` and the other bookmark methods: is the first argument a title `NSString`, is `withParent:` / the node argument an `ArcBookmarkTreeNode`, a UUID string, an `NSUUID` or a `nodeID`; is the URL an `NSURL`; what does a nil parent mean; what index means "append"; and what does `withParent:` of `removeBookmark:withParent:` add? Current behavior: title NSString; URL NSURL or NSString; nodes as `ArcBookmarkTreeNode`, UUID (NSUUID/string) or node id (NSNumber/decimal string); nil parent = bookmarks bar; negative or too large index appends; `removeBookmark:` fails if `parent` names another node than the bookmark's parent.
+
+## Q80. `ArcContentSettingsType` 1 (second geolocation entry)
+
+Chromium 156 keeps `GEOLOCATION_WITH_OPTIONS` in the permission settings registry, not as a content setting, so `HostContentSettingsMap::GetContentSetting` cannot read it. Does the app read or write type 1 (and expect a value), or should 1 alias plain geolocation? Current behavior: type 1 maps to `GEOLOCATION_WITH_OPTIONS`, reports siteSetting 0, writes are ignored.
+
+## Q86. DevTools dock side and inspect mode values
+
+10.10 gives 3 = docked right and says the app models bottom, left and undocked. Which `ArcDevToolsDisplayStyle` values are bottom, left and undocked, and which `ArcDevToolsInspectMode` values does `webContentsDevTools:inspectModeDidChange:` take? Current behavior: 3 when the front end docks (always on open), 0 when it undocks, inspect mode 0 when the element picker ends.
+
+## Q87. ArcNotification field semantics
+
+- Is `type` Chromium's `NotificationHandler::Type` (0 persistent / service worker, 1 page, 2 extension) or `message_center::NotificationType`?
+- What are the formats of `browserContextLocalID` and `browserContextQualifiedID`?
+- Is `permanent` requireInteraction (`never_timeout`)?
+- What does `category` hold?
+- Is `priority` message_center's -2...2?
+- Is `title` raw, or prefixed with the progress percentage as Chrome's macOS code does?
+- Does `contextMessage` carry the origin attribution when the page gives none?
+- Does the app set `iconURL` itself (it is the only readwrite property)?
+
+Current behavior: Handler type; profile directory basename and basename plus `|incognito`; `never_timeout`; empty category; message_center priority; raw title; context message or the formatted origin; `iconURL` nil until the app sets it.
+
+## Q88. ArcNotification responses
+
+- Which `didClick:` value means a click on the notification body (rather than a button), and which class is `input`?
+- Which class does `didReceiveResponse:` take?
+- Does `didClose:`'s BOOL mean "closed by the user"?
+
+Current behavior: a negative index is a body click, 0... are action buttons, an `NSString` input is the reply. `didReceiveResponse:` accepts a `UNNotificationResponse` (default action = click, dismiss = close, a number in the action identifier = button index, `UNTextInputNotificationResponse.userText` = reply) or an `NSDictionary` with `operation` (Chromium `NotificationOperation`), `buttonIndex` and `reply`. `didClose:` passes its BOOL as `by_user`.
+
+## Q89. Save prompt requests
+
+The request classes carry no username, origin or card details. Does the app read anything else from them or from the web contents when it shows its prompt? Does stock send `didSubmitCredentials:` for sites the user chose "never" for, and does `neverAskAgain` on an update request mean "nope" (keep the old password)? Is the credit card request also sent for server (upload) saves? Current behavior: blocklisted sites get no request (Chrome keeps its icon-only state); `neverAskAgain` on an update is "nope"; only local card saves are routed.
+
+## Q90. Extension context menu contents
+
+Which items does stock's native menu show, in which order, and does it include the extension's `chrome.contextMenus` items for the `action` context, "Inspect popup" in developer mode, and side panel toggles? Current behavior: name, site access submenu, Options, Remove..., Pin/Unpin, Manage Extension; no `contextMenus` items, inspect or side panel entries.
