@@ -13,6 +13,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+source "$root/scripts/env.sh"
 out="$root/out/large_profile"
 app="$out/LargeProfileHost.app/Contents/MacOS/LargeProfileHost"
 lock=/tmp/arc-alive-build.lock
@@ -44,7 +45,7 @@ rmdir "$lock" 2>/dev/null
 trap - EXIT
 
 grep '^LP' "$out/run.log" | grep -v '^LP stall-stack'
-python3 - "$out/run.log" "$out/LargeProfileHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/ArcCore" <<'EOF'
+python3 - "$out/run.log" "$CHROMIUM_SRC/$OUT_DIR/ArcCore.framework/Versions/A/ArcCore" <<'EOF'
 import subprocess, sys
 lines = [l.split() for l in open(sys.argv[1], errors="replace") if l.startswith("LP stall-stack ")]
 offsets = sorted({f.split("+")[1] for l in lines for f in l[4:] if f.startswith("ArcCore+")})

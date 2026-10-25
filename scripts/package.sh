@@ -35,6 +35,11 @@ else
 fi
 
 versions="$fw/Versions/A"
+# Local symbols are about 170 MB of __LINKEDIT that the system maps and pages
+# in; exported symbols stay. ARC_NO_STRIP=1 keeps them for symbolized samples.
+if [[ -z "${ARC_NO_STRIP:-}" ]]; then
+  xcrun strip -x "$versions/ArcCore" 2>/dev/null
+fi
 for lib in "$versions"/Libraries/*.dylib; do
   codesign "${sign_opts[@]}" "$lib"
 done
