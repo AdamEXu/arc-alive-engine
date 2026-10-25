@@ -226,6 +226,7 @@ bool OfferPasswordSave(content::WebContents* contents,
   SEL selector = @selector(webContents:didSubmitCredentials:);
   ArcWebContents* wrapper = WrapperAnswering(contents, selector);
   // Chrome only shows an icon for a site the user blocklisted.
+  // TODO(arc-alive): spec-questions.md Q89 (whether stock asks the app here).
   if (!wrapper || !form_to_save || form_to_save->IsBlocklisted()) {
     return false;
   }

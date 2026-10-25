@@ -1564,7 +1564,7 @@ bool ExtensionPopupDidAutoResize(content::WebContents* contents,
 // runtime-observations.md 10.19: the engine shows the menu itself, at the
 // pointer, and nothing is reported back. The items follow Chrome's
 // ExtensionContextMenuModel, which needs a Chrome Browser and so is not used
-// directly.
+// directly. TODO(arc-alive): spec-questions.md Q90 (stock's item set).
 void BrowserShowExtensionContextMenu(ArcBrowser* browser, id extensionId) {
   Profile* profile = browser.context.arc_profile;
   std::string extension_id = ExtensionIdFrom(extensionId);
