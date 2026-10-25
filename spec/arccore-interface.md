@@ -107,23 +107,30 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 | `ArcFreezingVoteType` | enum | `emitFreezingVote:`: 1 keep running, 0 freeze (runtime-observations.md 10.8) |
 | `ArcNavigationDirection` | enum | navigation (exact member unknown) |
 | `ArcPermissionRequestType` | enum | `ArcPermissionRequest.type` (app file `ADK/ArcPermissionRequestType+Utils.swift`, has an "Unhandled ArcPermissionRequestType" fallback). Arc's own numbering 0 to 27, asserts at 28 or more; table in runtime-observations.md 10.6 |
-| `ArcPermissionResponseType` | enum | completion value of `webContents:willAskForPermission:withRequests:withQuietUIReason:completion:` |
+| `ArcPermissionResponseType` | enum | completion value of `webContents:willAskForPermission:withRequests:withQuietUIReason:completion:`. Chromium `PermissionAction` numbering; the app sends 0 Allow, 2 Not Now (dismiss), 3 at once when `quietUIReason` is non-zero (runtime-observations.md 11.5) |
 | `ArcContentSettingsType` | enum | `getContentSettingForOrigin:withContentSettingType:`, `setContentSettingsForOrigin:withContentSettingTypes:...`. Arc's own numbering 0 to 36 (not Chromium's `ContentSettingsType`); table in runtime-observations.md 10.13 |
-| `ArcSiteSetting` | enum | `...withSiteSetting:`, `ArcSiteSettingInfo`. 0 = no rule; probably Chromium `ContentSetting` (1 allow, 2 block, 3 ask), unconfirmed (10.13) |
-| `ArcDevToolsDisplayStyle` | enum | `webContentsDevTools:displayAs:`. 3 docked right; the app models right, bottom, left, undocked (10.10) |
+| `ArcSiteSetting` | enum | `...withSiteSetting:`, `ArcSiteSettingInfo`. 0 = no rule, 1 allow, 2 block (confirmed from app writes, 11.5); 3 ask presumably as Chromium `ContentSetting` |
+| `ArcDevToolsDisplayStyle` | enum | `webContentsDevTools:displayAs:`. 3 docked right; probably 0 closed, 1 undocked, 2 left, 3 right, 4 bottom (the app's own position enum; unconfirmed, 11.5) |
 | `ArcDevToolsInspectMode` | enum | `webContentsDevTools:inspectModeDidChange:` |
 | `ArcExtensionInstallResult` | enum | second argument of the extension install completion blocks. App tests 0 = success only; `webstore_install::Result` numbering fits (10.19) |
 | `ArcImportType` | enum | `ArcImportSource.type`, `ArcImportSourceProfile.type` |
-| `ArcImportSourceID` | enum | import source identifiers (`loadImportSourceProfiles:`) |
-| `ArcImportSourceProfileLoadAccess` | enum | integer in the `loadImportSourceProfiles:completion:` block |
+| `ArcImportSourceID` | enum | import source identifiers: 2 Chrome, 3 Firefox, 4 Safari, 5/6 Edge (app sends 6), 7 Brave, 8 Vivaldi, 9 Opera, 10 Opera GX, 11 Arc, 12 Safari exported data (11.5) |
+| `ArcImportSourceProfileLoadAccess` | enum | integer in the `loadImportSourceProfiles:completion:` block: 0 complete (array required), 1 restricted (nil = empty; Full Disk Access prompt), other = failure (11.5) |
 | `ArcImportCategoryType` | option set (struct) | `import:withCategories:...`, `didImportCategoryStart:withCategory:` |
 | `ArcNavigationAction.navigationDisposition`, policy return, `didCreateNewWebContent:` disposition | integer | Arc's own disposition numbering 0 to 11 (fatal error at 12 or more); the policy return is a disposition, 0 = do not navigate (10.5) |
 | `ArcNavigationAction.navigationType` | integer | 0 to 4 (fatal error at 5 or more): link, form, back/forward, reload, other (10.5) |
-| `ArcSecureContext.state` | integer | 0 none, 1 secure, 2 insecure; asserts at 3 or more (10.7) |
+| `ArcSecureContext.state` | integer | 0 none, 1 secure, 2 insecure; asserts at 3 or more (10.7); plain http on ordinary origins presumably 2 (11.2) |
+| `ArcKeyEventData.eventType` | integer | 0 raw key down, 1 key down, 2 key up, 3 char; `domCode` / `key` are DOM `code` / `key` strings (11.2) |
+| `ArcURLLoadConfiguration.method`, `.cachePolicy` | integer | method 0 GET, 1 HEAD, 2 POST, 3 PUT; cache policy 0 default, 1 bypass cache (11.4) |
+| `getBrowserPolicy:` `browserPolicy` | integer | 0 to 8, nine Dia enterprise policies (table in 11.4); nil when unset |
+| `ArcNotification.type`, `.priority` | integer | `message_center::NotificationType` 0 to 5; priority = message_center priority + 2 (0 min to 5 system) (11.6) |
+| favicon `iconTypes` | bit mask | 1 favicon, 2 touch, 4 touch precomposed, 8 web manifest; the app passes 1 and 15 (11.5) |
+| `pipFeatureStateChanged:` feature, `pipPlaybackStateChanged:` | integer | Arc's PiP feature enum 0 to 10 and playback state 0 to 2 (table in 11.3) |
 | `ArcCookie.sameSite` | integer | `net::CookieSameSite` + 1: 0 unspecified, 1 none, 2 lax, 3 strict (10.11) |
 | `ArcSearchEngine.status` | integer | Chromium active status: 0 unspecified, 1 active, 2 deactivated; app-added engines must report 1 (10.15) |
 | `ArcDownloadItem.currentState` | integer | Chromium `DownloadState` + 1 (10.17) |
-| media session state, camera, microphone, available actions | integer / index set | Chromium media session mojom values (10.8) |
+| media session state, camera, microphone, available actions | integer / index set | Chromium media session mojom values (10.8); `getMediaContentTypes:` holds `MediaAudioVideoState` values (11.3) |
+| `ArcWebContents.tabTraits` | index set | 0 unknown, 1 media recording, 2 tab capturing, 3 audio playing, 4 audio muting, 5 to 9 device connections, 10 PiP playing, 11 desktop capturing, 12 VR, 13 WebRTC (11.3) |
 | `ArcAdhocHistogramType` | enum | `ArcAdhocHistogramSample.type` |
 | `ArcAIServiceType` | enum | AI service; values from the shipped header: Classification 0, Embedding 1, Inference 2, NomicEmbedText 3, CommandBarRanking 4 |
 | `ArcAIServiceError` | enum | AI completion status; shipped header `AIServiceError`: IllegalState 0, InvalidParameter 1, NotImplemented 2, NotInitialized 3, AlreadyInitialized 4, InvalidLibraryPath 5, LibraryNotFound 6, LibraryMissingRequiredSymbols 7, CannotDownloadModel 8, ModelNotLoaded 9, OtherError 10 (the C API adds None = -1) |
@@ -1459,7 +1466,7 @@ Classes: 7 (6 used by the app, 1 exported only). Callback protocols: 2.
 - `ArcWebContentsNavigationDelegate` has a single synchronous policy method: `webContents:decidePolicyForNavigationAction:` returns an `NSInteger` policy for an `ArcNavigationAction` (`url`, `referrer`, `navigationType`, `navigationDisposition`). The app's implementation reads all four fields and returns immediately on the calling thread; when no delegate is set it allows the navigation. The replacement must call it synchronously before committing.
 - `ArcWebContentsNavigationObserver` reports the WebKit-like lifecycle: `didStartProvisionalNavigation:`, `didCommitNavigation:`, `didFinishNavigation:`, `didFailNavigation:`, `didFailProvisionalNavigation:withError:`, `didStartInPageNavigation:`, `didFinishInPageNavigation:`. `didReceiveServerRedirectForProvisionalNavigation:` is implemented by the app but never referenced by ArcCore 1.170.0, so it is optional to emit. `ArcNavigation.didRedirectToOtherTab` is read through key paths.
 - The back/forward list (`ArcBackForwardList`, `ArcBackForwardListItem` with `title`, `url`) is bridged to Swift arrays (`[ArcBackForwardListItem]`).
-- `ArcURLUtilities` class methods are pure helpers (`formatHostForDisplay:`, `effectiveTopLevelDomainFromHost:includePrivateRegistries:`), thin wrappers over Chromium's URL formatter and registry-controlled-domain logic.
+- `ArcURLUtilities` class methods are pure helpers (`formatHostForDisplay:`, `effectiveTopLevelDomainFromHost:includePrivateRegistries:`), thin wrappers over Chromium's URL formatter and registry-controlled-domain logic. `effectiveTopLevelDomainFromHost:` returns the public suffix itself (`co.uk`), not eTLD+1, and `@""` or nil when the host has none (runtime-observations.md 11.4).
 
 ### Classes
 

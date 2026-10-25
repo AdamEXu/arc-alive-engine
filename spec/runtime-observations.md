@@ -1007,10 +1007,10 @@ medium).
   frozen (medium).
 - Q18: `forcedViewSize` `{0,0}` means not forced. Browser tabs set every flag
   NO except `initiallyHidden` YES. The full field set is `foreground`,
-  `untracked`, `forceDisplayPDFInline`, `setupForDarkMode`,
+  `untracked`, `forceDisplayPDFInline`,
   `transparentBackground`, `disallowDownloads`, `disallowAutoplay`,
   `forceAllowAutoplay`, `disallowContextMenus`, `initiallyMuted`,
-  `initiallyHidden`, `forcedViewSize`; non-default values come from other
+  `initiallyHidden`, `forcedViewSize` (`setupForDarkMode` was listed here in error, see 11.2); non-default values come from other
   owners (background content fetches, PDF extraction, Boosts editor,
   extension popups, previews), meanings from names only (low).
 - Q19: values are Chromium's media session mojom numbers. State 0 active,
@@ -1165,3 +1165,401 @@ offered, stock sent `targetLanguage` `@""`.
   it on before an unpacked load matches the observed state. Stock traces with
   `--load-extension` also needed
   `--disable-features=DisableLoadExtensionCommandLineSwitch`.
+
+## 11. Answers to implementation questions, third batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+call sites and the constants they pass, Swift type metadata and switch
+tables, app and localized UI strings, ArcCore's exported Objective-C
+metadata for names only; no engine code read); the s4/s5 boundary traces;
+the structure of the owner's archived stock-written 1.170.0 user-data-dir
+(key names, schema, counts; no personal content); public Chromium
+156.0.8078.48 source. Question numbers refer to open-questions.md,
+"Implementation questions (handoff v3)". Scripts: `tools/re/q-handoff3/`.
+"Differs" marks answers that contradict arc-alive's current behavior as
+described in its question.
+
+### 11.1 Tracked-preference seed (Q74)
+
+Checked on all three profiles of the stock-written user-data-dir with
+`pref_mac_check.py` and `pref_mac_pairing.py` (they print counts only):
+
+- Every profile's `Secure Preferences` has `protection.macs`,
+  `protection.super_mac` and `protection.super_encrypted_hash`. `Preferences`
+  carries no `protection` block.
+- Every tracked preference carries both a legacy MAC and an
+  `<name>_encrypted_hash` twin: 41/41, 30/30 and 32/32 leaves, no unpaired
+  entry. The tracked roots are the same 20 in each profile (extensions
+  settings, default search provider, homepage, startup session, pinned tabs,
+  Safe Browsing, Google services, media, account values and others).
+- Upstream Chromium 156 computes the legacy MAC as HMAC-SHA256 keyed with the
+  seed over device id + path + value JSON (`pref_hash_calculator.cc`), with
+  the device id from `IOPlatformUUID` (`device_id_mac.cc`). With an **empty
+  seed** and the writing Mac's platform UUID, all legacy MACs (103/103) and
+  all three `super_mac` values validate. With an empty device id none do.
+- The encrypted hash is the OSCrypt encryption of SHA-256(seed + path +
+  value), so it depends on the same seed. Encrypted hashes were not
+  decrypted (that needs the owner's Keychain key). Integration report 002
+  observed the consequence directly: a profile written by stock on the
+  VM's key kept its protected preferences under arc-alive.
+
+Conclusion: stock behaves like unbranded upstream Chromium: the seed is
+empty for both the legacy MACs and the encrypted hashes. An implementation
+using upstream's unbranded `CreateProfilePrefStoreManager` (empty seed) and
+the correct `Arc Safe Storage` key validates every protected preference of
+a stock profile through the encrypted hash, and on the same Mac through the
+legacy MAC as well. Consequences: no seed is needed or may be shipped. On a
+different Mac the legacy MACs fail (device id differs), but the encrypted
+hashes take priority while the encryptor is available, so preferences
+survive as long as the Keychain key moved with the profile. Without the
+right key, protected preferences reset as described in 9.1. Confidence:
+high.
+
+### 11.2 Navigation and web contents (Q46 to Q48, Q57 to Q64)
+
+- **Q46.** The app's own disposition type has separate cases for new
+  foreground tab and popup, so a plain `target=_blank` click should be
+  announced as 2 (new foreground tab). Map Chromium dispositions one to one
+  onto Arc's table: `NEW_FOREGROUND_TAB` 2, `NEW_BACKGROUND_TAB` 3,
+  `NEW_PICTURE_IN_PICTURE` 4, `NEW_WINDOW` 5, `NEW_POPUP` 6,
+  `OFF_THE_RECORD` 8. The 6 in 10.5 came from `window.open` with window
+  features, which Chromium classifies as a popup; a featureless
+  `window.open` is a foreground tab (2). Differs. Confidence: medium (never
+  observed for a link); high that 6 means popup.
+- **Q47.** `setupForDarkMode` is not part of the interface: the app never
+  sets or reads it and `ArcWebContentsConfiguration` has no such property
+  (10.8 was wrong to list it). The app copies its configuration in one
+  converter, in this order: `foreground`, `untracked`,
+  `forceDisplayPDFInline`, `disallowDownloads`, `disallowAutoplay`,
+  `forceAllowAutoplay`, `disallowContextMenus`, `initiallyHidden`,
+  `initiallyMuted`, `forcedViewSize`, `transparentBackground`. Non-default
+  flags come only from background and embedded contents (Boosts editor,
+  extension popup, previews, PiP, DevTools, SSO embeds, content fetches),
+  never from browser tabs. App side, `untracked` means the contents is
+  outside the app's session restoration (the app refuses to hand off an
+  untracked browser); keeping such contents out of engine session restore
+  and history is consistent. `foreground` and `forceDisplayPDFInline`:
+  names only (render a PDF inline even where Chromium would download it).
+  Autoplay flags: a sticky per-contents override for every document is the
+  reasonable reading; the app has no UI tied to them. Confidence: high for
+  the field set and `setupForDarkMode`; low for the meanings.
+- **Q48.** The app maps engine 0 none, 1 secure, 2 insecure and shows "Site
+  is not secure" for 2, the counterpart of Chrome's "Not secure" chip.
+  Recommended: Chromium `NONE` 0, `SECURE` (and policy-installed cert) 1,
+  `WARNING` / `DANGEROUS` 2 on any scheme, so plain http on an ordinary
+  origin gives 2. All stock observations of 0 were on `127.0.0.1`. Differs.
+  Confidence: low (not observed).
+- **Q57.** Stylesheets persist per contents until removed and apply to every
+  later main-frame document: the app inserts its first stylesheet before the
+  first navigation of a new contents starts (8 contents), and re-sends
+  inserts later on the same contents; `removeStylesheet:` was never sent
+  (34 inserts, 0 removes). Boosts keep several independently replaceable
+  stylesheets per contents (user CSS, font, text transform, zaps), so an
+  insert with an existing identifier must replace it. Argument order and
+  frame scope are not settled statically; keep the current heuristic and
+  main frame only. Matches. Confidence: medium-high for persistence, medium
+  for replace, low for order and frames.
+- **Q58.** The app displays `URL(string: origin)?.host`, falling back to the
+  raw string, and shows `programName` as is ("“<site>” wants to open
+  “<program>”" with Open / Always Open / Cancel). The current format works.
+  `accept:YES` means Always Open (remember for this origin and scheme),
+  `accept:NO` means Open once, cancel means Cancel. A new dialog on the same
+  frame makes the app cancel the previous pending one. Matches. Confidence:
+  high for app handling, medium for the exact stock origin form.
+- **Q59.** Called from one place in the app's window logic with no
+  arguments; the app proceeds only on YES. The name matches Chromium's
+  external-protocol anti-flood permission, which any user interaction (or a
+  typed or bookmark navigation) re-arms and each external launch consumes.
+  Returning and clearing that shared permission keeps app-initiated and
+  engine-initiated launches on one budget. Consuming the frame's transient
+  activation is close but would also block a later `window.open` in the same
+  gesture. Differs partly. Confidence: low.
+- **Q60.** The app passes the rect through unchanged to its Capture feature
+  and never called it in traces; keep viewport points, top-left origin,
+  image size in points with a backing-scale bitmap. Confidence: low.
+- **Q61.** Never sent in either traced session; keep it stored without
+  effect. Confidence: medium that it is unused in normal browsing, low on
+  meaning.
+- **Q62.** `eventType` is the app's key event enum passed through: 0 raw key
+  down, 1 key down, 2 key up, 3 char (Blink `kRawKeyDown`, `kKeyDown`,
+  `kKeyUp`, `kChar`). `domCode` is the DOM `KeyboardEvent.code` string,
+  `key` the DOM `KeyboardEvent.key` string, `windowsVirtualKeyCode` the
+  Windows VK code (app table: `KeyA`/`a`/0x41, `Enter`/`Enter`/0x0D,
+  `ArrowRight`/`ArrowRight`/0x27, `MetaLeft`/`Meta`/0x5B). `treeId` is the
+  accessibility tree id of the target frame (from
+  `rootFrameAccessibilityTreeId` / child tree ids); the BOOL presumably
+  reports whether the event was dispatched. For char events set the text
+  from `key` when it is one character. Differs (stub). Confidence: high for
+  values and formats, medium for the return.
+- **Q63.** `print` shows Chromium's print preview: stock profiles contain
+  `printing.print_preview_sticky_settings`, which only print preview writes.
+  `save` is Chrome's save-page flow with a save panel (`savefile.type` and
+  `savefile.default_directory` present). The app tail-calls both from its
+  menu commands. Differs for print. Confidence: medium (long-lived profile).
+- **Q64.** Follow Chromium: no dialog for a scheme without a handler, none for
+  `mailto:`. The app's prompt has no special case for an empty
+  `programName`, consistent with never receiving one. Matches. Confidence:
+  low-medium.
+
+### 11.3 Media and picture in picture (Q50 to Q55)
+
+- **Q50.** `getMediaContentTypes:` holds Chromium
+  `media_session::mojom::MediaAudioVideoState` values (1 audio only, 2 audio
+  and video, 3 video only), one per player of the session
+  (`GetMediaAudioVideoStates()`), empty when none. The app's enum mirrors
+  the mojom names; it reports audio-video if the set contains 2, else audio
+  only if it contains 1, else nothing. Differs. Confidence: high for values
+  and app reading, medium that stock fills it this way.
+- **Q51.** Report camera and microphone states only as Chromium produces
+  them (page-set Media Session state, else 0); do not synthesize them from
+  capture. Plain `getUserMedia` capture and screen sharing reach the app
+  through `ArcWebContents.tabTraits` (KVO index set): 0 unknown, 1 media
+  recording, 2 tab capturing, 3 audio playing, 4 audio muting, 5 Bluetooth
+  connected, 6 Bluetooth scan active, 7 USB connected, 8 HID connected,
+  9 serial connected, 10 PiP playing, 11 desktop capturing, 12 VR presenting,
+  13 WebRTC connected (Chromium's tab alert list shifted by one, plus 13).
+  Differs. Confidence: medium.
+- **Q52.** The app passes its 0.0 to 1.0 slider value unchanged and stores
+  `didChangeVolume:` as is; clamping is safe. Chromium's per-player volume
+  multiplier changes output without touching `HTMLMediaElement.volume`
+  (no page `volumechange`), which suits a tab volume control better than
+  setting element volume. When stock sends `didChangeVolume:` is open.
+  Confidence: medium for range, low for mechanism and timing.
+- **Q53.** Seconds. The app reads `currentTime` / `duration` as seconds and
+  seeks with whole seconds (truncated, clamped to 0..duration);
+  `scrubTo:error:` is never called. Matches. Confidence: high.
+- **Q54.** (a) The app's PiP session states treat `webContentsHidePiP:` as
+  the acknowledgement of every exit request (page exit, app exit, user close
+  or minimize, replacement). Chromium's model: create the controller once per
+  contents and reuse it, Show on start, Hide on every normal end, Close only
+  when the contents is destroyed with the window present, then
+  `webContentsPiPControllerDestroyed:` (stock sends that for every closed
+  tab). Differs (close and recreation per session); the app tolerates the
+  current behavior. (b) The BOOL is Chromium's "pause the video when leaving";
+  NO must not pause; return NO with no effect when no session is active (seen
+  in stock on tab discard). (c) `pipFeatureStateChanged:turnedOn:` is the
+  app's own enum, 0 to 10 (larger dropped): 0 camera on, 1 hang-up button
+  visible, 2 microphone muted, 3 next track, 4 play/pause, 5 previous track,
+  6 skip ad, 7 toggle camera, 8 toggle microphone, 9 next slide, 10 previous
+  slide button visible; `turnedOn` is the state or visibility. Not
+  `MediaSessionAction`. `pipPlaybackStateChanged:` is 0 playing, 1 paused,
+  2 ended. Differs. (d) `videoView` should be the bare video surface; the app
+  draws all PiP controls itself and drives the media session methods.
+  Differs (no engine-drawn buttons). Confidence: (a) medium, (b) medium-low,
+  (c) high, (d) medium.
+- **Q55.** The app owns video auto-PiP: its setting "Enable Picture in
+  Picture when you leave a video tab", per-host and global opt-outs and
+  content setting 29 decide, and it calls `requestPictureInPicture:` itself.
+  The engine should not run its own auto-PiP for that path. `useChromiumAutoPiP`
+  and `useChromiumAutoPiPForGMeetOnly` select Chromium's auto-PiP tab helper
+  (all sites or Google Meet only); only then does
+  `notifyAutoPipTabActivationChanged:` matter. `autoPictureInPictureOnWindowOccluded`
+  corresponds to Chromium's feature of that name (off upstream). None is set in
+  stock defaults and stock applied no PiP feature override, so Chromium
+  auto-PiP is off by default. `ignoreDisablePiPAttribute:` (sent after every
+  load, 0 in test runs; driven by a remote flag) and `skipUserActivationForPiP:`
+  apply to engine-initiated entry only; no Blink change for page calls.
+  Document Picture-in-Picture is reported as a new engine-created browser
+  with `ArcBrowser.type` 3 (the app maps 0 normal, 1 and 2 popup,
+  3 picture in picture, traps at 4 or more) and `browserCreateParams.pipSize`.
+  Differs. Confidence: medium; medium-high for Document PiP.
+
+### 11.4 Translate, defaults, URL loading and utilities (Q56, Q65 to Q72)
+
+- **Q56.** Send both callbacks of each pair, the `show...` one first: it makes
+  the toast ("Translated to <language>" only while the app's state is "in
+  progress"; "Translation error (N)" with the raw int), and the `on...` one
+  sets the tab state (translated, or unavailable). If `on...Complete` arrives
+  first the completion toast is lost. Errors before page translation starts
+  need only `showTranslateError:`. Pass `translate::TranslateErrors` raw.
+  `webContentsShowTranslateInProgress:` is ignored. The first argument of
+  `showTranslateBubble:withTargetLanguage:` is the source language, as a
+  display string in the same form as `didDetermineSourceLanguage:` and
+  `supportedTranslateLanguages` (the app passes those strings back to
+  `translateToTargetLanguage:`). Send the bubble whenever Chromium would show
+  its translate UI; nothing is needed after `revertTranslation`. Differs
+  (ordering). Confidence: high for app handling, medium that stock sends both.
+- **Q65.** Project decision: arc-alive ships no vendor API key. Translation
+  works only with a key the user supplies (Chromium's standard key
+  mechanism); otherwise it stays disabled. Chromium itself never offers
+  translation without a key. Observable behavior when unavailable: send
+  `didDetermineSourceLanguage:<name> isTranslateEnabled:NO targetLanguage:@""
+  isTranslationPending:NO` (either NO or the empty target alone makes the app
+  treat translate as unavailable) and never send the bubble. The app then shows
+  no translate UI: no bubble, no "Translation Available" affordance, no
+  prompt or toast. If `translateToTargetLanguage:` arrives anyway, send
+  `showTranslateError:2` then `onTranslateError:2`: the app shows "Translation
+  error (2)" and removes the affordance. Independently, the app hides all
+  translate UI unless its remote flag `translate-enabled` is true, and the
+  cached value in the stock profile examined is false. Confidence: high.
+- **Q66.** `enableTopBandColorSampling`, `enableDetailedUserActivityEvents`
+  and `homeSurfaceExtensionEnabled` are never referenced by the app; no-ops
+  are safe. The others are cases of the app's defaults key set but are not
+  passed across the interface. Stock had only `useMetalByDefault = YES`, with
+  no feature-state footprint (matches Chromium's default). Stock enables
+  `AnnotatedPageContentExtraction` with `enablePageContentExtraction` unset
+  (as a built-in Arc default, not an `ArcFeatureOverrideStudy_*` override),
+  so keep it on by default. Engine effects of YES / NO are open. Confidence:
+  high for app use and stock values, low for effects.
+- **Q67.** The app bridges the array to `[String]` (elements must be
+  `NSString`), stores it and logs it once at startup. Empty is always safe.
+  Natural content would be `browser.enabled_labs_experiments` entries
+  (`name@index`); stock format unobserved. Confidence: high for app handling.
+- **Q68.** `method` is the app's enum: **0 GET, 1 HEAD, 2 POST, 3 PUT** (no
+  others). `cachePolicy` is 0 default or 1 bypass cache (only these). Both app
+  delegates ignore `didProgress:withProgress:` and stock never sent it. Any
+  Chromium net error is fine for a `blockLocalRequest` refusal (the app maps
+  codes to Chromium's net error list, none special-cased). The app may call
+  `cancelUrlLoad:` long after the load failed (seen 17.5 s after error -15);
+  cancel must be a silent no-op then. Differs (method). Confidence: high.
+- **Q69.** `setExcludedDomains:` is the native ad blocker's per-site exclusion
+  list: `NSArray<NSString *>` of hostnames, pushed once after load (empty in
+  traces) and on every change of the per-site ad-blocking toggle. It only has
+  an effect while the native blocker (`ArcFeature` 11, NO in stock) is on.
+  Match rule open. Confidence: high for purpose and type.
+- **Q70.** Return the **public suffix itself** (`co.uk` for
+  `a.b.example.co.uk`, `com` for `www.example.com`), not eTLD+1, in the
+  host's own case. The app removes the result from the end of the host and
+  splits the rest into registrable label and subdomains. For IP addresses,
+  single-label hosts and hosts that are a registry, return `@""` or nil (the
+  app accepts nil, empty, a non-suffix or the whole host as "no
+  components"). Differs. Confidence: medium-high.
+- **Q71.** The app's only send is in a wrapper that maps nil to "none", and no
+  app caller of that wrapper was found; it was never called in traces.
+  Returning nil is correct; never expose key material. Matches. Confidence:
+  medium.
+- **Q72.** `browserPolicy` raw values, read once each into the app's
+  application state:
+
+  | Raw | Policy | Class |
+  |---|---|---|
+  | 0 | `DiaAIRestrictedDomains` | `NSArray<NSString *>` |
+  | 1 | `DiaAIRestrictedDomainsExceptions` | `NSArray<NSString *>` |
+  | 2 | `DiaEnforceAutomaticUpdates` | `NSNumber` (BOOL) |
+  | 3 | `DiaAIRestrictedFileTypes` | `NSArray<NSString *>` |
+  | 4 | `DiaManagedUpdatesDeferralLimit` | `NSNumber` (integer; < 1 = unset) |
+  | 5 | `DiaMinimumVersion` | `NSString` (3-part version) |
+  | 6 | `DiaRestrictLoginDomains` | `NSArray<NSString *>` |
+  | 7 | `DiaSyncEscrowPublicKey` | `NSString` (base64, used only if 32 bytes) |
+  | 8 | `DiaUpdateAfter` | `NSNumber` (seconds; < 1 = unset) |
+
+  Unset: nil, with or without an error (the app discards the error; a wrong
+  class or `NSNull` also counts as unset). On an unmanaged Mac all are unset,
+  so nil for every value is stock-equivalent. Confidence: high for values,
+  classes and nil handling; medium for the name pairing.
+
+### 11.5 Permissions, settings, favicons, DevTools, import (Q49, Q73, Q76, Q77, Q80, Q86)
+
+- **Q49.** The app sends **0** for Allow, **2** for Not Now (there is no Block
+  button; 2 is a dismiss, not a persistent deny) and **3** synchronously,
+  inside `willAskForPermission:...`, when `quietUIReason` is non-zero or the
+  tab has no UI delegate. No path sends 1 or 5. This is Chromium's
+  `PermissionAction` numbering (0 granted, 2 dismissed, 3 ignored). Matches.
+  Confidence: high (medium that 1 and 5 never occur).
+- **Q73.** `ArcImportSourceID`: 2 Chrome, 3 Firefox, 4 Safari, 5 and 6 Edge
+  (the app sends 6), 7 Brave, 8 Vivaldi, 9 Opera, 10 Opera GX, 11 Arc,
+  12 Safari exported data (app to engine only); 0, 1 and 13 or more map to no
+  source. So stock offers Chromium-family sources as well as Firefox and
+  Safari, and arc-alive needs its own Chrome-family importer. Promised data
+  (UI text): Chromium family "history, cookies, passwords, autocomplete
+  payment info, and bookmarks"; Firefox "history, autocomplete data, and
+  bookmarks"; Safari "history, passwords, and bookmarks" (history needs Full
+  Disk Access). `ArcImportSourceProfileLoadAccess`: 0 complete (profiles must
+  be non-nil), 1 restricted (nil accepted as empty; the UI then asks for Full
+  Disk Access for Safari), anything else or an error is failure.
+  `importPasswords:` takes an `NSString` path of a Safari-exported
+  `Passwords.csv` and should import it into the password store (the app then
+  offers to delete the file). The main import call passes
+  `allowedExtensions` nil, `bookmarkImportTargets` nil, `skipExistingCookies`
+  NO; elsewhere `allowedExtensions` is `NSArray<NSString *>` (extension ids)
+  and `skipExistingCookies` follows the "Replace existing cookies with
+  imported cookies" option (presumably YES = keep existing). The bookmark
+  step reads `getImportedBookmarksTree:` to let the user choose.
+  `didImportLockDialogShow:withDialogBody:completion:` is the "Quit Firefox /
+  Safari to continue importing" prompt; send it while the source browser
+  holds its profile. Every delegate callback must carry the same
+  `sourcePath`. `ArcImportType`, category bits and `didImportSessionWindows:`
+  timing: not recovered. Differs (`importPasswords:`, source numbering, lock
+  dialog). Confidence: medium-high for source ids, high for load access and
+  the `importPasswords:` argument, medium otherwise.
+- **Q76.** The collection is an `NSIndexSet` (bridged from a Swift
+  `IndexSet`), the origin an `NSURL`, `siteSetting` the same `ArcSiteSetting`.
+  No app call site sends `setPermissionsForOrigin:...`, so element numbering
+  is unused today. The sibling content-settings write confirms
+  `ArcSiteSetting` 1 allow, 2 block: PiP writes `{29}` with 2, and the site
+  control centre toggles a type returned by
+  `getChangedContentSettingsForOrigin:` between 1 and 2. Confidence: high.
+- **Q77.** A bit mask: 1 favicon, 2 touch icon, 4 touch precomposed, 8 web
+  manifest. The app passes `iconTypes` 1 (size 0, fallback YES) to
+  `favicon:...` and 15 to `faviconTempFileForPage:...`; size 0 means largest
+  available. No constant call site for `setFaviconData:...:iconType:`; read it
+  the same way. Matches. Confidence: high for the getters.
+- **Q80.** The app treats 0 and 1 the same (one "location" label) and never
+  originates 1. Report geolocation once as 0 in
+  `getChangedContentSettingsForOrigin:` (otherwise the user sees two location
+  rows), answer reads of 1 with the plain geolocation value, and alias or
+  ignore writes. Differs slightly. Confidence: high.
+- **Q86.** The app's DevTools position enum is 0 closed, 1 undocked, 2 docked
+  left, 3 docked right, 4 docked bottom; the observed 3 = right matches it,
+  suggesting the same numbering for `ArcDevToolsDisplayStyle` (undocked 1, not
+  0). The conversion was not located, so this is unconfirmed. Inspect mode:
+  presumably 0 off, non-zero element picker active. Confidence: low.
+
+### 11.6 Bookmarks, notifications, save prompts, extension menu (Q78, Q79, Q87 to Q90)
+
+- **Q78.** The app implements no bookmark observer callback; it reads
+  `getBookmarksTree` when it needs the tree. Every send to the observer must
+  be guarded with `respondsToSelector:`. ArcCore's exported names mirror
+  Chromium's `BookmarkModelObserver`: `bookmarkModelLoaded`,
+  `bookmarkNodeAddedToParent:atIndex:addedByUser:`,
+  `bookmarkNodeMovedFromParent:oldIndex:toParent:newIndex:`,
+  `bookmarkNodeRemovedFromParent:oldIndex:node:noLongerBookmarkedURLs:`,
+  `bookmarkNodeChanged:`, `bookmarkMetaInfoChanged:`,
+  `bookmarkNodeFaviconChanged:`, `bookmarkNodeChildrenReordered:`,
+  `bookmarkAllUserNodesRemoved:`; there is no `bookmarkModelChanged`. No
+  app-visible difference. Confidence: high that the app ignores them,
+  medium for the names, low for argument classes.
+- **Q79.** Titles `NSString` (never nil), URLs always `NSURL`, uuid `NSString`
+  or nil (never `NSUUID`), node arguments passed through as objects
+  (consistent with `ArcBookmarkTreeNode`), indexes `NSInteger`. Nil parent,
+  append index and the remove parent: not determinable; keep the lenient
+  behavior. Stock profiles hold no Chromium `Bookmarks` file, so stock use is
+  rare. Confidence: high for classes, medium for nodes, low for semantics.
+- **Q87.** `type` is `message_center::NotificationType` (0 simple, 1 base
+  format, 2 image, 3 multiple, 4 progress, 5 custom; others treated as simple).
+  `title` raw: the app adds "<progress>% - " itself for type 4 with progress
+  0 to 100. `priority` is message_center priority **+ 2** (0 min, 1 low,
+  2 default, 3 high, 4 max, 5 system; anything outside 0 to 5 becomes
+  default). `category` is copied into the system notification's category
+  identifier, and the app registers no categories or actions, so buttons and
+  reply fields appear only for a category the engine registered with the
+  user notification center (Chromium's notification category model, plus a
+  settings action when `showSettingsButton`); empty means no buttons.
+  `contextMessage`: the page's raw value; the app builds the origin
+  attribution from `origin` itself and prefers a non-empty `contextMessage`.
+  `iconURL`: the app never sets it, so the engine must; nil means no favicon
+  attachment. `permanent` has no display effect. Profile id strings are kept
+  but not parsed; stock format unverified. Differs (type, priority, category,
+  contextMessage). Confidence: high for type, title, priority; medium for the
+  rest; low for id formats.
+- **Q88.** `didReceiveResponse:` gets the system's `UNNotificationResponse`
+  unchanged (the dictionary form is never sent); the engine interprets
+  default action, dismiss, its own action identifiers and
+  `UNTextInputNotificationResponse.userText`, so button indexes must match the
+  actions the engine registered. `didClick:input:` takes an int and an
+  `NSString` or nil; `didClose:` a BOOL. The body-click index and the
+  `didClose:` meaning were not determined. Confidence: high for classes, low
+  for the rest.
+- **Q89.** For the prompt the app reads only the contents' `url` and
+  `isUpdate` ("Save password for <host>", or "Save this password?" without a
+  URL). On an update it omits "Never on this site", so `neverAskAgain` is never
+  sent for updates. The card prompt has local-save wording only. The app keeps
+  no blocklist, so the engine must suppress requests for "never" sites.
+  Matches. Confidence: high for app handling.
+- **Q90.** The app passes only the extension id; the engine builds and shows
+  the menu. ArcCore exposes the identifiers of Chromium's extension context
+  menu model, so the likely stock content is Chromium 156's order: name, the
+  extension's `chrome.contextMenus` items for the action context, site access,
+  Options, Remove, Pin/Unpin, side panel toggle, Manage extension, View web
+  permissions, and Inspect popup in developer mode. Differs probably (missing
+  items). Confidence: low to medium.

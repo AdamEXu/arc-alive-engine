@@ -133,3 +133,76 @@ Deferred to runtime (stock 1.170.0 copy in the test VM with the boundary tracer;
 16. *Q42:* install a web store extension with an invalid id and an unpacked folder with a broken manifest; log the result values and callbacks.
 17. *Q43, Q44:* open an extension popup whose content grows after load, then close it, logging the three popup callbacks and sizes; right-click the extension's toolbar icon and log `showExtensionContextMenu:` and whether a native menu appears.
 18. *Q45:* on a fresh profile, install an unpacked extension through the app's UI; check `extensions.ui.developer_mode` and the extension's disable reasons in `Secure Preferences`.
+
+## Implementation questions (handoff v3)
+
+Third batch from the implementation side (Q46 to Q90, 39 questions), answered 2026-10-25 from static analysis of the official 1.170.0 app binary (app-side call sites and constants, Swift type metadata and switch tables, app and UI strings; ArcCore metadata for names only), the existing boundary traces, the structure of a stock-written user-data-dir (key names and counts; no personal content) and public Chromium 156 source. Evidence is in runtime-observations.md section 11. "Differs" marks answers that contradict the implementation's current behavior. Confidence counts: high 17, medium 14, low 8.
+
+- **Q46. `target=_blank` disposition.** 2 (new foreground tab); map Chromium dispositions one to one (foreground tab 2, background tab 3, PiP 4, window 5, popup 6, off the record 8). Featureless `window.open` is 2 too. Differs. Confidence: medium. Evidence: 11.2.
+- **Q47. Remaining configuration flags.** `setupForDarkMode` is not an interface member (correction to 10.8). Field order and owners listed; `untracked` = outside the app's session restoration (keep out of engine restore and history); `foreground`, `forceDisplayPDFInline` by name only; autoplay flags as a sticky per-contents override. Confidence: low (high for the field set). Evidence: 11.2.
+- **Q48. http secure state.** 2 for Chromium `WARNING` / `DANGEROUS` on any scheme, 0 only for `NONE`. Differs. Confidence: low. Evidence: 11.2.
+- **Q49. Permission responses.** 0 Allow, 2 Not Now (dismiss), 3 synchronously when `quietUIReason` is non-zero or no UI delegate; 1 and 5 never sent. Chromium `PermissionAction`. Matches. Confidence: high. Evidence: 11.5.
+- **Q50. `getMediaContentTypes:`.** `MediaAudioVideoState` values per player (1 audio, 2 audio and video, 3 video). Differs. Confidence: high. Evidence: 11.3.
+- **Q51. Camera and microphone.** Only page-set Media Session state, else 0; capture and screen sharing go through `tabTraits` (table in 11.3). Differs. Confidence: medium. Evidence: 11.3.
+- **Q52. Volume.** 0.0 to 1.0, passed unchanged; prefer Chromium's player volume multiplier over element volume; `didChangeVolume:` timing open. Confidence: medium. Evidence: 11.3.
+- **Q53. Seek units.** Seconds (whole seconds for seek; position doubles in seconds). Matches. Confidence: high. Evidence: 11.3.
+- **Q54. PiP.** Hide on every exit, close only on contents destruction, controller reused; BOOL = pause when leaving; feature numbering is Arc's 0 to 10 (table in 11.3); no engine-drawn controls in `videoView`. Differs (a, c, d). Confidence: medium (c high). Evidence: 11.3.
+- **Q55. Auto-PiP.** App-owned policy; Chromium auto-PiP only with `useChromiumAutoPiP` / `...ForGMeetOnly`; PiP flags only for engine-initiated entry; Document PiP as engine-created browser type 3 with `pipSize`. Differs. Confidence: medium. Evidence: 11.3.
+- **Q56. Translate callbacks.** Both of each pair, `show...` before `on...`; raw `TranslateErrors`; bubble's first argument is the source language display string; in-progress ignored; nothing after revert. Differs (order). Confidence: high. Evidence: 11.4.
+- **Q57. Stylesheets.** Persist across documents until removed; same identifier replaces; order and frames open. Matches. Confidence: medium. Evidence: 11.2.
+- **Q58. External protocol dialog.** App shows the host of `origin` and `programName` as is; `accept:YES` = Always Open. Matches. Confidence: high. Evidence: 11.2.
+- **Q59. `consumeExternalProtocolLaunchPermission`.** Chromium's anti-flood launch permission: return and clear it. Differs partly. Confidence: low. Evidence: 11.2.
+- **Q60. Capture coordinates.** Keep viewport points. Confidence: low. Evidence: 11.2.
+- **Q61. Safe-area insets.** Unused in normal browsing; keep stored. Confidence: medium. Evidence: 11.2.
+- **Q62. Key events.** `eventType` 0 raw key down, 1 key down, 2 key up, 3 char; DOM `code` / `key` strings; Windows VK; `treeId` = frame accessibility tree id. Differs (stub). Confidence: high. Evidence: 11.2.
+- **Q63. Print and save.** Print preview; save panel. Differs for print. Confidence: medium. Evidence: 11.2.
+- **Q64. Unhandled schemes and `mailto:`.** Chromium's rules, no dialog. Matches. Confidence: low. Evidence: 11.2.
+- **Q65. Translate key.** Decided: arc-alive ships no vendor API key; translate needs a user-supplied key or stays disabled. When disabled: `isTranslateEnabled:NO` with `targetLanguage:@""`, no bubble; the app shows no translate UI; a stray translate call gets `showTranslateError:2` then `onTranslateError:2` ("Translation error (2)" toast). The app also gates all translate UI on its remote flag `translate-enabled` (false in the cached stock state). Confidence: high. Evidence: 11.4.
+- **Q66. Remaining defaults keys.** Three keys app-unused (no-ops); `useMetalByDefault` YES has no footprint; keep `AnnotatedPageContentExtraction` on by default; effects open. Confidence: low. Evidence: 11.4.
+- **Q67. `getNonDefaultFlags:`.** `NSArray<NSString *>`, logged only; empty safe. Matches. Confidence: high. Evidence: 11.4.
+- **Q68. URL load enums.** Method 0 GET, 1 HEAD, 2 POST, 3 PUT; cache 0 default, 1 bypass; progress ignored; any net error for refusals; cancel after failure is a silent no-op. Differs (method). Confidence: high. Evidence: 11.4.
+- **Q69. `setExcludedDomains:`.** Native ad-blocker host exclusions, `NSArray<NSString *>`. Confidence: high. Evidence: 11.4.
+- **Q70. `effectiveTopLevelDomainFromHost:`.** The public suffix itself, not eTLD+1; `@""` or nil when none. Differs. Confidence: medium-high. Evidence: 11.4.
+- **Q71. `getBase64EncodedEncryptionKey`.** No app consumer; nil is correct. Matches. Confidence: medium. Evidence: 11.4.
+- **Q72. `getBrowserPolicy:error:`.** Raw 0 to 8 = nine Dia enterprise policies (table in 11.4); nil when unset, error optional. Confidence: high. Evidence: 11.4.
+- **Q73. Import.** Source ids 2 to 12 are Arc's own (Chrome-family sources included; table in 11.5); load access 0 complete, 1 restricted; `importPasswords:` takes a Safari `Passwords.csv` path and must import it; lock dialog for running Firefox / Safari; `ArcImportType` and category bits open. Differs. Confidence: medium. Evidence: 11.5.
+- **Q74. Tracked-preference seed.** Stock uses the empty seed, as unbranded upstream does: in all three stock-written profiles every legacy MAC and `super_mac` validates with an empty seed and the Mac's platform UUID, and every tracked preference also carries an encrypted hash. With the correct `Arc Safe Storage` key, upstream behavior validates stock profiles; no seed is needed or may be shipped. Matches. Confidence: high. Evidence: 11.1.
+- **Q76. `setPermissionsForOrigin:...`.** `NSIndexSet`, `NSURL` origin; never called by the app; `ArcSiteSetting` 1 allow / 2 block confirmed. Confidence: high. Evidence: 11.5.
+- **Q77. Favicon icon types.** Bit mask 1/2/4/8; app passes 1 and 15. Matches. Confidence: high. Evidence: 11.5.
+- **Q78. Bookmark observer.** App implements no callback; guard every send; stock names mirror Chromium's observer (list in 11.6). Confidence: medium. Evidence: 11.6.
+- **Q79. Bookmark arguments.** `NSString` title, `NSURL`, `NSString` uuid or nil, node objects. Mostly matches. Confidence: medium. Evidence: 11.6.
+- **Q80. Content setting type 1.** Alias to geolocation; never list it separately. Differs slightly. Confidence: high. Evidence: 11.5.
+- **Q86. DevTools values.** Probably 0 closed, 1 undocked, 2 left, 3 right, 4 bottom; inspect mode 0 off. Unconfirmed. Confidence: low. Evidence: 11.5.
+- **Q87. `ArcNotification` fields.** `type` = message_center type; `priority` = message_center + 2; raw title; `category` must name an engine-registered notification category (buttons); raw `contextMessage`; engine sets `iconURL`. Differs. Confidence: high (type, title, priority). Evidence: 11.6.
+- **Q88. Notification responses.** `UNNotificationResponse` only; `input` `NSString` or nil; body index and `didClose:` meaning open. Confidence: medium. Evidence: 11.6.
+- **Q89. Save prompts.** App reads only `url` and `isUpdate`; no `neverAskAgain` on updates; local card saves only; engine filters "never" sites. Matches. Confidence: high. Evidence: 11.6.
+- **Q90. Extension context menu.** Probably Chromium 156's model including `contextMenus` action items, View web permissions, side panel and Inspect popup. Differs probably. Confidence: low. Evidence: 11.6.
+
+Deferred to runtime (stock 1.170.0 copy in the test VM with the boundary tracer; none needs engine code):
+
+1. *Q46:* page with `<a target="_blank">` and featureless `window.open('child.html')`; click plain, Cmd, Cmd-Shift; log `navigationDisposition`, `navigationType`, the returned policy and `didCreateNewWebContent:...disposition:`.
+2. *Q47:* break on `createWebContents:` and log non-default configurations with the app caller, for Boosts editor, extension popup, link preview, PDF, Live Folder refresh, Ask on Page; for an `untracked` contents check History and relaunch.
+3. *Q48:* load `http://example.com/` and `http://127.0.0.1:8765/`; log `ArcSecureContext.state` and screenshot the URL bar.
+4. *Q50, Q51:* pages with `<audio>`, `<video>` with sound, a video without audio track; then `getUserMedia({video:true,audio:true})` without and with `mediaSession.setCameraActive` / `setMicrophoneActive`; then `getDisplayMedia()` for a window and for the tab; log `getMediaContentTypes:`, camera/microphone callbacks and every `tabTraits` value.
+5. *Q52:* playing video with a page `volumechange` logger; move the tab volume slider to half and 0, use PiP mute, then set `video.volume = 0.3` from the page; log `setVolume:error:`, `didChangeVolume:` with timing and the page's values.
+6. *Q54:* start PiP, end it from the page, the PiP close button, minimize, and by closing the tab; log the order of `pipControllerCreated:`, show, hide, close, controller destroyed and whether the controller object is reused; log `exitPictureInPicture:error:` arguments and `video.paused`; screenshot the PiP window.
+7. *Q55:* with the PiP setting on, play a video and switch tabs; log `requestPictureInPicture:`, `skipUserActivationForPiP:`, `notifyAutoPipTabActivationChanged:`; repeat with `disablePictureInPicture` via the app button and via page script; set `useChromiumAutoPiP` YES and repeat; `documentPictureInPicture.requestWindow({width:400,height:300})` after a click, log `didCreateNewBrowser:` `type` and `pipSize`.
+8. *Q56:* with cached `translate-enabled` forced true, load a French page, accept the bubble, translate a second page from the menu, revert, then block the translate host; log order and arguments of every translate callback.
+9. *Q57:* tracer prints the first 80 characters of both `insertStylesheet:stylesheet:` arguments and of `removeStylesheet:`; apply and remove a Boost on a page with a same-origin iframe; check iframe styling and persistence across reload and navigation.
+10. *Q58, Q59, Q64:* links to `zoommtg:` / `slack:` (handler installed), `nosuchscheme123:x` and `mailto:` from http and https pages, with and without a preceding click, and typed into the command bar; log `showExternalProtocolDialog:` fields, the `accept:` value, `consumeExternalProtocolLaunchPermission` returns with backtrace, and whether an app launched.
+11. *Q60:* Arc Capture of a region on a scrolled grid page; log the rect and the returned image size and pixel dimensions.
+12. *Q61:* break on `setSafeAreaInsets:...` while toggling sidebar, compact mode, full screen and overlays; log arguments and backtrace.
+13. *Q62:* log `sendKeyEvent:treeId:` arguments and returns from an automation flow, including a stale tree id after navigation.
+14. *Q63:* Cmd-P and Cmd-S on a test page; screenshot.
+15. *Q66:* one launch per key with `defaults write company.thebrowser.Browser <key> -bool YES` (and NO for `enablePageContentExtraction`, `useMetalByDefault`); diff `ChromeFeatureState`, helper command lines and `chrome://gpu` against a baseline.
+16. *Q67:* profile with one `chrome://flags` entry plus an `--enable-features=` switch; log the `getNonDefaultFlags:` elements.
+17. *Q68:* an app fetch with `blockLocalRequest` YES to a `127.0.0.1` URL; log the `didFail:withError:` code.
+18. *Q69:* with native ad blocking forced on, exclude `www.example.com`; log `setExcludedDomains:` and check blocking on a subdomain and the parent.
+19. *Q70:* log arguments and returns of `effectiveTopLevelDomainFromHost:includePrivateRegistries:` for `a.b.example.co.uk`, `user.github.io`, `192.168.1.1`, `localhost`, `co.uk`.
+20. *Q71:* hook `getBase64EncodedEncryptionKey` during a long session (sign-in, import, Boosts); log only whether and from which app module it is called, never the return value.
+21. *Q72:* managed preferences setting `DiaMinimumVersion`, `DiaUpdateAfter`, `DiaRestrictLoginDomains`; log `getBrowserPolicy:error:` arguments, return classes and errors for set and unset policies.
+22. *Q73:* with Chrome, Firefox (running) and Safari seeded with dummy data, import each source with all categories, then bookmarks only; log `availableImportSources:` (`sourceID`, `type`), load access, profiles' `type` / `supportedCategories`, the `import:` arguments, every category start/end value, lock dialog strings and reply, `didImportSessionWindows:`; then count nodes in the target `Bookmarks` file.
+23. *Q78, Q79:* Cmd-D, remove from the bar, drag to reorder; log all bookmark method arguments (classes, index, nil parent) and every `respondsToSelector:` / message ArcCore sends to the observer.
+24. *Q86:* open DevTools, switch dock to bottom, left, undocked, right, close; log each `displayAs:` value; use the element picker (Cmd-Shift-C, click, Esc, toolbar button) and log `inspectModeDidChange:` values.
+25. *Q87, Q88:* `registration.showNotification("t", {body:"b", actions:[{action:"a",title:"A"}], requireInteraction:true})` and `new Notification("t")`; log `type`, `priority`, `category`, `contextMessage`, `iconURL` and id formats from `display:`, the engine's notification category registration, and which of `didClick:input:`, `didReceiveResponse:`, `didClose:` follows a body click, a button, a reply, close and swipe.
+26. *Q90:* unpacked extension with a popup, options page and an action `contextMenus` item; right-click its icon with developer mode off and on; screenshot and record items and order.
