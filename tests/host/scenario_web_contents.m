@@ -890,6 +890,79 @@ HOST_SCENARIO(web_contents) {
                     });
     },
     ^(dispatch_block_t next) {
+      __block NSArray<NSString*>* titles = nil;
+      id tracking = [NSNotificationCenter.defaultCenter
+          addObserverForName:NSMenuDidBeginTrackingNotification
+                      object:nil
+                       queue:nil
+                  usingBlock:^(NSNotification* note) {
+                    NSMenu* menu = note.object;
+                    if (menu.supermenu || titles) {
+                      return;
+                    }
+                    NSMutableArray<NSString*>* all = [NSMutableArray array];
+                    NSInteger newTab = -1;
+                    for (NSInteger i = 0; i < menu.numberOfItems; ++i) {
+                      NSString* title = [menu itemAtIndex:i].title;
+                      [all addObject:title];
+                      if (newTab < 0 &&
+                          [title rangeOfString:@"New Tab"
+                                       options:NSCaseInsensitiveSearch]
+                                  .location != NSNotFound) {
+                        newTab = i;
+                      }
+                    }
+                    titles = all;
+                    HostAfter(0.2, ^{
+                      if (newTab >= 0) {
+                        [menu performActionForItemAtIndex:newTab];
+                      }
+                      [menu cancelTracking];
+                    });
+                  }];
+      probe.menuAnswer = NO;
+      probe.popup = nil;
+      [probe.actions removeAllObjects];
+      [contents executeJavascript:@"document.body.innerHTML = '<a id=\"l\" "
+                                  @"href=\"/target\" style=\"display:block;"
+                                  @"height:100vh\">link</a>'; 0"
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success){
+                       }];
+      HostAfter(0.5, ^{
+        Click(host.window, view, NSEventTypeRightMouseDown,
+              NSEventTypeRightMouseUp);
+        HostWaitUntil(8, ^BOOL {
+          return titles != nil && probe.popup != nil;
+        },
+                      ^(BOOL opened) {
+                        BOOL clean = titles.count > 0;
+                        for (NSString* title in titles) {
+                          for (NSString* banned in @[ @"split", @"lens", @"qr code",
+                                                      @"send to", @"reading mode" ]) {
+                            clean &= [title rangeOfString:banned
+                                                  options:NSCaseInsensitiveSearch]
+                                         .location == NSNotFound;
+                          }
+                        }
+                        HostExpect(clean,
+                                   @"the native link menu has no split-view, Lens, "
+                                   @"QR, send-to-devices or reading-mode item (%@)",
+                                   [titles componentsJoinedByString:@" | "]);
+                        HostExpect(opened && probe.popupDisposition == 3 &&
+                                       [probe actionsInRange],
+                                   @"Open Link in New Tab from the native menu "
+                                   @"arrives with disposition 3, every disposition "
+                                   @"in 0...11 (%ld)",
+                                   (long)probe.popupDisposition);
+                        [NSNotificationCenter.defaultCenter removeObserver:tracking];
+                        [probe.popup close];
+                        probe.popup = nil;
+                        next();
+                      });
+      });
+    },
+    ^(dispatch_block_t next) {
       [probe.events removeAllObjects];
       for (NSString* keyPath in KeyPaths()) {
         [contents removeObserver:probe forKeyPath:keyPath];

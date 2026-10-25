@@ -5,6 +5,7 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_internal.h"
+#include "arc/core/arc_navigation_values.h"
 #include "base/strings/sys_string_conversions.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/browser/navigation_controller.h"
@@ -64,7 +65,7 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
     _url = url;
     _referrer = referrer;
     _navigationType = navigationType;
-    _navigationDisposition = disposition;
+    _navigationDisposition = arc::ClampArcDisposition(disposition);
   }
   return self;
 }

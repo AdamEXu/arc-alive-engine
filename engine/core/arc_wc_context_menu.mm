@@ -13,6 +13,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h"
 #include "chrome/browser/ui/tab_contents/chrome_web_contents_menu_helper.h"
 #include "content/public/browser/browser_context.h"
@@ -68,6 +69,49 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         parent_view_(parent_view) {}
 
   ~EngineContextMenu() override { [menu_controller_ cancel]; }
+
+  // Stock leaves out items that need a Chrome browser window or Google
+  // services (runtime-observations.md 13.5). Open Link in Split View opens
+  // with NEW_SPLIT_VIEW, Arc disposition 12 territory, which is a fatal error
+  // in the app (10.5).
+  void RemoveUnsupportedItems() {
+    static constexpr int kRemoved[] = {
+        IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW,
+        IDC_CONTENT_CONTEXT_OPENLINKINPROFILE,
+        IDC_CONTENT_CONTEXT_OPENLINKBOOKMARKAPP,
+        IDC_CONTENT_CONTEXT_OPENLINK_ISOLATED,
+        IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE,
+        IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME,
+        IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH,
+        IDC_CONTENT_CONTEXT_LENS_OVERLAY,
+        IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE,
+        IDC_CONTENT_CONTEXT_GENERATE_QR_CODE,
+        IDC_SEND_TAB_TO_SELF,
+        IDC_CONTENT_CONTEXT_SEND_TAB_TO_SELF_DEVICE1,
+        IDC_CONTENT_CONTEXT_SEND_TAB_TO_SELF_MANAGE_DEVICES,
+        IDC_QRCODE_GENERATOR,
+        IDC_NEW_SPLIT_TAB,
+    };
+    for (int command : kRemoved) {
+      while (std::optional<size_t> index =
+                 menu_model_.GetIndexOfCommandId(command)) {
+        menu_model_.RemoveItemAt(*index);
+      }
+    }
+    for (size_t i = 0; i < menu_model_.GetItemCount();) {
+      bool separator =
+          menu_model_.GetTypeAt(i) == ui::MenuModel::TYPE_SEPARATOR;
+      bool redundant =
+          separator &&
+          (i == 0 || i + 1 == menu_model_.GetItemCount() ||
+           menu_model_.GetTypeAt(i - 1) == ui::MenuModel::TYPE_SEPARATOR);
+      if (redundant) {
+        menu_model_.RemoveItemAt(i);
+      } else {
+        ++i;
+      }
+    }
+  }
 
   void Show() override {
     NSView* view = parent_view_;
@@ -173,6 +217,7 @@ class ContextMenuHolder
         *frame, params, paste_enabled, paste_and_match_style,
         view->GetNativeView().GetNativeNSView());
     menu_->Init();
+    menu_->RemoveUnsupportedItems();
     const ui::SimpleMenuModel& model = menu_->menu_model();
     std::string labels;
     for (size_t i = 0; i < model.GetItemCount(); ++i) {
