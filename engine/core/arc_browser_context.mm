@@ -111,6 +111,10 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
 
 @end
 
+// Category files (for example arc_bookmarks.mm) implement part of the class;
+// tools/gen_api.py stubs every selector no file implements.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
 @implementation ArcBrowserContext {
   // Cleared when ProfileManager destroys the profile; the wrapper then stays
   // messageable but inert.
@@ -362,3 +366,4 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
 #include "arc/gen/stubs/ArcBrowserContext.inc"
 
 @end
+#pragma clang diagnostic pop

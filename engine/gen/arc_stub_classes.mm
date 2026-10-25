@@ -812,29 +812,6 @@
 
 @end
 
-@implementation ArcBookmarkTreeNode
-
-@synthesize nodeType = _nodeType;
-@synthesize isFolder = _isFolder;
-@synthesize isUrl = _isUrl;
-@synthesize nodeID = _nodeID;
-@synthesize uuid = _uuid;
-@synthesize parentNodeID = _parentNodeID;
-@synthesize index = _index;
-@synthesize url = _url;
-@synthesize title = _title;
-@synthesize faviconUrl = _faviconUrl;
-@synthesize dateAdded = _dateAdded;
-@synthesize dateFolderModified = _dateFolderModified;
-@synthesize isValid = _isValid;
-@synthesize liveChildren = _liveChildren;
-
-- (NSArray *)liveChildren {
-  return _liveChildren ?: @[];
-}
-
-@end
-
 @implementation ArcImportSource
 
 @synthesize sourceID = _sourceID;
@@ -865,21 +842,6 @@
     ArcStubLog(self, _cmd);
     _profileName = profileName;
     _name = name;
-  }
-  return self;
-}
-
-@end
-
-@implementation ArcBookmarkImportTargets
-
-@synthesize targetNodeForBookmarkBarBookmarks = _targetNodeForBookmarkBarBookmarks;
-@synthesize targetNodeForOtherBookmarks = _targetNodeForOtherBookmarks;
-
-- (id)initWithBookmarkBarBookmarksTargetNode:(id)bookmarkBarBookmarksTargetNode withOtherBookmarksTargetNode:(id)otherBookmarksTargetNode {
-  self = [super init];
-  if (self) {
-    ArcStubLog(self, _cmd);
   }
   return self;
 }
