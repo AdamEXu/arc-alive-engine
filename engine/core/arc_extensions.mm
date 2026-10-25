@@ -23,10 +23,16 @@
 #include "base/values.h"
 #include "chrome/browser/extensions/api/omnibox/omnibox_api.h"
 #include "chrome/browser/extensions/commands/command_service.h"
+#include "chrome/browser/extensions/context_menu_matcher.h"
+#include "chrome/browser/extensions/menu_manager.h"
 #include "chrome/browser/extensions/error_console/error_console.h"
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
 #include "chrome/browser/extensions/extension_action_runner.h"
 #include "chrome/browser/extensions/extension_util.h"
+#include "base/strings/escape.h"
+#include "content/public/browser/context_menu_params.h"
+#include "extensions/common/api/extension_action/action_info.h"
+#include "ui/menus/simple_menu_model.h"
 #include "chrome/browser/extensions/webstore_install_with_prompt.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_observer.h"
@@ -1447,6 +1453,126 @@ void AddPageAccessItems(NSMenu* menu,
   [menu addItem:[NSMenuItem separatorItem]];
 }
 
+// The extension's chrome.contextMenus items for its action, as Chrome's
+// ExtensionContextMenuModel appends them (runtime-observations.md 11.6).
+class ActionMenuItems : public ui::SimpleMenuModel::Delegate {
+ public:
+  ActionMenuItems(Profile* profile,
+                  const Extension* extension,
+                  content::WebContents* web_contents)
+      : model_(this), web_contents_(web_contents ? web_contents->GetWeakPtr()
+                                                 : nullptr) {
+    extensions::ExtensionAction* action =
+        extensions::ExtensionActionManager::Get(profile)->GetExtensionAction(
+            *extension);
+    std::optional<extensions::ActionInfo::Type> type;
+    if (action) {
+      type = action->action_type();
+    }
+    matcher_ = std::make_unique<extensions::ContextMenuMatcher>(
+        profile, this, &model_,
+        base::BindRepeating(&ActionMenuItems::Matches, type));
+    extensions::MenuManager* manager = extensions::MenuManager::Get(profile);
+    if (manager &&
+        manager->MenuItems(extensions::MenuItem::ExtensionKey(extension->id()))) {
+      int index = 0;
+      matcher_->AppendExtensionItems(
+          extensions::MenuItem::ExtensionKey(extension->id()), std::u16string(),
+          &index, /*is_action_menu=*/true);
+    }
+  }
+
+  ui::SimpleMenuModel* model() { return &model_; }
+
+  bool IsCommandIdChecked(int command_id) const override {
+    return matcher_->IsCommandIdChecked(command_id);
+  }
+  bool IsCommandIdEnabled(int command_id) const override {
+    return matcher_->IsCommandIdEnabled(command_id);
+  }
+  bool IsCommandIdVisible(int command_id) const override {
+    return matcher_->IsCommandIdVisible(command_id);
+  }
+  void ExecuteCommand(int command_id, int event_flags) override {
+    matcher_->ExecuteCommand(command_id, web_contents_.get(), nullptr,
+                             content::ContextMenuParams());
+  }
+
+ private:
+  static bool Matches(std::optional<extensions::ActionInfo::Type> type,
+                      const extensions::MenuItem* item) {
+    if (!type) {
+      return false;
+    }
+    const extensions::MenuItem::ContextList& contexts = item->contexts();
+    using Type = extensions::ActionInfo::Type;
+    return contexts.Contains(extensions::MenuItem::ALL) ||
+           (contexts.Contains(extensions::MenuItem::PAGE_ACTION) &&
+            *type == Type::kPage) ||
+           (contexts.Contains(extensions::MenuItem::BROWSER_ACTION) &&
+            *type == Type::kBrowser) ||
+           (contexts.Contains(extensions::MenuItem::ACTION) &&
+            *type == Type::kAction);
+  }
+
+  ui::SimpleMenuModel model_;
+  std::unique_ptr<extensions::ContextMenuMatcher> matcher_;
+  base::WeakPtr<content::WebContents> web_contents_;
+};
+
+}  // namespace
+
+@interface EngineActionMenuItemsHolder : NSObject
+@end
+
+@implementation EngineActionMenuItemsHolder {
+ @public
+  std::unique_ptr<ActionMenuItems> _items;
+}
+@end
+
+namespace {
+
+void AppendMenuModel(NSMenu* menu,
+                     EngineExtensionMenuTarget* target,
+                     ui::MenuModel* model,
+                     ActionMenuItems* items) {
+  for (size_t i = 0; i < model->GetItemCount(); ++i) {
+    if (!model->IsVisibleAt(i)) {
+      continue;
+    }
+    NSString* title = base::SysUTF16ToNSString(model->GetLabelAt(i));
+    switch (model->GetTypeAt(i)) {
+      case ui::MenuModel::TYPE_SEPARATOR:
+        [menu addItem:[NSMenuItem separatorItem]];
+        break;
+      case ui::MenuModel::TYPE_SUBMENU: {
+        NSMenuItem* item = [menu addItemWithTitle:title
+                                           action:nil
+                                    keyEquivalent:@""];
+        NSMenu* submenu = [[NSMenu alloc] initWithTitle:title];
+        submenu.autoenablesItems = NO;
+        AppendMenuModel(submenu, target, model->GetSubmenuModelAt(i), items);
+        item.submenu = submenu;
+        break;
+      }
+      default: {
+        int command_id = model->GetCommandIdAt(i);
+        dispatch_block_t action = nil;
+        if (model->IsEnabledAt(i)) {
+          action = ^{
+            items->ExecuteCommand(command_id, 0);
+          };
+        }
+        NSMenuItem* item = [target addItemTo:menu title:title action:action];
+        item.state = model->IsItemCheckedAt(i) ? NSControlStateValueOn
+                                               : NSControlStateValueOff;
+        break;
+      }
+    }
+  }
+}
+
 NSMenu* BuildExtensionContextMenu(ArcBrowser* browser,
                                   Profile* profile,
                                   const Extension* extension) {
@@ -1471,6 +1597,16 @@ NSMenu* BuildExtensionContextMenu(ArcBrowser* browser,
   [target addItemTo:menu
               title:base::SysUTF8ToNSString(extension->name())
              action:open_homepage];
+  EngineActionMenuItemsHolder* holder = [[EngineActionMenuItemsHolder alloc] init];
+  holder->_items = std::make_unique<ActionMenuItems>(
+      profile, extension, ActiveWebContents(browser));
+  objc_setAssociatedObject(menu, @selector(addItemTo:title:action:), holder,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  if (holder->_items->model()->GetItemCount()) {
+    [menu addItem:[NSMenuItem separatorItem]];
+    AppendMenuModel(menu, target, holder->_items->model(),
+                    holder->_items.get());
+  }
   [menu addItem:[NSMenuItem separatorItem]];
 
   if (content::WebContents* web_contents = ActiveWebContents(browser)) {
@@ -1528,6 +1664,14 @@ NSMenu* BuildExtensionContextMenu(ArcBrowser* browser,
                 title:l10n_util::GetNSString(IDS_MANAGE_EXTENSION)
                action:^{
                  OpenInNewTab(weakBrowser, manage);
+               }];
+    GURL permissions(base::StrCat(
+        {"chrome://settings/content/siteDetails?site=",
+         base::EscapeQueryParamValue(extension->url().spec(), true)}));
+    [target addItemTo:menu
+                title:l10n_util::GetNSString(IDS_VIEW_WEB_PERMISSIONS)
+               action:^{
+                 OpenInNewTab(weakBrowser, permissions);
                }];
   }
   return menu;
@@ -1669,10 +1813,11 @@ bool ExtensionPopupDidAutoResize(content::WebContents* contents,
   return false;
 }
 
-// runtime-observations.md 10.19: the engine shows the menu itself, at the
-// pointer, and nothing is reported back. The items follow Chrome's
+// runtime-observations.md 10.19 and 11.6: the engine shows the menu itself,
+// at the pointer, and nothing is reported back. The items follow Chrome's
 // ExtensionContextMenuModel, which needs a Chrome Browser and so is not used
-// directly. TODO(arc-alive): spec-questions.md Q90 (stock's item set).
+// directly. TODO(arc-alive): spec-questions.md Q90 (side panel toggle and
+// Inspect popup are not offered).
 void BrowserShowExtensionContextMenu(ArcBrowser* browser, id extensionId) {
   Profile* profile = browser.context.arc_profile;
   std::string extension_id = ExtensionIdFrom(extensionId);

@@ -85,6 +85,15 @@ static void CheckContentSettings(HostDelegate* host, dispatch_block_t next) {
   HostExpect(SettingFor(context, origin, 9).siteSetting == 0,
              @"out-of-range siteSetting is ignored");
 
+  [context setContentSettingsForOrigin:origin withContentSettingTypes:@[ @1 ] withSiteSetting:2];
+  NSArray<ArcSiteSettingInfo*>* location = [context getChangedContentSettingsForOrigin:origin];
+  HostExpect(location.count == 1 && location.firstObject.contentSettingsType == 0 &&
+                 SettingFor(context, origin, 0).siteSetting == 2 &&
+                 SettingFor(context, origin, 1).siteSetting == 2,
+             @"type 1 aliases geolocation, listed once as 0 (%lu entries)",
+             (unsigned long)location.count);
+  [context setContentSettingsForOrigin:origin withContentSettingTypes:@[ @0 ] withSiteSetting:0];
+
   [context setPermissionsForOrigin:origin withPermissionTypes:@[ @16 ] withSiteSetting:1];
   HostExpect(SettingFor(context, origin, 6).siteSetting == 1,
              @"setPermissionsForOrigin: request type 16 (notifications) -> content type 6");

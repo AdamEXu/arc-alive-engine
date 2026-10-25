@@ -54,10 +54,38 @@ static void CheckApplicationHelpers(ArcBrowserApplication* app) {
              @"ArcCpuInfo vendor \"unknown\", architecture \"arm\" (%@, %@)",
              cpu.vendor, cpu.architecture);
 #endif
-  HostExpect([[ArcURLUtilities effectiveTopLevelDomainFromHost:@"a.b.example.co.uk"
-                                     includePrivateRegistries:NO]
-                 isEqualToString:@"example.co.uk"],
-             @"effectiveTopLevelDomainFromHost: gives the registrable domain");
+  NSDictionary<NSString*, NSString*>* suffixes = @{
+    @"a.b.example.co.uk" : @"co.uk",
+    @"www.Example.COM" : @"COM",
+    @"192.168.1.1" : @"",
+    @"localhost" : @"",
+    @"co.uk" : @"",
+  };
+  for (NSString* suffixHost in suffixes) {
+    NSString* suffix =
+        [ArcURLUtilities effectiveTopLevelDomainFromHost:suffixHost
+                                includePrivateRegistries:NO];
+    HostExpect([suffix ?: @"" isEqualToString:suffixes[suffixHost]],
+               @"effectiveTopLevelDomainFromHost: %@ gives the public suffix "
+               @"'%@' (%@)",
+               suffixHost, suffixes[suffixHost], suffix);
+  }
+  HostExpect([[ArcURLUtilities effectiveTopLevelDomainFromHost:@"user.github.io"
+                                     includePrivateRegistries:YES]
+                 isEqualToString:@"github.io"] &&
+                 [[ArcURLUtilities effectiveTopLevelDomainFromHost:@"user.github.io"
+                                          includePrivateRegistries:NO]
+                     isEqualToString:@"io"],
+             @"effectiveTopLevelDomainFromHost: private registries");
+  HostExpect([app getBase64EncodedEncryptionKey] == nil,
+             @"getBase64EncodedEncryptionKey is nil");
+  BOOL policiesUnset = YES;
+  for (NSUInteger policy = 0; policy <= 9; policy++) {
+    NSError* policyError = nil;
+    policiesUnset &=
+        [app.localState getBrowserPolicy:policy error:&policyError] == nil;
+  }
+  HostExpect(policiesUnset, @"getBrowserPolicy:error: nil on an unmanaged Mac");
   HostExpect([[ArcURLUtilities formatHostForDisplay:@"xn--bcher-kva.example"]
                  isEqualToString:@"b\u00fccher.example"],
              @"formatHostForDisplay: decodes IDN");
@@ -111,6 +139,14 @@ HOST_SCENARIO(lifecycle) {
                                        withDelegate:loadDelegate];
   HostExpect(token != nil, @"loadUrl:withDelegate: returns a token");
   [app cancelUrlLoad:nil];
+  LifecycleURLLoadDelegate* headDelegate = [[LifecycleURLLoadDelegate alloc] init];
+  ArcURLLoadConfiguration* headConfiguration =
+      [[ArcURLLoadConfiguration alloc] init];
+  headConfiguration.url = loadConfiguration.url;
+  headConfiguration.method = 1;
+  headConfiguration.cachePolicy = 1;
+  ArcURLLoadCancellationToken* headToken = [app loadUrl:headConfiguration
+                                           withDelegate:headDelegate];
 
   [app loadBrowserContext:@"Default"
                      type:1
@@ -150,6 +186,7 @@ HOST_SCENARIO(lifecycle) {
                                                                         25,
                                                                         ^BOOL {
                                                                           return loadDelegate.finished &&
+                                                                                 headDelegate.finished &&
                                                                                  flagsDelivered &&
                                                                                  histograms.samples;
                                                                         },
@@ -165,6 +202,15 @@ HOST_SCENARIO(lifecycle) {
                                                                               loadDelegate.code,
                                                                               loadDelegate.error,
                                                                               (unsigned long)loadDelegate.bytes);
+                                                                          HostExpect(
+                                                                              headDelegate.finished &&
+                                                                                  (headDelegate.error != 0 ||
+                                                                                   (headDelegate.code > 0 && headDelegate.bytes == 0)),
+                                                                              @"method 1 is HEAD: headers, no body (code %d, error %d, %lu bytes)",
+                                                                              headDelegate.code,
+                                                                              headDelegate.error,
+                                                                              (unsigned long)headDelegate.bytes);
+                                                                          [app cancelUrlLoad:headToken];
                                                                           ArcHistogramSamples* samples = histograms.samples;
                                                                           HostExpect(
                                                                               samples.browserMemoryFootprintMb.value.integerValue > 0 &&

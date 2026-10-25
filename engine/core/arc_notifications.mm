@@ -4,18 +4,30 @@
 
 #import "arc/api/ArcCore.h"
 
+#import <UserNotifications/UserNotifications.h>
+
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/files/file_path.h"
+#include "base/files/file_util.h"
+#include "base/hash/sha1.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/task/thread_pool.h"
+#include "base/uuid.h"
 #include "base/strings/strcat.h"
+#include "base/memory/ref_counted_memory.h"
 #include "base/strings/sys_string_conversions.h"
+#include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/notifications/notification_common.h"
 #include "chrome/browser/notifications/notification_display_service_impl.h"
 #include "chrome/browser/notifications/notification_handler.h"
@@ -25,14 +37,16 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/common/notifications/notification_constants.h"
 #include "chrome/common/notifications/notification_operation.h"
-#include "components/url_formatter/elide_url.h"
+#include "chrome/grit/generated_resources.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/web_contents.h"
 #include "net/base/apple/url_conversions.h"
+#include "ui/base/l10n/l10n_util.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/window_open_disposition.h"
 #include "ui/gfx/image/image.h"
 #include "ui/gfx/image/image_skia.h"
+#include "ui/gfx/image/image_util.h"
 #include "ui/message_center/public/cpp/notification.h"
 #include "url/origin.h"
 
@@ -85,26 +99,123 @@ NSImage* NSImageFrom(const gfx::Image& image) {
   return image.IsEmpty() ? nil : image.ToNSImage();
 }
 
-// Chrome shows the origin as the subtitle of web notifications that carry no
-// context message of their own (notification_utils.cc, macOS).
-std::u16string ContextMessage(const message_center::Notification& notification,
-                              NotificationHandler::Type type) {
-  if (!notification.context_message().empty() ||
-      type == NotificationHandler::Type::EXTENSION ||
-      !notification.origin_url().is_valid()) {
-    return notification.context_message();
+NSString* const kButtonActionPrefix = @"net.arc-alive.notification.button.";
+NSString* const kSettingsActionIdentifier =
+    @"net.arc-alive.notification.settings";
+NSString* const kCategoryPrefix = @"net.arc-alive.notification.category.";
+constexpr NSUInteger kMaxCategories = 64;
+
+// The app copies `category` into its UNNotificationRequest and registers no
+// categories itself, so buttons exist only for categories registered here
+// (runtime-observations.md 11.6). Identical button sets share a category.
+NSString* RegisterCategory(const message_center::Notification& notification) {
+  NSMutableArray<UNNotificationAction*>* actions = [NSMutableArray array];
+  std::string descriptor;
+  for (size_t i = 0; i < notification.buttons().size(); ++i) {
+    const message_center::ButtonInfo& button = notification.buttons()[i];
+    NSString* identifier = [kButtonActionPrefix
+        stringByAppendingString:[NSString stringWithFormat:@"%zu", i]];
+    NSString* title = base::SysUTF16ToNSString(button.title);
+    if (button.placeholder) {
+      [actions addObject:[UNTextInputNotificationAction
+                             actionWithIdentifier:identifier
+                                            title:title
+                                          options:UNNotificationActionOptionNone
+                             textInputButtonTitle:title
+                             textInputPlaceholder:base::SysUTF16ToNSString(
+                                                      *button.placeholder)]];
+    } else {
+      [actions addObject:[UNNotificationAction
+                             actionWithIdentifier:identifier
+                                            title:title
+                                          options:UNNotificationActionOptionNone]];
+    }
+    descriptor += (button.placeholder ? "t:" : "b:") +
+                  base::UTF16ToUTF8(button.title) + "\n" +
+                  base::UTF16ToUTF8(button.placeholder.value_or(u"")) + "\n";
   }
-  return url_formatter::FormatOriginForSecurityDisplay(
-      url::Origin::Create(notification.origin_url()),
-      url_formatter::SchemeDisplay::OMIT_HTTP_AND_HTTPS);
+  if (notification.should_show_settings_button()) {
+    [actions addObject:[UNNotificationAction
+                           actionWithIdentifier:kSettingsActionIdentifier
+                                          title:l10n_util::GetNSString(
+                                                    IDS_NOTIFICATION_BUTTON_SETTINGS)
+                                        options:UNNotificationActionOptionNone]];
+    descriptor += "settings";
+  }
+  if (!actions.count) {
+    return @"";
+  }
+  NSString* identifier = [kCategoryPrefix
+      stringByAppendingString:base::SysUTF8ToNSString(base::HexEncode(
+                                  base::SHA1HashString(descriptor)))];
+  static NSMutableDictionary<NSString*, UNNotificationCategory*>* registered =
+      [NSMutableDictionary dictionary];
+  static NSMutableArray<NSString*>* order = [NSMutableArray array];
+  if (registered[identifier]) {
+    [order removeObject:identifier];
+    [order addObject:identifier];
+    return identifier;
+  }
+  registered[identifier] = [UNNotificationCategory
+      categoryWithIdentifier:identifier
+                     actions:actions
+           intentIdentifiers:@[]
+                     options:UNNotificationCategoryOptionCustomDismissAction];
+  [order addObject:identifier];
+  while (order.count > kMaxCategories) {
+    [registered removeObjectForKey:order.firstObject];
+    [order removeObjectAtIndex:0];
+  }
+  @try {
+    [UNUserNotificationCenter.currentNotificationCenter
+        setNotificationCategories:[NSSet setWithArray:registered.allValues]];
+  } @catch (NSException* exception) {
+    LOG(WARNING) << "notification categories not registered: "
+                 << base::SysNSStringToUTF8(exception.reason ?: @"");
+  }
+  return identifier;
 }
 
-// The values of UNNotificationDefaultActionIdentifier and
-// UNNotificationDismissActionIdentifier.
-NSString* const kDefaultActionIdentifier =
-    @"com.apple.UNNotificationDefaultActionIdentifier";
-NSString* const kDismissActionIdentifier =
-    @"com.apple.UNNotificationDismissActionIdentifier";
+base::FilePath IconDirectory() {
+  return base::FilePath(base::SysNSStringToUTF8(NSTemporaryDirectory()))
+      .Append("net.arc-alive.notification-icons");
+}
+
+std::optional<base::FilePath> WriteIcon(std::vector<uint8_t> png) {
+  base::FilePath directory = IconDirectory();
+  if (!base::CreateDirectory(directory)) {
+    return std::nullopt;
+  }
+  base::FilePath path = directory.Append(
+      base::Uuid::GenerateRandomV4().AsLowercaseString() + ".png");
+  if (!base::WriteFile(path, png)) {
+    return std::nullopt;
+  }
+  return path;
+}
+
+void DeleteIcon(NSURL* url) {
+  if (!url.isFileURL) {
+    return;
+  }
+  base::FilePath path(base::SysNSStringToUTF8(url.path));
+  if (!IconDirectory().IsParent(path)) {
+    return;
+  }
+  base::ThreadPool::PostTask(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+      base::GetDeleteFileCallback(path));
+}
+
+void Deliver(ArcNotification* notification) {
+  id<ArcNotificationCenter> center =
+      [ArcBrowserApplication arc_current].arc_notificationCenter;
+  if (!center || arc::IsShuttingDown() ||
+      Displayed()[notification.arc_key] != notification) {
+    return;
+  }
+  [center display:notification];
+}
 
 class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
  public:
@@ -129,16 +240,46 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
                                                     type:notification_type
                                                  profile:profile
                                                 metadata:metadata.get()];
+    if (ArcNotification* previous = Displayed()[arcNotification.arc_key]) {
+      DeleteIcon(previous.iconURL);
+    }
     Displayed()[arcNotification.arc_key] = arcNotification;
-    [center display:arcNotification];
+    std::optional<std::vector<uint8_t>> png;
+    if (arcNotification.icon) {
+      scoped_refptr<base::RefCountedMemory> bytes =
+          gfx::Image(arcNotification.icon).As1xPNGBytes();
+      if (bytes) {
+        png.emplace(bytes->begin(), bytes->end());
+      }
+    }
+    if (!png || png->empty()) {
+      Deliver(arcNotification);
+      return;
+    }
+    // The app attaches the file at iconURL; it is written off the main
+    // thread before display:.
+    base::ThreadPool::PostTaskAndReplyWithResult(
+        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+        base::BindOnce(&WriteIcon, std::move(*png)),
+        base::BindOnce(
+            [](ArcNotification* target, std::optional<base::FilePath> path) {
+              if (path) {
+                target.iconURL = [NSURL
+                    fileURLWithPath:base::SysUTF8ToNSString(path->value())];
+              }
+              Deliver(target);
+            },
+            arcNotification));
   }
 
   void Close(Profile* profile, const std::string& notification_id) override {
     NSString* identifier = base::SysUTF8ToNSString(notification_id);
     NSString* key = NotificationKey(NotificationProfileKey(profile), identifier);
-    if (!Displayed()[key]) {
+    ArcNotification* displayed = Displayed()[key];
+    if (!displayed) {
       return;
     }
+    DeleteIcon(displayed.iconURL);
     [Displayed() removeObjectForKey:key];
     id<ArcNotificationCenter> center =
         [ArcBrowserApplication arc_current].arc_notificationCenter;
@@ -239,10 +380,8 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
     _context = [ArcBrowserContext arc_contextForProfile:profile];
     _id = base::SysUTF8ToNSString(notification.id());
     _key = NotificationKey(NotificationProfileKey(profile), _id);
-    // TODO(arc-alive): spec-questions.md Q87 (type is taken to be Chromium's
-    // NotificationHandler::Type, which routes the app's response; the local
-    // and qualified context ids, permanent and category are inferred).
-    _type = static_cast<NSInteger>(type);
+    // TODO(arc-alive): spec-questions.md Q97 (context id formats).
+    _type = static_cast<NSInteger>(notification.type());
     _browserContextLocalID =
         base::SysUTF8ToNSString(profile->GetBaseName().value());
     _browserContextQualifiedID = [NSString
@@ -250,8 +389,7 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
                          profile->IsOffTheRecord() ? @"|incognito" : @""];
     _title = base::SysUTF16ToNSString(notification.title());
     _message = base::SysUTF16ToNSString(notification.message());
-    _contextMessage =
-        base::SysUTF16ToNSString(ContextMessage(notification, type));
+    _contextMessage = base::SysUTF16ToNSString(notification.context_message());
     _origin = net::NSURLWithGURL(_originURL);
     GURL document_url = _originURL;
     if (const auto* persistent =
@@ -267,7 +405,7 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
       }
     }
     _documentURL = net::NSURLWithGURL(document_url);
-    _priority = notification.priority();
+    _priority = std::clamp(notification.priority() + 2, 0, 5);
     _progress = notification.progress();
     _progressStatus = base::SysUTF16ToNSString(notification.progress_status());
     _renotify = notification.renotify();
@@ -293,7 +431,7 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
     _smallImage = NSImageFrom(notification.small_image());
     _showSnoozeButton = notification.should_show_snooze_button();
     _showSettingsButton = notification.should_show_settings_button();
-    _category = @"";
+    _category = RegisterCategory(notification);
   }
   return self;
 }
@@ -330,12 +468,13 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
 
 - (void)arc_forget {
   if (Displayed()[_key] == self) {
+    DeleteIcon(_iconURL);
     [Displayed() removeObjectForKey:_key];
   }
 }
 
-// TODO(arc-alive): spec-questions.md Q88 (a negative index is taken to be a
-// click on the notification body, 0... the action buttons).
+// A negative index is a click on the body, 0... the buttons.
+// TODO(arc-alive): spec-questions.md Q88 (stock's body-click index).
 - (void)didClick:(int)click input:(id)input {
   std::optional<int> actionIndex;
   if (click > kNotificationInvalidButtonIndex) {
@@ -393,50 +532,40 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
              byUser:static_cast<bool>(close)];
 }
 
-// TODO(arc-alive): spec-questions.md Q88 (the argument's class is not known;
-// a UNNotificationResponse or a dictionary with "operation", "buttonIndex"
-// and "reply" is accepted).
+// The system's UNNotificationResponse for a request whose category came from
+// RegisterCategory (runtime-observations.md 11.6).
 - (void)didReceiveResponse:(id)response {
-  // A UNNotificationResponse, read without linking UserNotifications.
-  if ([response respondsToSelector:@selector(actionIdentifier)]) {
-    NSString* action = [response valueForKey:@"actionIdentifier"];
-    if ([action isEqualToString:kDismissActionIdentifier]) {
-      [self didClose:YES];
+  if (![response isKindOfClass:[UNNotificationResponse class]]) {
+    return;
+  }
+  NSString* action = [(UNNotificationResponse*)response actionIdentifier];
+  if ([action isEqualToString:UNNotificationDismissActionIdentifier]) {
+    [self didClose:YES];
+    return;
+  }
+  if ([action isEqualToString:kSettingsActionIdentifier]) {
+    [self didClickSettings];
+    return;
+  }
+  NSString* reply = nil;
+  if ([response isKindOfClass:[UNTextInputNotificationResponse class]]) {
+    reply = [(UNTextInputNotificationResponse*)response userText];
+  }
+  int index = kNotificationInvalidButtonIndex;
+  if ([action hasPrefix:kButtonActionPrefix]) {
+    int value = 0;
+    if (base::StringToInt(base::SysNSStringToUTF8([action
+                              substringFromIndex:kButtonActionPrefix.length]),
+                          &value) &&
+        value >= 0 && static_cast<size_t>(value) < _buttons.count) {
+      index = value;
+    } else {
       return;
     }
-    id reply = [response respondsToSelector:@selector(userText)]
-                   ? [response valueForKey:@"userText"]
-                   : nil;
-    int index = kNotificationInvalidButtonIndex;
-    if ([action isKindOfClass:[NSString class]] &&
-        ![action isEqualToString:kDefaultActionIdentifier]) {
-      NSScanner* scanner = [NSScanner scannerWithString:action];
-      [scanner scanUpToCharactersFromSet:NSCharacterSet.decimalDigitCharacterSet
-                              intoString:nil];
-      [scanner scanInt:&index];
-    }
-    [self didClick:index input:reply];
+  } else if (![action isEqualToString:UNNotificationDefaultActionIdentifier]) {
     return;
   }
-  if (![response isKindOfClass:[NSDictionary class]]) {
-    return;
-  }
-  NSDictionary* dictionary = response;
-  NSNumber* operation = dictionary[@"operation"];
-  NSNumber* buttonIndex = dictionary[@"buttonIndex"];
-  switch (static_cast<NotificationOperation>(operation.intValue)) {
-    case NotificationOperation::kClose:
-      [self didClose:YES];
-      break;
-    case NotificationOperation::kSettings:
-      [self didClickSettings];
-      break;
-    default:
-      [self didClick:buttonIndex ? buttonIndex.intValue
-                                 : kNotificationInvalidButtonIndex
-               input:dictionary[@"reply"]];
-      break;
-  }
+  [self didClick:index input:reply];
 }
 
 #include "arc/gen/stubs/ArcNotification.inc"

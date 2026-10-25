@@ -49,9 +49,9 @@ GURL URLFromArgument(id url) {
 // ArcContentSettingsType is Arc's own enum (runtime-observations.md 10.13).
 constexpr auto kArcContentSettingsTypes = std::to_array<ContentSettingsType>({
     ContentSettingsType::GEOLOCATION,
-    // Not a ContentSettingsRegistry type in Chromium 156, so reads report no
-    // rule and writes are ignored. TODO(arc-alive): spec-questions.md Q80.
-    ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
+    // 1 aliases geolocation and is never listed (runtime-observations.md
+    // 11.5).
+    ContentSettingsType::GEOLOCATION,
     ContentSettingsType::MEDIASTREAM_CAMERA,
     ContentSettingsType::CAMERA_PAN_TILT_ZOOM,
     ContentSettingsType::MEDIASTREAM_MIC,
@@ -89,6 +89,7 @@ constexpr auto kArcContentSettingsTypes = std::to_array<ContentSettingsType>({
     ContentSettingsType::LOOPBACK_NETWORK,
 });
 static_assert(kArcContentSettingsTypes.size() == 37);
+constexpr NSUInteger kGeolocationAlias = 1;
 
 bool IsRegistered(ContentSettingsType type) {
   return content_settings::ContentSettingsRegistry::GetInstance()->Get(type);
@@ -277,6 +278,9 @@ NSArray<ArcSiteSettingInfo*>* GetChangedContentSettings(Profile* profile,
   NSString* spec = base::SysUTF8ToNSString(url.spec());
   for (NSUInteger arcType = 0; arcType < kArcContentSettingsTypes.size();
        ++arcType) {
+    if (arcType == kGeolocationAlias) {
+      continue;
+    }
     std::optional<ContentSettingsType> type = ContentTypeFromArcType(arcType);
     if (!type) {
       continue;
@@ -313,8 +317,8 @@ void SetContentSettings(Profile* profile,
   }
 }
 
-// The element type of `permissionTypes` was never observed; its name points
-// at ArcPermissionRequestType. TODO(arc-alive): spec-questions.md Q76.
+// An NSIndexSet whose elements are taken to be ArcPermissionRequestType; the
+// app never calls it (runtime-observations.md 11.5).
 void SetPermissions(Profile* profile,
                     id origin,
                     id permissionTypes,

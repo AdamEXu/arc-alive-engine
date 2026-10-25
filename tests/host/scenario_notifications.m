@@ -102,7 +102,10 @@ static void CheckAppClose(HostDelegate* host, dispatch_block_t done) {
   NSUInteger before = g_notificationsProbe.displayed.count;
   EvaluateWithGesture(
       g_notificationsTab,
-      @"window.second = new Notification('ef second', {body: 'two'});"
+      @"(() => { const c = document.createElement('canvas'); c.width = c.height = 8;"
+      @"c.getContext('2d').fillRect(0, 0, 8, 8);"
+      @"window.second = new Notification('ef second', {body: 'two', "
+      @"icon: c.toDataURL()}); })();"
       @"window.second.onclose = () => { document.title = 'second closed'; };"
       @"0");
   HostWaitUntil(
@@ -113,6 +116,11 @@ static void CheckAppClose(HostDelegate* host, dispatch_block_t done) {
       ^(BOOL shown) {
         HostExpect(shown, @"second notification displayed");
         ArcNotification* second = g_notificationsProbe.displayed.lastObject;
+        HostExpect(second.iconURL.isFileURL &&
+                       [NSFileManager.defaultManager
+                           fileExistsAtPath:second.iconURL.path],
+                   @"page icon written to iconURL before display: (%@)",
+                   second.iconURL);
         [second didClose:YES];
         WaitForTitle(@"second closed", ^(BOOL closed) {
           HostExpect(closed, @"didClose: YES fires the page's onclose (%@)",
@@ -173,12 +181,25 @@ static void CheckDisplay(HostDelegate* host, dispatch_block_t done) {
         HostExpect([notification.origin.absoluteString
                        hasPrefix:@"https://example.com"],
                    @"origin %@", notification.origin);
-        HostExpect(notification.type == 1,
-                   @"page notification type 1 (non-persistent, %ld)",
+        HostExpect(notification.type == 0,
+                   @"message_center type 0 (simple, %ld)",
                    (long)notification.type);
-        HostExpect([notification.contextMessage isEqualToString:@"example.com"],
-                   @"context message is the origin (%@)",
+        HostExpect(notification.priority == 2,
+                   @"priority is message_center default + 2 (%ld)",
+                   (long)notification.priority);
+        HostExpect([notification.contextMessage isEqualToString:@""],
+                   @"context message is the page's raw value (\"%@\")",
                    notification.contextMessage);
+        HostExpect(notification.buttons.count == 0 &&
+                       (notification.showSettingsButton
+                            ? [notification.category
+                                  hasPrefix:@"net.arc-alive.notification.category."]
+                            : [notification.category isEqualToString:@""]),
+                   @"category registered only for the settings action "
+                   @"(settings %d, %@)",
+                   notification.showSettingsButton, notification.category);
+        HostExpect(notification.iconURL == nil, @"no icon: no iconURL (%@)",
+                   notification.iconURL);
         HostExpect(notification.permanent,
                    @"requireInteraction makes it permanent");
         HostExpect(notification.browserContext == host.context,

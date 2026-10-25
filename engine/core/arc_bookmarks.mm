@@ -1,10 +1,12 @@
 #import "arc/core/arc_bookmarks.h"
 
+#import <objc/message.h>
 #import <objc/runtime.h>
 
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 
 #import "arc/core/arc_engine.h"
@@ -32,14 +34,27 @@
 using bookmarks::BookmarkModel;
 using bookmarks::BookmarkNode;
 
-// The observer protocol of addBookmarkModelObserver: is not visible in the
-// app (arccore-interface.md, "Protocols referenced but not visible"); these
-// informal names are sent when the observer responds to them.
-// TODO(arc-alive): spec-questions.md Q78.
+// The app implements none of these (runtime-observations.md 11.6); the
+// names mirror Chromium's BookmarkModelObserver.
 @protocol EngineBookmarkModelObserver <NSObject>
 @optional
 - (void)bookmarkModelLoaded;
-- (void)bookmarkModelChanged;
+- (void)bookmarkNodeAddedToParent:(ArcBookmarkTreeNode*)parent
+                          atIndex:(NSInteger)index
+                      addedByUser:(BOOL)addedByUser;
+- (void)bookmarkNodeMovedFromParent:(ArcBookmarkTreeNode*)oldParent
+                           oldIndex:(NSInteger)oldIndex
+                           toParent:(ArcBookmarkTreeNode*)newParent
+                           newIndex:(NSInteger)newIndex;
+- (void)bookmarkNodeRemovedFromParent:(ArcBookmarkTreeNode*)parent
+                             oldIndex:(NSInteger)oldIndex
+                                 node:(ArcBookmarkTreeNode*)node
+               noLongerBookmarkedURLs:(NSArray<NSURL*>*)urls;
+- (void)bookmarkNodeChanged:(ArcBookmarkTreeNode*)node;
+- (void)bookmarkMetaInfoChanged:(ArcBookmarkTreeNode*)node;
+- (void)bookmarkNodeFaviconChanged:(ArcBookmarkTreeNode*)node;
+- (void)bookmarkNodeChildrenReordered:(ArcBookmarkTreeNode*)node;
+- (void)bookmarkAllUserNodesRemoved:(NSArray<NSURL*>*)urls;
 @end
 
 @interface ArcBookmarkTreeNode ()
@@ -108,8 +123,8 @@ NSDate* DateFromTime(base::Time time) {
 }
 
 // Nodes are named by an ArcBookmarkTreeNode, a UUID (NSUUID or string), or a
-// node id (NSNumber or decimal string).
-// TODO(arc-alive): spec-questions.md Q79.
+// node id (NSNumber or decimal string); the app passes nodes and NSString
+// uuids (runtime-observations.md 11.6).
 const BookmarkNode* ResolveNode(BookmarkModel* model, id value) {
   if (!model || !value) {
     return nullptr;
@@ -169,11 +184,23 @@ std::optional<base::Uuid> NewNodeUuid(id value) {
 - (instancetype)initWithContext:(ArcBrowserContext*)context;
 - (void)addObserver:(id)observer;
 - (void)removeObserver:(id)observer;
-- (void)modelLoaded;
-- (void)modelChanged;
+- (BOOL)wants:(SEL)selector;
+- (ArcBookmarkTreeNode*)nodeFor:(const BookmarkNode*)node;
+- (void)deliver:(SEL)selector
+           with:(void (^)(id<EngineBookmarkModelObserver> observer))send;
 @end
 
 namespace {
+
+NSArray<NSURL*>* URLList(const std::set<GURL>& urls) {
+  NSMutableArray<NSURL*>* list = [NSMutableArray array];
+  for (const GURL& url : urls) {
+    if (NSURL* value = net::NSURLWithGURL(url)) {
+      [list addObject:value];
+    }
+  }
+  return list;
+}
 
 class BookmarkModelBridge : public bookmarks::BookmarkModelObserver {
  public:
@@ -183,54 +210,112 @@ class BookmarkModelBridge : public bookmarks::BookmarkModelObserver {
   }
 
   void BookmarkModelLoaded(bool ids_reassigned) override {
-    [owner_ modelLoaded];
+    [owner_ deliver:@selector(bookmarkModelLoaded)
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 [observer bookmarkModelLoaded];
+               }];
   }
   void BookmarkModelBeingDeleted() override { observation_.Reset(); }
   void BookmarkNodeMoved(const BookmarkNode* old_parent,
                          size_t old_index,
                          const BookmarkNode* new_parent,
                          size_t new_index) override {
-    Changed();
+    SEL selector = @selector
+        (bookmarkNodeMovedFromParent:oldIndex:toParent:newIndex:);
+    if (![owner_ wants:selector]) {
+      return;
+    }
+    ArcBookmarkTreeNode* from = [owner_ nodeFor:old_parent];
+    ArcBookmarkTreeNode* to = [owner_ nodeFor:new_parent];
+    NSInteger from_index = static_cast<NSInteger>(old_index);
+    NSInteger to_index = static_cast<NSInteger>(new_index);
+    [owner_ deliver:selector
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 [observer bookmarkNodeMovedFromParent:from
+                                              oldIndex:from_index
+                                              toParent:to
+                                              newIndex:to_index];
+               }];
   }
   void BookmarkNodeAdded(const BookmarkNode* parent,
                          size_t index,
                          bool added_by_user) override {
-    Changed();
+    SEL selector = @selector(bookmarkNodeAddedToParent:atIndex:addedByUser:);
+    if (![owner_ wants:selector]) {
+      return;
+    }
+    ArcBookmarkTreeNode* folder = [owner_ nodeFor:parent];
+    NSInteger position = static_cast<NSInteger>(index);
+    BOOL by_user = added_by_user;
+    [owner_ deliver:selector
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 [observer bookmarkNodeAddedToParent:folder
+                                             atIndex:position
+                                         addedByUser:by_user];
+               }];
   }
   void BookmarkNodeRemoved(const BookmarkNode* parent,
                            size_t old_index,
                            const BookmarkNode* node,
                            const std::set<GURL>& no_longer_bookmarked,
                            const base::Location& location) override {
-    Changed();
+    SEL selector = @selector
+        (bookmarkNodeRemovedFromParent:oldIndex:node:noLongerBookmarkedURLs:);
+    if (![owner_ wants:selector]) {
+      return;
+    }
+    ArcBookmarkTreeNode* folder = [owner_ nodeFor:parent];
+    ArcBookmarkTreeNode* removed =
+        [[ArcBookmarkTreeNode alloc] initArcWithNode:node context:nil];
+    NSInteger position = static_cast<NSInteger>(old_index);
+    NSArray<NSURL*>* urls = URLList(no_longer_bookmarked);
+    [owner_ deliver:selector
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 [observer bookmarkNodeRemovedFromParent:folder
+                                                oldIndex:position
+                                                    node:removed
+                                  noLongerBookmarkedURLs:urls];
+               }];
   }
-  void BookmarkNodeChanged(const BookmarkNode* node) override { Changed(); }
+  void BookmarkNodeChanged(const BookmarkNode* node) override {
+    SendNode(@selector(bookmarkNodeChanged:), node);
+  }
+  void BookmarkMetaInfoChanged(const BookmarkNode* node) override {
+    SendNode(@selector(bookmarkMetaInfoChanged:), node);
+  }
   void BookmarkNodeFaviconChanged(const BookmarkNode* node) override {
-    Changed();
+    SendNode(@selector(bookmarkNodeFaviconChanged:), node);
   }
   void BookmarkNodeChildrenReordered(const BookmarkNode* node) override {
-    Changed();
-  }
-  void ExtensiveBookmarkChangesBeginning() override { ++extensive_changes_; }
-  void ExtensiveBookmarkChangesEnded() override {
-    if (extensive_changes_ > 0 && --extensive_changes_ == 0) {
-      Changed();
-    }
+    SendNode(@selector(bookmarkNodeChildrenReordered:), node);
   }
   void BookmarkAllUserNodesRemoved(const std::set<GURL>& removed_urls,
                                    const base::Location& location) override {
-    Changed();
+    SEL selector = @selector(bookmarkAllUserNodesRemoved:);
+    if (![owner_ wants:selector]) {
+      return;
+    }
+    NSArray<NSURL*>* urls = URLList(removed_urls);
+    [owner_ deliver:selector
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 [observer bookmarkAllUserNodesRemoved:urls];
+               }];
   }
 
  private:
-  void Changed() {
-    if (extensive_changes_ == 0) {
-      [owner_ modelChanged];
+  void SendNode(SEL selector, const BookmarkNode* node) {
+    if (![owner_ wants:selector]) {
+      return;
     }
+    ArcBookmarkTreeNode* value = [owner_ nodeFor:node];
+    [owner_ deliver:selector
+               with:^(id<EngineBookmarkModelObserver> observer) {
+                 ((void (*)(id, SEL, ArcBookmarkTreeNode*))objc_msgSend)(
+                     observer, selector, value);
+               }];
   }
 
   __weak EngineBookmarkObservers* owner_;
-  int extensive_changes_ = 0;
   base::ScopedObservation<BookmarkModel, bookmarks::BookmarkModelObserver>
       observation_{this};
 };
@@ -241,7 +326,6 @@ class BookmarkModelBridge : public bookmarks::BookmarkModelObserver {
   __weak ArcBrowserContext* _context;
   NSHashTable* _observers;
   std::unique_ptr<BookmarkModelBridge> _bridge;
-  BOOL _notificationPending;
 }
 
 - (instancetype)initWithContext:(ArcBrowserContext*)context {
@@ -267,40 +351,41 @@ class BookmarkModelBridge : public bookmarks::BookmarkModelObserver {
   [_observers removeObject:observer];
 }
 
-- (void)modelLoaded {
+- (BOOL)wants:(SEL)selector {
   if (arc::IsShuttingDown()) {
-    return;
+    return NO;
   }
-  for (id<EngineBookmarkModelObserver> observer in _observers.allObjects) {
-    if ([observer respondsToSelector:@selector(bookmarkModelLoaded)]) {
-      [observer bookmarkModelLoaded];
+  for (id observer in _observers.allObjects) {
+    if ([observer respondsToSelector:selector]) {
+      return YES;
     }
   }
+  return NO;
 }
 
-// Coalesced so that a burst of model changes (one per node) reaches the app
-// as one notification.
-- (void)modelChanged {
-  if (_notificationPending) {
+- (ArcBookmarkTreeNode*)nodeFor:(const BookmarkNode*)node {
+  return node ? [[ArcBookmarkTreeNode alloc] initArcWithNode:node
+                                                     context:_context]
+              : nil;
+}
+
+- (void)deliver:(SEL)selector
+           with:(void (^)(id<EngineBookmarkModelObserver> observer))send {
+  if (![self wants:selector]) {
     return;
   }
-  _notificationPending = YES;
   __weak EngineBookmarkObservers* weakSelf = self;
   ArcPostToMain(^{
-    [weakSelf notifyChanged];
-  });
-}
-
-- (void)notifyChanged {
-  _notificationPending = NO;
-  if (arc::IsShuttingDown()) {
-    return;
-  }
-  for (id<EngineBookmarkModelObserver> observer in _observers.allObjects) {
-    if ([observer respondsToSelector:@selector(bookmarkModelChanged)]) {
-      [observer bookmarkModelChanged];
+    EngineBookmarkObservers* strongSelf = weakSelf;
+    if (!strongSelf || arc::IsShuttingDown()) {
+      return;
     }
-  }
+    for (id observer in strongSelf->_observers.allObjects) {
+      if ([observer respondsToSelector:selector]) {
+        send(observer);
+      }
+    }
+  });
 }
 
 @end

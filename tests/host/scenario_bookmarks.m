@@ -1,17 +1,40 @@
 // Bookmarks (arccore-interface.md, Profiles area): tree, add, rename, edit,
 // move, remove, isBookmarked:, clearBookmarks, live node wrappers and the
-// informal observer (spec-questions.md Q78).
+// observer, which gets only the Chromium-named callbacks it implements
+// (runtime-observations.md 11.6).
 
 #import "host.h"
 
 @interface BookmarksProbe : NSObject
-@property(nonatomic) NSUInteger changes;
+@property(nonatomic) NSUInteger added;
+@property(nonatomic) NSUInteger removed;
+@property(nonatomic) BOOL argumentsTyped;
 @end
 
 @implementation BookmarksProbe
 
-- (void)bookmarkModelChanged {
-  ++self.changes;
+- (instancetype)init {
+  if ((self = [super init])) {
+    _argumentsTyped = YES;
+  }
+  return self;
+}
+
+- (void)bookmarkNodeAddedToParent:(id)parent
+                          atIndex:(NSInteger)index
+                      addedByUser:(BOOL)addedByUser {
+  ++self.added;
+  self.argumentsTyped &= [parent isKindOfClass:[ArcBookmarkTreeNode class]] && index >= 0;
+}
+
+- (void)bookmarkNodeRemovedFromParent:(id)parent
+                             oldIndex:(NSInteger)oldIndex
+                                 node:(id)node
+               noLongerBookmarkedURLs:(id)urls {
+  ++self.removed;
+  self.argumentsTyped &= [parent isKindOfClass:[ArcBookmarkTreeNode class]] &&
+                         [node isKindOfClass:[ArcBookmarkTreeNode class]] &&
+                         [urls isKindOfClass:[NSArray class]];
 }
 
 @end
@@ -117,8 +140,10 @@ HOST_SCENARIO(bookmarks) {
                @"removing a removed bookmark fails");
 
     HostAfter(0.3, ^{
-      HostExpect(probe.changes > 0, @"observer bookmarkModelChanged sent (%lu)",
-                 (unsigned long)probe.changes);
+      HostExpect(probe.added > 0 && probe.removed > 0 && probe.argumentsTyped,
+                 @"observer gets bookmarkNodeAdded/Removed with node arguments "
+                 @"(%lu added, %lu removed); unimplemented callbacks are skipped",
+                 (unsigned long)probe.added, (unsigned long)probe.removed);
       [context clearBookmarks];
       ArcBookmarkTreeNode* clearedBar = BookmarkBar(context);
       HostExpect(clearedBar.liveChildren.count == 0 && !folder.isValid,

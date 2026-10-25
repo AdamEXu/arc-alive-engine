@@ -14,6 +14,10 @@
 @property(nonatomic, copy) NSString* onCompleteLanguage;
 @property(nonatomic) int error;
 @property(nonatomic) int onError;
+@property(nonatomic) BOOL translateEnabled;
+@property(nonatomic, copy) NSString* determinedTarget;
+@property(nonatomic) BOOL bubbleShown;
+@property(nonatomic) NSMutableArray<NSString*>* order;
 @end
 
 @implementation TranslateProbe
@@ -22,6 +26,7 @@
   if ((self = [super init])) {
     _error = -1;
     _onError = -1;
+    _order = [NSMutableArray array];
   }
   return self;
 }
@@ -34,6 +39,8 @@
   HostLog(@"<- didDetermineSourceLanguage: %@ enabled %d target %@",
           determineSourceLanguage, translateEnabled, targetLanguage);
   self.sourceLanguage = determineSourceLanguage;
+  self.translateEnabled = translateEnabled;
+  self.determinedTarget = targetLanguage;
 }
 
 - (void)webContents:(ArcWebContents*)webContents
@@ -42,6 +49,7 @@
   HostLog(@"<- showTranslateBubble: %@ withTargetLanguage: %@", translateBubble,
           targetLanguage);
   self.offeredTarget = targetLanguage;
+  self.bubbleShown = YES;
 }
 
 - (void)webContentsShowTranslateInProgress:(ArcWebContents*)progress {
@@ -53,22 +61,26 @@
     showTranslateComplete:(NSString*)translateComplete {
   HostLog(@"<- showTranslateComplete: %@", translateComplete);
   self.completeLanguage = translateComplete;
+  [self.order addObject:@"showComplete"];
 }
 
 - (void)webContents:(ArcWebContents*)webContents
     onTranslateCompleteToLanguage:(NSString*)language {
   self.onCompleteLanguage = language;
+  [self.order addObject:@"onComplete"];
 }
 
 - (void)webContents:(ArcWebContents*)webContents
     showTranslateError:(int)translateError {
   HostLog(@"<- showTranslateError: %d", translateError);
   self.error = translateError;
+  [self.order addObject:@"showError"];
 }
 
 - (void)webContents:(ArcWebContents*)webContents
     onTranslateError:(int)translateError {
   self.onError = translateError;
+  [self.order addObject:@"onError"];
 }
 
 @end
@@ -196,6 +208,16 @@ HOST_SCENARIO(translate) {
                 original = r;
                 HostExpect([original containsString:@"village"],
                            @"French page text read");
+                BOOL keyed = getenv("GOOGLE_API_KEY") != NULL;
+                if (!keyed) {
+                  HostExpect(!probe.translateEnabled &&
+                                 [probe.determinedTarget isEqualToString:@""],
+                             @"without an API key: isTranslateEnabled NO, "
+                             @"targetLanguage empty (%d, '%@')",
+                             probe.translateEnabled, probe.determinedTarget);
+                  HostExpect(!probe.bubbleShown,
+                             @"without an API key: no translate bubble");
+                }
                 [contents translateToTargetLanguage:@"English"];
                 HostWaitUntil(
                     40,
@@ -206,6 +228,17 @@ HOST_SCENARIO(translate) {
                       HostExpect(finished,
                                  @"translate completes or reports an error");
                       if (probe.error >= 0) {
+                        HostExpect([probe.order isEqualToArray:@[
+                                     @"showError", @"onError"
+                                   ]],
+                                   @"showTranslateError: before "
+                                   @"onTranslateError: (%@)",
+                                   [probe.order componentsJoinedByString:@","]);
+                        if (!keyed) {
+                          HostExpect(probe.error == 2 && probe.onError == 2,
+                                     @"without an API key: error 2 (%d)",
+                                     probe.error);
+                        }
                         HostExpect(probe.error > 0 && probe.error < 11 &&
                                        probe.onError == probe.error,
                                    @"translate error %d delivered to both "
@@ -217,6 +250,12 @@ HOST_SCENARIO(translate) {
                       }
                       HostExpect(probe.inProgress,
                                  @"webContentsShowTranslateInProgress: sent");
+                      HostExpect([probe.order isEqualToArray:@[
+                                   @"showComplete", @"onComplete"
+                                 ]],
+                                 @"showTranslateComplete: before "
+                                 @"onTranslateCompleteToLanguage: (%@)",
+                                 [probe.order componentsJoinedByString:@","]);
                       HostExpect([probe.completeLanguage isEqualToString:@"English"] &&
                                      [probe.onCompleteLanguage
                                          isEqualToString:@"English"],

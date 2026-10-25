@@ -4,6 +4,7 @@
 #import <ImageIO/ImageIO.h>
 #include <sys/sysctl.h>
 
+#include <array>
 #include <map>
 #include <set>
 #include <memory>
@@ -280,37 +281,23 @@ int SysctlInt(const char* name) {
   return value;
 }
 
-// Out-of-band loads (arccore-interface.md, "Out-of-band URL loading").
-// TODO(arc-alive): spec-questions.md Q68 (raw values of `method` and
-// `cachePolicy`, and the unit of didProgress:withProgress:).
+// Out-of-band loads (arccore-interface.md, "Out-of-band URL loading"; values
+// in runtime-observations.md 11.4).
 const char* MethodName(NSUInteger method) {
   switch (method) {
     case 1:
-      return "POST";
-    case 2:
-      return "PUT";
-    case 3:
-      return "DELETE";
-    case 4:
       return "HEAD";
-    case 5:
-      return "PATCH";
+    case 2:
+      return "POST";
+    case 3:
+      return "PUT";
     default:
       return "GET";
   }
 }
 
 int LoadFlagsForCachePolicy(NSUInteger cache_policy) {
-  switch (cache_policy) {
-    case 1:
-      return net::LOAD_BYPASS_CACHE;
-    case 2:
-      return net::LOAD_SKIP_CACHE_VALIDATION;
-    case 3:
-      return net::LOAD_ONLY_FROM_CACHE | net::LOAD_SKIP_CACHE_VALIDATION;
-    default:
-      return net::LOAD_NORMAL;
-  }
+  return cache_policy == 1 ? net::LOAD_BYPASS_CACHE : net::LOAD_NORMAL;
 }
 
 bool IsLocalRequest(const GURL& url) {
@@ -391,8 +378,6 @@ class URLLoad : public network::SimpleURLLoaderStreamConsumer {
         &URLLoad::OnRedirect, base::Unretained(this)));
     loader_->SetOnResponseStartedCallback(
         base::BindOnce(&URLLoad::OnResponseStarted, base::Unretained(this)));
-    loader_->SetOnDownloadProgressCallback(base::BindRepeating(
-        &URLLoad::OnDownloadProgress, base::Unretained(this)));
     loader_->DownloadAsStream(factory.get(), this);
   }
 
@@ -444,19 +429,7 @@ class URLLoad : public network::SimpleURLLoaderStreamConsumer {
 
   void OnResponseStarted(const GURL& final_url,
                          const network::mojom::URLResponseHead& response_head) {
-    content_length_ = response_head.content_length;
     SendHeaders(final_url, response_head);
-  }
-
-  void OnDownloadProgress(uint64_t current) {
-    if (content_length_ <= 0 ||
-        ![delegate_ respondsToSelector:@selector(didProgress:withProgress:)]) {
-      return;
-    }
-    int percent = static_cast<int>(
-        std::min<uint64_t>(100, current * 100 / content_length_));
-    [delegate_ didProgress:base::SysUTF8ToNSString(request_id_)
-              withProgress:percent];
   }
 
   void SendHeaders(const GURL& url,
@@ -507,7 +480,6 @@ class URLLoad : public network::SimpleURLLoaderStreamConsumer {
   id<ArcURLLoadDelegate> delegate_;
   const bool stream_;
   const bool follow_redirects_;
-  int64_t content_length_ = -1;
   std::string buffer_;
   std::unique_ptr<network::SimpleURLLoader> loader_;
 };
@@ -590,9 +562,13 @@ void StartAppMiscObservers() {
 
 @implementation ArcBrowserApplication (AppMisc)
 
+// No app consumer; key material is never exposed (runtime-observations.md
+// 11.4).
+- (id)getBase64EncodedEncryptionKey {
+  return nil;
+}
+
 // Stock delivered an empty array (runtime-observations.md 7.3).
-// TODO(arc-alive): spec-questions.md Q67 (whether chrome://flags entries
-// belong in it).
 - (void)getNonDefaultFlags:(void (^)(NSArray*))nonDefaultFlags {
   void (^completion)(NSArray*) = [nonDefaultFlags copy];
   ArcPostCompletion(completion, ^{
@@ -629,8 +605,9 @@ void StartAppMiscObservers() {
 }
 
 // Stock passed an empty array (runtime-observations.md 7.5).
-// TODO(arc-alive): spec-questions.md Q69 (what the excluded domains are
-// excluded from).
+// Host exclusions of the native ad blocker (runtime-observations.md 11.4),
+// which arc-alive does not have. TODO(arc-alive): spec-questions.md Q69 (match
+// rule).
 - (void)setExcludedDomains:(id)excludedDomains {
   g_excluded_domains =
       [excludedDomains isKindOfClass:[NSArray class]] ? [excludedDomains copy]
@@ -774,21 +751,75 @@ void StartAppMiscObservers() {
 
 @end
 
+@implementation ArcLocalState
+
+#include "arc/gen/stubs/ArcLocalState.inc"
+
+// Dia enterprise policies (runtime-observations.md 11.4), read from the app's
+// managed preferences; anything unset, unmanaged or of the wrong class is nil.
+- (id)getBrowserPolicy:(NSUInteger)browserPolicy error:(NSError**)error {
+  struct Policy {
+    CFStringRef key;
+    Class type;
+  };
+  const std::array<Policy, 9> kPolicies = {{
+      {CFSTR("DiaAIRestrictedDomains"), [NSArray class]},
+      {CFSTR("DiaAIRestrictedDomainsExceptions"), [NSArray class]},
+      {CFSTR("DiaEnforceAutomaticUpdates"), [NSNumber class]},
+      {CFSTR("DiaAIRestrictedFileTypes"), [NSArray class]},
+      {CFSTR("DiaManagedUpdatesDeferralLimit"), [NSNumber class]},
+      {CFSTR("DiaMinimumVersion"), [NSString class]},
+      {CFSTR("DiaRestrictLoginDomains"), [NSArray class]},
+      {CFSTR("DiaSyncEscrowPublicKey"), [NSString class]},
+      {CFSTR("DiaUpdateAfter"), [NSNumber class]},
+  }};
+  if (error) {
+    *error = nil;
+  }
+  if (browserPolicy >= kPolicies.size()) {
+    return nil;
+  }
+  const Policy& policy = kPolicies[browserPolicy];
+  if (!CFPreferencesAppValueIsForced(policy.key,
+                                     kCFPreferencesCurrentApplication)) {
+    return nil;
+  }
+  id value = CFBridgingRelease(
+      CFPreferencesCopyAppValue(policy.key, kCFPreferencesCurrentApplication));
+  if (![value isKindOfClass:policy.type]) {
+    return nil;
+  }
+  if ([value isKindOfClass:[NSArray class]]) {
+    for (id item in (NSArray*)value) {
+      if (![item isKindOfClass:[NSString class]]) {
+        return nil;
+      }
+    }
+  }
+  return value;
+}
+
+@end
+
 @implementation ArcURLUtilities
 
 #include "arc/gen/stubs/ArcURLUtilities.inc"
 
-// The registrable domain (eTLD+1); hosts without one (IP addresses, single
-// labels, bare registries) are returned unchanged.
-// TODO(arc-alive): spec-questions.md Q70 (eTLD+1 or the public suffix itself).
+// The public suffix itself, in the host's own case; @"" for IP addresses,
+// single labels and registries (runtime-observations.md 11.4).
 + (NSString*)effectiveTopLevelDomainFromHost:(NSString*)host
                     includePrivateRegistries:(BOOL)includePrivateRegistries {
-  std::string value = base::SysNSStringToUTF8(host ?: @"");
-  std::string domain = net::registry_controlled_domains::GetDomainAndRegistry(
-      value, includePrivateRegistries
-                 ? net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES
-                 : net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
-  return domain.empty() ? (host ?: @"") : base::SysUTF8ToNSString(domain);
+  std::u16string value = base::SysNSStringToUTF16(host ?: @"");
+  std::optional<std::u16string_view> registry =
+      net::registry_controlled_domains::PermissiveGetHostRegistry(
+          value, net::registry_controlled_domains::EXCLUDE_UNKNOWN_REGISTRIES,
+          includePrivateRegistries
+              ? net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES
+              : net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
+  if (!registry || registry->empty() || registry->size() == value.size()) {
+    return @"";
+  }
+  return base::SysUTF16ToNSString(*registry);
 }
 
 + (NSString*)formatHostForDisplay:(NSString*)display {
@@ -873,6 +904,9 @@ void StartAppMiscObservers() {
 
 @end
 
+// simulateLowBatteryStateForDuration: is in arc_app_services.mm.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
 @implementation ArcPerformanceController
 
 #include "arc/gen/stubs/ArcPerformanceController.inc"
@@ -884,6 +918,7 @@ void StartAppMiscObservers() {
 }
 
 @end
+#pragma clang diagnostic pop
 
 @implementation ArcCrashKeysReporter
 

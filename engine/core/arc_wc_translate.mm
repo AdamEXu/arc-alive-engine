@@ -22,6 +22,7 @@
 #include "components/translate/core/browser/translate_step.h"
 #include "components/translate/core/common/translate_errors.h"
 #include "content/public/browser/web_contents.h"
+#include "google_apis/google_api_keys.h"
 #include "net/base/network_change_notifier.h"
 #include "ui/base/l10n/l10n_util.h"
 
@@ -114,10 +115,11 @@ class EngineTranslateBubbleFactory : public TranslateBubbleFactory {
     NSString* source = LanguageName(source_language);
     NSString* target = LanguageName(target_language);
     int error = static_cast<int>(error_type);
-    // TODO(arc-alive): spec-questions.md Q56 (both the show* and the on*
-    // callbacks are sent for completion and errors).
     switch (step) {
       case translate::TRANSLATE_STEP_BEFORE_TRANSLATE: {
+        if (!TranslateKeyConfigured()) {
+          break;
+        }
         PostToUIDelegate(wrapper, ^(ArcWebContents* contents,
                                     id<ArcWebContentsUIDelegate> delegate) {
           if ([delegate respondsToSelector:@selector
@@ -177,6 +179,10 @@ class EngineTranslateBubbleFactory : public TranslateBubbleFactory {
 
 }  // namespace
 
+bool TranslateKeyConfigured() {
+  return google_apis::HasAPIKeyConfigured();
+}
+
 void InstallTranslateUI() {
   static base::NoDestructor<EngineTranslateBubbleFactory> factory;
   TranslateBubbleFactory::SetFactory(factory.get());
@@ -209,13 +215,14 @@ void InstallTranslateUI() {
   if (source.empty()) {
     source = language_detection::kUnknownLanguageCode;
   }
-  // Chromium refuses to translate offline and in builds without a Google API
-  // key; TranslatePage would then never finish, so report it as an error.
-  if (!manager->CanManuallyTranslate()) {
+  // TranslatePage never finishes when Chromium refuses to translate (offline,
+  // no API key), so that is reported as an error (runtime-observations.md
+  // 11.4: error 2 without a key).
+  if (!arc::TranslateKeyConfigured() || !manager->CanManuallyTranslate()) {
     TranslateBubbleFactory::Show(
         nullptr, self.arc_webContents, translate::TRANSLATE_STEP_TRANSLATE_ERROR,
         source, target,
-        net::NetworkChangeNotifier::IsOffline()
+        arc::TranslateKeyConfigured() && net::NetworkChangeNotifier::IsOffline()
             ? translate::TranslateErrors::NETWORK
             : translate::TranslateErrors::INITIALIZATION_ERROR,
         /*is_user_gesture=*/true);

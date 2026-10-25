@@ -16,3 +16,7 @@ Not affiliated with or endorsed by The Browser Company. arc-alive ships no Arc c
 - `scripts/build.sh` builds `ArcCore.framework` (`build/args.gn`), `scripts/package.sh` signs a copy into `out/dist/`.
 - `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`).
 - `spec-questions.md`: questions for the spec team, referenced from TODOs in the code.
+
+## Translation
+
+arc-alive ships no Google API key, so page translation is off by default (the engine reports translation as unavailable and the app shows no translate UI). To enable it with your own key, either set `GOOGLE_API_KEY` in the environment Arc is launched with, or store it in Arc's defaults domain before launch: `defaults write company.thebrowser.Browser arcAliveGoogleAPIKey <key>`. An environment variable wins over the defaults key.
