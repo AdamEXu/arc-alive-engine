@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><title>Document PiP</title></head>
+<body>
+<script>
+window.keys = 0;
+window.pipState = 'none';
+document.addEventListener('keydown', () => {
+  window.keys++;
+  if (window.pipState !== 'none') return;
+  window.pipState = 'requested';
+  documentPictureInPicture.requestWindow({width: 400, height: 300}).then(
+      w => { window.pipState = 'opened'; },
+      e => { window.pipState = 'error: ' + e; });
+});
+</script>
+</body></html>

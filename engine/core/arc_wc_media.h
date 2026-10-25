@@ -7,6 +7,7 @@
 
 #import "arc/api/ArcCore.h"
 
+#include <memory>
 #include <vector>
 
 namespace content {
@@ -29,6 +30,14 @@ class EngineVideoOverlayWindow;
 content::PictureInPictureResult MediaEnterPictureInPicture(
     content::WebContents* web_contents);
 void MediaExitPictureInPicture(content::WebContents* web_contents);
+
+// WebContentsDelegate::AddNewContents with NEW_PICTURE_IN_PICTURE: reports
+// the Document Picture-in-Picture window as an engine-created browser of type
+// 3 with browserCreateParams.pipSize (runtime-observations.md 11.3). Returns
+// the child contents, or nullptr when it was refused.
+content::WebContents* MediaAddDocumentPictureInPicture(
+    ArcWebContents* opener,
+    std::unique_ptr<content::WebContents> child);
 
 // Makes Chrome create EngineVideoOverlayWindow instead of its views window
 // (chromium-patches/0060). Idempotent.
@@ -65,6 +74,9 @@ void InstallVideoOverlayWindowFactory();
     (ArcWebContentsMediaSessionPiPController*)controller;
 - (void)arc_pipControllerGone:
     (ArcWebContentsMediaSessionPiPController*)controller;
+// webContentsClosePiP: while the owner is being closed, before
+// webContentsPiPControllerDestroyed:.
+- (void)arc_sendClosePiPNow;
 // Sends `callback` to the delegate, ordered with the owner's other callbacks.
 - (void)arc_emitToDelegate:
     (void (^)(ArcWebContents* owner,

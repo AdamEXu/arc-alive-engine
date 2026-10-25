@@ -17,12 +17,15 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "cc/layers/deadline_policy.h"
-#include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
+#include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
+#import "arc/core/arc_br_browser.h"
+#import "arc/core/arc_engine.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "content/public/browser/context_factory.h"
 #include "content/public/browser/overlay_window.h"
 #include "content/public/browser/video_picture_in_picture_window_controller.h"
 #include "content/public/browser/web_contents.h"
+#include "third_party/blink/public/mojom/picture_in_picture_window_options/picture_in_picture_window_options.mojom.h"
 #include "services/media_session/public/cpp/media_image.h"
 #include "services/media_session/public/cpp/media_position.h"
 #include "services/media_session/public/mojom/media_session.mojom.h"
@@ -42,7 +45,6 @@
 #include "ui/gfx/mac/coordinate_conversion.h"
 #include "ui/gfx/native_ui_types.h"
 
-using media_session::mojom::MediaSessionAction;
 
 // Defined in chromium-patches/0060 (video_overlay_window_views.cc).
 void SetEmbedderVideoOverlayWindowFactory(
@@ -53,7 +55,23 @@ namespace {
 
 constexpr CGFloat kDefaultPiPExtent = 400;
 
-enum class PiPButton { kBackToTab, kClose, kSettings };
+// runtime-observations.md 11.3: Arc's own PiP feature enum.
+enum PiPFeature : NSUInteger {
+  kFeatureCameraOn = 0,
+  kFeatureHangUp = 1,
+  kFeatureMicrophoneMuted = 2,
+  kFeatureNextTrack = 3,
+  kFeaturePlayPause = 4,
+  kFeaturePreviousTrack = 5,
+  kFeatureSkipAd = 6,
+  kFeatureToggleCamera = 7,
+  kFeatureToggleMicrophone = 8,
+  kFeatureNextSlide = 9,
+  kFeaturePreviousSlide = 10,
+  kFeatureCount = 11,
+};
+
+constexpr NSInteger kBrowserTypePictureInPicture = 3;
 
 }  // namespace
 
@@ -61,16 +79,16 @@ enum class PiPButton { kBackToTab, kClose, kSettings };
 - (instancetype)initEngineWithWindow:(arc::EngineVideoOverlayWindow*)window;
 @property(nonatomic, readonly) CALayer* engine_compositorLayer;
 - (void)engine_detach;
-- (void)engine_setSettingsButtonVisible:(BOOL)visible;
 @end
 
 namespace arc {
 
-// The overlay window Chromium's PiP controller drives. Arc hosts the PiP
-// window itself, so this only owns the video surface (EnginePiPVideoView,
-// handed to the app as -[ArcWebContentsMediaSessionPiPController videoView])
-// and turns the controller's calls into ArcWebContentsMediaSessionDelegate
-// callbacks.
+// The overlay window Chromium's PiP controller drives, one per contents and
+// reused for every PiP session (runtime-observations.md 11.3). Arc hosts the
+// PiP window and draws every control itself, so this only owns the bare video
+// surface (EnginePiPVideoView, handed to the app as
+// -[ArcWebContentsMediaSessionPiPController videoView]) and turns the
+// controller's calls into ArcWebContentsMediaSessionDelegate callbacks.
 class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
                                  public ui::AcceleratedWidgetMacNSView {
  public:
@@ -99,7 +117,6 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   EngineVideoOverlayWindow& operator=(const EngineVideoOverlayWindow&) = delete;
 
   ~EngineVideoOverlayWindow() override {
-    SendClose();
     [pip_controller_ arc_windowDestroyed];
     [session_ arc_pipControllerGone:pip_controller_];
     [view_ engine_detach];
@@ -120,20 +137,19 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   // content::VideoOverlayWindow:
   bool IsActive() const override { return view_.window.isKeyWindow; }
 
+  // Only reached when the contents is destroyed, after the owner is closed.
   void Close() override {
     visible_ = false;
-    SendClose();
+    UpdateCompositor();
+    if (close_sent_ || IsShuttingDown()) {
+      return;
+    }
+    close_sent_ = true;
+    [session_ arc_sendClosePiPNow];
   }
 
   void ShowInactive() override {
     visible_ = true;
-    close_sent_ = false;
-    content::WebContents* contents = controller_->GetWebContents();
-    auto* auto_pip =
-        contents ? AutoPictureInPictureTabHelper::FromWebContents(contents)
-                 : nullptr;
-    [view_ engine_setSettingsButtonVisible:auto_pip &&
-                                           auto_pip->IsInAutoPictureInPicture()];
     UpdateCompositor();
     Send(^(ArcWebContents* owner, id<ArcWebContentsMediaSessionDelegate> d) {
       if ([d respondsToSelector:@selector(webContentsShowPiP:)]) {
@@ -142,13 +158,6 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
     });
   }
 
-  // Chromium hides the window only when the PiP session ends
-  // (VideoPictureInPictureWindowController::Close), so the window is then
-  // destroyed too and the next session gets a new controller. Destruction is
-  // posted: Close() still has to finish the session with its own
-  // should_pause_video.
-  // TODO(arc-alive): spec-questions.md Q54 (when stock sends
-  // webContentsHidePiP: rather than webContentsClosePiP:).
   void Hide() override {
     if (!visible_) {
       return;
@@ -160,9 +169,6 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
         [d webContentsHidePiP:owner];
       }
     });
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(&EngineVideoOverlayWindow::DestroyIfHidden,
-                                  weak_factory_.GetWeakPtr()));
   }
 
   bool IsVisible() const override { return visible_; }
@@ -202,41 +208,40 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
     });
   }
 
-  // TODO(arc-alive): spec-questions.md Q54 (numbering of
-  // pipFeatureStateChanged:; the MediaSessionAction of the control whose
-  // availability changed is sent, turnedOn = available).
   void SetPlayPauseButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kPlay, is_visible);
+    SendFeature(kFeaturePlayPause, is_visible);
   }
   void SetSkipAdButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kSkipAd, is_visible);
+    SendFeature(kFeatureSkipAd, is_visible);
   }
   void SetNextTrackButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kNextTrack, is_visible);
+    SendFeature(kFeatureNextTrack, is_visible);
   }
   void SetPreviousTrackButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kPreviousTrack, is_visible);
+    SendFeature(kFeaturePreviousTrack, is_visible);
   }
-  void SetHidePictureInPictureButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kExitPictureInPicture, is_visible);
-  }
+  void SetHidePictureInPictureButtonVisibility(bool is_visible) override {}
   void SetToggleMicrophoneButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kToggleMicrophone, is_visible);
+    SendFeature(kFeatureToggleMicrophone, is_visible);
   }
   void SetToggleCameraButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kToggleCamera, is_visible);
+    SendFeature(kFeatureToggleCamera, is_visible);
   }
   void SetHangUpButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kHangUp, is_visible);
+    SendFeature(kFeatureHangUp, is_visible);
   }
   void SetNextSlideButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kNextSlide, is_visible);
+    SendFeature(kFeatureNextSlide, is_visible);
   }
   void SetPreviousSlideButtonVisibility(bool is_visible) override {
-    SendFeature(MediaSessionAction::kPreviousSlide, is_visible);
+    SendFeature(kFeaturePreviousSlide, is_visible);
   }
-  void SetMicrophoneMuted(bool muted) override {}
-  void SetCameraState(bool turned_on) override {}
+  void SetMicrophoneMuted(bool muted) override {
+    SendFeature(kFeatureMicrophoneMuted, muted);
+  }
+  void SetCameraState(bool turned_on) override {
+    SendFeature(kFeatureCameraOn, turned_on);
+  }
   void SetMediaMuted(bool muted) override {}
 
   void SetMediaPosition(const media_session::MediaPosition& position) override {
@@ -301,70 +306,25 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
     controller_->UpdateLayerBounds();
   }
 
-  void ButtonClicked(PiPButton button) {
-    Send(^(ArcWebContents* owner, id<ArcWebContentsMediaSessionDelegate> d) {
-      switch (button) {
-        case PiPButton::kBackToTab:
-          if ([d respondsToSelector:@selector
-                 (webContentsDidClickPipBackToTabButton:)]) {
-            [d webContentsDidClickPipBackToTabButton:owner];
-          }
-          break;
-        case PiPButton::kClose:
-          if ([d respondsToSelector:@selector
-                 (webContentsDidClickPipCloseButton:)]) {
-            [d webContentsDidClickPipCloseButton:owner];
-          }
-          break;
-        case PiPButton::kSettings:
-          if ([d respondsToSelector:@selector
-                 (webContentsDidClickPipSettingsButton:)]) {
-            [d webContentsDidClickPipSettingsButton:owner];
-          }
-          break;
-      }
-    });
-  }
-
  private:
   using Callback = void (^)(ArcWebContents*,
                             id<ArcWebContentsMediaSessionDelegate>);
 
   void Send(Callback callback) { [session_ arc_emitToDelegate:callback]; }
 
-  void SendFeature(MediaSessionAction action, bool available) {
-    auto& known = features_.at(static_cast<size_t>(action));
-    if (known.has_value() && *known == available) {
+  void SendFeature(PiPFeature feature, bool on_value) {
+    auto& known = features_.at(feature);
+    if (known.has_value() && *known == on_value) {
       return;
     }
-    known = available;
-    NSUInteger feature = static_cast<NSUInteger>(action);
-    BOOL on = available;
+    known = on_value;
+    BOOL on = on_value;
     Send(^(ArcWebContents* owner, id<ArcWebContentsMediaSessionDelegate> d) {
       if ([d respondsToSelector:@selector(webContents:
                                     pipFeatureStateChanged:turnedOn:)]) {
         [d webContents:owner pipFeatureStateChanged:feature turnedOn:on];
       }
     });
-  }
-
-  void SendClose() {
-    if (close_sent_) {
-      return;
-    }
-    close_sent_ = true;
-    Send(^(ArcWebContents* owner, id<ArcWebContentsMediaSessionDelegate> d) {
-      if ([d respondsToSelector:@selector(webContentsClosePiP:)]) {
-        [d webContentsClosePiP:owner];
-      }
-    });
-  }
-
-  // Deletes `this` (the controller owns the window).
-  void DestroyIfHidden() {
-    if (!visible_) {
-      controller_->OnWindowDestroyed(/*should_pause_video=*/false);
-    }
   }
 
   gfx::Size DefaultSize() const {
@@ -416,12 +376,9 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   std::optional<viz::FrameSinkId> frame_sink_id_;
   gfx::Size natural_size_;
   std::optional<PlaybackState> playback_state_;
-  std::array<std::optional<bool>,
-             static_cast<size_t>(MediaSessionAction::kMaxValue) + 1>
-      features_;
+  std::array<std::optional<bool>, kFeatureCount> features_;
   bool visible_ = false;
   bool close_sent_ = false;
-  base::WeakPtrFactory<EngineVideoOverlayWindow> weak_factory_{this};
 };
 
 void InstallVideoOverlayWindowFactory() {
@@ -437,14 +394,53 @@ void InstallVideoOverlayWindowFactory() {
       });
 }
 
+content::WebContents* MediaAddDocumentPictureInPicture(
+    ArcWebContents* opener,
+    std::unique_ptr<content::WebContents> child) {
+  content::WebContents* opener_contents = opener.arc_webContents;
+  if (!opener_contents || !child ||
+      opener.arc_browser.type == kBrowserTypePictureInPicture ||
+      !PictureInPictureWindowManager::IsSupportedForDocumentPictureInPicture(
+          opener_contents->GetLastCommittedURL())) {
+    return nullptr;
+  }
+  const std::optional<blink::mojom::PictureInPictureWindowOptions>& options =
+      child->GetPictureInPictureOptions();
+  CGSize pip_size =
+      options ? CGSizeMake(options->width, options->height) : CGSizeZero;
+  ArcBrowserContext* context = opener.arc_context;
+  ArcBrowser* browser =
+      [[ArcBrowser alloc] initArcWithContext:context
+                                        type:kBrowserTypePictureInPicture
+                            windowIdentifier:NSUUID.UUID.UUIDString];
+  [browser arc_setBrowserCreateParams:[[ArcBrowserCreateParams alloc]
+                                          initArcWithInitialBounds:CGRectZero
+                                            initialOriginSpecified:NO
+                                                           pipSize:pip_size
+                                                         userTitle:nil]];
+  content::WebContents* raw = child.get();
+  ArcWebContents* wrapper =
+      [[ArcWebContents alloc] initArcWithWebContents:std::move(child)
+                                             context:context
+                                             browser:browser];
+  [browser takeOwnershipOfWebContents:wrapper];
+  PictureInPictureWindowManager::GetInstance()->EnterDocumentPictureInPicture(
+      opener_contents, raw);
+  [[ArcBrowserApplication arc_current] arc_addEngineCreatedBrowser:browser];
+  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+  if ([delegate respondsToSelector:@selector(browser:
+                                       didCreateNewWebContents:isActive:)]) {
+    [delegate browser:browser didCreateNewWebContents:wrapper isActive:YES];
+  }
+  return raw;
+}
+
 }  // namespace arc
 
 @implementation EnginePiPVideoView {
   raw_ptr<arc::EngineVideoOverlayWindow> _window;
   CALayer* _compositorLayer;
   NSView* _compositorView;
-  NSStackView* _buttons;
-  NSButton* _settingsButton;
 }
 
 - (instancetype)initEngineWithWindow:(arc::EngineVideoOverlayWindow*)window {
@@ -458,51 +454,8 @@ void InstallVideoOverlayWindowFactory() {
     _compositorView.layer = _compositorLayer;
     _compositorView.wantsLayer = YES;
     [self addSubview:_compositorView];
-
-    NSButton* back = [self engine_buttonWithSymbol:@"pip.exit"
-                                             label:@"Back to tab"
-                                               tag:PiPButton::kBackToTab];
-    _settingsButton = [self engine_buttonWithSymbol:@"gearshape"
-                                              label:@"Settings"
-                                                tag:PiPButton::kSettings];
-    _settingsButton.hidden = YES;
-    NSButton* close = [self engine_buttonWithSymbol:@"xmark"
-                                              label:@"Close"
-                                                tag:PiPButton::kClose];
-    _buttons = [NSStackView stackViewWithViews:@[ back, _settingsButton, close ]];
-    _buttons.spacing = 6;
-    _buttons.hidden = YES;
-    _buttons.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:_buttons];
-    [NSLayoutConstraint activateConstraints:@[
-      [_buttons.topAnchor constraintEqualToAnchor:self.topAnchor constant:8],
-      [_buttons.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                              constant:-8],
-    ]];
-    [self addTrackingArea:[[NSTrackingArea alloc]
-                              initWithRect:NSZeroRect
-                                   options:NSTrackingMouseEnteredAndExited |
-                                           NSTrackingActiveAlways |
-                                           NSTrackingInVisibleRect
-                                     owner:self
-                                  userInfo:nil]];
   }
   return self;
-}
-
-- (NSButton*)engine_buttonWithSymbol:(NSString*)symbol
-                               label:(NSString*)label
-                                 tag:(PiPButton)tag {
-  NSImage* image = [NSImage imageWithSystemSymbolName:symbol
-                             accessibilityDescription:label];
-  NSButton* button = [NSButton buttonWithImage:image
-                                        target:self
-                                        action:@selector(engine_buttonClicked:)];
-  button.bezelStyle = NSBezelStyleCircular;
-  button.contentTintColor = NSColor.whiteColor;
-  button.toolTip = label;
-  button.tag = static_cast<NSInteger>(tag);
-  return button;
 }
 
 - (CALayer*)engine_compositorLayer {
@@ -511,24 +464,6 @@ void InstallVideoOverlayWindowFactory() {
 
 - (void)engine_detach {
   _window = nullptr;
-}
-
-- (void)engine_setSettingsButtonVisible:(BOOL)visible {
-  _settingsButton.hidden = !visible;
-}
-
-- (void)engine_buttonClicked:(NSButton*)sender {
-  if (_window) {
-    _window->ButtonClicked(static_cast<PiPButton>(sender.tag));
-  }
-}
-
-- (void)mouseEntered:(NSEvent*)event {
-  _buttons.hidden = NO;
-}
-
-- (void)mouseExited:(NSEvent*)event {
-  _buttons.hidden = YES;
 }
 
 - (void)setFrameSize:(NSSize)size {

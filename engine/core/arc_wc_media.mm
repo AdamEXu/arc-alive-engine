@@ -1,6 +1,7 @@
 #import "arc/core/arc_wc_media.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -8,7 +9,12 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_internal.h"
+#include "base/callback_list.h"
+#include "base/functional/bind.h"
+#include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/functional/callback_helpers.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
@@ -18,8 +24,14 @@
 #include "chrome/browser/media/webrtc/media_stream_capture_indicator.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
+#include "chrome/browser/ui/recently_audible_helper.h"
+#include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
+#include "base/barrier_callback.h"
+#include "base/values.h"
 #include "content/public/browser/media_session.h"
+#include "content/public/browser/navigation_handle.h"
+#include "content/public/browser/web_contents_capability_type.h"
 #include "content/public/browser/picture_in_picture_window_controller.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
@@ -31,6 +43,14 @@
 #include "services/media_session/public/cpp/media_image.h"
 #include "services/media_session/public/cpp/media_position.h"
 #include "services/media_session/public/mojom/media_session.mojom.h"
+#include "url/gurl.h"
+#import "arc/core/arc_engine.h"
+
+namespace content {
+// Defined in chromium-patches/0061 (media_session_impl.cc).
+void SetEmbedderMediaSessionVolumeMultiplier(WebContents* web_contents,
+                                             double multiplier);
+}  // namespace content
 
 using media_session::mojom::MediaSessionAction;
 using media_session::mojom::MediaSessionInfoPtr;
@@ -42,13 +62,24 @@ namespace {
 // CameraState and MicrophoneState numbers.
 constexpr NSUInteger kSessionStateInactive = 3;
 constexpr NSUInteger kCameraUnknown = 0;
-constexpr NSUInteger kCameraTurnedOn = 1;
 constexpr NSUInteger kMicrophoneUnknown = 0;
-constexpr NSUInteger kMicrophoneUnmuted = 2;
 
-// media::MediaContentType.
-constexpr NSUInteger kContentTypePersistent = 0;
-constexpr NSUInteger kContentTypeTransient = 1;
+// runtime-observations.md 11.3: Arc's tab traits, Chromium's TabAlert list
+// shifted by one.
+enum TabTrait : NSUInteger {
+  kTraitMediaRecording = 1,
+  kTraitTabCapturing = 2,
+  kTraitAudioPlaying = 3,
+  kTraitAudioMuting = 4,
+  kTraitBluetoothConnected = 5,
+  kTraitBluetoothScanActive = 6,
+  kTraitUsbConnected = 7,
+  kTraitHidConnected = 8,
+  kTraitSerialConnected = 9,
+  kTraitPipPlaying = 10,
+  kTraitDesktopCapturing = 11,
+  kTraitVrPresenting = 12,
+};
 
 NSError* MediaError(NSString* message) {
   return [NSError errorWithDomain:ArcErrorDomain
@@ -79,6 +110,7 @@ NSMutableIndexSet* IndexSetForActions(
 - (void)arc_sendChangesFrom:(const MediaSnapshot&)previous
                          to:(const MediaSnapshot&)current;
 - (void)arc_sendPosition:(ArcMediaPosition*)position;
+- (void)arc_setTabTraits:(NSMutableIndexSet*)traits;
 @end
 
 namespace arc {
@@ -86,7 +118,8 @@ namespace arc {
 class EngineMediaSessionObserver
     : public content::WebContentsObserver,
       public media_session::mojom::MediaSessionObserver,
-      public MediaStreamCaptureIndicator::Observer {
+      public MediaStreamCaptureIndicator::Observer,
+      public vr::VrTabHelper::Observer {
  public:
   EngineMediaSessionObserver(content::WebContents* web_contents,
                              ArcWebContentsMediaSession* owner)
@@ -98,15 +131,16 @@ class EngineMediaSessionObserver
     }
     content::MediaSession::Get(web_contents)
         ->AddObserver(receiver_.BindNewPipeAndPassRemote());
+    vr_helper_ = vr::VrTabHelper::FromWebContents(web_contents);
+    if (vr_helper_) {
+      vr_helper_->AddObserver(this);
+    }
+    UpdateTabTraits();
   }
   EngineMediaSessionObserver(const EngineMediaSessionObserver&) = delete;
   EngineMediaSessionObserver& operator=(const EngineMediaSessionObserver&) =
       delete;
-  ~EngineMediaSessionObserver() override {
-    if (indicator_) {
-      indicator_->RemoveObserver(this);
-    }
-  }
+  ~EngineMediaSessionObserver() override { StopObservingHelpers(); }
 
   const MediaSessionInfoPtr& info() const { return info_; }
 
@@ -135,10 +169,29 @@ class EngineMediaSessionObserver
 
   void WebContentsDestroyed() override {
     receiver_.reset();
-    if (indicator_) {
-      indicator_->RemoveObserver(this);
-      indicator_ = nullptr;
+    StopObservingHelpers();
+  }
+
+  void DidFinishNavigation(content::NavigationHandle* handle) override {
+    if (handle->IsInPrimaryMainFrame() && handle->HasCommitted() &&
+        !handle->IsSameDocument()) {
+      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE,
+          base::BindOnce(&EngineMediaSessionObserver::UpdateTabTraits,
+                         weak_factory_.GetWeakPtr()));
     }
+  }
+  void OnAudioStateChanged(bool audible) override { UpdateTabTraits(); }
+  void DidUpdateAudioMutingState(bool muted) override { UpdateTabTraits(); }
+  void MediaPictureInPictureChanged(bool is_picture_in_picture) override {
+    UpdateTabTraits();
+  }
+  void OnCapabilityTypesChanged(content::WebContentsCapabilityType type,
+                                bool used) override {
+    UpdateTabTraits();
+  }
+  void OnIsContentDisplayedInHeadsetChanged(bool state) override {
+    UpdateTabTraits();
   }
 
   void MediaSessionInfoChanged(MediaSessionInfoPtr info) override {
@@ -168,22 +221,110 @@ class EngineMediaSessionObserver
 
   void OnIsCapturingVideoChanged(content::WebContents* contents,
                                  bool capturing) override {
-    if (contents == web_contents()) {
-      SendChanges();
-    }
+    CaptureChanged(contents);
   }
   void OnIsCapturingAudioChanged(content::WebContents* contents,
                                  bool capturing) override {
-    if (contents == web_contents()) {
-      SendChanges();
+    CaptureChanged(contents);
+  }
+  void OnIsBeingMirroredChanged(content::WebContents* contents,
+                                bool mirrored) override {
+    CaptureChanged(contents);
+  }
+  void OnIsCapturingTabChanged(content::WebContents* contents,
+                               bool capturing) override {
+    CaptureChanged(contents);
+  }
+  void OnIsCapturingWindowChanged(content::WebContents* contents,
+                                  bool capturing) override {
+    CaptureChanged(contents);
+  }
+  void OnIsCapturingDisplayChanged(content::WebContents* contents,
+                                   bool capturing) override {
+    CaptureChanged(contents);
+  }
+
+  // TODO(arc-alive): spec-questions.md Q94 (13 WebRTC connected has
+  // no Chromium tab alert and is never reported).
+  void UpdateTabTraits() {
+    content::WebContents* contents = web_contents();
+    if (!contents) {
+      return;
     }
+    NSMutableIndexSet* traits = [NSMutableIndexSet indexSet];
+    if (indicator_) {
+      if (indicator_->IsCapturingUserMedia(contents)) {
+        [traits addIndex:kTraitMediaRecording];
+      }
+      if (indicator_->IsBeingMirrored(contents)) {
+        [traits addIndex:kTraitTabCapturing];
+      }
+      if (indicator_->IsCapturingWindow(contents) ||
+          indicator_->IsCapturingDisplay(contents)) {
+        [traits addIndex:kTraitDesktopCapturing];
+      }
+    }
+    // Chrome's tab helpers are attached after this observer is created.
+    auto* audible_helper = RecentlyAudibleHelper::FromWebContents(contents);
+    if (audible_helper && !audible_subscribed_) {
+      audible_subscribed_ = true;
+      audible_subscription_ =
+          audible_helper->RegisterRecentlyAudibleChangedCallback(
+              base::BindRepeating(&EngineMediaSessionObserver::OnRecentlyAudible,
+                                  base::Unretained(this)));
+    }
+    bool audible = audible_helper ? audible_helper->WasRecentlyAudible()
+                                  : contents->IsCurrentlyAudible();
+    if (audible) {
+      [traits addIndex:kTraitAudioPlaying];
+      if (contents->IsAudioMuted()) {
+        [traits addIndex:kTraitAudioMuting];
+      }
+    }
+    using Capability = content::WebContentsCapabilityType;
+    const std::pair<Capability, NSUInteger> capabilities[] = {
+        {Capability::kBluetoothConnected, kTraitBluetoothConnected},
+        {Capability::kBluetoothScanning, kTraitBluetoothScanActive},
+        {Capability::kUSB, kTraitUsbConnected},
+        {Capability::kHID, kTraitHidConnected},
+        {Capability::kSerial, kTraitSerialConnected},
+    };
+    for (const auto& [capability, trait] : capabilities) {
+      if (contents->IsCapabilityActive(capability)) {
+        [traits addIndex:trait];
+      }
+    }
+    if (contents->HasPictureInPictureVideo() ||
+        contents->HasPictureInPictureDocument()) {
+      [traits addIndex:kTraitPipPlaying];
+    }
+    if (vr::VrTabHelper::IsContentDisplayedInHeadset(contents)) {
+      [traits addIndex:kTraitVrPresenting];
+    }
+    [owner_ arc_setTabTraits:traits];
   }
 
  private:
-  // A page that captures without reporting its camera or microphone state
-  // through the Media Session API still shows as capturing.
-  // TODO(arc-alive): spec-questions.md Q51 (whether stock falls back to the
-  // capture indicators when the page reports no state).
+  void CaptureChanged(content::WebContents* contents) {
+    if (contents == web_contents()) {
+      UpdateTabTraits();
+    }
+  }
+
+  void OnRecentlyAudible(bool audible) { UpdateTabTraits(); }
+
+  void StopObservingHelpers() {
+    if (indicator_) {
+      indicator_->RemoveObserver(this);
+      indicator_ = nullptr;
+    }
+    if (vr_helper_) {
+      vr_helper_->RemoveObserver(this);
+      vr_helper_ = nullptr;
+    }
+    audible_subscription_ = {};
+  }
+
   MediaSnapshot Current() const {
     MediaSnapshot snapshot;
     if (info_) {
@@ -191,17 +332,6 @@ class EngineMediaSessionObserver
           static_cast<NSUInteger>(info_->state), kSessionStateInactive);
       snapshot.camera = static_cast<NSUInteger>(info_->camera_state);
       snapshot.microphone = static_cast<NSUInteger>(info_->microphone_state);
-    }
-    content::WebContents* contents = web_contents();
-    if (indicator_ && contents) {
-      if (snapshot.camera == kCameraUnknown &&
-          indicator_->IsCapturingVideo(contents)) {
-        snapshot.camera = kCameraTurnedOn;
-      }
-      if (snapshot.microphone == kMicrophoneUnknown &&
-          indicator_->IsCapturingAudio(contents)) {
-        snapshot.microphone = kMicrophoneUnmuted;
-      }
     }
     snapshot.actions = actions_;
     std::sort(snapshot.actions.begin(), snapshot.actions.end());
@@ -220,6 +350,9 @@ class EngineMediaSessionObserver
 
   __weak ArcWebContentsMediaSession* owner_;
   scoped_refptr<MediaStreamCaptureIndicator> indicator_;
+  raw_ptr<vr::VrTabHelper> vr_helper_ = nullptr;
+  base::CallbackListSubscription audible_subscription_;
+  bool audible_subscribed_ = false;
   mojo::Receiver<media_session::mojom::MediaSessionObserver> receiver_{this};
   MediaSessionInfoPtr info_;
   std::vector<MediaSessionAction> actions_;
@@ -227,6 +360,7 @@ class EngineMediaSessionObserver
   MediaSnapshot sent_;
   bool has_sent_ = false;
   int snapshot_process_id_ = -1;
+  base::WeakPtrFactory<EngineMediaSessionObserver> weak_factory_{this};
 };
 
 content::PictureInPictureResult MediaEnterPictureInPicture(
@@ -455,6 +589,15 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   }
 }
 
+- (void)arc_setTabTraits:(NSMutableIndexSet*)traits {
+  ArcWebContents* owner = _owner;
+  if (!owner || owner.arc_isClosed ||
+      [owner.tabTraits isEqualToIndexSet:traits]) {
+    return;
+  }
+  owner.tabTraits = traits;
+}
+
 - (void)arc_sendPosition:(ArcMediaPosition*)position {
   _position = position;
   [self arc_emitToDelegate:^(ArcWebContents* owner,
@@ -476,6 +619,14 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
       [delegate webContents:owner pipControllerCreated:controller];
     }
   }];
+}
+
+- (void)arc_sendClosePiPNow {
+  ArcWebContents* owner = _owner;
+  id<ArcWebContentsMediaSessionDelegate> delegate = _delegate;
+  if (owner && [delegate respondsToSelector:@selector(webContentsClosePiP:)]) {
+    [delegate webContentsClosePiP:owner];
+  }
 }
 
 - (void)arc_pipControllerGone:
@@ -541,8 +692,6 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   return session != nullptr;
 }
 
-// TODO(arc-alive): spec-questions.md Q53 (unit of seekTo: and scrubTo:;
-// seconds assumed, matching ArcMediaPosition).
 - (BOOL)seekTo:(NSInteger)seekTo error:(NSError**)error {
   content::MediaSession* session = [self arc_sessionForControl:error];
   if (session) {
@@ -559,10 +708,6 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   return session != nullptr;
 }
 
-// Chromium's media session has no volume control; the volume goes to every
-// media element of the page.
-// TODO(arc-alive): spec-questions.md Q52 (range of the volume and what else
-// sends didChangeVolume:; 0.0 to 1.0 assumed, reported back after a set).
 - (BOOL)setVolume:(double)volume error:(NSError**)error {
   content::WebContents* contents = _owner.arc_webContents;
   if (!contents) {
@@ -571,17 +716,8 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
     }
     return NO;
   }
-  double clamped = std::clamp(volume, 0.0, 1.0);
-  std::u16string script = base::UTF8ToUTF16(base::StringPrintf(
-      "document.querySelectorAll('audio,video').forEach("
-      "e => { e.volume = %.4f; });",
-      clamped));
-  contents->ForEachRenderFrameHost([&script](content::RenderFrameHost* rfh) {
-    if (rfh->IsRenderFrameLive()) {
-      rfh->ExecuteJavaScriptInIsolatedWorld(script, base::NullCallback(),
-                                            ISOLATED_WORLD_ID_CHROME_INTERNAL);
-    }
-  });
+  double clamped = std::isfinite(volume) ? std::clamp(volume, 0.0, 1.0) : 1.0;
+  content::SetEmbedderMediaSessionVolumeMultiplier(contents, clamped);
   [self arc_emitToDelegate:^(ArcWebContents* owner,
                              id<ArcWebContentsMediaSessionDelegate> delegate) {
     if ([delegate respondsToSelector:@selector(webContents:didChangeVolume:)]) {
@@ -640,32 +776,81 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   return session != nullptr;
 }
 
-// runtime-observations.md 7.5: an empty NSIndexSet on a plain page.
-// TODO(arc-alive): spec-questions.md Q50 (what the index set holds;
-// media::MediaContentType values of the session assumed: 0 persistent when
-// the session is controllable, 1 transient when it plays but is not).
+// runtime-observations.md 11.3: the MediaAudioVideoState of each player.
 - (id)getMediaContentTypes:(NSError**)mediaContentTypes {
   NSMutableIndexSet* types = [NSMutableIndexSet indexSet];
   const MediaSessionInfoPtr* info = _observer ? &_observer->info() : nullptr;
-  if (info && *info &&
-      (*info)->state !=
-          media_session::mojom::MediaSessionInfo::SessionState::kInactive) {
-    [types addIndex:(*info)->is_controllable ? kContentTypePersistent
-                                             : kContentTypeTransient];
+  if (info && *info && (*info)->audio_video_states) {
+    for (auto state : *(*info)->audio_video_states) {
+      if (state != media_session::mojom::MediaAudioVideoState::
+                       kDeprecatedUnknown) {
+        [types addIndex:static_cast<NSUInteger>(state)];
+      }
+    }
   }
   return types;
 }
 
+// A page's own enterpictureinpicture handler decides for itself; otherwise
+// the engine enters PiP for the page's player, which Chromium does without
+// looking at disablePictureInPicture, so the attribute is checked first.
+// TODO(arc-alive): spec-questions.md Q95 (skipUserActivationForPiP
+// has no effect: engine-initiated entry never needs a user activation).
+// TODO(arc-alive): spec-questions.md Q96 (with
+// ignoreDisablePiPAttribute:YES the window opens, but Blink exits PiP again
+// for a video with disablePictureInPicture; overriding that needs a renderer
+// change).
 - (BOOL)requestPictureInPicture:(NSError**)picture {
   content::MediaSession* session = [self arc_sessionForControl:picture];
-  if (session) {
-    session->EnterPictureInPicture();
+  if (!session) {
+    return NO;
   }
-  return session != nullptr;
+  std::vector<MediaSessionAction> actions =
+      session->GetMediaSessionActionsSync();
+  bool routed = std::find(actions.begin(), actions.end(),
+                          MediaSessionAction::kEnterPictureInPicture) !=
+                actions.end();
+  content::WebContents* contents = _owner.arc_webContents;
+  if (routed || _ignoreDisablePiPAttribute || !contents) {
+    session->EnterPictureInPicture();
+    return YES;
+  }
+  std::vector<content::RenderFrameHost*> frames;
+  contents->ForEachRenderFrameHost([&frames](content::RenderFrameHost* rfh) {
+    if (rfh->IsRenderFrameLive() && rfh->IsActive()) {
+      frames.push_back(rfh);
+    }
+  });
+  __weak ArcWebContentsMediaSession* weakSelf = self;
+  auto barrier = base::BarrierCallback<base::Value>(
+      frames.size(), base::BindOnce(^(std::vector<base::Value> results) {
+        bool allowed = false;
+        bool disabled = false;
+        for (const base::Value& result : results) {
+          if (result.is_bool()) {
+            (result.GetBool() ? disabled : allowed) = true;
+          }
+        }
+        ArcWebContentsMediaSession* strongSelf = weakSelf;
+        content::WebContents* current = strongSelf.owner.arc_webContents;
+        content::MediaSession* target =
+            current ? content::MediaSession::GetIfExists(current) : nullptr;
+        if (target && (allowed || !disabled)) {
+          target->EnterPictureInPicture();
+        }
+      }));
+  const std::u16string script =
+      u"(() => { const v = [...document.querySelectorAll('video')]"
+      u".filter(e => e.readyState > 0);"
+      u" return v.length ? v.every(e => e.disablePictureInPicture) : null; })()";
+  for (content::RenderFrameHost* rfh : frames) {
+    rfh->ExecuteJavaScriptInIsolatedWorld(script, barrier,
+                                          ISOLATED_WORLD_ID_CHROME_INTERNAL);
+  }
+  return YES;
 }
 
-// TODO(arc-alive): spec-questions.md Q54 (meaning of the BOOL argument;
-// taken as "pause the video", like Chromium's Close(should_pause_video)).
+// runtime-observations.md 11.3: the BOOL pauses the video when leaving.
 - (BOOL)exitPictureInPicture:(BOOL)picture error:(NSError**)error {
   content::WebContents* contents = _owner.arc_webContents;
   if (!contents || !contents->HasPictureInPictureVideo()) {
@@ -681,8 +866,9 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   return YES;
 }
 
-// TODO(arc-alive): spec-questions.md Q55 (stock's own auto-PiP rules and the
-// useChromiumAutoPiP defaults keys; Chromium's tab helper decides here).
+// runtime-observations.md 11.3: the app owns auto-PiP; Chromium's tab helper
+// runs only when the app's defaults select it (useChromiumAutoPiP, or
+// useChromiumAutoPiPForGMeetOnly for Google Meet).
 - (BOOL)notifyAutoPipTabActivationChanged:(BOOL)notifyAutoPipTabActivationChanged
                                     error:(NSError**)error {
   content::WebContents* contents = _owner.arc_webContents;
@@ -696,6 +882,16 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
     }
     return NO;
   }
+  NSUserDefaults* defaults = arc::AppUserDefaults();
+  bool chromium_auto_pip = [defaults boolForKey:@"useChromiumAutoPiP"];
+  if (!chromium_auto_pip &&
+      [defaults boolForKey:@"useChromiumAutoPiPForGMeetOnly"]) {
+    chromium_auto_pip =
+        contents->GetLastCommittedURL().host() == "meet.google.com";
+  }
+  if (!chromium_auto_pip) {
+    return YES;
+  }
   helper->OnTabActivatedChanged(notifyAutoPipTabActivationChanged);
   return YES;
 }
@@ -704,9 +900,8 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
 
 @end
 
-// TODO(arc-alive): spec-questions.md Q55 (ignoring disablePictureInPicture
-// and entering without user activation need a Blink change; the flags are
-// kept but have no effect yet).
+// runtime-observations.md 11.3: both flags apply to engine-initiated entry
+// (requestPictureInPicture:) only, never to page calls.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
 @implementation ArcWebContents (EngineMediaPiP)
