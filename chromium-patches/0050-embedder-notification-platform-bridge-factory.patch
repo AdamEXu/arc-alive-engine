@@ -1,0 +1,34 @@
+diff --git a/chrome/browser/notifications/mac/notification_platform_bridge_mac.cc b/chrome/browser/notifications/mac/notification_platform_bridge_mac.cc
+index ec0919a5fb..c9020bb0ce 100644
+--- a/chrome/browser/notifications/mac/notification_platform_bridge_mac.cc
++++ b/chrome/browser/notifications/mac/notification_platform_bridge_mac.cc
+@@ -42,9 +42,29 @@ NotificationPlatformBridgeMac::~NotificationPlatformBridgeMac() {
+   alert_dispatcher_->CloseAllNotifications();
+ }
+ 
++using EmbedderNotificationPlatformBridgeFactory =
++    std::unique_ptr<NotificationPlatformBridge> (*)();
++
++namespace {
++EmbedderNotificationPlatformBridgeFactory
++    g_embedder_notification_platform_bridge_factory = nullptr;
++}  // namespace
++
++// arc-alive: lets an embedder that shows notifications itself supply the
++// bridge (declared by the embedder, not in a header).
++void SetEmbedderNotificationPlatformBridgeFactory(
++    EmbedderNotificationPlatformBridgeFactory factory);
++void SetEmbedderNotificationPlatformBridgeFactory(
++    EmbedderNotificationPlatformBridgeFactory factory) {
++  g_embedder_notification_platform_bridge_factory = factory;
++}
++
+ // static
+ std::unique_ptr<NotificationPlatformBridge>
+ NotificationPlatformBridge::Create() {
++  if (g_embedder_notification_platform_bridge_factory) {
++    return g_embedder_notification_platform_bridge_factory();
++  }
+   auto banner_dispatcher = std::make_unique<NotificationDispatcherMojo>(
+       std::make_unique<MacNotificationProviderFactory>(
+           mac_notifications::NotificationStyle::kBanner));
