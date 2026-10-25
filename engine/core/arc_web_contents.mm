@@ -1294,11 +1294,11 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   id<ArcWebContentsUIDelegate> delegate =
       arc::IsShuttingDown() ? nil : _uiDelegate;
+  [_browser arc_webContentsWillClose:self];
   if ([delegate respondsToSelector:@selector(webContentsClosingImminent:
                                                          withSessionID:)]) {
     [delegate webContentsClosingImminent:self withSessionID:self.sessionId];
   }
-  [_browser arc_webContentsWillClose:self];
   [self arc_destroyWebContents];
   if ([delegate respondsToSelector:@selector(webContents:
                                        didCloseWithSessionID:)]) {

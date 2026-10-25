@@ -1428,57 +1428,6 @@
 
 @end
 
-@implementation ArcHistogramSamples
-
-@synthesize browserMemoryFootprintMb = _browserMemoryFootprintMb;
-@synthesize totalMemoryFootprintMb = _totalMemoryFootprintMb;
-@synthesize gpuMemoryFootprintMb = _gpuMemoryFootprintMb;
-@synthesize rendererMemoryFootprintMb = _rendererMemoryFootprintMb;
-@synthesize totalRendererMemoryFootprintMb = _totalRendererMemoryFootprintMb;
-@synthesize totalSharedMemoryFootprintMb = _totalSharedMemoryFootprintMb;
-@synthesize totalPrivateSwapFootprintMb = _totalPrivateSwapFootprintMb;
-@synthesize totalResidentSetMb = _totalResidentSetMb;
-@synthesize totalGpuMappedMemoryMb = _totalGpuMappedMemoryMb;
-@synthesize totalTileMemoryMb = _totalTileMemoryMb;
-@synthesize networkServiceMemoryFootprintMb = _networkServiceMemoryFootprintMb;
-@synthesize extensionMemoryFootprintMb = _extensionMemoryFootprintMb;
-@synthesize aiServiceMemoryFootprintMb = _aiServiceMemoryFootprintMb;
-@synthesize audioServiceMemoryFootprintMb = _audioServiceMemoryFootprintMb;
-@synthesize utilityMemoryFootprintMb = _utilityMemoryFootprintMb;
-@synthesize memoryPressureWindowDurationCriticalToModerate = _memoryPressureWindowDurationCriticalToModerate;
-@synthesize memoryPressureWindowDurationCriticalToNone = _memoryPressureWindowDurationCriticalToNone;
-@synthesize memoryPressureWindowDurationModerateToCritical = _memoryPressureWindowDurationModerateToCritical;
-@synthesize memoryPressureWindowDurationModerateToNone = _memoryPressureWindowDurationModerateToNone;
-@synthesize averageTotalCpuPercent = _averageTotalCpuPercent;
-@synthesize averageTotalCpuWhileInBackgroundPercent = _averageTotalCpuWhileInBackgroundPercent;
-@synthesize averageBrowserCpuPercent = _averageBrowserCpuPercent;
-@synthesize averageAIServiceCpuPercent = _averageAIServiceCpuPercent;
-@synthesize averageGpuProcessCpuPercent = _averageGpuProcessCpuPercent;
-@synthesize averageNetworkProcessCpuPercent = _averageNetworkProcessCpuPercent;
-@synthesize averageExtensionEventProcessCpuPercent = _averageExtensionEventProcessCpuPercent;
-@synthesize averageExtensionPersistentProcessCpuPercent = _averageExtensionPersistentProcessCpuPercent;
-@synthesize averageRendererProcessCpuPercent = _averageRendererProcessCpuPercent;
-@synthesize averageTotalCpuDuringFullscreenVideoPercent = _averageTotalCpuDuringFullscreenVideoPercent;
-@synthesize averageTotalCpuWithInteractionPercent = _averageTotalCpuWithInteractionPercent;
-@synthesize averageTotalCpuWithNavigationPercent = _averageTotalCpuWithNavigationPercent;
-@synthesize averageTotalCpuWhenIdleForegroundPercent = _averageTotalCpuWhenIdleForegroundPercent;
-@synthesize idleWakeupsTotal = _idleWakeupsTotal;
-@synthesize idleWakeupsTotalWhileInBackground = _idleWakeupsTotalWhileInBackground;
-@synthesize batteryDischargeRate = _batteryDischargeRate;
-@synthesize batteryDischargeRateNavigation = _batteryDischargeRateNavigation;
-@synthesize batteryDischargeRateWhileInBackground = _batteryDischargeRateWhileInBackground;
-
-@end
-
-@implementation ArcHistogramSample
-
-@synthesize value = _value;
-@synthesize browserIsVisible = _browserIsVisible;
-@synthesize browserInSession = _browserInSession;
-@synthesize browserIsPlayingAudio = _browserIsPlayingAudio;
-
-@end
-
 @implementation ArcAdhocHistogramSamples
 
 @synthesize samples = _samples;

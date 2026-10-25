@@ -1,0 +1,73 @@
+[host 56759.274] CHECK ok   installExtensionFromUnpackedPath: -> jgibnomolkiphbgnigikjddbknejmiag result 0
+[host 56759.274] CHECK ok   didInstallExtension:
+[host 56759.274] CHECK ok   listExtensions contains the new extension
+[host 56759.274] CHECK ok   info name/version/description
+[host 56759.274] CHECK ok   info url chrome-extension://jgibnomolkiphbgnigikjddbknejmiag/
+[host 56759.274] CHECK ok   info enabled, hasAction, not from webstore
+[host 56759.274] CHECK ok   info icon
+[host 56759.274] CHECK ok   info permissions (
+[host 56759.274] CHECK ok   getExtensionInfo:
+[host 56759.274] CHECK ok   browser:didUpdateExtensionToolbarActions: lists the new action
+[host 56759.274] toolbar action: "Probe
+[host 56759.274] CHECK ok   action name and tooltip start with the title
+[host 56759.274] CHECK ok   action icon
+[host 56759.274] CHECK ok   new action is not pinned
+[host 56759.376] CHECK ok   pinExtension: pins (order and pinnedPosition)
+[host 56759.376] CHECK ok   unpinExtension: unpins
+[host 56759.388] <- didOpenExtensionPopup: jgibnomolkiphbgnigikjddbknejmiag
+[host 56759.398] <- didResizeExtensionPopup: jgibnomolkiphbgnigikjddbknejmiag 320x180
+[host 56760.405] <- didResizeExtensionPopup: jgibnomolkiphbgnigikjddbknejmiag 400x250
+[host 56760.430] popup events: open, resize 320x180, resize 400x250
+[host 56760.430] CHECK ok   popup: didOpenExtensionPopup: then didResizeExtensionPopup:size:
+[host 56760.430] CHECK ok   popup: first resize is the content size 320x180
+[host 56760.430] CHECK ok   popup: resized again to 400x250 when the content grew
+[host 56760.430] CHECK ok   popup web contents shows popup.html (chrome-extension://jgibnomolkiphbgnigikjddbknejmiag/popup.html)
+[host 56760.438] <- didCloseExtensionPopup: jgibnomolkiphbgnigikjddbknejmiag
+[host 56760.538] CHECK ok   popup: executing the action again closes it with one didCloseExtensionPopup:
+[host 56761.090] extension context menu: Probe | - | This Can Read and Change Site Data | - | Remove… | Pin | - | Manage Extension
+[host 56761.090] CHECK ok   context menu: first item is the extension name
+[host 56761.090] CHECK ok   context menu: Pin and Manage Extension items
+[host 56761.192] CHECK ok   didDisableExtension:
+[host 56761.192] CHECK ok   info.enabled NO after disable
+[host 56761.192] CHECK ok   disabled extension leaves the toolbar
+[host 56761.193] CHECK ok   didEnableExtension:
+[host 56761.193] CHECK ok   info.enabled YES after enable
+[host 56761.193] <- didFailLoadUnpacked: /nonexistent/arc-alive-extension File path cannot be resolved.
+[host 56761.297] CHECK ok   bad unpacked path: nonzero result 8 and didFailLoadUnpacked:
+[host 56761.297] CHECK ok   didUninstallExtension:
+[host 56761.297] CHECK ok   uninstalled extension is no longer listed
+[host 56761.297] <- didCloseBrowser: 9F24F17A-2ECC-4A0E-A353-5F91F2165225
+[host 56761.299] scenario extensions: done
+[host 56761.299] scenario toolbar_idle: start
+[host 56761.412] CHECK ok   toolbar_idle: first page loaded
+[host 56763.509] toolbar_idle (with extension): 2 list update(s), 2 action update(s), 1 action(s) before idling
+[host 56763.509] CHECK ok   toolbar_idle: the toolbar is announced once, not in a loop (2)
+[host 56763.509] CHECK ok   toolbar_idle: the test extension's action is listed
+[host 56768.759] CHECK ok   toolbar_idle: no updates in 5 s idle while the delegate lists and reads everything (0 list, 0 action)
+[host 56770.967] toolbar_idle: page load gave 0 list and 1 action update(s) for 1 action(s)
+[host 56770.967] CHECK ok   toolbar_idle: a page load sends at most one list update and about one action update per action
+[host 56770.967] <- didCloseBrowser: C3368870-EC58-4CC5-BB28-7FA9EDB55AEC
+[host 56770.973] scenario toolbar_idle: done
+[host 56771.026] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,10468748091309314439,14078874248797036118,262144 --field-trial-handle=1718379636,r,6382471747795285735,1539442424105560362,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,857641841288126309,2767017913204361580,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 56771.026] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,8760496084180098772,15049628909769085959,524288 --field-trial-handle=1718379636,r,6382471747795285735,1539442424105560362,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,857641841288126309,2767017913204361580,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 56771.026] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,4083699228667327738,14758224259658315699,524288 --field-trial-handle=1718379636,r,6382471747795285735,1539442424105560362,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,857641841288126309,2767017913204361580,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 56771.026] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=56757904719 --shared-files --metrics-shmem-handle=1752395122,r,596107840191099311,12846243316938822257,1572864 --field-trial-handle=1718379636,r,6382471747795285735,1539442424105560362,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,857641841288126309,2767017913204361580,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 56771.026] child: (Browser Helper ()
+[host 56771.026] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=11 --launch-time-ticks=56761299550 --shared-files --metrics-shmem-handle=1752395122,r,1363038966361303973,202875391422686765,1572864 --field-trial-handle=1718379636,r,6382471747795285735,1539442424105560362,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,857641841288126309,2767017913204361580,4 --trace-process-track-uuid=3190708996619331833 --enable-logging=stderr --v=0 --seatbelt-client=119
+[host 56771.026] child: /bin/ps -axo ppid=,command=
+[host 56771.026] scenarios finished, 0 check(s) failed
+[host 56771.553] tryToTerminate: -> 2
+[host 56771.563] tryToTerminate: deferred decision 1
+39 host checks, 0 failed
+ok    every child has --user-data-dir=<profilePath>/User Data
+ok    every child has --bcny-app-id=0
+ok    no Aperitif helper launched
+ok    isEncryptionAvailable YES before run
+ok    tryToTerminate: returned 2
+ok    deferred decision 1
+ok    Local State exited_cleanly = true
+ok    Default/Preferences profile.exit_type = "Normal"
+ok    stock feature state: BackForwardCache disabled through its override trial
+ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
+ok    no field-trial testing config studies
+ok    keychain item "arc-alive Test Safe Storage 1792928920" / Arc exists

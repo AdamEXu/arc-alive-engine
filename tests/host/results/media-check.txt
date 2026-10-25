@@ -1,0 +1,73 @@
+[host 56784.923] CHECK ok   local test server answers
+[host 56785.137] <- didChangeMediaSessionState: 3
+[host 56785.137] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x104017da740>(no indexes)
+[host 56785.241] CHECK ok   plain page loads
+[host 56785.242] CHECK ok   one state, camera, microphone and actions callback for the new renderer ((
+[host 56785.242] CHECK ok   plain page: state 3, camera 0, microphone 0, no actions
+[host 56785.242] CHECK ok   media state arrives before webContentsRenderViewReady:
+[host 56785.242] CHECK ok   getMediaContentTypes: empty NSIndexSet on a plain page
+[host 56785.562] CHECK ok   no media callbacks for a navigation in the same renderer ((
+[host 56785.779] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x104017dd650>[number of indexes: 1 (in 1 ranges), indexes: (3)]
+[host 56785.779] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x104017dbdc0>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
+[host 56785.979] CHECK ok   media page loads
+[host 56785.980] <- didChangeMediaSessionState: 0
+[host 56785.980] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x104017df4e0>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)]
+[host 56785.982] play() -> {}
+[host 56786.084] CHECK ok   didChangeMediaSessionState: 0 once playing ((
+[host 56786.292] CHECK ok   available actions include 2 previous track and 3 next track (<NSMutableIndexSet: 0x104017df4e0>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)])
+[host 56786.292] CHECK ok   state, camera and microphone values in range
+[host 56786.292] CHECK ok   getMediaContentTypes: holds 0 (persistent) while playing (<NSMutableIndexSet: 0x10402860180>[number of indexes: 1 (in 1 ranges), indexes: (0)])
+[host 56786.292] CHECK ok   didChangeMediaPosition: values in range (1: 0.31 of 30.01 at 1.0)
+[host 56786.500] CHECK ok   pause: returns YES
+[host 56786.500] <- didChangeMediaSessionState: 2
+[host 56786.605] CHECK ok   didChangeMediaSessionState: 2 after pause: ((
+[host 56786.605] CHECK ok   play: returns YES
+[host 56786.605] <- didChangeMediaSessionState: 0
+[host 56786.709] CHECK ok   didChangeMediaSessionState: 0 after play:
+[host 56786.917] CHECK ok   playNextTrack: and playPreviousTrack: return YES
+[host 56787.125] CHECK ok   the page's nexttrack and previoustrack handlers ran
+[host 56787.334] CHECK ok   setVolume: returns YES
+[host 56787.334] CHECK ok   didChangeVolume: 0.5 (0.5)
+[host 56787.336] CHECK ok   the video's volume is 0.5 (0.5)
+[host 56787.546] CHECK ok   requestPictureInPicture: returns YES
+[host 56787.549] <- pipControllerCreated: videoView <EnginePiPVideoView: 0x10402684600>
+[host 56787.549] <- pipVideoResolutionChanged: {160, 120}
+[host 56787.650] CHECK ok   pipControllerCreated: with an NSView videoView
+[host 56787.650] CHECK ok   webContentsShowPiP: after pipControllerCreated: ((
+[host 56787.650] CHECK ok   pipVideoResolutionChanged: and pipSourceTitleChanged: delivered
+[host 56787.650] CHECK ok   sourceElementBounds is the video element's ({{0, 0}, {640, 480}})
+[host 56787.656] CHECK ok   the page sees its video in Picture-in-Picture ("in")
+[host 56789.666] PiP window capture -> /Users/adam/.t3/projects/arc-alive/tests/host/../../out/host/media-pip.png (bright fraction 0.885)
+[host 56789.666] CHECK ok   the PiP videoView shows video frames, not black (0.885)
+[host 56789.667] CHECK ok   exitPictureInPicture:error: returns YES
+[host 56789.772] CHECK ok   the videoView's back-to-tab button sends webContentsDidClickPipBackToTabButton:
+[host 56789.772] CHECK ok   webContentsClosePiP: after exitPictureInPicture:
+[host 56789.772] CHECK ok   pipController is cleared after close
+[host 56789.775] CHECK ok   the page left Picture-in-Picture ("out")
+[host 56789.775] CHECK ok   exitPictureInPicture:error: fails when not in PiP
+[host 56789.984] CHECK ok   media callbacks arrive on the main thread
+[host 56789.987] scenario media: done
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,227739721348963373,14088143853837030030,262144 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,17811284813571752259,14883209204951685217,524288 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16732972381231407714,13434389506833037693,524288 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 56790.031] child: (Browser Helper ()
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=56783650946 --shared-files --metrics-shmem-handle=1752395122,r,4146276610791721358,8017366302705906412,1572864 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=56784791441 --shared-files --metrics-shmem-handle=1752395122,r,2409443933005996950,16997261300408235225,1572864 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=93
+[host 56790.031] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --message-loop-type-ui --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,3854567331270656592,18352849726677574302,524288 --field-trial-handle=1718379636,r,12083091833098708041,11510720219417167495,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1152364248044389703,11688914826700196865,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=111
+[host 56790.031] child: /bin/ps -axo ppid=,command=
+[host 56790.032] scenarios finished, 0 check(s) failed
+[host 56790.558] tryToTerminate: -> 2
+[host 56790.572] tryToTerminate: deferred decision 1
+38 host checks, 0 failed
+ok    every child has --user-data-dir=<profilePath>/User Data
+ok    every child has --bcny-app-id=0
+ok    no Aperitif helper launched
+ok    isEncryptionAvailable YES before run
+ok    tryToTerminate: returned 2
+ok    deferred decision 1
+ok    Local State exited_cleanly = true
+ok    Default/Preferences profile.exit_type = "Normal"
+ok    stock feature state: BackForwardCache disabled through its override trial
+ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
+ok    no field-trial testing config studies
+ok    keychain item "arc-alive Test Safe Storage 1792928946" / Arc exists

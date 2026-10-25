@@ -1,0 +1,73 @@
+[host 56684.571] getBrowserContext:Default -> <ArcBrowserContext: 0x124013eb580> (Default, "Your Chromium")
+[host 56684.605] KVO url = https://example.com/
+[host 56684.605] KVO title = example.com
+[host 56684.605] KVO canGoBack = 0
+[host 56684.605] KVO navigationID = 1
+[host 56684.605] <- didCommitNavigation: https://example.com/ (200)
+[host 56684.608] KVO title = Example Domain
+[host 56684.608] KVO canGoBack = 0
+[host 56684.702] KVO loadProgress = 0.8
+[host 56684.716] KVO loadProgress = 1
+[host 56684.716] KVO loadProgress = 1
+[host 56684.717] KVO loadProgress = 1
+[host 56684.717] KVO isLoading = 0
+[host 56684.717] <- didFinishNavigation: https://example.com/
+[host 56684.728] KVO isReadyToDisplay = 1
+[host 56685.585] KVO visibility = 1
+[host 56685.764] scenario lifecycle: start
+[host 56685.764] CHECK ok   ArcCpuInfo vendor "unknown", architecture "arm" (unknown, arm)
+[host 56685.764] CHECK ok   effectiveTopLevelDomainFromHost: gives the registrable domain
+[host 56685.764] CHECK ok   formatHostForDisplay: decodes IDN
+[host 56685.776] CHECK ok   getHistogramsJSON
+[host 56685.776] CHECK ok   getGPULogMessages is an array
+[host 56685.776] CHECK ok   no histogram samples in response to the app's own calls
+[host 56685.776] CHECK ok   isEncryptionAvailable
+[host 56685.780] CHECK ok   type 0 is the regular profile
+[host 56685.780] CHECK ok   type 1 is the off-the-record profile of Default
+[host 56685.780] CHECK ok   incognito context differs from the regular one
+[host 56685.780] CHECK ok   context wrappers are unique
+[host 56685.780] CHECK ok   unknown profile gives nil
+[host 56685.780] CHECK ok   isFeatureEnabled: reflects set value
+[host 56685.780] CHECK ok   loadUrl:withDelegate: returns a token
+[host 56685.781] CHECK ok   getNonDefaultFlags: completes asynchronously
+[host 56685.781] CHECK ok   loadBrowserContext:type:1 delivers the same incognito context
+[host 56685.781] CHECK ok   second browser on the incognito context
+[host 56685.789] CHECK ok   incognito web contents
+[host 56685.793] CHECK ok   popup browser has type 1
+[host 56685.794] <- didCloseBrowser: (null)
+[host 56685.794] CHECK ok   popup close callback 0
+[host 56685.794] <- didCloseBrowser: 9D1C11F6-AD54-4890-B469-D48D7029AFBC
+[host 56695.797] CHECK ok   getNonDefaultFlags: delivers an array
+[host 56695.797] CHECK ok   URL load ends with headers or a net error (code 200, error 0, 577 bytes)
+[host 56695.797] CHECK ok   periodicHistogramSamplesAvailable: memory footprints (browser 40 MB, gpu 83, network 24, visible 0)
+[host 56695.797] scenario lifecycle: done
+[host 56695.797] scenario import: start
+[host 56695.797] CHECK ok   import: without a source profile fails with an error
+[host 56695.798] CHECK ok   getImportedBookmarksTree: is nil before any import
+[host 56695.808] CHECK ok   loadImportSourceProfiles: for an unknown source is empty
+[host 56695.808] CHECK ok   availableImportSources: delivers ArcImportSource objects (2)
+[host 56695.808] CHECK ok   availableImportSourceProfiles: delivers ArcImportSourceProfile objects (2)
+[host 56695.808] CHECK ok   availableExtensions: delivers an array
+[host 56695.808] scenario import: done
+[host 56695.920] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,6606110326790543506,6294068972298001676,262144 --field-trial-handle=1718379636,r,13330762200759448660,10067873841354231511,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3996373267142931302,12150087458506147126,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 56695.920] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3470863960170668816,17204563691792037657,524288 --field-trial-handle=1718379636,r,13330762200759448660,10067873841354231511,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3996373267142931302,12150087458506147126,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 56695.920] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,17693771004853583281,14296736118161985458,524288 --field-trial-handle=1718379636,r,13330762200759448660,10067873841354231511,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3996373267142931302,12150087458506147126,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=47
+[host 56695.920] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=56684548939 --shared-files --metrics-shmem-handle=1752395122,r,13016044244549258501,6581360138586054553,1572864 --field-trial-handle=1718379636,r,13330762200759448660,10067873841354231511,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3996373267142931302,12150087458506147126,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 56695.920] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=56685790088 --shared-files --metrics-shmem-handle=1752395122,r,3857353471206925002,5554390792405958641,1572864 --field-trial-handle=1718379636,r,13330762200759448660,10067873841354231511,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3996373267142931302,12150087458506147126,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=81
+[host 56695.920] child: /bin/ps -axo ppid=,command=
+[host 56695.921] scenarios finished, 0 check(s) failed
+[host 56696.445] tryToTerminate: -> 2
+[host 56696.456] tryToTerminate: deferred decision 1
+29 host checks, 0 failed
+ok    every child has --user-data-dir=<profilePath>/User Data
+ok    every child has --bcny-app-id=0
+ok    no Aperitif helper launched
+ok    isEncryptionAvailable YES before run
+ok    tryToTerminate: returned 2
+ok    deferred decision 1
+ok    Local State exited_cleanly = true
+ok    Default/Preferences profile.exit_type = "Normal"
+ok    stock feature state: BackForwardCache disabled through its override trial
+ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
+ok    no field-trial testing config studies
+ok    keychain item "arc-alive Test Safe Storage 1792928846" / Arc exists
