@@ -38,10 +38,16 @@ class ModalDialogHost
   // web_modal::WebContentsModalDialogManagerDelegate:
   void SetWebContentsBlocked(content::WebContents* web_contents,
                              bool blocked) override {
+    SetDimmed(blocked);
     if (blocked) {
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-          FROM_HERE, base::BindOnce(&ModalDialogHost::PlaceDialogs,
-                                    weak_factory_.GetWeakPtr()));
+      // The dialog's size settles once its contents lays out.
+      for (int delay_ms : {0, 300, 1000}) {
+        base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+            FROM_HERE,
+            base::BindOnce(&ModalDialogHost::PlaceDialogs,
+                           weak_factory_.GetWeakPtr()),
+            base::Milliseconds(delay_ms));
+      }
     }
   }
   web_modal::WebContentsModalDialogHost* GetWebContentsModalDialogHost(
@@ -55,7 +61,8 @@ class ModalDialogHost
   }
   gfx::Point GetDialogPosition(const gfx::Size& size) override {
     gfx::Size host = GetMaximumDialogSize();
-    return gfx::Point(std::max(0, (host.width() - size.width()) / 2), 0);
+    return gfx::Point(std::max(0, (host.width() - size.width()) / 2),
+                      std::max(0, (host.height() - size.height()) / 2));
   }
   gfx::Size GetMaximumDialogSize() override {
     NSView* view = GetWebContents().GetNativeView().GetNativeNSView();
@@ -74,14 +81,35 @@ class ModalDialogHost
       : content::WebContentsUserData<ModalDialogHost>(*contents) {}
   friend class content::WebContentsUserData<ModalDialogHost>;
 
+  // Stock dims the page under a tab-modal dialog (integration report 005).
+  void SetDimmed(bool dimmed) {
+    NSView* view = GetWebContents().GetNativeView().GetNativeNSView();
+    if (!dimmed || !view) {
+      [dim_view_ removeFromSuperview];
+      dim_view_ = nil;
+      return;
+    }
+    if (dim_view_.superview == view) {
+      return;
+    }
+    dim_view_ = [[NSView alloc] initWithFrame:view.bounds];
+    dim_view_.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    dim_view_.wantsLayer = YES;
+    dim_view_.layer.backgroundColor =
+        [NSColor colorWithWhite:0 alpha:0.3].CGColor;
+    [view addSubview:dim_view_ positioned:NSWindowAbove relativeTo:nil];
+  }
+
+  // Centred over the window's content area, as stock places print preview.
   void PlaceDialogs() {
     NSView* view = GetWebContents().GetNativeView().GetNativeNSView();
     NSWindow* window = view.window;
     if (!window) {
       return;
     }
-    gfx::Rect host = gfx::ScreenRectFromNSRect(
-        [window convertRectToScreen:[view convertRect:view.bounds toView:nil]]);
+    NSView* content = window.contentView ?: view;
+    gfx::Rect host = gfx::ScreenRectFromNSRect([window
+        convertRectToScreen:[content convertRect:content.bounds toView:nil]]);
     for (NSWindow* candidate in NSApp.windows) {
       views::Widget* widget =
           views::Widget::GetWidgetForNativeWindow(gfx::NativeWindow(candidate));
@@ -97,11 +125,13 @@ class ModalDialogHost
       gfx::Size size = widget->GetWindowBoundsInScreen().size();
       size.SetToMin(host.size());
       widget->SetBounds(gfx::Rect(
-          host.x() + std::max(0, (host.width() - size.width()) / 2), host.y(),
+          host.x() + std::max(0, (host.width() - size.width()) / 2),
+          host.y() + std::max(0, (host.height() - size.height()) / 2),
           size.width(), size.height()));
     }
   }
 
+  NSView* __strong dim_view_;
   base::ObserverList<web_modal::ModalDialogHostObserver> observers_;
   base::WeakPtrFactory<ModalDialogHost> weak_factory_{this};
 

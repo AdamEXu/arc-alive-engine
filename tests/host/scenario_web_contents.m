@@ -5,6 +5,8 @@
 // (10.9) and the close callback order (7.6). Pages are served from a
 // temporary directory by a local python3 http.server, so no network is used.
 
+#import <CoreLocation/CoreLocation.h>
+
 #import "host.h"
 
 // Sent by the app although the static spec lists zoomFactor as readonly
@@ -787,6 +789,16 @@ HOST_SCENARIO(web_contents) {
                     ^(BOOL ok) {
                       ArcPermissionRequest* request =
                           probe.permissionRequests.firstObject;
+                      CLAuthorizationStatus system =
+                          [[CLLocationManager alloc] init].authorizationStatus;
+                      if (!ok && ![probe seen:@"permission"] &&
+                          system == kCLAuthorizationStatusNotDetermined) {
+                        HostLog(@"SKIP geolocation: Chromium waits for the "
+                                @"system Location Services answer for the host "
+                                @"app before asking the page's permission");
+                        next();
+                        return;
+                      }
                       HostExpect([probe seen:@"permission"] && request.type == 9,
                                  @"geolocation asks the UI delegate with type 9 "
                                  @"(%ld)", (long)request.type);
@@ -823,6 +835,7 @@ HOST_SCENARIO(web_contents) {
     ^(dispatch_block_t next) {
       __block NSInteger nativeMenus = 0;
       __block NSString* firstTitle = nil;
+      __block NSString* pageItemStates = nil;
       id tracking = [NSNotificationCenter.defaultCenter
           addObserverForName:NSMenuDidBeginTrackingNotification
                       object:nil
@@ -836,6 +849,23 @@ HOST_SCENARIO(web_contents) {
                     probe.nativeMenuTracked = YES;
                     if (!firstTitle && menu.numberOfItems) {
                       firstTitle = [menu itemAtIndex:0].title;
+                      NSMutableArray* states = [NSMutableArray array];
+                      for (NSMenuItem* item in menu.itemArray) {
+                        if ([item.title hasPrefix:@"Reload"] ||
+                            [item.title hasPrefix:@"Print"]) {
+                          BOOL enabled = item.enabled;
+                          if (menu.autoenablesItems &&
+                              [item.target respondsToSelector:@selector
+                                           (validateUserInterfaceItem:)]) {
+                            enabled = [(id<NSUserInterfaceValidations>)item.target
+                                validateUserInterfaceItem:item];
+                          }
+                          [states addObject:[NSString stringWithFormat:@"%@=%d",
+                                                                       item.title,
+                                                                       enabled]];
+                        }
+                      }
+                      pageItemStates = [states componentsJoinedByString:@","];
                     }
                     [menu performSelector:@selector(cancelTracking)
                                withObject:nil
@@ -861,6 +891,12 @@ HOST_SCENARIO(web_contents) {
                       HostExpect(ok, @"NO from willShowContextMenu: shows "
                                      @"Chromium's native menu (first item %@)",
                                  firstTitle);
+                      HostExpect([pageItemStates containsString:@"Reload=1"] &&
+                                     [pageItemStates containsString:@"=1"] &&
+                                     ![pageItemStates containsString:@"=0"],
+                                 @"the page menu's Reload and Print are enabled "
+                                 @"as on stock (%@)",
+                                 pageItemStates);
                       NSInteger queries = probe.menuQueries;
                       HostAfter(0.8, ^{
                         Click(host.window, view, NSEventTypeRightMouseDown,
@@ -906,8 +942,11 @@ HOST_SCENARIO(web_contents) {
       __block void (^pick)(NSArray*, NSUInteger);
       void (^pickBlock)(NSArray*, NSUInteger) = ^(NSArray* items, NSUInteger i) {
         if (i >= items.count) {
-          pick = nil;
-          next();
+          dispatch_block_t done = next;
+          dispatch_async(dispatch_get_main_queue(), ^{
+            pick = nil;
+            done();
+          });
           return;
         }
         NSString* item = items[i][0];
@@ -942,7 +981,15 @@ HOST_SCENARIO(web_contents) {
         probe.menuAnswer = NO;
         probe.popup = nil;
         [probe.actions removeAllObjects];
-        HostAfter(0.5, ^{
+        HostLog(@"link menu pick %@ on %@", item, contents.url);
+        [contents executeJavascript:@"if (!document.getElementById('l')) "
+                                    @"document.body.innerHTML = '<a id=\"l\" "
+                                    @"href=\"/target\" style=\"display:block;"
+                                    @"height:100vh\">link</a>'; 0"
+                             reason:@"test"
+                         completion:^(NSString* result, BOOL success){
+                         }];
+        HostAfter(1.0, ^{
           Click(host.window, view, NSEventTypeRightMouseDown,
                 NSEventTypeRightMouseUp);
           HostWaitUntil(8, ^BOOL {

@@ -16,6 +16,12 @@
 #include "arc/core/arc_internal.h"
 #include "arc/core/arc_navigation_values.h"
 #include "chrome/app/chrome_command_ids.h"
+#include "chrome/browser/profiles/profile.h"
+#include "chrome/common/pref_names.h"
+#include "components/prefs/pref_service.h"
+#include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/reload_type.h"
+#include "third_party/blink/public/common/context_menu_data/context_menu_data.h"
 #include "chrome/grit/generated_resources.h"
 #include "content/public/browser/page_navigator.h"
 #include "chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac.h"
@@ -98,6 +104,7 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         IDC_CONTENT_CONTEXT_SEND_TAB_TO_SELF_MANAGE_DEVICES,
         IDC_QRCODE_GENERATOR,
         IDC_NEW_SPLIT_TAB,
+        IDC_CONTENT_CONTEXT_PARTIAL_TRANSLATE,
     };
 
     for (int command : kRemoved) {
@@ -114,6 +121,17 @@ class EngineContextMenu : public RenderViewContextMenuMac {
       // TODO(arc-alive): localize; Chromium has no string for Little Arc.
       menu_model_.InsertItemAt(*new_window + 2, kOpenLinkInLittleArc,
                                u"Open Link in Little Arc");
+    }
+    // Stock lists Search Google for "..." right after Look Up (report 005).
+    std::optional<size_t> search =
+        menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_SEARCHWEBFOR);
+    std::optional<size_t> look_up =
+        menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_LOOK_UP);
+    if (search && look_up && *search > *look_up + 1) {
+      std::u16string label = menu_model_.GetLabelAt(*search);
+      menu_model_.RemoveItemAt(*search);
+      menu_model_.InsertItemAt(*look_up + 1, IDC_CONTENT_CONTEXT_SEARCHWEBFOR,
+                               label);
     }
     for (size_t i = 0; i < menu_model_.GetItemCount();) {
       bool separator =
@@ -138,10 +156,30 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         command_id == kOpenLinkInLittleArc) {
       return params_.link_url.is_valid() && params_.link_url.IsStandard();
     }
+    // Chromium asks a Chrome browser window for these; stock enables them.
+    if (command_id == IDC_RELOAD) {
+      return !source_web_contents_->IsCrashed();
+    }
+    if (command_id == IDC_PRINT) {
+      PrefService* prefs = Profile::FromBrowserContext(
+                               source_web_contents_->GetBrowserContext())
+                               ->GetPrefs();
+      bool media_ok = params_.media_type ==
+                          blink::mojom::ContextMenuDataMediaType::kNone ||
+                      (params_.media_flags &
+                       blink::ContextMenuData::kMediaCanPrint);
+      return media_ok && prefs->GetBoolean(prefs::kPrintingEnabled) &&
+             !source_web_contents_->IsCrashed();
+    }
     return RenderViewContextMenuMac::IsCommandIdEnabled(command_id);
   }
 
   void ExecuteCommand(int command_id, int event_flags) override {
+    if (command_id == IDC_RELOAD) {
+      source_web_contents_->GetController().Reload(content::ReloadType::NORMAL,
+                                                   /*check_for_repost=*/true);
+      return;
+    }
     if (command_id != IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW &&
         command_id != kOpenLinkInLittleArc) {
       RenderViewContextMenuMac::ExecuteCommand(command_id, event_flags);

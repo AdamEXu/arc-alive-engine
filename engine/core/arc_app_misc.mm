@@ -979,6 +979,11 @@ void OnAnnotationSet(const crashpad::Annotation* annotation) {
   }
   base::AutoReset<bool> guard(&g_in_crash_key_hook, true);
   std::string name(annotation->name());
+  // Content sets these scoped keys around every navigation and DevTools
+  // message; stock sends neither (integration report 005).
+  if (name == "top-origin" || name == "url-chunk") {
+    return;
+  }
   // SAFETY: a string annotation holds size() bytes at value().
   std::string value(UNSAFE_BUFFERS(std::string(
       static_cast<const char*>(annotation->value()), annotation->size())));
