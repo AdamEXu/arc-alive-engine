@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "base/files/file_path.h"
+#include "base/values.h"
 #include "components/autofill/core/browser/data_model/payments/credit_card.h"
 #include "components/autofill/core/browser/webdata/autocomplete/autocomplete_entry.h"
 #include "components/history/core/browser/url_row.h"
@@ -32,6 +33,24 @@ enum SourceID : int {
   kSourceArc = 11,
   kSourceSafariExport = 12,
 };
+
+// ArcImportCategoryType (runtime-observations.md 12.6). The low seven bits
+// equal Chromium's user_data_importer::ImportItem values.
+enum Category : uint16_t {
+  kCategoryHistory = 0x1,
+  kCategoryBookmarks = 0x2,
+  kCategoryCookies = 0x4,
+  kCategoryPasswords = 0x8,
+  kCategorySearchEngines = 0x10,
+  kCategoryHomePage = 0x20,
+  kCategoryAutofill = 0x40,
+  kCategoryExtensions = 0x80,
+  kCategoryPayments = 0x100,
+  kCategoryRecentHistory = 0x200,
+  kCategoryOlderHistory = 0x400,
+  kCategorySessionCommands = 0x800,
+};
+constexpr uint16_t kChromiumImporterItems = 0x7f;
 
 bool IsKnownSource(int source_id);
 
@@ -69,14 +88,30 @@ bool HasTestRoot();
 base::FilePath SafariLibraryDir();
 bool SafariIsRunning();
 
-// Chromium-family profiles of every installed source, except the running
-// engine's own user-data-dir.
-std::vector<DetectedProfile> DetectFamilyProfiles(
-    const base::FilePath& own_user_data_dir);
+// Chromium-family profiles of every installed source, the running engine's
+// own Arc user-data-dir included (stock lists it as type 11).
+std::vector<DetectedProfile> DetectFamilyProfiles();
 
 // The Safari profile, or none when Safari's data cannot be read (no Full Disk
 // Access); `present` tells whether Safari exists at all.
 std::vector<DetectedProfile> DetectSafariProfiles(bool* present);
+
+struct SourceExtension {
+  SourceExtension();
+  SourceExtension(SourceExtension&&);
+  SourceExtension& operator=(SourceExtension&&);
+  ~SourceExtension();
+
+  std::string id;
+  base::FilePath path;
+  base::DictValue manifest;
+  bool from_webstore = false;
+  bool unpacked = false;
+};
+
+// Extensions of a Chromium-family profile that can be installed again: Web
+// Store ones (by id) and unpacked ones (from their directory).
+std::vector<SourceExtension> ReadFamilyExtensions(const base::FilePath& dir);
 
 struct ReadResult {
   ReadResult();
@@ -91,9 +126,10 @@ struct ReadResult {
   std::vector<password_manager::PasswordForm> passwords;
   std::vector<autofill::AutocompleteEntry> autocomplete;
   std::vector<autofill::CreditCard> cards;
+  std::vector<SourceExtension> extensions;
 };
 
-// `item` is one user_data_importer::ImportItem bit.
+// `item` is one Category bit.
 ReadResult ReadItem(const DetectedProfile& profile, uint16_t item);
 
 ReadResult ReadSafariPasswordsCSV(const base::FilePath& path);

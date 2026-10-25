@@ -184,7 +184,7 @@ static void RunFixtureImports(HostDelegate* host,
                      [chrome.name isEqualToString:@"Google Chrome"] &&
                      [chrome.profileName isEqualToString:@"Person 1"] &&
                      [chrome.sourcePath isEqualToString:chromePath] &&
-                     chrome.type == 2 && chrome.supportedCategories == 79,
+                     chrome.type == 2 && chrome.supportedCategories == 0x1CF,
                  @"loadImportSourceProfiles:2 -> Chrome profile, access 0 "
                  @"(%lu, %ld, %@, %@, %ld)",
                  (unsigned long)count, (long)access, chrome.profileName,
@@ -193,11 +193,16 @@ static void RunFixtureImports(HostDelegate* host,
         finish();
         return;
       }
+      NSString* unpackedId = [NSString
+          stringWithContentsOfFile:[root stringByAppendingPathComponent:
+                                             @"unpacked-extension-id"]
+                          encoding:NSUTF8StringEncoding
+                             error:nil];
       ImportRecorder* chromeRecorder = [[ImportRecorder alloc] init];
       chromeRecorder.onEnd = ^(ImportRecorder* recorder, NSError* error) {
         NSArray* expectedEvents = @[
           @"init", @"start", @"s1", @"e1", @"s2", @"e2", @"s4", @"e4", @"s8",
-          @"e8", @"s64", @"e64", @"end"
+          @"e8", @"s64", @"e64", @"s128", @"e128", @"s256", @"e256", @"end"
         ];
         HostExpect(error == nil && [recorder.events isEqual:expectedEvents] &&
                        recorder.categoryErrors.count == 0,
@@ -207,6 +212,17 @@ static void RunFixtureImports(HostDelegate* host,
         HostExpect(recorder.sourcePaths.count == 1 &&
                        [recorder.sourcePaths containsObject:chromePath],
                    @"Chrome import: every callback has the same sourcePath");
+        BOOL unpackedInstalled = NO;
+        BOOL storeInstalled = NO;
+        for (ArcExtensionInfo* info in [context.extensions listExtensions]) {
+          unpackedInstalled |=
+              [info.name isEqualToString:@"Import Unpacked Extension"];
+          storeInstalled |= [info.name isEqualToString:@"Import Store Extension"];
+        }
+        HostExpect(unpackedInstalled && !storeInstalled,
+                   @"Chrome import 0x80: installs the allowed unpacked source "
+                   @"extension only (%d %d)",
+                   unpackedInstalled, storeInstalled);
         SearchHistory(context, @"Imported Chrome Page", ^(BOOL found) {
           HostExpect(found, @"Chrome import: history visible to searchHistory:");
           [context getImportedBookmarksTree:^(ArcBookmarkTreeNode* tree) {
@@ -341,18 +357,40 @@ static void RunFixtureImports(HostDelegate* host,
           }];
         });
       };
-      NSError* startError = nil;
-      BOOL started = [context import:chrome
-                           withCategories:0x7f
-                    withAllowedExtensions:nil
-                withBookmarkImportTargets:nil
-                      skipExistingCookies:YES
-                             withDelegate:chromeRecorder
-                                    error:&startError];
-      HostExpect(started, @"Chrome import started (%@)", startError);
-      if (!started) {
-        finish();
-      }
+      [chrome availableExtensions:^(NSArray* extensions) {
+        NSMutableDictionary<NSString*, ArcExtensionInfo*>* byName =
+            [NSMutableDictionary dictionary];
+        BOOL typed = YES;
+        for (id info in extensions) {
+          typed = typed && [info isKindOfClass:[ArcExtensionInfo class]];
+          if (typed) {
+            byName[[(ArcExtensionInfo*)info name]] = info;
+          }
+        }
+        ArcExtensionInfo* store = byName[@"Import Store Extension"];
+        ArcExtensionInfo* unpacked = byName[@"Import Unpacked Extension"];
+        HostExpect(typed && extensions.count == 2 && store.fromWebstore &&
+                       [store.id isEqualToString:
+                                     @"abcdefghijklmnopabcdefghijklmnop"] &&
+                       [store.version isEqualToString:@"2.0"] &&
+                       unpacked && !unpacked.fromWebstore,
+                   @"availableExtensions: lists the Web Store and unpacked "
+                   @"source extensions as ArcExtensionInfo, no component or "
+                   @"default ones (%@)",
+                   [byName.allKeys componentsJoinedByString:@", "]);
+        NSError* startError = nil;
+        BOOL started = [context import:chrome
+                             withCategories:0x1CF
+                      withAllowedExtensions:@[ unpackedId ?: @"" ]
+                  withBookmarkImportTargets:nil
+                        skipExistingCookies:YES
+                               withDelegate:chromeRecorder
+                                      error:&startError];
+        HostExpect(started, @"Chrome import started (%@)", startError);
+        if (!started) {
+          finish();
+        }
+      }];
     });
   }];
 }

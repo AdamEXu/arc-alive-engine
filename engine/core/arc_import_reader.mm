@@ -40,18 +40,20 @@ constexpr char kTestRootSwitch[] = "arc-alive-import-root";
 constexpr char kKeychainPrefixSwitch[] = "arc-alive-import-keychain-prefix";
 constexpr char kSafariRunningMarker[] = "arc-alive-safari-running";
 
-using user_data_importer::AUTOFILL_FORM_DATA;
-using user_data_importer::COOKIES;
-using user_data_importer::FAVORITES;
-using user_data_importer::HISTORY;
-using user_data_importer::PASSWORDS;
+constexpr uint16_t AUTOFILL_FORM_DATA = kCategoryAutofill;
+constexpr uint16_t COOKIES = kCategoryCookies;
+constexpr uint16_t FAVORITES = kCategoryBookmarks;
+constexpr uint16_t HISTORY = kCategoryHistory;
+constexpr uint16_t PASSWORDS = kCategoryPasswords;
 
-// TODO(arc-alive): spec-questions.md Q99 (Keychain item names of the
-// Chromium-family sources other than Chrome, and Opera GX's data directory).
+// runtime-observations.md 12.6 (Q99): Canary shares Chrome's Keychain item and
+// is reported as Chrome.
 const std::vector<Family>& FamilyTable() {
   static const base::NoDestructor<std::vector<Family>> families({
       {kSourceChrome, "Google Chrome", "Google/Chrome", "Chrome Safe Storage",
        "Chrome", "Google Chrome.app", false},
+      {kSourceChrome, "Google Chrome Canary", "Google/Chrome Canary",
+       "Chrome Safe Storage", "Chrome", "Google Chrome Canary.app", false},
       {kSourceEdge, "Microsoft Edge", "Microsoft Edge",
        "Microsoft Edge Safe Storage", "Microsoft Edge", "Microsoft Edge.app",
        false},
@@ -114,7 +116,10 @@ uint16_t FamilyServices(const base::FilePath& dir) {
     items |= PASSWORDS;
   }
   if (base::PathExists(dir.Append("Web Data"))) {
-    items |= AUTOFILL_FORM_DATA;
+    items |= AUTOFILL_FORM_DATA | kCategoryPayments;
+  }
+  if (!ReadFamilyExtensions(dir).empty()) {
+    items |= kCategoryExtensions;
   }
   return items;
 }
@@ -490,13 +495,14 @@ void ReadFamilyPasswords(const base::FilePath& dir,
 
 void ReadFamilyAutofill(const base::FilePath& dir,
                         const Family* family,
+                        bool cards,
                         ReadResult* result) {
   DatabaseCopy copy;
   if (!copy.Open(dir.Append("Web Data"), "Web")) {
     result->error = "Cannot open the source autofill data.";
     return;
   }
-  if (copy.db().DoesTableExist("autofill")) {
+  if (!cards && copy.db().DoesTableExist("autofill")) {
     sql::Statement s(copy.db().GetUniqueStatement(
         "SELECT name, value, date_created, date_last_used FROM autofill"));
     while (s.Step()) {
@@ -511,7 +517,7 @@ void ReadFamilyAutofill(const base::FilePath& dir,
           base::Time::FromTimeT(s.ColumnInt64(3)));
     }
   }
-  if (copy.db().DoesTableExist("credit_cards")) {
+  if (cards && copy.db().DoesTableExist("credit_cards")) {
     std::string query =
         "SELECT name_on_card, expiration_month, expiration_year, "
         "card_number_encrypted, " +
@@ -659,6 +665,81 @@ DetectedProfile::DetectedProfile() = default;
 DetectedProfile::DetectedProfile(const DetectedProfile&) = default;
 DetectedProfile::~DetectedProfile() = default;
 
+SourceExtension::SourceExtension() = default;
+SourceExtension::SourceExtension(SourceExtension&&) = default;
+SourceExtension& SourceExtension::operator=(SourceExtension&&) = default;
+SourceExtension::~SourceExtension() = default;
+
+// Chromium's extension preferences: location 1 is an installed .crx, 4 an
+// unpacked directory; default and OEM installs come back by themselves, and
+// themes and apps are left out.
+std::vector<SourceExtension> ReadFamilyExtensions(const base::FilePath& dir) {
+  constexpr int kInternal = 1;
+  constexpr int kUnpacked = 4;
+  std::vector<SourceExtension> extensions;
+  std::set<std::string> seen;
+  for (const char* file : {"Secure Preferences", "Preferences"}) {
+    std::string text;
+    if (!base::ReadFileToString(dir.Append(file), &text)) {
+      continue;
+    }
+    std::optional<base::DictValue> prefs =
+        base::JSONReader::ReadDict(text, base::JSON_PARSE_CHROMIUM_EXTENSIONS);
+    const base::DictValue* settings =
+        prefs ? prefs->FindDictByDottedPath("extensions.settings") : nullptr;
+    if (!settings) {
+      continue;
+    }
+    for (auto [id, value] : *settings) {
+      if (!value.is_dict() || seen.count(id)) {
+        continue;
+      }
+      const base::DictValue& entry = value.GetDict();
+      int location = entry.FindInt("location").value_or(0);
+      bool unpacked = location == kUnpacked;
+      bool from_webstore = entry.FindBool("from_webstore").value_or(false);
+      const std::string* relative = entry.FindString("path");
+      if ((location != kInternal && !unpacked) ||
+          (!unpacked && !from_webstore) ||
+          entry.FindBool("was_installed_by_default").value_or(false) ||
+          entry.FindBool("was_installed_by_oem").value_or(false) ||
+          !relative || relative->empty()) {
+        continue;
+      }
+      base::FilePath path = unpacked
+                                ? base::FilePath(*relative)
+                                : dir.Append("Extensions").Append(*relative);
+      std::optional<base::DictValue> manifest;
+      std::string manifest_text;
+      if (base::ReadFileToString(path.Append("manifest.json"),
+                                 &manifest_text)) {
+        manifest = base::JSONReader::ReadDict(
+            manifest_text, base::JSON_PARSE_CHROMIUM_EXTENSIONS);
+      }
+      if (!manifest) {
+        if (const base::DictValue* stored = entry.FindDict("manifest")) {
+          manifest = stored->Clone();
+        }
+      }
+      if (!manifest || manifest->Find("theme") || manifest->Find("app")) {
+        continue;
+      }
+      if (unpacked && !base::DirectoryExists(path)) {
+        continue;
+      }
+      SourceExtension extension;
+      extension.id = id;
+      extension.path = path;
+      extension.manifest = std::move(*manifest);
+      extension.from_webstore = !unpacked;
+      extension.unpacked = unpacked;
+      seen.insert(id);
+      extensions.push_back(std::move(extension));
+    }
+  }
+  return extensions;
+}
+
 ReadResult::ReadResult() = default;
 ReadResult::ReadResult(ReadResult&&) = default;
 ReadResult& ReadResult::operator=(ReadResult&&) = default;
@@ -688,14 +769,12 @@ bool SafariIsRunning() {
              .count > 0;
 }
 
-std::vector<DetectedProfile> DetectFamilyProfiles(
-    const base::FilePath& own_user_data_dir) {
+std::vector<DetectedProfile> DetectFamilyProfiles() {
   std::vector<DetectedProfile> profiles;
   base::FilePath support = ApplicationSupportDir();
   for (const Family& family : FamilyTable()) {
     base::FilePath root = support.Append(family.data_dir);
-    if (!base::DirectoryExists(root) ||
-        (!own_user_data_dir.empty() && root == own_user_data_dir)) {
+    if (!base::DirectoryExists(root)) {
       continue;
     }
     std::vector<std::pair<base::FilePath, std::string>> dirs;
@@ -795,7 +874,13 @@ ReadResult ReadItem(const DetectedProfile& profile, uint16_t item) {
       ReadFamilyPasswords(dir, family, &result);
       break;
     case AUTOFILL_FORM_DATA:
-      ReadFamilyAutofill(dir, family, &result);
+      ReadFamilyAutofill(dir, family, /*cards=*/false, &result);
+      break;
+    case kCategoryPayments:
+      ReadFamilyAutofill(dir, family, /*cards=*/true, &result);
+      break;
+    case kCategoryExtensions:
+      result.extensions = ReadFamilyExtensions(dir);
       break;
     default:
       break;

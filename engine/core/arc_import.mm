@@ -2,6 +2,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <tuple>
@@ -41,6 +42,10 @@
 #include "components/user_data_importer/common/importer_data_types.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
+#include "extensions/browser/extension_registry.h"
+#include "extensions/common/extension.h"
+#include "extensions/common/extension_l10n_util.h"
+#include "extensions/common/mojom/manifest.mojom-shared.h"
 #include "net/cookies/cookie_options.h"
 #include "net/cookies/cookie_util.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -50,12 +55,44 @@
 // browser through the engine's own readers (arc_import_reader.mm), because
 // Chromium's mac importer reads only Safari bookmarks and no Chromium-family
 // data.
-// TODO(arc-alive): spec-questions.md Q100 (ArcImportType values and
-// ArcImportCategoryType bits; until then `type` is the source id and the
-// categories are Chromium's ImportItem bits: 1 history, 2 bookmarks,
-// 4 cookies, 8 passwords, 64 autofill data and payment cards).
+// `type` is the source id and categories are ArcImportCategoryType bits
+// (runtime-observations.md 12.6).
 
 namespace aimport = arc::import;
+
+@interface ArcExtensionInfo ()
+- (instancetype)initArcWithExtension:(const extensions::Extension*)extension
+                             profile:(Profile*)profile;
+@end
+
+namespace {
+
+std::vector<scoped_refptr<const extensions::Extension>> LoadSourceExtensions(
+    base::FilePath dir) {
+  std::vector<scoped_refptr<const extensions::Extension>> loaded;
+  for (aimport::SourceExtension& source : aimport::ReadFamilyExtensions(dir)) {
+    std::string error;
+    extension_l10n_util::LocalizeExtension(
+        source.path, &source.manifest,
+        extension_l10n_util::GzippedMessagesPermission::kDisallow, &error);
+    std::u16string create_error;
+    scoped_refptr<const extensions::Extension> extension =
+        extensions::Extension::Create(
+            source.path,
+            source.unpacked ? extensions::mojom::ManifestLocation::kUnpacked
+                            : extensions::mojom::ManifestLocation::kInternal,
+            source.manifest,
+            source.from_webstore ? extensions::Extension::FROM_WEBSTORE
+                                 : extensions::Extension::NO_FLAGS,
+            source.id, &create_error);
+    if (extension) {
+      loaded.push_back(std::move(extension));
+    }
+  }
+  return loaded;
+}
+
+}  // namespace
 
 @interface ArcImportSource ()
 - (instancetype)initArcWithSourceID:(NSInteger)sourceID type:(NSInteger)type;
@@ -120,14 +157,32 @@ namespace aimport = arc::import;
   return _detected.get();
 }
 
-// TODO(arc-alive): spec-questions.md Q101 (element class of
-// availableExtensions: and how allowedExtensions is applied); no source's
-// extensions are imported.
+// NSArray<ArcExtensionInfo *> of what an import with 0x80 would install
+// (runtime-observations.md 12.6, Q101); `enabled` is NO since they are not
+// installed in any engine profile.
 - (void)availableExtensions:(void (^)(NSArray*))extensions {
   void (^completion)(NSArray*) = [extensions copy];
-  ArcPostCompletion(completion, ^{
-    completion(@[]);
-  });
+  if (!_detected || _detected->source_id == aimport::kSourceSafari) {
+    ArcPostCompletion(completion, ^{
+      completion(@[]);
+    });
+    return;
+  }
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+      base::BindOnce(&LoadSourceExtensions, _detected->source_path),
+      base::BindOnce(
+          [](void (^completion)(NSArray*),
+             std::vector<scoped_refptr<const extensions::Extension>> loaded) {
+            NSMutableArray<ArcExtensionInfo*>* infos = [NSMutableArray array];
+            for (const auto& extension : loaded) {
+              [infos addObject:[[ArcExtensionInfo alloc]
+                                   initArcWithExtension:extension.get()
+                                                profile:nullptr]];
+            }
+            completion(infos);
+          },
+          completion));
 }
 
 @end
@@ -145,21 +200,18 @@ struct OwnDetection {
   bool safari_present = false;
 };
 
-OwnDetection DetectOwnSources(base::FilePath own_user_data_dir) {
+OwnDetection DetectOwnSources() {
   OwnDetection detection;
-  detection.family = aimport::DetectFamilyProfiles(own_user_data_dir);
+  detection.family = aimport::DetectFamilyProfiles();
   detection.safari = aimport::DetectSafariProfiles(&detection.safari_present);
   return detection;
 }
 
 void FinishDetection(NSArray<ArcImportSourceProfile*>* firefox,
                      void (^completion)(const Detection&)) {
-  base::FilePath own = g_browser_process && g_browser_process->profile_manager()
-                           ? g_browser_process->profile_manager()->user_data_dir()
-                           : base::FilePath();
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
-      base::BindOnce(&DetectOwnSources, own),
+      base::BindOnce(&DetectOwnSources),
       base::BindOnce(
           [](NSArray<ArcImportSourceProfile*>* firefox,
              void (^completion)(const Detection&), OwnDetection own) {
@@ -361,12 +413,15 @@ bool FirefoxIsLocked(base::FilePath path) {
 }
 
 // Forwards ExternalProcessImporterHost progress to the ArcImportDelegate and
-// deletes itself after ImportEnded, when the host deletes itself too.
+// deletes itself after ImportEnded, when the host deletes itself too. The app
+// asserts on an end without a start, so every requested bit gets exactly one
+// start and one end (runtime-observations.md 12.6).
 class ImportObserver : public importer::ImporterProgressObserver {
  public:
   ImportObserver(ArcImportSourceProfile* source,
+                 uint16_t items,
                  id<ArcImportDelegate> delegate)
-      : source_(source), delegate_(delegate) {}
+      : source_(source), pending_(items), delegate_(delegate) {}
 
   void ImportStarted() override {
     if ([delegate_ respondsToSelector:@selector(didImportStart:)]) {
@@ -375,20 +430,22 @@ class ImportObserver : public importer::ImporterProgressObserver {
   }
 
   void ImportItemStarted(user_data_importer::ImportItem item) override {
-    if ([delegate_ respondsToSelector:@selector
-                   (didImportCategoryStart:withCategory:)]) {
-      [delegate_ didImportCategoryStart:source_ withCategory:item];
-    }
+    Start(static_cast<uint16_t>(item));
   }
 
   void ImportItemEnded(user_data_importer::ImportItem item) override {
-    if ([delegate_ respondsToSelector:@selector
-                   (didImportCategoryEnd:withCategory:withError:)]) {
-      [delegate_ didImportCategoryEnd:source_ withCategory:item withError:nil];
-    }
+    End(static_cast<uint16_t>(item));
   }
 
   void ImportEnded() override {
+    for (uint16_t bit = 1; bit && (pending_ || started_); bit <<= 1) {
+      if (started_ & bit) {
+        End(bit);
+      } else if (pending_ & bit) {
+        Start(bit);
+        End(bit);
+      }
+    }
     id<ArcImportDelegate> delegate = delegate_;
     ArcImportSourceProfile* source = source_;
     delete this;
@@ -400,7 +457,32 @@ class ImportObserver : public importer::ImporterProgressObserver {
  private:
   ~ImportObserver() override = default;
 
+  void Start(uint16_t item) {
+    if (!(pending_ & item)) {
+      return;
+    }
+    pending_ &= ~item;
+    started_ |= item;
+    if ([delegate_ respondsToSelector:@selector
+                   (didImportCategoryStart:withCategory:)]) {
+      [delegate_ didImportCategoryStart:source_ withCategory:item];
+    }
+  }
+
+  void End(uint16_t item) {
+    if (!(started_ & item)) {
+      return;
+    }
+    started_ &= ~item;
+    if ([delegate_ respondsToSelector:@selector
+                   (didImportCategoryEnd:withCategory:withError:)]) {
+      [delegate_ didImportCategoryEnd:source_ withCategory:item withError:nil];
+    }
+  }
+
   ArcImportSourceProfile* source_;
+  uint16_t pending_;
+  uint16_t started_ = 0;
   // The app keeps no other reference while the import runs.
   id<ArcImportDelegate> delegate_;
 };
@@ -427,9 +509,10 @@ void StartFirefoxImport(Profile* profile,
             // Both delete themselves when the import ends.
             auto* host = new ExternalProcessImporterHost();
             host->set_headless();
-            host->set_observer(new ImportObserver(import, delegate));
+            host->set_observer(new ImportObserver(import, items, delegate));
             host->StartImportSettings(*[import arc_sourceProfile], profile,
-                                      items, MakeWriter(profile).get());
+                                      items & aimport::kChromiumImporterItems,
+                                      MakeWriter(profile).get());
           },
           profile, import, items, delegate));
 }
@@ -445,15 +528,19 @@ CookieKey KeyOf(const net::CanonicalCookie& cookie) {
 class OwnImportJob : public base::RefCounted<OwnImportJob> {
  public:
   OwnImportJob(Profile* profile,
+               ArcBrowserContext* context,
                ArcImportSourceProfile* import,
                uint16_t items,
                bool skip_existing_cookies,
+               std::optional<std::set<std::string>> allowed_extensions,
                id<ArcImportDelegate> delegate)
       : profile_(profile),
+        context_(context),
         import_(import),
         source_(*[import arc_detectedProfile]),
         remaining_(items),
         skip_existing_cookies_(skip_existing_cookies),
+        allowed_extensions_(std::move(allowed_extensions)),
         delegate_(delegate),
         writer_(MakeWriter(profile)) {}
 
@@ -512,27 +599,32 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
                  ? nil
                  : ImportError(base::SysUTF8ToNSString(result.error));
     switch (current_) {
-      case user_data_importer::HISTORY:
+      case aimport::kCategoryHistory:
         writer_->AddHistoryPage(
             result.history, source_.source_id == aimport::kSourceSafari
                                 ? history::SOURCE_SAFARI_IMPORTED
                                 : history::SOURCE_OS_MIGRATION_IMPORTED);
         break;
-      case user_data_importer::FAVORITES:
+      case aimport::kCategoryBookmarks:
         WriteBookmarks(std::move(result.bookmarks));
         return;
-      case user_data_importer::COOKIES:
+      case aimport::kCategoryCookies:
         WriteCookies(std::move(result.cookies));
         return;
-      case user_data_importer::PASSWORDS:
+      case aimport::kCategoryExtensions:
+        InstallExtensions(std::move(result.extensions));
+        return;
+      case aimport::kCategoryPasswords:
         for (const auto& form : result.passwords) {
           writer_->AddPasswordForm(form);
         }
         break;
-      case user_data_importer::AUTOFILL_FORM_DATA:
+      case aimport::kCategoryAutofill:
         if (!result.autocomplete.empty()) {
           writer_->AddAutocompleteFormDataEntries(result.autocomplete);
         }
+        break;
+      case aimport::kCategoryPayments:
         WriteCards(result.cards);
         break;
       default:
@@ -618,6 +710,60 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
     }
   }
 
+  // Installs through the context's normal extension entry points, so the
+  // app hears of each one through its usual extension callbacks.
+  void InstallExtensions(std::vector<aimport::SourceExtension> sources) {
+    ArcBrowserContextExtensions* extensions = context_.extensions;
+    extensions::ExtensionRegistry* registry =
+        extensions::ExtensionRegistry::Get(profile_);
+    std::vector<aimport::SourceExtension> wanted;
+    for (auto& source : sources) {
+      if ((!allowed_extensions_ ||
+           allowed_extensions_->count(source.id)) &&
+          !registry->GetInstalledExtension(source.id)) {
+        wanted.push_back(std::move(source));
+      }
+    }
+    if (!extensions || wanted.empty()) {
+      EndCategory();
+      return;
+    }
+    scoped_refptr<OwnImportJob> job(this);
+    auto failures = std::make_shared<int>(0);
+    base::RepeatingClosure done = base::BarrierClosure(
+        wanted.size(), base::BindOnce(
+                           [](scoped_refptr<OwnImportJob> job,
+                              std::shared_ptr<int> failures) {
+                             if (*failures) {
+                               job->error_ = ImportError([NSString
+                                   stringWithFormat:@"%d extensions could not "
+                                                    @"be installed.",
+                                                    *failures]);
+                             }
+                             job->EndCategory();
+                           },
+                           job, failures));
+    void (^installed)(NSString*, NSUInteger) = ^(NSString*, NSUInteger result) {
+      if (result != 0) {
+        ++*failures;
+      }
+      done.Run();
+    };
+    for (const auto& source : wanted) {
+      if (source.unpacked) {
+        [extensions
+            installExtensionFromUnpackedPath:base::SysUTF8ToNSString(
+                                                 source.path.value())
+                                  completion:installed];
+      } else {
+        [extensions
+            installExtensionFromWebstore:base::SysUTF8ToNSString(source.id)
+                              unattended:YES
+                              completion:installed];
+      }
+    }
+  }
+
   void WriteCards(const std::vector<autofill::CreditCard>& cards) {
     if (cards.empty()) {
       return;
@@ -657,11 +803,13 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
   }
 
   raw_ptr<Profile> profile_;
+  __weak ArcBrowserContext* context_;
   ArcImportSourceProfile* import_;
   const aimport::DetectedProfile source_;
   uint16_t remaining_;
   uint16_t current_ = 0;
   const bool skip_existing_cookies_;
+  const std::optional<std::set<std::string>> allowed_extensions_;
   // The app keeps no other reference while the import runs.
   id<ArcImportDelegate> delegate_;
   NSError* error_ = nil;
@@ -714,9 +862,8 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
 }
 
 // Load access (runtime-observations.md 11.5): 0 complete, 1 restricted, which
-// is Safari's data without Full Disk Access.
-// TODO(arc-alive): spec-questions.md Q102 (how the app supplies the
-// Safari export for source 12; it is not offered here).
+// is Safari's data without Full Disk Access. Source 12 (Safari exported data)
+// is never offered; the app has no use for it (12.6, Q102).
 - (void)loadImportSourceProfiles:(NSInteger)importSourceProfiles
                       completion:
                           (void (^)(NSArray*, NSInteger, NSError*))completion {
@@ -745,10 +892,12 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
 
 @implementation ArcBrowserContext (Import)
 
-// TODO(arc-alive): spec-questions.md Q101 (allowedExtensions and
-// bookmarkImportTargets are not applied; didImportSessionWindows: is not
-// sent). skipExistingCookies YES keeps a cookie that already exists with the
-// same name, domain and path (runtime-observations.md 11.5, "presumably").
+// nil allowedExtensions means no filter, otherwise extension ids (strings or
+// ArcExtensionInfo). didImportSessionWindows: is never sent; 0x800 is never
+// offered (runtime-observations.md 12.6). skipExistingCookies YES keeps a
+// cookie that already exists with the same name, domain and path (11.5,
+// "presumably").
+// TODO(arc-alive): bookmarkImportTargets is not applied (the app passes nil).
 - (BOOL)import:(ArcImportSourceProfile*)import
                 withCategories:(NSInteger)categories
          withAllowedExtensions:(id)allowedExtensions
@@ -778,8 +927,21 @@ class OwnImportJob : public base::RefCounted<OwnImportJob> {
     StartFirefoxImport(profile, import, items, delegate);
     return YES;
   }
-  base::MakeRefCounted<OwnImportJob>(profile, import, items,
-                                     skipExistingCookies, delegate)
+  std::optional<std::set<std::string>> allowed;
+  if ([allowedExtensions isKindOfClass:[NSArray class]]) {
+    allowed.emplace();
+    for (id entry in (NSArray*)allowedExtensions) {
+      NSString* extensionId = [entry isKindOfClass:[ArcExtensionInfo class]]
+                                  ? [(ArcExtensionInfo*)entry id]
+                                  : entry;
+      if ([extensionId isKindOfClass:[NSString class]]) {
+        allowed->insert(base::SysNSStringToUTF8(extensionId));
+      }
+    }
+  }
+  base::MakeRefCounted<OwnImportJob>(profile, self, import, items,
+                                     skipExistingCookies, std::move(allowed),
+                                     delegate)
       ->Start();
   return YES;
 }

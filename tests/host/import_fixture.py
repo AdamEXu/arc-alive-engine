@@ -27,6 +27,11 @@ def chrome_time(t=None):
     return int(((t or time.time()) + WINDOWS_EPOCH_OFFSET) * 1000000)
 
 
+def unpacked_id(path):
+    digest = hashlib.sha256(path.encode()).hexdigest()[:32]
+    return ''.join(chr(ord('a') + int(c, 16)) for c in digest)
+
+
 def db(path, statements, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     con = sqlite3.connect(path)
@@ -49,7 +54,30 @@ def create(root):
     os.makedirs(default)
     stock.write_json(os.path.join(chrome, 'Local State'), {
         'profile': {'info_cache': {'Default': {'name': 'Person 1'}}}})
-    open(os.path.join(default, 'Preferences'), 'w').write('{}')
+    unpacked = os.path.realpath(os.path.join(root, 'extensions', 'unpacked'))
+    os.makedirs(unpacked)
+    stock.write_json(os.path.join(unpacked, 'manifest.json'), {
+        'manifest_version': 3, 'name': 'Import Unpacked Extension',
+        'version': '1.0', 'description': 'import fixture'})
+    webstore_id = 'abcdefghijklmnopabcdefghijklmnop'
+    webstore = os.path.join(default, 'Extensions', webstore_id, '2.0_0')
+    os.makedirs(webstore)
+    stock.write_json(os.path.join(webstore, 'manifest.json'), {
+        'manifest_version': 3, 'name': 'Import Store Extension',
+        'version': '2.0'})
+    stock.write_json(os.path.join(default, 'Preferences'), {
+        'extensions': {'settings': {
+            unpacked_id(unpacked): {'location': 4, 'path': unpacked,
+                                    'from_webstore': False},
+            webstore_id: {'location': 1, 'path': webstore_id + '/2.0_0',
+                          'from_webstore': True},
+            'mhjfbmdgcfjbbpaeojofohoefgiehjai': {
+                'location': 5, 'path': 'pdf', 'from_webstore': False},
+            'nmmhkkegccagdldgiimedpiccmgmieda': {
+                'location': 1, 'path': 'x/1', 'from_webstore': True,
+                'was_installed_by_default': True}}}})
+    open(os.path.join(root, 'unpacked-extension-id'), 'w').write(
+        unpacked_id(unpacked))
     added = str(chrome_time())
     stock.write_json(os.path.join(default, 'Bookmarks'), {
         'version': 1, 'roots': {
