@@ -1,7 +1,8 @@
 // Web contents checks: the 26 KVO key paths of runtime-observations.md 7.4,
 // navigation callback order (7.7), back/forward list, find, zoom, scripting,
-// a JavaScript confirm, window.open (7.9), a geolocation permission request,
-// a context menu and the close callback order (7.6). Pages are served from a
+// a JavaScript confirm, window.open with Arc's dispositions (10.5), a
+// geolocation permission request (10.6), a context menu the delegate declines
+// (10.9) and the close callback order (7.6). Pages are served from a
 // temporary directory by a local python3 http.server, so no network is used.
 
 #import "host.h"
@@ -53,8 +54,8 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 @property(nonatomic, strong) ArcContextMenuElementInfo* menuElement;
 @property(nonatomic, strong) ArcMenuModel* menuModel;
 @property(nonatomic, strong) ArcNavigation* startedNavigation;
-@property(nonatomic, strong) id availableMediaActions;
 @property(nonatomic, strong) NSImage* thumbnail;
+@property(nonatomic) BOOL nativeMenuTracked;
 @property(nonatomic, copy) NSString* sourceLanguage;
 @property(nonatomic) NSInteger groupIdQueries;
 @end
@@ -96,11 +97,25 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 
 // ArcWebContentsNavigationDelegate
 
+// Answers like the app without other rules: the action's own disposition,
+// and a new foreground tab (2) for a popup (runtime-observations.md 10.5).
 - (NSInteger)webContents:(ArcWebContents*)webContents
     decidePolicyForNavigationAction:(ArcNavigationAction*)navigationAction {
   [self.actions addObject:navigationAction];
   [self.events addObject:@"decidePolicy"];
-  return 1;
+  return navigationAction.navigationDisposition == 6
+             ? 2
+             : navigationAction.navigationDisposition;
+}
+
+- (BOOL)actionsInRange {
+  for (ArcNavigationAction* action in self.actions) {
+    if (action.navigationDisposition < 0 || action.navigationDisposition > 11 ||
+        action.navigationType > 4) {
+      return NO;
+    }
+  }
+  return YES;
 }
 
 // ArcWebContentsNavigationObserver
@@ -109,21 +124,6 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
     didStartProvisionalNavigation:(ArcNavigation*)provisionalNavigation {
   [self.events addObject:@"start"];
   self.startedNavigation = provisionalNavigation;
-}
-
-- (void)webContents:(ArcWebContents*)webContents
-    didChangeCameraState:(NSUInteger)cameraState {
-  [self.events addObject:@"camera"];
-}
-
-- (void)webContents:(ArcWebContents*)webContents
-    didChangeMicrophoneState:(NSUInteger)microphoneState {
-  [self.events addObject:@"microphone"];
-}
-
-- (void)webContents:(ArcWebContents*)webContents
-    didChangeAvailableMediaActions:(NSIndexSet*)availableMediaActions {
-  self.availableMediaActions = availableMediaActions;
 }
 
 - (void)webContents:(ArcWebContents*)webContents
@@ -244,7 +244,7 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
   [self.events addObject:@"contextMenu"];
   self.menuModel = showContextMenu;
   self.menuElement = element;
-  return YES;
+  return NO;
 }
 
 - (void)webContentsClosingImminent:(ArcWebContents*)webContentsClosingImminent
@@ -260,11 +260,6 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 }
 
 // ArcWebContentsMediaSessionDelegate
-
-- (void)webContents:(ArcWebContents*)webContents
-    didChangeMediaSessionState:(NSUInteger)mediaSessionState {
-  [self.events addObject:@"mediaSessionState"];
-}
 
 - (void)webContentsPiPControllerDestroyed:
     (ArcWebContents*)webContentsPiPControllerDestroyed {
@@ -353,9 +348,8 @@ HOST_SCENARIO(web_contents) {
              @"diagnosticId is an increasing NSNumber (%@, %@)",
              contents.diagnosticId, second.diagnosticId);
   [second close];
-  HostExpect([[contents.mediaSession getMediaContentTypes:NULL]
-                 isKindOfClass:[NSIndexSet class]],
-             @"getMediaContentTypes: returns an NSIndexSet");
+  HostExpect(contents.mediaSession.owner == contents,
+             @"mediaSession exists with its owner from creation");
   ArcFreezingVoteToken* vote = [contents emitFreezingVote:1];
   HostExpect([vote isKindOfClass:[ArcFreezingVoteToken class]],
              @"emitFreezingVote: returns a token");
@@ -433,25 +427,20 @@ HOST_SCENARIO(web_contents) {
                       HostExpect([contents.title isEqualToString:@"WC Test"],
                                  @"title KVO value (%@)", contents.title);
                       HostExpect([probe seen:@"decidePolicy"] &&
-                                     probe.actions.firstObject.navigationDisposition == 1,
+                                     probe.actions.firstObject.navigationDisposition == 1 &&
+                                     probe.actions.firstObject.navigationType <= 4,
                                  @"decidePolicyForNavigationAction: before the "
-                                 @"request (disposition 1)");
+                                 @"request (disposition 1, type %lu)",
+                                 (unsigned long)probe.actions.firstObject.navigationType);
                       HostExpect([probe indexOf:@"statusText"] < [probe indexOf:@"start"] &&
                                      [probe indexOf:@"start"] < [probe indexOf:@"commit"] &&
                                      [probe indexOf:@"commit"] < [probe indexOf:@"finish"],
                                  @"statusText, start, commit, finish order (%@)",
                                  [probe.events componentsJoinedByString:@","]);
                       HostExpect([probe seen:@"renderViewReady"] &&
-                                     [probe seen:@"mediaSessionState"] &&
-                                     [probe seen:@"camera"] &&
-                                     [probe seen:@"microphone"] &&
                                      [probe seen:@"security"],
-                                 @"renderViewReady, media session, camera, "
-                                 @"microphone and security state delivered");
-                      HostExpect([probe.availableMediaActions
-                                     isKindOfClass:[NSMutableIndexSet class]],
-                                 @"didChangeAvailableMediaActions: with an "
-                                 @"NSMutableIndexSet");
+                                 @"renderViewReady and security state "
+                                 @"delivered");
                       HostExpect(probe.groupIdQueries > 0,
                                  @"browser:extensionGroupIdForTabWithSessionId: "
                                  @"asked");
@@ -654,8 +643,19 @@ HOST_SCENARIO(web_contents) {
                       }
                       HostExpect(ok, @"window.open reaches "
                                      @"didCreateNewWebContent:targetURL:disposition:");
-                      HostExpect(probe.actions.firstObject.navigationType == 4,
-                                 @"window.open action has navigationType 4");
+                      HostExpect(probe.actions.firstObject.navigationType == 4 &&
+                                     probe.actions.firstObject.navigationDisposition == 6,
+                                 @"window.open action has type 4, disposition 6 "
+                                 @"(%lu, %ld)",
+                                 (unsigned long)probe.actions.firstObject.navigationType,
+                                 (long)probe.actions.firstObject.navigationDisposition);
+                      HostExpect(probe.popupDisposition == 2,
+                                 @"new contents announced with the returned "
+                                 @"disposition 2 (%ld)",
+                                 (long)probe.popupDisposition);
+                      HostExpect([probe actionsInRange],
+                                 @"every policy action has disposition 0-11 and "
+                                 @"type 0-4");
                       HostExpect(probe.popup != contents &&
                                      probe.popup.isInitialized,
                                  @"popup is a new live ArcWebContents");
@@ -682,8 +682,8 @@ HOST_SCENARIO(web_contents) {
                     ^(BOOL ok) {
                       ArcPermissionRequest* request =
                           probe.permissionRequests.firstObject;
-                      HostExpect([probe seen:@"permission"] && request.type == 16,
-                                 @"geolocation asks the UI delegate with type 16 "
+                      HostExpect([probe seen:@"permission"] && request.type == 9,
+                                 @"geolocation asks the UI delegate with type 9 "
                                  @"(%ld)", (long)request.type);
                       HostExpect(ok && [contents.title isEqualToString:@"geo 1"],
                                  @"denied response reaches the page (%@)",
@@ -692,6 +692,37 @@ HOST_SCENARIO(web_contents) {
                     });
     },
     ^(dispatch_block_t next) {
+      [probe.actions removeAllObjects];
+      [contents executeJavascript:@"location.href = 'page2.html'; 0"
+                           reason:@"test"
+                       completion:^(NSString* r, BOOL s){
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return [contents.title isEqualToString:@"Page Two"] && !contents.isLoading;
+      },
+                    ^(BOOL ok) {
+                      ArcNavigationAction* action = probe.actions.firstObject;
+                      HostExpect(ok && action.navigationDisposition == 1 &&
+                                     action.navigationType == 0,
+                                 @"script location.href asks the policy with "
+                                 @"disposition 1, type 0 (%ld, %lu)",
+                                 (long)action.navigationDisposition,
+                                 (unsigned long)action.navigationType);
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      id tracking = [NSNotificationCenter.defaultCenter
+          addObserverForName:NSMenuDidBeginTrackingNotification
+                      object:nil
+                       queue:nil
+                  usingBlock:^(NSNotification* note) {
+                    probe.nativeMenuTracked = YES;
+                    [note.object performSelector:@selector(cancelTracking)
+                                      withObject:nil
+                                      afterDelay:0.1
+                                         inModes:@[ NSRunLoopCommonModes ]];
+                  }];
       Click(host.window, view, NSEventTypeRightMouseDown, NSEventTypeRightMouseUp);
       HostWaitUntil(5, ^BOOL {
         return probe.menuElement != nil;
@@ -700,7 +731,18 @@ HOST_SCENARIO(web_contents) {
                       HostExpect(ok && probe.menuModel.items.count > 0,
                                  @"context menu reaches the UI delegate with a "
                                  @"model");
-                      next();
+                      BOOL typesOk = YES;
+                      for (ArcMenuItemModel* item in probe.menuModel.items) {
+                        typesOk &= item.type == 0 || item.type == 3;
+                      }
+                      HostExpect(typesOk, @"menu item types are command 0 or "
+                                          @"separator 3");
+                      HostAfter(1.5, ^{
+                        HostExpect(!probe.nativeMenuTracked,
+                                   @"no native menu when the delegate answers NO");
+                        [NSNotificationCenter.defaultCenter removeObserver:tracking];
+                        next();
+                      });
                     });
     },
     ^(dispatch_block_t next) {

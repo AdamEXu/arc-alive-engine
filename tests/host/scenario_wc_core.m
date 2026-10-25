@@ -1,0 +1,585 @@
+// Web contents checks for runtime-observations.md section 10: the policy
+// return as a disposition (10.5: 0 cancels, another disposition reopens the
+// navigation there), the notifications permission type (10.6), the secure
+// context state (10.7), text-field state (10.4), freezing votes (10.8), the
+// native context menu (10.9) and the hung renderer dialog. Pages come from a
+// local python3 http.server; the https check only runs when the network
+// reaches https://example.com.
+
+#import "host.h"
+
+typedef void (^CoreStep)(dispatch_block_t next);
+
+static void CoreRunSteps(NSArray<CoreStep>* steps, NSUInteger index,
+                         dispatch_block_t done) {
+  if (index >= steps.count) {
+    done();
+    return;
+  }
+  steps[index](^{
+    HostAfter(0.2, ^{
+      CoreRunSteps(steps, index + 1, done);
+    });
+  });
+}
+
+@interface WCCoreProbe : NSObject
+@property(nonatomic, strong) NSMutableArray<ArcNavigationAction*>* actions;
+@property(nonatomic) NSInteger policyAnswer;
+@property(nonatomic, strong) NSMutableArray<ArcWebContents*>* created;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* createdDispositions;
+@property(nonatomic, strong) NSArray<ArcPermissionRequest*>* permissionRequests;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* secureStates;
+@property(nonatomic) BOOL menuAnswer;
+@property(nonatomic) NSInteger menuQueries;
+@property(nonatomic) BOOL nativeMenuTracked;
+@property(nonatomic, strong) ArcHungRendererDialog* hungDialog;
+@property(nonatomic) NSInteger hungShown;
+@property(nonatomic) NSInteger hungHidden;
+@property(nonatomic) NSInteger processGone;
+@end
+
+@implementation WCCoreProbe
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _actions = [NSMutableArray array];
+    _created = [NSMutableArray array];
+    _createdDispositions = [NSMutableArray array];
+    _secureStates = [NSMutableArray array];
+    _policyAnswer = -1;
+  }
+  return self;
+}
+
+// -1 answers with the action's own disposition.
+- (NSInteger)webContents:(ArcWebContents*)webContents
+    decidePolicyForNavigationAction:(ArcNavigationAction*)navigationAction {
+  [self.actions addObject:navigationAction];
+  return self.policyAnswer >= 0 ? self.policyAnswer
+                                : navigationAction.navigationDisposition;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCreateNewWebContent:(ArcWebContents*)createNewWebContent
+                 targetURL:(NSURL*)targetURL
+               disposition:(NSInteger)disposition {
+  [self.created addObject:createNewWebContent];
+  [self.createdDispositions addObject:@(disposition)];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didChangeVisibleSecurityState:(ArcSecureContext*)visibleSecurityState {
+  [self.secureStates addObject:@(visibleSecurityState.state)];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    willAskForPermission:(ArcDisplayNameOrOrigin*)permission
+            withRequests:(NSArray*)requests
+       withQuietUIReason:(NSUInteger)quietUIReason
+              completion:(void (^)(NSUInteger))completion {
+  self.permissionRequests = requests;
+  HostAfter(0.2, ^{
+    completion(1);
+  });
+}
+
+- (BOOL)webContents:(ArcWebContents*)webContents
+    willShowContextMenu:(ArcMenuModel*)showContextMenu
+            withElement:(ArcContextMenuElementInfo*)element {
+  self.menuQueries++;
+  return self.menuAnswer;
+}
+
+- (BOOL)webContents:(ArcWebContents*)webContents
+    showHungRendererDialog:(ArcHungRendererDialog*)hungRendererDialog {
+  self.hungShown++;
+  self.hungDialog = hungRendererDialog;
+  return YES;
+}
+
+- (void)webContentsHideHungRendererDialog:(ArcWebContents*)webContents {
+  self.hungHidden++;
+}
+
+- (void)webContentsProcessGone:(ArcWebContents*)webContents {
+  self.processGone++;
+}
+
+@end
+
+static NSTask* CoreStartServer(NSString* root, int port) {
+  NSTask* task = [[NSTask alloc] init];
+  task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/python3"];
+  task.arguments = @[
+    @"-m", @"http.server", [NSString stringWithFormat:@"%d", port], @"--bind",
+    @"127.0.0.1", @"--directory", root
+  ];
+  task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+  task.standardError = [NSFileHandle fileHandleWithNullDevice];
+  [task launchAndReturnError:nil];
+  return task;
+}
+
+static void CoreWritePage(NSString* root, NSString* name, NSString* html) {
+  [html writeToFile:[root stringByAppendingPathComponent:name]
+         atomically:YES
+           encoding:NSUTF8StringEncoding
+              error:nil];
+}
+
+static void CoreMouse(NSWindow* window, NSView* view, NSEventType down,
+                      NSEventType up) {
+  [NSApp activateIgnoringOtherApps:YES];
+  [window makeKeyAndOrderFront:nil];
+  NSPoint point = [view convertPoint:NSMakePoint(NSMidX(view.bounds), 40)
+                              toView:nil];
+  NSEventType types[2] = {down, up};
+  for (int i = 0; i < 2; ++i) {
+    NSEvent* event = [NSEvent mouseEventWithType:types[i]
+                                        location:point
+                                   modifierFlags:0
+                                       timestamp:NSProcessInfo.processInfo
+                                                     .systemUptime
+                                    windowNumber:window.windowNumber
+                                         context:nil
+                                     eventNumber:0
+                                      clickCount:1
+                                        pressure:i == 0 ? 1.0 : 0.0];
+    [window sendEvent:event];
+  }
+}
+
+static void CoreKey(NSWindow* window, NSString* characters,
+                    unsigned short keyCode) {
+  NSEventType types[2] = {NSEventTypeKeyDown, NSEventTypeKeyUp};
+  for (int i = 0; i < 2; ++i) {
+    NSEvent* event = [NSEvent keyEventWithType:types[i]
+                                      location:NSZeroPoint
+                                 modifierFlags:0
+                                     timestamp:NSProcessInfo.processInfo
+                                                   .systemUptime
+                                  windowNumber:window.windowNumber
+                                       context:nil
+                                    characters:characters
+                   charactersIgnoringModifiers:characters
+                                     isARepeat:NO
+                                       keyCode:keyCode];
+    [window sendEvent:event];
+  }
+}
+
+static void CoreRun(ArcWebContents* contents, NSString* script,
+                    void (^done)(NSString* result)) {
+  [contents executeJavascript:script
+                       reason:@"test"
+                   completion:^(NSString* result, BOOL success) {
+                     if (done) {
+                       done(result);
+                     }
+                   }];
+}
+
+HOST_SCENARIO(wc_core) {
+  int port = 19000 + (int)(NSProcessInfo.processInfo.processIdentifier % 1000);
+  NSString* root = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:[NSString
+                                         stringWithFormat:@"arc-alive-wc-core-%d",
+                                                          port]];
+  [NSFileManager.defaultManager createDirectoryAtPath:root
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  CoreWritePage(root, @"fields.html",
+                @"<html><head><title>Fields</title></head><body style='margin:0'>"
+                @"<input id=tx style='width:100%;height:80px'>"
+                @"<input id=pw type=password><input id=num type=number>"
+                @"<form id=f action='done.html'><input id=fx name=q></form>"
+                @"</body></html>");
+  CoreWritePage(root, @"done.html",
+                @"<html><head><title>Done</title></head><body>done</body></html>");
+  CoreWritePage(root, @"target.html",
+                @"<html><head><title>Target</title></head><body>t</body></html>");
+  CoreWritePage(root, @"freeze.html",
+                @"<html><head><title>Freeze</title><script>"
+                @"window.freezes = 0; window.resumes = 0;"
+                @"document.addEventListener('freeze', () => window.freezes++);"
+                @"document.addEventListener('resume', () => window.resumes++);"
+                @"</script></head><body>f</body></html>");
+  NSTask* server = CoreStartServer(root, port);
+  NSString* base = [NSString stringWithFormat:@"http://127.0.0.1:%d/", port];
+  NSURL* (^page)(NSString*) = ^NSURL*(NSString* name) {
+    return [NSURL URLWithString:[base stringByAppendingString:name]];
+  };
+
+  WCCoreProbe* probe = [[WCCoreProbe alloc] init];
+  ArcBrowser* browser = [host.application createBrowser:host.context
+                                           withDelegate:nil
+                                              forWindow:NSUUID.UUID.UUIDString];
+  [browser setWindow:host.window];
+  ArcWebContents* contents =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [contents setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+  [contents setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)probe];
+  NSView* view = contents.nativeView;
+  NSView* oldView = host.webContents.nativeView;
+  view.frame = host.window.contentView.bounds;
+  view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  oldView.hidden = YES;
+  [host.window.contentView addSubview:view];
+
+  ArcWebContentsConfiguration* hiddenConfig =
+      [[ArcWebContentsConfiguration alloc] init];
+  hiddenConfig.initiallyHidden = YES;
+  ArcWebContents* hidden = [browser createWebContents:hiddenConfig];
+
+  BOOL (^loaded)(ArcWebContents*, NSString*) =
+      ^BOOL(ArcWebContents* wc, NSString* title) {
+        return [wc.title isEqualToString:title] && !wc.isLoading;
+      };
+  __block ArcFreezingVoteToken* freezeVote = nil;
+  __block id menuObserver = nil;
+
+  NSArray<CoreStep>* steps = @[
+    ^(dispatch_block_t next) {
+      HostWaitUntil(10, ^BOOL {
+        return [NSData dataWithContentsOfURL:page(@"done.html")] != nil;
+      },
+                    ^(BOOL up) {
+                      HostExpect(up, @"local test server answers");
+                      [contents.navigationController load:page(@"fields.html")
+                                          initiatorOrigin:nil];
+                      HostWaitUntil(10, ^BOOL {
+                        return loaded(contents, @"Fields");
+                      },
+                                    ^(BOOL ok) {
+                                      HostExpect(ok, @"fields.html loads");
+                                      next();
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      HostWaitUntil(5, ^BOOL {
+        return probe.secureStates.count > 0;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && probe.secureStates.lastObject.integerValue == 0,
+                                 @"secure state 0 for http (%@)",
+                                 probe.secureStates.lastObject);
+                      BOOL inRange = YES;
+                      for (NSNumber* state in probe.secureStates) {
+                        inRange &= state.integerValue <= 2;
+                      }
+                      HostExpect(inRange, @"secure states stay in 0-2");
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      probe.policyAnswer = 0;
+      [probe.actions removeAllObjects];
+      CoreRun(contents, @"location.href = 'done.html'; 0", nil);
+      HostAfter(2, ^{
+        HostExpect(probe.actions.count == 1 &&
+                       probe.actions.firstObject.navigationDisposition == 1 &&
+                       probe.actions.firstObject.navigationType == 0,
+                   @"script navigation asks the policy (1, 0)");
+        HostExpect([contents.title isEqualToString:@"Fields"] &&
+                       probe.created.count == 0,
+                   @"policy 0 cancels the navigation (%@)", contents.title);
+        next();
+      });
+    },
+    ^(dispatch_block_t next) {
+      probe.policyAnswer = 3;
+      [probe.actions removeAllObjects];
+      CoreRun(contents, @"location.href = 'target.html'; 0", nil);
+      HostWaitUntil(10, ^BOOL {
+        return probe.created.count == 1 &&
+               loaded(probe.created.firstObject, @"Target");
+      },
+                    ^(BOOL ok) {
+                      probe.policyAnswer = -1;
+                      HostExpect(ok && probe.createdDispositions.firstObject
+                                               .integerValue == 3,
+                                 @"returned disposition 3 opens the navigation in "
+                                 @"new contents announced with 3 (%@)",
+                                 probe.createdDispositions.firstObject);
+                      HostExpect([contents.title isEqualToString:@"Fields"],
+                                 @"the original tab stays on its page");
+                      [probe.created.firstObject close];
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      probe.permissionRequests = nil;
+      CoreRun(contents, @"Notification.requestPermission(); 0", nil);
+      HostWaitUntil(10, ^BOOL {
+        return probe.permissionRequests != nil;
+      },
+                    ^(BOOL ok) {
+                      ArcPermissionRequest* request =
+                          probe.permissionRequests.firstObject;
+                      HostExpect(ok && request.type == 16,
+                                 @"notifications request has type 16 (%ld)",
+                                 (long)request.type);
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      CoreRun(contents, @"document.getElementById('pw').focus(); 0", nil);
+      HostWaitUntil(5, ^BOOL {
+        return contents.passwordTextFieldActive;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && contents.freeformTextFieldActive &&
+                                     contents.undoableFieldActive,
+                                 @"password field: password, freeform and "
+                                 @"undoable YES");
+                      CoreRun(contents, @"document.getElementById('num').focus(); 0",
+                              nil);
+                      HostWaitUntil(5, ^BOOL {
+                        return !contents.passwordTextFieldActive &&
+                               !contents.freeformTextFieldActive;
+                      },
+                                    ^(BOOL num) {
+                                      HostExpect(num && contents.undoableFieldActive,
+                                                 @"number field: undoable only");
+                                      CoreRun(contents,
+                                              @"document.activeElement.blur(); 0",
+                                              nil);
+                                      HostWaitUntil(5, ^BOOL {
+                                        return !contents.undoableFieldActive;
+                                      },
+                                                    ^(BOOL blurred) {
+                                                      HostExpect(blurred,
+                                                                 @"no focused field: "
+                                                                 @"all NO");
+                                                      next();
+                                                    });
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      CoreMouse(host.window, view, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp);
+      HostWaitUntil(5, ^BOOL {
+        return contents.freeformTextFieldActive;
+      },
+                    ^(BOOL focused) {
+                      HostExpect(focused, @"click focuses the text field");
+                      CoreKey(host.window, @"a", 0);
+                      HostWaitUntil(5, ^BOOL {
+                        return contents.hasDirtyTextField;
+                      },
+                                    ^(BOOL dirty) {
+                                      HostExpect(dirty && contents.hadFormOrUserEdits,
+                                                 @"typing makes hasDirtyTextField "
+                                                 @"and hadFormOrUserEdits YES");
+                                      CoreKey(host.window, @"\x7f", 51);
+                                      HostWaitUntil(5, ^BOOL {
+                                        return !contents.hasDirtyTextField;
+                                      },
+                                                    ^(BOOL clean) {
+                                                      HostExpect(
+                                                          clean &&
+                                                              contents.hadFormOrUserEdits,
+                                                          @"emptying the field: "
+                                                          @"hasDirtyTextField NO, "
+                                                          @"hadFormOrUserEdits "
+                                                          @"stays YES");
+                                                      next();
+                                                    });
+                                    });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      CoreRun(contents,
+              @"document.getElementById('fx').focus();"
+              @"document.getElementById('fx').value = 'x'; 0",
+              ^(NSString* r) {
+                CoreKey(host.window, @"b", 11);
+                HostWaitUntil(5, ^BOOL {
+                  return contents.hasDirtyTextField;
+                },
+                              ^(BOOL dirty) {
+                                HostExpect(dirty, @"form field dirty before submit");
+                                CoreRun(contents,
+                                        @"document.getElementById('f').submit(); 0",
+                                        nil);
+                                HostWaitUntil(10, ^BOOL {
+                                  return loaded(contents, @"Done");
+                                },
+                                              ^(BOOL submitted) {
+                                                HostExpect(
+                                                    submitted &&
+                                                        !contents.hasDirtyTextField &&
+                                                        !contents.hadFormOrUserEdits,
+                                                    @"form submission clears the "
+                                                    @"text-field state");
+                                                next();
+                                              });
+                              });
+              });
+    },
+    ^(dispatch_block_t next) {
+      probe.menuAnswer = YES;
+      menuObserver = [NSNotificationCenter.defaultCenter
+          addObserverForName:NSMenuDidBeginTrackingNotification
+                      object:nil
+                       queue:nil
+                  usingBlock:^(NSNotification* note) {
+                    probe.nativeMenuTracked = YES;
+                    [note.object performSelector:@selector(cancelTracking)
+                                      withObject:nil
+                                      afterDelay:0.2
+                                         inModes:@[ NSRunLoopCommonModes ]];
+                  }];
+      CoreMouse(host.window, view, NSEventTypeRightMouseDown,
+                NSEventTypeRightMouseUp);
+      HostWaitUntil(5, ^BOOL {
+        return probe.nativeMenuTracked;
+      },
+                    ^(BOOL shown) {
+                      HostExpect(probe.menuQueries > 0 && shown,
+                                 @"YES from willShowContextMenu: shows a native "
+                                 @"menu");
+                      [NSNotificationCenter.defaultCenter removeObserver:menuObserver];
+                      probe.nativeMenuTracked = NO;
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      [hidden.navigationController load:page(@"freeze.html") initiatorOrigin:nil];
+      HostWaitUntil(10, ^BOOL {
+        return loaded(hidden, @"Freeze");
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && hidden.visibility == 0,
+                                 @"hidden contents loads (visibility %ld)",
+                                 (long)hidden.visibility);
+                      freezeVote = [hidden emitFreezingVote:0];
+                      HostAfter(1.0, ^{
+                        ArcFreezingVoteToken* keep = [hidden emitFreezingVote:1];
+                        CoreRun(hidden, @"window.freezes + ',' + window.resumes",
+                                ^(NSString* counts) {
+                                  [keep clearVote];
+                                  HostExpect([counts isEqualToString:@"\"1,1\""],
+                                             @"vote 0 froze the hidden page and "
+                                             @"vote 1 resumed it for the script "
+                                             @"(%@)",
+                                             counts);
+                                  next();
+                                });
+                      });
+                    });
+    },
+    ^(dispatch_block_t next) {
+      HostAfter(1.0, ^{
+        [freezeVote clearVote];
+        ArcFreezingVoteToken* keep = [hidden emitFreezingVote:1];
+        CoreRun(hidden, @"window.freezes + ',' + window.resumes",
+                ^(NSString* counts) {
+                  [keep clearVote];
+                  HostExpect([counts isEqualToString:@"\"2,2\""],
+                             @"clearing vote 1 refroze the page while vote 0 "
+                             @"stood (%@)",
+                             counts);
+                  HostAfter(0.5, ^{
+                    CoreRun(hidden, @"window.freezes + ',' + window.resumes",
+                            ^(NSString* after) {
+                              HostExpect([after isEqualToString:@"\"2,2\""],
+                                         @"without votes the page runs (%@)",
+                                         after);
+                              [hidden close];
+                              next();
+                            });
+                  });
+                });
+      });
+    },
+    ^(dispatch_block_t next) {
+      // The hang monitor fires 15 s after input the renderer does not answer.
+      CoreRun(contents,
+              @"setTimeout(() => { const end = Date.now() + 24000;"
+              @"while (Date.now() < end) {} }, 200); 0",
+              nil);
+      HostAfter(0.6, ^{
+        CoreMouse(host.window, view, NSEventTypeLeftMouseDown,
+                  NSEventTypeLeftMouseUp);
+        CoreKey(host.window, @"c", 8);
+        HostWaitUntil(22, ^BOOL {
+          return probe.hungShown > 0;
+        },
+                      ^(BOOL shown) {
+                        HostExpect(shown && [probe.hungDialog
+                                               isKindOfClass:[ArcHungRendererDialog
+                                                                  class]],
+                                   @"webContents:showHungRendererDialog: for a busy "
+                                   @"renderer");
+                        HostWaitUntil(20, ^BOOL {
+                          return probe.hungHidden > 0;
+                        },
+                                      ^(BOOL hidden) {
+                                        HostExpect(hidden,
+                                                   @"webContentsHideHungRenderer"
+                                                   @"Dialog: once it answers again");
+                                        next();
+                                      });
+                      });
+      });
+    },
+    ^(dispatch_block_t next) {
+      NSInteger shownBefore = probe.hungShown;
+      CoreRun(contents, @"setTimeout(() => { while (true) {} }, 200); 0", nil);
+      HostAfter(0.6, ^{
+        CoreMouse(host.window, view, NSEventTypeLeftMouseDown,
+                  NSEventTypeLeftMouseUp);
+        HostWaitUntil(22, ^BOOL {
+          return probe.hungShown > shownBefore;
+        },
+                      ^(BOOL shown) {
+                        HostExpect(shown, @"second hang reaches the delegate");
+                        [probe.hungDialog crashProcess];
+                        HostWaitUntil(10, ^BOOL {
+                          return probe.processGone > 0;
+                        },
+                                      ^(BOOL gone) {
+                                        HostExpect(gone && contents.errorStatus != nil,
+                                                   @"crashProcess ends the renderer: "
+                                                   @"webContentsProcessGone:");
+                                        next();
+                                      });
+                      });
+      });
+    },
+    ^(dispatch_block_t next) {
+      NSURL* https = [NSURL URLWithString:@"https://example.com/"];
+      if (![NSData dataWithContentsOfURL:https]) {
+        HostLog(@"https://example.com unreachable, secure state 1 not checked");
+        next();
+        return;
+      }
+      [probe.secureStates removeAllObjects];
+      [contents.navigationController load:https initiatorOrigin:nil];
+      HostWaitUntil(15, ^BOOL {
+        return !contents.isLoading && probe.secureStates.count > 0 &&
+               probe.secureStates.lastObject.integerValue == 1;
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok, @"secure state 1 for https (%@)",
+                                 probe.secureStates.lastObject);
+                      next();
+                    });
+    },
+  ];
+  CoreRunSteps(steps, 0, ^{
+    [contents close];
+    [view removeFromSuperview];
+    oldView.hidden = NO;
+    [browser tryToCloseSkipBeforeUnloadHandlers:NO
+                                       callback:^(NSInteger result){
+                                       }];
+    [server terminate];
+    (void)probe;
+    done();
+  });
+}
