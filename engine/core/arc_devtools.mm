@@ -253,9 +253,13 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
     return YES;
   }
   Profile* profile = Profile::FromBrowserContext(inspected->GetBrowserContext());
+  // No can_dock: a docking front end lays itself out around a placeholder for
+  // the inspected page and draws its panels in the remaining third, but the
+  // app gives the front end only the DevTools pane (integration report 002,
+  // finding 6). The app docks the pane itself (displayAs: 3 below).
   std::string url = std::string(kFrontendURL) +
                     "?remoteBase=" + DevToolsUI::GetRemoteBaseURL().spec() +
-                    "&targetType=tab&can_dock=true";
+                    "&targetType=tab";
   if (panel.length) {
     url += "&panel=" + base::SysNSStringToUTF8(panel);
   }
@@ -320,7 +324,11 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
 }
 
 - (void)openInspectView {
+  BOOL existed = _frontendContents != nullptr;
   if ([self arc_openWithPanel:@"elements"]) {
+    if (existed) {
+      [self arc_callFrontend:@"showPanel" argument:@"elements"];
+    }
     [self arc_callFrontend:@"enterInspectElementMode" argument:nil];
   }
 }

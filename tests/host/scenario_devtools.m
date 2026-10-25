@@ -117,6 +117,82 @@ static void CheckCurrentPanel(HostDelegate* host, dispatch_block_t next) {
   });
 }
 
+static NSDictionary* ParseLayout(NSString* result) {
+  NSData* outer = [result dataUsingEncoding:NSUTF8StringEncoding];
+  id inner = outer ? [NSJSONSerialization
+                         JSONObjectWithData:outer
+                                    options:NSJSONReadingFragmentsAllowed
+                                      error:nil]
+                   : nil;
+  if (![inner isKindOfClass:[NSString class]]) {
+    return nil;
+  }
+  id layout = [NSJSONSerialization
+      JSONObjectWithData:[inner dataUsingEncoding:NSUTF8StringEncoding]
+                 options:0
+                   error:nil];
+  return [layout isKindOfClass:[NSDictionary class]] ? layout : nil;
+}
+
+// The DOM tree is filled asynchronously once the Elements panel is shown.
+static void PollLayout(ArcWebContentsDevTools* devTools, NSUInteger attemptsLeft,
+                       void (^done)(NSDictionary*)) {
+  NSString* script =
+      @"(() => { const p = self.UI && self.UI.panels && "
+      @"self.UI.panels.elements; if (!p) return 'none';"
+      @" const text = []; const walk = (n) => { if (n.shadowRoot) "
+      @"walk(n.shadowRoot); for (const c of n.childNodes) { if (c.nodeType === 3) "
+      @"text.push(c.textContent); else walk(c); } }; walk(p.element);"
+      @" const all = text.join(' ');"
+      @" const nodes = (all.match(/\\b(html|head|body)\\b/g) || []).length;"
+      @" return JSON.stringify({panel: p.element.offsetWidth, window: "
+      @"innerWidth, nodes, visibility: document.visibilityState}); })()";
+  [devTools.webContents
+      executeJavascript:script
+                 reason:@"test"
+             completion:^(NSString* result, BOOL success) {
+               NSDictionary* layout = ParseLayout(result);
+               if ([layout[@"nodes"] integerValue] <= 0 && attemptsLeft > 1 &&
+                   [layout[@"visibility"] isEqualToString:@"visible"]) {
+                 HostAfter(0.5, ^{
+                   PollLayout(devTools, attemptsLeft - 1, done);
+                 });
+                 return;
+               }
+               HostLog(@"front end layout: %@", result);
+               done(layout);
+             }];
+}
+
+// Integration report 002, finding 6: the Elements panel fills the front end
+// (no placeholder for the inspected page) and its DOM tree has content.
+static void CheckLayout(HostDelegate* host, dispatch_block_t next) {
+  ArcWebContentsDevTools* devTools = host.webContents.devTools;
+  [devTools openInspectView];
+  HostAfter(1.0, ^{
+    PollLayout(devTools, 20, ^(NSDictionary* layout) {
+      double panel = [layout[@"panel"] doubleValue];
+      double window = [layout[@"window"] doubleValue];
+      HostExpect(window > 0 && panel >= 0.9 * window,
+                 @"Elements panel uses the front end's full width (%.0f of "
+                 @"%.0f)",
+                 panel, window);
+      // The tree is drawn on animation frames, which a front end in an
+      // occluded host window does not get.
+      if ([layout[@"visibility"] isEqualToString:@"visible"]) {
+        HostExpect([layout[@"nodes"] integerValue] > 0,
+                   @"Elements tree has nodes (%@)", layout[@"nodes"]);
+      } else {
+        HostLog(@"front end %@: Elements tree content not checked",
+                layout[@"visibility"]);
+      }
+      HostExpect(g_devToolsDelegate.displayStyle == 3,
+                 @"still reported docked right (3)");
+      next();
+    });
+  });
+}
+
 static void CheckProtocol(HostDelegate* host, dispatch_block_t next) {
   ArcWebContentsDevTools* devTools = host.webContents.devTools;
   DevToolsScenarioEvent* event = [[DevToolsScenarioEvent alloc] init];
@@ -188,6 +264,7 @@ HOST_SCENARIO(devtools) {
         HostExpect(loaded, @"front end loaded %@", frontend.url);
         CheckProtocol(host, ^{
           CheckCurrentPanel(host, ^{
+           CheckLayout(host, ^{
             [view removeFromSuperview];
             [devTools close];
             HostExpect(g_devToolsDelegate.closed,
@@ -195,6 +272,7 @@ HOST_SCENARIO(devtools) {
             HostExpect(devTools.webContents == nil,
                        @"no front end after close");
             done();
+           });
           });
         });
       });
