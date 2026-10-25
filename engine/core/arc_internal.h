@@ -81,6 +81,11 @@ class WebContents;
 - (void)arc_closeNotifyingDelegate;
 @end
 
+@interface ArcWebContentsDevTools ()
+// Implemented in arc_devtools.mm.
+- (instancetype)initArcWithOwner:(ArcWebContents*)owner;
+@end
+
 @interface ArcWebContentsNavigationController ()
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner;
 - (NSArray*)arc_observers;

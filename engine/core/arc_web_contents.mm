@@ -512,7 +512,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (ArcWebContentsDevTools*)devTools {
   if (!_devTools) {
-    _devTools = [[ArcWebContentsDevTools alloc] init];
+    _devTools = [[ArcWebContentsDevTools alloc] initArcWithOwner:self];
   }
   return _devTools;
 }

@@ -6,25 +6,9 @@
 @synthesize browserCreateParams = _browserCreateParams;
 @synthesize sessionId = _sessionId;
 
-- (BOOL)autocomplete:(id)autocomplete cursorPosition:(int)cursorPosition preventInlineAutocomplete:(BOOL)preventInlineAutocomplete startFresh:(BOOL)fresh keyword:(id)keyword error:(NSError * *)error completion:(void (^)(ArcAutocompleteResult *, BOOL))completion {
-  ArcStubLog(self, _cmd);
-  if (error) {
-    *error = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
 - (BOOL)canRestoreWebContentsWithSessionId:(ArcSessionID *)sessionId {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (void)deleteAutocompleteMatch:(ArcAutocompleteMatch *)autocompleteMatch {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)executeExtensionAction:(id)extensionAction {
-  ArcStubLog(self, _cmd);
 }
 
 - (void)getAllCookies:(void (^)(NSArray *))allCookies {
@@ -51,14 +35,6 @@
   return NO;
 }
 
-- (void)moveExtension:(id)moveExtension targetIndex:(NSUInteger)targetIndex {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)pinExtension:(id)pinExtension {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)removeCookie:(id)cookie withName:(id)name {
   ArcStubLog(self, _cmd);
 }
@@ -80,19 +56,7 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)showExtensionContextMenu:(id)extensionContextMenu {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)toggleJavaScriptFromAppleEventsAllowed {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)triggerExtensionOmniboxInput:(id)triggerExtensionOmniboxInput inputText:(id)inputText disposition:(NSInteger)disposition {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unpinExtension:(id)unpinExtension {
   ArcStubLog(self, _cmd);
 }
 

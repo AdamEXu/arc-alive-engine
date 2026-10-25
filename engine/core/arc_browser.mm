@@ -1,5 +1,7 @@
 #import "arc/api/ArcCore.h"
 
+#import "arc/core/arc_autocomplete.h"
+#import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "components/sessions/core/session_id.h"
@@ -96,6 +98,49 @@
   ArcPostCompletion(completion, ^{
     completion(0);
   });
+}
+
+- (BOOL)autocomplete:(id)autocomplete
+               cursorPosition:(int)cursorPosition
+    preventInlineAutocomplete:(BOOL)preventInlineAutocomplete
+                   startFresh:(BOOL)fresh
+                      keyword:(id)keyword
+                        error:(NSError**)error
+                   completion:(void (^)(ArcAutocompleteResult*, BOOL))completion {
+  return arc::BrowserAutocomplete(self, autocomplete, cursorPosition,
+                                  preventInlineAutocomplete, fresh, keyword,
+                                  error, completion);
+}
+
+- (void)deleteAutocompleteMatch:(ArcAutocompleteMatch*)autocompleteMatch {
+  arc::BrowserDeleteAutocompleteMatch(self, autocompleteMatch);
+}
+
+- (void)executeExtensionAction:(id)extensionAction {
+  arc::BrowserExecuteExtensionAction(self, extensionAction);
+}
+
+- (void)pinExtension:(id)pinExtension {
+  arc::BrowserPinExtension(self, pinExtension, YES);
+}
+
+- (void)unpinExtension:(id)unpinExtension {
+  arc::BrowserPinExtension(self, unpinExtension, NO);
+}
+
+- (void)moveExtension:(id)moveExtension targetIndex:(NSUInteger)targetIndex {
+  arc::BrowserMoveExtension(self, moveExtension, targetIndex);
+}
+
+- (void)showExtensionContextMenu:(id)extensionContextMenu {
+  arc::BrowserShowExtensionContextMenu(self, extensionContextMenu);
+}
+
+- (void)triggerExtensionOmniboxInput:(id)triggerExtensionOmniboxInput
+                           inputText:(id)inputText
+                         disposition:(NSInteger)disposition {
+  arc::BrowserTriggerExtensionOmniboxInput(self, triggerExtensionOmniboxInput,
+                                           inputText, disposition);
 }
 
 #include "arc/gen/stubs/ArcBrowser.inc"
