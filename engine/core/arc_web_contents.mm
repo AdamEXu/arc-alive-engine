@@ -989,17 +989,19 @@ class WebContentsBridge : public content::WebContentsObserver,
 // keeps the forced size whatever the host view's size.
 - (void)arc_layoutContentView {
   content::WebContents* contents = self.arc_webContents;
-  if (!_hostView || !contents) {
+  NSView* contentView =
+      contents ? contents->GetNativeView().GetNativeNSView() : nil;
+  NSView* host = contentView.superview;
+  if (!host) {
     return;
   }
-  NSView* contentView = contents->GetNativeView().GetNativeNSView();
   if (_forcedViewSize.width > 0) {
     contentView.autoresizingMask = NSViewNotSizable;
     contentView.frame = NSMakeRect(0, 0, _forcedViewSize.width,
                                    _forcedViewSize.height);
   } else {
     contentView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    contentView.frame = _hostView.bounds;
+    contentView.frame = host.bounds;
   }
 }
 
@@ -1113,8 +1115,11 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (float)deviceScaleFactor {
-  return _hostView.window ? _hostView.window.backingScaleFactor
-                          : NSScreen.mainScreen.backingScaleFactor;
+  content::WebContents* contents = self.arc_webContents;
+  NSWindow* window =
+      contents ? contents->GetNativeView().GetNativeNSView().window : nil;
+  return window ? window.backingScaleFactor
+                : NSScreen.mainScreen.backingScaleFactor;
 }
 
 - (NSView*)nativeView {
@@ -1135,6 +1140,63 @@ class WebContentsBridge : public content::WebContentsObserver,
     }
   }
   return _hostView;
+}
+
+// Pane host views (split view, peek, Little Arc) take the page's view while
+// attached; detaching returns it to nativeView.
+- (NSView*)createPaneHostView {
+  WebContentsHostView* pane = [[WebContentsHostView alloc] initWithFrame:NSZeroRect];
+  pane.owner = self;
+  pane.wantsLayer = YES;
+  pane.autoresizesSubviews = YES;
+  return pane;
+}
+
+- (void)arc_moveContentViewTo:(NSView*)host {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || !host) {
+    return;
+  }
+  NSView* contentView = contents->GetNativeView().GetNativeNSView();
+  if (contentView.superview == host) {
+    return;
+  }
+  [contentView removeFromSuperview];
+  contentView.hidden = NO;
+  [host addSubview:contentView];
+  [self arc_layoutContentView];
+}
+
+- (void)attachToPaneHostView:(id)paneHostView {
+  if ([paneHostView isKindOfClass:[NSView class]]) {
+    [self arc_moveContentViewTo:paneHostView];
+  }
+}
+
+- (void)detachFromPaneHostView:(id)paneHostView {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || ![paneHostView isKindOfClass:[NSView class]] ||
+      contents->GetNativeView().GetNativeNSView().superview != paneHostView) {
+    return;
+  }
+  [self arc_moveContentViewTo:self.nativeView];
+}
+
+// A new tab with this one's history, in the same browser; the app places it.
+- (ArcWebContents*)clone {
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents) {
+    return nil;
+  }
+  std::unique_ptr<content::WebContents> copy = contents->Clone();
+  content::WebContents* raw = copy.get();
+  ArcWebContents* wrapper =
+      [[ArcWebContents alloc] initArcWithWebContents:std::move(copy)
+                                             context:_arc_context
+                                             browser:_browser];
+  [_browser takeOwnershipOfWebContents:wrapper];
+  raw->GetController().LoadIfNecessary();
+  return wrapper;
 }
 
 - (void)captureViewport:(void (^)(NSImage*))viewport {
@@ -1224,6 +1286,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (_contents) {
     [WrapperRegistry()
         removeObjectForKey:[NSValue valueWithPointer:_contents.get()]];
+    [_contents->GetNativeView().GetNativeNSView() removeFromSuperview];
   }
   [_hostView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
   _bridge.reset();

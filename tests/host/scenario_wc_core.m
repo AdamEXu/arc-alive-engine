@@ -2,7 +2,8 @@
 // return as a disposition (10.5: 0 cancels, another disposition reopens the
 // navigation there), the notifications permission type (10.6), the secure
 // context state (10.7), text-field state (10.4), freezing votes (10.8), the
-// native context menu (10.9) and the hung renderer dialog. Pages come from a
+// native context menu (10.9), pane host views, clone and the hung renderer
+// dialog. Pages come from a
 // local python3 http.server; the https check only runs when the network
 // reaches https://example.com.
 
@@ -444,6 +445,30 @@ HOST_SCENARIO(wc_core) {
                                  @"menu");
                       [NSNotificationCenter.defaultCenter removeObserver:menuObserver];
                       probe.nativeMenuTracked = NO;
+                      next();
+                    });
+    },
+    ^(dispatch_block_t next) {
+      NSView* pane = [contents createPaneHostView];
+      pane.frame = view.frame;
+      [host.window.contentView addSubview:pane];
+      [contents attachToPaneHostView:pane];
+      HostExpect(pane.subviews.count == 1 && view.subviews.count == 0,
+                 @"attachToPaneHostView: moves the page view into the pane");
+      [contents detachFromPaneHostView:pane];
+      HostExpect(pane.subviews.count == 0 && view.subviews.count == 1,
+                 @"detachFromPaneHostView: returns it to nativeView");
+      [pane removeFromSuperview];
+      ArcWebContents* copy = [contents clone];
+      HostWaitUntil(10, ^BOOL {
+        return loaded(copy, contents.title);
+      },
+                    ^(BOOL ok) {
+                      HostExpect(ok && copy != contents && copy.canGoBack,
+                                 @"clone loads the same page with its history "
+                                 @"(%@)",
+                                 copy.title);
+                      [copy close];
                       next();
                     });
     },
