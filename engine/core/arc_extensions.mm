@@ -11,6 +11,8 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_navigation_values.h"
 #import "arc/core/arc_stub_support.h"
+#include "components/input/native_web_keyboard_event.h"
+#include "ui/events/keycodes/keyboard_codes.h"
 #include "base/files/file_path.h"
 #include "base/functional/callback_helpers.h"
 #include "base/task/current_thread.h"
@@ -1811,6 +1813,25 @@ bool ExtensionPopupDidAutoResize(content::WebContents* contents,
     clamped.SetToMin(extensions::kExtensionPopupMaxSize);
     [popup didAutoResize:CGSizeMake(clamped.width(), clamped.height())];
     return true;
+  }
+  return false;
+}
+
+bool ExtensionPopupHandleKeyboardEvent(
+    content::WebContents* contents,
+    const input::NativeWebKeyboardEvent& event) {
+  if (event.GetType() != blink::WebInputEvent::Type::kRawKeyDown ||
+      event.windows_key_code != ui::VKEY_ESCAPE) {
+    return false;
+  }
+  for (EngineExtensionPopup* popup in Popups().objectEnumerator) {
+    if (popup.webContents.arc_webContents == contents) {
+      ArcWebContents* popupContents = popup.webContents;
+      ArcPostToMain(^{
+        [popupContents close];
+      });
+      return true;
+    }
   }
   return false;
 }

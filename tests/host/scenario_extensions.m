@@ -518,7 +518,36 @@ static void CheckPopup(NSString* extensionId, dispatch_block_t next) {
               HostExpect(closed && closes == 1,
                          @"popup: executing the action again closes it with "
                          @"one didCloseExtensionPopup:");
-              next();
+              // Integration report 005, finding 2: Esc closes the popup.
+              [g_recorder.popupEvents removeAllObjects];
+              [g_browser executeExtensionAction:extensionId];
+              HostWaitUntil(
+                  10,
+                  ^BOOL {
+                    return g_recorder.popupContents.isReadyToDisplay ||
+                           [g_recorder.popupEvents containsObject:@"resize 400x250"];
+                  },
+                  ^(BOOL opened) {
+                    ArcWebContents* again = g_recorder.popupContents;
+                    [again sendKeyEvent:[[ArcKeyEventData alloc]
+                                            initWithEventType:0
+                                                      domCode:@"Escape"
+                                                          key:@"Escape"
+                                        windowsVirtualKeyCode:0x1B]
+                                 treeId:nil];
+                    HostWaitUntil(
+                        5,
+                        ^BOOL {
+                          return [g_recorder.popupEvents.lastObject
+                              isEqualToString:@"close"];
+                        },
+                        ^(BOOL escClosed) {
+                          HostExpect(opened && escClosed,
+                                     @"popup: Esc in the popup closes it with "
+                                     @"didCloseExtensionPopup:");
+                          next();
+                        });
+                  });
             });
       });
 }

@@ -707,6 +707,11 @@ class WebContentsBridge : public content::WebContentsObserver,
     [Owner() arc_statusTextChanged:base::SysUTF8ToNSString(
                                        url.is_valid() ? url.spec() : "")];
   }
+  bool HandleKeyboardEvent(
+      content::WebContents* source,
+      const input::NativeWebKeyboardEvent& event) override {
+    return arc::ExtensionPopupHandleKeyboardEvent(source, event);
+  }
   bool HandleContextMenu(content::RenderFrameHost& render_frame_host,
                          const content::ContextMenuParams& params) override {
     ArcWebContents* owner = Owner();
@@ -1512,6 +1517,12 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (title.length) {
     self.title = title;
   }
+  // Integration report 005: the app reads canGoBack in the restore callback,
+  // before the restored entry commits.
+  content::NavigationController& controller = contents->GetController();
+  int index = controller.GetCurrentEntryIndex();
+  self.canGoBack = index > 0;
+  self.canGoForward = index >= 0 && index < controller.GetEntryCount() - 1;
 }
 
 - (void)arc_setSessionId:(ArcSessionID*)sessionId {

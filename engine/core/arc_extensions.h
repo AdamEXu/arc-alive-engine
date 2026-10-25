@@ -11,6 +11,10 @@ namespace gfx {
 class Size;
 }  // namespace gfx
 
+namespace input {
+struct NativeWebKeyboardEvent;
+}  // namespace input
+
 namespace arc {
 
 // Back the ArcBrowser selectors of the same names (arc_browser.mm).
@@ -28,6 +32,12 @@ NSArray<ArcExtensionToolbarAction*>* ToolbarActionsForBrowser(
 // engine web contents; returns whether `contents` is an extension popup.
 bool ExtensionPopupDidAutoResize(content::WebContents* contents,
                                  const gfx::Size& size);
+
+// Must be called from WebContentsDelegate::HandleKeyboardEvent of every engine
+// web contents; Esc the page did not handle closes an extension popup, as
+// Chrome's popup does. Returns whether the event was used.
+bool ExtensionPopupHandleKeyboardEvent(content::WebContents* contents,
+                                       const input::NativeWebKeyboardEvent& event);
 
 // Makes the extension APIs report `browser`'s session id as the tab's window
 // id (runtime-observations.md 12.5). Call whenever a tab joins a browser.
