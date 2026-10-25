@@ -115,8 +115,8 @@ class EngineMediaSessionObserver
   // posted after the main frame's RenderFrameCreated), then only changes.
   void RenderFrameCreated(content::RenderFrameHost* rfh) override {
     if (rfh->GetParentOrOuterDocument() ||
-        rfh->GetLifecycleState() ==
-            content::RenderFrameHost::LifecycleState::kPrerendering) {
+        rfh->IsInLifecycleState(
+            content::RenderFrameHost::LifecycleState::kPrerendering)) {
       return;
     }
     int process_id = rfh->GetProcess()->GetDeprecatedID();

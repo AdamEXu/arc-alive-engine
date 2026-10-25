@@ -1,0 +1,24 @@
+#!/bin/bash
+# Runs every host scenario group with tests/host/run.sh and keeps each log in
+# tests/host/results/<group>-run.log. Usage: tests/host/run_all.sh [group...]
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+groups=("$@")
+if [[ ${#groups[@]} -eq 0 ]]; then
+  groups=(lifecycle,import web_contents wc_core browser devtools
+          downloads,history,profile_data,bookmarks autocomplete extensions
+          media translate capture external_protocol wc_misc notifications
+          passwords)
+fi
+mkdir -p "$here/results"
+summary=()
+for group in "${groups[@]}"; do
+  name="${group//,/_}"
+  "$here/run.sh" https://example.com "$group" > "$here/results/$name-check.txt" 2>&1
+  status=$?
+  cp "$root/out/host/run.log" "$here/results/$name-run.log"
+  counts="$(grep -m1 'host checks' "$here/results/$name-check.txt")"
+  summary+=("$([[ $status -eq 0 ]] && echo PASS || echo FAIL)  $group: $counts")
+done
+printf '%s\n' "${summary[@]}"

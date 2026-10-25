@@ -71,38 +71,6 @@
 
 @end
 
-@implementation ArcCpuInfo
-
-@synthesize brand = _brand;
-@synthesize vendor = _vendor;
-@synthesize architecture = _architecture;
-@synthesize type = _type;
-@synthesize family = _family;
-@synthesize model = _model;
-@synthesize stepping = _stepping;
-@synthesize extModel = _extModel;
-@synthesize extFamily = _extFamily;
-@synthesize armPartNumber = _armPartNumber;
-@synthesize armImplementer = _armImplementer;
-@synthesize isHypervisorActive = _isHypervisorActive;
-@synthesize hasBMI2 = _hasBMI2;
-@synthesize hasMMX = _hasMMX;
-@synthesize hasSSE = _hasSSE;
-@synthesize hasSSE2 = _hasSSE2;
-@synthesize hasSSE3 = _hasSSE3;
-@synthesize hasSSSE3 = _hasSSSE3;
-@synthesize hasSSE41 = _hasSSE41;
-@synthesize hasSSE42 = _hasSSE42;
-@synthesize hasPOPCNT = _hasPOPCNT;
-@synthesize hasAVX = _hasAVX;
-@synthesize hasAVX2 = _hasAVX2;
-@synthesize hasFMA3 = _hasFMA3;
-@synthesize hasAESNI = _hasAESNI;
-@synthesize hasMTE = _hasMTE;
-@synthesize hasBTI = _hasBTI;
-
-@end
-
 @implementation ArcGPULogMessage
 
 @synthesize severity = _severity;
@@ -359,80 +327,6 @@
 
 @end
 
-@implementation ArcImage
-
-@synthesize nsImage = _nsImage;
-@synthesize isNull = _isNull;
-@synthesize logicalWidth = _logicalWidth;
-@synthesize logicalHeight = _logicalHeight;
-
-+ (id)dangerouslyDecodeFromData:(id)data scale:(float)scale {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-+ (void)decodeFromData:(NSData *)data scale:(float)scale completion:(void (^)(ArcImageRep *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
-+ (void)decodeFromData:(id)data scale:(float)scale desiredWidth:(NSInteger)desiredWidth desiredHeight:(NSInteger)desiredHeight maxDecodedBytes:(NSUInteger)maxDecodedBytes completion:(id)completion {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcImageRep
-
-@synthesize isNull = _isNull;
-@synthesize pixelWidth = _pixelWidth;
-@synthesize pixelHeight = _pixelHeight;
-
-+ (id)createFromPixelDataBGRA8888:(NSInteger)pixelDataBGRA8888 height:(NSInteger)height scale:(double)scale rowBytes:(NSUInteger)rowBytes pixelData:(id)pixelData {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-+ (id)dangerouslyDecodeFromData:(id)data scale:(float)scale {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-+ (void)decodeFromData:(NSData *)data scale:(float)scale completion:(void (^)(ArcImageRep *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
-+ (void)decodeFromData:(id)data scale:(float)scale desiredWidth:(NSInteger)desiredWidth desiredHeight:(NSInteger)desiredHeight maxDecodedBytes:(NSUInteger)maxDecodedBytes completion:(id)completion {
-  ArcStubLog(self, _cmd);
-}
-
-- (id)copyPixelDataBGRA8888 {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (id)encodeToJPEGWithQuality:(float)jPEGWithQuality {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (id)encodeToPNGWithMethod:(NSUInteger)pNGWithMethod {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (NSImage *)toNSImage {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-@end
-
 @implementation ArcFindTextWithDirectiveResult
 
 @synthesize directive = _directive;
@@ -488,38 +382,6 @@
     _value = [value copy];
   }
   return self;
-}
-
-@end
-
-@implementation ArcConfirmInfobar
-
-- (void)accept {
-  ArcStubLog(self, _cmd);
-}
-
-- (id)messageText {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-@end
-
-@implementation ArcExternalProtocolDialog
-
-@synthesize programName = _programName;
-@synthesize origin = _origin;
-
-- (void)accept:(BOOL)accept {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)cancel {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)close {
-  ArcStubLog(self, _cmd);
 }
 
 @end
@@ -580,69 +442,12 @@
 
 @end
 
-@implementation ArcHungRendererDialog
-
-- (void)crashProcess {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)wait {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcURLUtilities
-
-+ (NSString *)effectiveTopLevelDomainFromHost:(NSString *)host includePrivateRegistries:(BOOL)includePrivateRegistries {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-+ (NSString *)formatHostForDisplay:(NSString *)display {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-@end
-
 @implementation ArcRedirectEntry
 
 @synthesize url = _url;
 @synthesize title = _title;
 @synthesize hidden = _hidden;
 @synthesize redirectType = _redirectType;
-
-@end
-
-@implementation ArcWebContentsMediaSessionPiPController
-
-- (CGRect)sourceElementBounds {
-  ArcStubLog(self, _cmd);
-  return CGRectZero;
-}
-
-- (id)videoView {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-@end
-
-@implementation ArcMediaPosition
-
-@synthesize playbackRate = _playbackRate;
-@synthesize duration = _duration;
-@synthesize currentTime = _currentTime;
-@synthesize endOfMedia = _endOfMedia;
-
-@end
-
-@implementation ArcMediaImage
-
-@synthesize src = _src;
-@synthesize type = _type;
-@synthesize sizes = _sizes;
 
 @end
 
@@ -808,92 +613,6 @@
 - (void *)mutableVisitCategory {
   ArcStubLog(self, _cmd);
   return NULL;
-}
-
-@end
-
-@implementation ArcImportSource
-
-@synthesize sourceID = _sourceID;
-@synthesize type = _type;
-
-@end
-
-@implementation ArcImportSourceProfile
-
-@synthesize name = _name;
-@synthesize profileName = _profileName;
-@synthesize type = _type;
-@synthesize sourcePath = _sourcePath;
-@synthesize appPath = _appPath;
-@synthesize supportedCategories = _supportedCategories;
-@synthesize constraints = _constraints;
-
-- (void)availableExtensions:(void (^)(NSArray *))extensions {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(extensions, ^{
-    extensions(@[]);
-  });
-}
-
-- (id)initWithSafariExportedData:(id)safariExportedData profileName:(id)profileName name:(id)name categories:(NSInteger)categories {
-  self = [super init];
-  if (self) {
-    ArcStubLog(self, _cmd);
-    _profileName = profileName;
-    _name = name;
-  }
-  return self;
-}
-
-@end
-
-@implementation ArcLoginCredentials
-
-@synthesize url = _url;
-@synthesize username = _username;
-@synthesize password = _password;
-
-@end
-
-@implementation ArcLoginCredentialsSaveRequest
-
-@synthesize isUpdate = _isUpdate;
-
-- (void)cancel {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)neverAskAgain {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)save {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcAddressEntrySaveRequest
-
-- (void)cancel {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)save {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcCreditCardInfoSaveRequest
-
-- (void)cancel {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)save {
-  ArcStubLog(self, _cmd);
 }
 
 @end
@@ -1639,75 +1358,6 @@
 
 @end
 
-@implementation ArcNotification
-
-@synthesize iconURL = _iconURL;
-@synthesize type = _type;
-@synthesize title = _title;
-@synthesize id = _id;
-@synthesize browserContextLocalID = _browserContextLocalID;
-@synthesize browserContextQualifiedID = _browserContextQualifiedID;
-@synthesize message = _message;
-@synthesize contextMessage = _contextMessage;
-@synthesize origin = _origin;
-@synthesize documentURL = _documentURL;
-@synthesize priority = _priority;
-@synthesize progress = _progress;
-@synthesize progressStatus = _progressStatus;
-@synthesize renotify = _renotify;
-@synthesize permanent = _permanent;
-@synthesize items = _items;
-@synthesize icon = _icon;
-@synthesize image = _image;
-@synthesize smallImage = _smallImage;
-@synthesize buttons = _buttons;
-@synthesize showSnoozeButton = _showSnoozeButton;
-@synthesize showSettingsButton = _showSettingsButton;
-@synthesize category = _category;
-@synthesize browserContext = _browserContext;
-
-- (NSArray *)items {
-  return _items ?: @[];
-}
-
-- (NSArray *)buttons {
-  return _buttons ?: @[];
-}
-
-- (void)didClick:(int)click input:(id)input {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)didClickSettings {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)didClose:(BOOL)close {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)didReceiveResponse:(id)response {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcNotificationButton
-
-@synthesize title = _title;
-@synthesize icon = _icon;
-@synthesize placeholder = _placeholder;
-@synthesize isTextInput = _isTextInput;
-
-@end
-
-@implementation ArcNotificationItem
-
-@synthesize title = _title;
-@synthesize message = _message;
-
-@end
-
 @implementation ArcURLLoadConfiguration
 
 @synthesize url = _url;
@@ -1726,10 +1376,6 @@
 - (NSDictionary *)headers {
   return _headers ?: @{};
 }
-
-@end
-
-@implementation ArcURLLoadCancellationToken
 
 @end
 
@@ -1855,44 +1501,6 @@
     _value = value;
   }
   return self;
-}
-
-@end
-
-@implementation ArcPerformanceController
-
-+ (BOOL)isBatterySaverModeActive {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-+ (BOOL)isBatterySaverModeTemporarilyDisabled {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-+ (void)setArcPerformanceObserver:(id<ArcPerformanceObserver>)arcPerformanceObserver {
-  ArcStubLog(self, _cmd);
-}
-
-+ (void)setHighEfficiencyModeEnabled:(BOOL)highEfficiencyModeEnabled {
-  ArcStubLog(self, _cmd);
-}
-
-+ (void)simulateLowBatteryStateForDuration:(unsigned int)duration {
-  ArcStubLog(self, _cmd);
-}
-
-+ (void)temporarilyDisableBatterySaverMode:(BOOL)temporarilyDisableBatterySaverMode {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
-@implementation ArcCrashKeysReporter
-
-+ (void)setArcCrashKeysObserver:(id<ArcCrashKeysObserver>)arcCrashKeysObserver {
-  ArcStubLog(self, _cmd);
 }
 
 @end

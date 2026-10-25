@@ -9,11 +9,14 @@
 
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_br_browser.h"
+#import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #include "arc/core/arc_navigation_values.h"
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_dialogs.h"
 #import "arc/core/arc_web_contents_internal.h"
+#import "arc/core/arc_wc_media.h"
+#import "arc/core/arc_wc_misc.h"
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
@@ -224,6 +227,7 @@ class ArcTabHelpersAdoption {
  public:
   static void Adopt(content::WebContents* contents) {
     TabHelpers::AttachTabHelpers(contents);
+    arc::AttachWebContentsFeatures(contents);
     // Chrome records history only for tabs of a Browser
     // (chromium-patches/0007).
     if (HistoryTabHelper* history = HistoryTabHelper::FromWebContents(contents)) {
@@ -445,6 +449,17 @@ class WebContentsBridge : public content::WebContentsObserver,
   void WebContentsDestroyed() override { [owner_ arc_webContentsDestroyed]; }
 
   // content::WebContentsDelegate:
+  content::PictureInPictureResult EnterPictureInPicture(
+      content::WebContents* web_contents) override {
+    return arc::MediaEnterPictureInPicture(web_contents);
+  }
+  void ExitPictureInPicture() override {
+    arc::MediaExitPictureInPicture(web_contents());
+  }
+  void ResizeDueToAutoResize(content::WebContents* source,
+                             const gfx::Size& new_size) override {
+    arc::ExtensionPopupDidAutoResize(source, new_size);
+  }
   content::WebContents* OpenURLFromTab(
       content::WebContents* source,
       const content::OpenURLParams& params,

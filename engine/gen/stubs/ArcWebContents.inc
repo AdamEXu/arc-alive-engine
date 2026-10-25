@@ -54,14 +54,6 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)attachToPaneHostView:(id)paneHostView {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)basicPrint {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)bootstrapRendering {
   ArcStubLog(self, _cmd);
 }
@@ -70,50 +62,9 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)captureFullPage:(void (^)(NSImage *))fullPage {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(fullPage, ^{
-    fullPage(nil);
-  });
-}
-
-- (void)captureRegion:(CGRect)region completion:(void (^)(NSImage *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(nil);
-  });
-}
-
 - (BOOL)cast {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (BOOL)clearSiteDataAndReload:(NSError * *)clearSiteDataAndReload {
-  ArcStubLog(self, _cmd);
-  if (clearSiteDataAndReload) {
-    *clearSiteDataAndReload = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (ArcWebContents *)clone {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (BOOL)consumeExternalProtocolLaunchPermission {
-  ArcStubLog(self, _cmd);
-  return NO;
-}
-
-- (NSView *)createPaneHostView {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (void)detachFromPaneHostView:(id)paneHostView {
-  ArcStubLog(self, _cmd);
 }
 
 - (void)findTextWithDirectives:(id)directives completion:(id)completion {
@@ -124,21 +75,9 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)ignoreDisablePiPAttribute:(BOOL)ignoreDisablePiPAttribute {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)insertStylesheet:(id)stylesheet stylesheet:(id)stylesheet_ {
-  ArcStubLog(self, _cmd);
-}
-
 - (BOOL)performAccessibilityAction:(id)accessibilityAction treeId:(id)treeId nodeId:(int)nodeId {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (void)print {
-  ArcStubLog(self, _cmd);
 }
 
 - (void)removeColorFilter {
@@ -146,18 +85,6 @@
 }
 
 - (void)removeColorScheme {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)removeStylesheet:(id)stylesheet {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)revertTranslation {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)save {
   ArcStubLog(self, _cmd);
 }
 
@@ -178,10 +105,6 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)setSafeAreaInsets:(float)safeAreaInsets left:(float)left bottom:(float)bottom right:(float)right {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)shareThisTab {
   ArcStubLog(self, _cmd);
 }
@@ -189,10 +112,6 @@
 - (BOOL)shareable {
   ArcStubLog(self, _cmd);
   return NO;
-}
-
-- (void)showBlockedPopups {
-  ArcStubLog(self, _cmd);
 }
 
 - (void)showCertificateDialog {
@@ -203,21 +122,8 @@
   ArcStubLog(self, _cmd);
 }
 
-- (void)skipUserActivationForPiP:(BOOL)piP {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)stopSharingThisTab {
   ArcStubLog(self, _cmd);
-}
-
-- (void)translateToTargetLanguage:(id)targetLanguage {
-  ArcStubLog(self, _cmd);
-}
-
-- (BOOL)typeText:(id)typeText inFrameWIthAccessibilityTreeId:(id)frameWIthAccessibilityTreeId {
-  ArcStubLog(self, _cmd);
-  return NO;
 }
 
 - (void)viewSource {

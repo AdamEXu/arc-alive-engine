@@ -53,6 +53,7 @@ if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")
   [[ ",$scenarios," == *,extensions,* ]] && args+=(--load-extension="$here/loadext")
   [[ ",$scenarios," == *,web_contents,* ]] && args+=(--disable-popup-blocking)
+  [[ ",$scenarios," == *,media,* ]] && args+=(--autoplay-policy=no-user-gesture-required)
 else
   args+=(--host-screenshot="$out/screenshot.png" --host-quit-after=8)
 fi

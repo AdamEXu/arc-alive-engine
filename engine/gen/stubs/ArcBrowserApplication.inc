@@ -3,50 +3,12 @@
 @synthesize localState = _localState;
 @synthesize networkActivityMonitor = _networkActivityMonitor;
 
-- (void)availableImportSourceProfiles:(void (^)(NSArray *))importSourceProfiles {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(importSourceProfiles, ^{
-    importSourceProfiles(@[]);
-  });
-}
-
-- (void)availableImportSources:(void (^)(NSArray *))importSources {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(importSources, ^{
-    importSources(@[]);
-  });
-}
-
-- (void)beginImportSequence {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)cancelUrlLoad:(ArcURLLoadCancellationToken *)urlLoad {
-  ArcStubLog(self, _cmd);
-}
-
 - (ArcAIService *)createAIService:(NSError * *)aIService {
   ArcStubLog(self, _cmd);
   if (aIService) {
     *aIService = ArcStubError(self, _cmd);
   }
   return nil;
-}
-
-- (void)disableAccessibility {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)enableAccessibilityForScreenReader {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)endImportSequence {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)ensureBasicAccessibilityEnabled {
-  ArcStubLog(self, _cmd);
 }
 
 - (id)frameForDisplayId:(NSInteger)displayId error:(NSError * *)error {
@@ -67,35 +29,6 @@
   return nil;
 }
 
-- (NSArray<ArcGPULogMessage *> *)getGPULogMessages {
-  ArcStubLog(self, _cmd);
-  return @[];
-}
-
-- (id)getHistogramsJSON {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
-- (void)getNonDefaultFlags:(void (^)(NSArray *))nonDefaultFlags {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(nonDefaultFlags, ^{
-    nonDefaultFlags(@[]);
-  });
-}
-
-- (void)loadImportSourceProfiles:(NSInteger)importSourceProfiles completion:(void (^)(NSArray *, NSInteger, NSError *))completion {
-  ArcStubLog(self, _cmd);
-  ArcPostCompletion(completion, ^{
-    completion(@[], 0, nil);
-  });
-}
-
-- (ArcURLLoadCancellationToken *)loadUrl:(ArcURLLoadConfiguration *)url withDelegate:(id<ArcURLLoadDelegate>)delegate {
-  ArcStubLog(self, _cmd);
-  return nil;
-}
-
 - (void)quit {
   ArcStubLog(self, _cmd);
 }
@@ -109,10 +42,6 @@
 }
 
 - (void)setBlockLists:(id)blockLists {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)setExcludedDomains:(id)excludedDomains {
   ArcStubLog(self, _cmd);
 }
 
