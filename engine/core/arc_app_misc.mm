@@ -4,7 +4,10 @@
 #import <ImageIO/ImageIO.h>
 #include <sys/sysctl.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <optional>
 #include <map>
 #include <set>
 #include <memory>
@@ -15,6 +18,7 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/apple/scoped_cftyperef.h"
+#include "base/command_line.h"
 #include "base/cpu.h"
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
@@ -25,6 +29,7 @@
 #include "base/process/process_handle.h"
 #include "base/process/process_metrics.h"
 #include "base/scoped_observation.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -32,6 +37,8 @@
 #include "base/timer/timer.h"
 #include "base/uuid.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
+#include "chrome/browser/media/webrtc/media_stream_capture_indicator.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/performance_manager/public/user_tuning/battery_saver_mode_manager.h"
 #include "chrome/browser/profiles/profile.h"
@@ -42,9 +49,15 @@
 #include "content/public/browser/child_process_data.h"
 #include "content/public/common/process_type.h"
 #include "content/public/browser/render_process_host.h"
+#include "content/public/browser/render_view_host.h"
+#include "content/public/browser/render_widget_host.h"
+#include "content/public/browser/render_widget_host_iterator.h"
+#include "content/public/browser/web_contents.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
 #include "content/public/browser/storage_partition.h"
 #include "extensions/browser/process_map.h"
+#include "extensions/common/extension.h"
+#include "extensions/common/manifest_handlers/background_info.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/ip_address.h"
 #include "net/base/load_flags.h"
@@ -54,6 +67,9 @@
 #include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/browser_metrics.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/global_memory_dump.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/memory_instrumentation.h"
 #include "third_party/crashpad/crashpad/client/annotation.h"
 #include "third_party/crashpad/crashpad/client/annotation_list.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -73,8 +89,8 @@
 @end
 
 @interface ArcHistogramSamples ()
-- (instancetype)initArcWithCpu:(NSDictionary<NSString*, NSNumber*>*)cpu
-              browserIsVisible:(BOOL)browserIsVisible;
+- (instancetype)initArcWithValues:(NSDictionary<NSString*, NSNumber*>*)values
+                 browserIsVisible:(BOOL)browserIsVisible;
 @end
 
 @interface ArcImageRep ()
@@ -163,17 +179,41 @@ BatterySaverObserver& GetBatterySaverObserver() {
   return *observer;
 }
 
-// periodicHistogramSamplesAvailable: (integration report 003, "Other
-// differences"): stock fills the CPU samples (percent of one core, averaged
-// since the previous sample, and idle wakeups per second) and leaves the memory
-// footprints nil. Samples are taken every 60 s and once 10 s after a delegate
-// is registered, only while one is, and never in response to the app's read
-// calls. Per-process readings run on a background sequence (not
-// BEST_EFFORT: those tasks are held back until Chromium's startup fence lifts,
-// which can take longer than the first sample).
-constexpr base::TimeDelta kHistogramSamplesPeriod = base::Seconds(60);
-constexpr base::TimeDelta kFirstHistogramSamplesDelay = base::Seconds(10);
+// periodicHistogramSamplesAvailable: (runtime-observations.md 12.7, Q112): CPU
+// and idle wakeups come every 120 s (Chromium's long power metrics interval)
+// with the memory getters nil; values are integers, percent of one core x 100
+// averaged over the interval, every process kind 0 rather than nil. Memory
+// footprints come in separate deliveries at Chromium's Poisson-distributed
+// memory log delay, one per process and then the totals, with the CPU getters
+// nil. --arc-alive-histogram-interval and --arc-alive-memory-sample-delay
+// (seconds) shorten both for tests. Per-process CPU readings run on a
+// background sequence (not BEST_EFFORT: those tasks are held back until
+// Chromium's startup fence lifts).
+constexpr base::TimeDelta kHistogramSamplesPeriod = base::Minutes(2);
+constexpr char kHistogramIntervalSwitch[] = "arc-alive-histogram-interval";
+constexpr char kMemorySampleDelaySwitch[] = "arc-alive-memory-sample-delay";
 __weak id<ArcHistogramSamplesDelegate> g_histogram_samples_delegate;
+
+std::optional<base::TimeDelta> SwitchSeconds(const char* name) {
+  int seconds = 0;
+  const base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
+  if (command_line->HasSwitch(name) &&
+      base::StringToInt(command_line->GetSwitchValueASCII(name), &seconds) &&
+      seconds > 0) {
+    return base::Seconds(seconds);
+  }
+  return std::nullopt;
+}
+
+base::TimeDelta HistogramSamplesPeriod() {
+  return SwitchSeconds(kHistogramIntervalSwitch)
+      .value_or(kHistogramSamplesPeriod);
+}
+
+base::TimeDelta NextMemorySampleDelay() {
+  return SwitchSeconds(kMemorySampleDelaySwitch)
+      .value_or(memory_instrumentation::GetDelayForNextMemoryLog());
+}
 
 bool BrowserIsVisible() {
   for (NSWindow* window in NSApp.windows) {
@@ -185,13 +225,36 @@ bool BrowserIsVisible() {
   return false;
 }
 
-enum class ProcessKind { kBrowser, kGpu, kNetwork, kRenderer, kExtension, kOther };
+enum class ProcessKind {
+  kBrowser,
+  kGpu,
+  kNetwork,
+  kRenderer,
+  kExtensionEvent,
+  kExtensionPersistent,
+  kOther
+};
 
 struct SampledProcess {
   base::ProcessId pid;
   base::ProcessHandle handle;
   ProcessKind kind;
 };
+
+ProcessKind RendererKind(content::RenderProcessHost* host) {
+  extensions::ProcessMap* map =
+      extensions::ProcessMap::Get(host->GetBrowserContext());
+  if (!map || !map->Contains(host->GetDeprecatedID())) {
+    return ProcessKind::kRenderer;
+  }
+  const extensions::Extension* extension =
+      map->GetEnabledExtensionByProcessID(host->GetID());
+  return extension &&
+                 extensions::BackgroundInfo::HasPersistentBackgroundPage(
+                     extension)
+             ? ProcessKind::kExtensionPersistent
+             : ProcessKind::kExtensionEvent;
+}
 
 std::vector<SampledProcess> SampledProcesses() {
   std::vector<SampledProcess> processes;
@@ -217,12 +280,8 @@ std::vector<SampledProcess> SampledProcesses() {
     if (!host->GetProcess().IsValid()) {
       continue;
     }
-    extensions::ProcessMap* map =
-        extensions::ProcessMap::Get(host->GetBrowserContext());
-    bool extension = map && map->Contains(host->GetDeprecatedID());
     processes.push_back({host->GetProcess().Pid(), host->GetProcess().Handle(),
-                         extension ? ProcessKind::kExtension
-                                   : ProcessKind::kRenderer});
+                         RendererKind(host)});
   }
   return processes;
 }
@@ -230,7 +289,7 @@ std::vector<SampledProcess> SampledProcesses() {
 struct CpuTotals {
   bool valid = false;
   double total = 0, browser = 0, gpu = 0, network = 0, renderer = 0,
-         extension = 0;
+         extension_event = 0, extension_persistent = 0;
   int wakeups = 0;
 };
 
@@ -258,7 +317,11 @@ CpuTotals ReadCpu(std::vector<SampledProcess> processes) {
                        content::BrowserChildProcessHost::GetPortProvider())
                  : std::move(found->second);
     double cpu = entry->GetPlatformIndependentCPUUsage().value_or(0);
+    // A process whose task info cannot be read reports a wrapped rate.
     int wakeups = entry->GetIdleWakeupsPerSecond();
+    if (wakeups < 0 || wakeups > 1000000) {
+      wakeups = 0;
+    }
     next[process.pid] = std::move(entry);
     if (baseline) {
       continue;
@@ -279,8 +342,11 @@ CpuTotals ReadCpu(std::vector<SampledProcess> processes) {
       case ProcessKind::kRenderer:
         totals.renderer += cpu;
         break;
-      case ProcessKind::kExtension:
-        totals.extension += cpu;
+      case ProcessKind::kExtensionEvent:
+        totals.extension_event += cpu;
+        break;
+      case ProcessKind::kExtensionPersistent:
+        totals.extension_persistent += cpu;
         break;
       case ProcessKind::kOther:
         break;
@@ -290,45 +356,136 @@ CpuTotals ReadCpu(std::vector<SampledProcess> processes) {
   return totals;
 }
 
-void DeliverHistogramSamples(bool visible, CpuTotals totals) {
+NSNumber* CpuValue(double percent) {
+  return @(std::lround(percent * 100));
+}
+
+int g_interval_navigations = 0;
+int g_interval_interactions = 0;
+
+enum class UsageScenario {
+  kNone,
+  kZeroWindow,
+  kBackground,
+  kFullscreenVideo,
+  kNavigation,
+  kInteraction,
+  kIdleForeground
+};
+
+// Chromium's GetLongIntervalScenario order, read from the state at the end of
+// the interval plus the navigations and interactions counted during it.
+// TODO(arc-alive): spec-questions.md Q117 (scenarios other than navigation
+// and video were not observed on stock).
+UsageScenario CurrentScenario(bool visible) {
+  bool any_tab = false, audio = false, video = false, fullscreen_video = false,
+       capture = false;
+  MediaStreamCaptureIndicator* indicator =
+      MediaCaptureDevicesDispatcher::GetInstance()
+          ->GetMediaStreamCaptureIndicator()
+          .get();
+  std::unique_ptr<content::RenderWidgetHostIterator> widgets =
+      content::RenderWidgetHost::GetRenderWidgetHosts();
+  while (content::RenderWidgetHost* widget = widgets->GetNextHost()) {
+    content::RenderViewHost* view = content::RenderViewHost::From(widget);
+    content::WebContents* contents =
+        view ? content::WebContents::FromRenderViewHost(view) : nullptr;
+    if (!contents) {
+      continue;
+    }
+    any_tab = true;
+    audio |= contents->IsCurrentlyAudible();
+    video |= contents->GetCurrentlyPlayingVideoCount() > 0;
+    fullscreen_video |= contents->HasActiveEffectivelyFullscreenVideo();
+    capture |= indicator && indicator->IsCapturingVideo(contents);
+  }
+  if (!any_tab) {
+    return UsageScenario::kZeroWindow;
+  }
+  if (!visible) {
+    return UsageScenario::kBackground;
+  }
+  if (capture) {
+    return UsageScenario::kNone;
+  }
+  if (fullscreen_video) {
+    return UsageScenario::kFullscreenVideo;
+  }
+  if (video || audio) {
+    return UsageScenario::kNone;
+  }
+  if (g_interval_navigations > 0) {
+    return UsageScenario::kNavigation;
+  }
+  if (g_interval_interactions > 0) {
+    return UsageScenario::kInteraction;
+  }
+  return UsageScenario::kIdleForeground;
+}
+
+void DeliverHistogramSamples(bool visible,
+                             UsageScenario scenario,
+                             CpuTotals totals) {
   id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
   if (!totals.valid || arc::IsShuttingDown() ||
       ![delegate respondsToSelector:@selector
                  (periodicHistogramSamplesAvailable:)]) {
     return;
   }
-  NSMutableDictionary<NSString*, NSNumber*>* cpu = [@{
-    @"total" : @(totals.total),
-    @"browser" : @(totals.browser),
-    @"gpu" : @(totals.gpu),
-    @"network" : @(totals.network),
-    @"renderer" : @(totals.renderer),
-    @"extensionEvent" : @(totals.extension),
-    @"wakeups" : @(totals.wakeups),
+  NSNumber* total = CpuValue(totals.total);
+  NSMutableDictionary<NSString*, NSNumber*>* values = [@{
+    @"averageTotalCpuPercent" : total,
+    @"averageBrowserCpuPercent" : CpuValue(totals.browser),
+    @"averageGpuProcessCpuPercent" : CpuValue(totals.gpu),
+    @"averageNetworkProcessCpuPercent" : CpuValue(totals.network),
+    @"averageRendererProcessCpuPercent" : CpuValue(totals.renderer),
+    @"averageExtensionEventProcessCpuPercent" :
+        CpuValue(totals.extension_event),
+    @"averageExtensionPersistentProcessCpuPercent" :
+        CpuValue(totals.extension_persistent),
+    @"averageAIServiceCpuPercent" : @0,
+    @"idleWakeupsTotal" : @(totals.wakeups),
   } mutableCopy];
-  if (!visible) {
-    cpu[@"totalInBackground"] = @(totals.total);
-    cpu[@"wakeupsInBackground"] = @(totals.wakeups);
+  switch (scenario) {
+    case UsageScenario::kBackground:
+      values[@"averageTotalCpuWhileInBackgroundPercent"] = total;
+      values[@"idleWakeupsTotalWhileInBackground"] = @(totals.wakeups);
+      break;
+    case UsageScenario::kFullscreenVideo:
+      values[@"averageTotalCpuDuringFullscreenVideoPercent"] = total;
+      break;
+    case UsageScenario::kNavigation:
+      values[@"averageTotalCpuWithNavigationPercent"] = total;
+      break;
+    case UsageScenario::kInteraction:
+      values[@"averageTotalCpuWithInteractionPercent"] = total;
+      break;
+    case UsageScenario::kIdleForeground:
+      values[@"averageTotalCpuWhenIdleForegroundPercent"] = total;
+      break;
+    case UsageScenario::kNone:
+    case UsageScenario::kZeroWindow:
+      break;
   }
   [delegate periodicHistogramSamplesAvailable:[[ArcHistogramSamples alloc]
-                                                  initArcWithCpu:cpu
-                                                browserIsVisible:visible]];
+                                                  initArcWithValues:values
+                                                   browserIsVisible:visible]];
 }
 
 void SampleHistograms() {
-  if (!g_histogram_samples_delegate || arc::IsShuttingDown()) {
+  if (arc::IsShuttingDown()) {
     return;
   }
+  arc::EmitChangedCrashKeys();
   bool visible = BrowserIsVisible();
+  UsageScenario scenario = g_histogram_samples_delegate
+                               ? CurrentScenario(visible)
+                               : UsageScenario::kNone;
+  g_interval_navigations = 0;
+  g_interval_interactions = 0;
   CpuSamplingRunner()->PostTaskAndReplyWithResult(
       FROM_HERE, base::BindOnce(&ReadCpu, SampledProcesses()),
-      base::BindOnce(&DeliverHistogramSamples, visible));
-}
-
-void PrimeCpuSamples() {
-  CpuSamplingRunner()->PostTask(
-      FROM_HERE, base::BindOnce(base::IgnoreResult(&ReadCpu),
-                                SampledProcesses()));
+      base::BindOnce(&DeliverHistogramSamples, visible, scenario));
 }
 
 base::RepeatingTimer& HistogramSamplesTimer() {
@@ -336,16 +493,130 @@ base::RepeatingTimer& HistogramSamplesTimer() {
   return *timer;
 }
 
-bool g_histogram_timers_started = false;
-
-void ScheduleFirstHistogramSample() {
+base::OneShotTimer& MemorySamplesTimer() {
   static base::NoDestructor<base::OneShotTimer> timer;
-  if (g_histogram_timers_started && g_histogram_samples_delegate) {
-    PrimeCpuSamples();
-    timer->Start(FROM_HERE, kFirstHistogramSamplesDelay,
-                 base::BindOnce(&SampleHistograms));
+  return *timer;
+}
+
+NSNumber* MemoryMb(uint64_t kb) {
+  return @(static_cast<int64_t>(kb / 1024));
+}
+
+void DeliverMemorySamples(
+    bool visible,
+    std::set<base::ProcessId> extension_pids,
+    memory_instrumentation::mojom::RequestOutcome outcome,
+    std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
+  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
+  if (!dump || arc::IsShuttingDown() ||
+      ![delegate respondsToSelector:@selector
+                 (periodicHistogramSamplesAvailable:)]) {
+    return;
+  }
+  using memory_instrumentation::mojom::ProcessType;
+  uint64_t total = 0, renderers = 0, shared = 0, resident = 0, gpu_mapped = 0,
+           tiles = 0;
+  bool has_gpu_mapped = false, has_tiles = false;
+  NSMutableArray<NSDictionary<NSString*, NSNumber*>*>* deliveries =
+      [NSMutableArray array];
+  for (const auto& process : dump->process_dumps()) {
+    const auto& os = process.os_dump();
+    total += os.private_footprint_kb;
+    shared += os.shared_footprint_kb;
+    resident += os.resident_set_kb;
+    if (std::optional<uint64_t> mapped =
+            process.GetMetric("gpu/mapped_memory", "size")) {
+      gpu_mapped += *mapped;
+      has_gpu_mapped = true;
+    }
+    if (std::optional<uint64_t> tile =
+            process.GetMetric("cc/tile_memory", "size")) {
+      tiles += *tile;
+      has_tiles = true;
+    }
+    NSString* key = nil;
+    switch (process.process_type()) {
+      case ProcessType::BROWSER:
+        key = @"browserMemoryFootprintMb";
+        break;
+      case ProcessType::GPU:
+        key = @"gpuMemoryFootprintMb";
+        break;
+      case ProcessType::RENDERER:
+        if (extension_pids.contains(process.pid())) {
+          key = @"extensionMemoryFootprintMb";
+        } else {
+          key = @"rendererMemoryFootprintMb";
+          renderers += os.private_footprint_kb;
+        }
+        break;
+      case ProcessType::UTILITY: {
+        const std::string service = process.service_name().value_or("");
+        key = service == "network.mojom.NetworkService"
+                  ? @"networkServiceMemoryFootprintMb"
+              : service == "audio.mojom.AudioService"
+                  ? @"audioServiceMemoryFootprintMb"
+                  : @"utilityMemoryFootprintMb";
+        break;
+      }
+      default:
+        break;
+    }
+    if (key) {
+      [deliveries addObject:@{key : MemoryMb(os.private_footprint_kb)}];
+    }
+  }
+  NSMutableDictionary<NSString*, NSNumber*>* totals = [@{
+    @"totalMemoryFootprintMb" : MemoryMb(total),
+    @"totalRendererMemoryFootprintMb" : MemoryMb(renderers),
+    @"totalSharedMemoryFootprintMb" : MemoryMb(shared),
+    @"totalResidentSetMb" : MemoryMb(resident),
+  } mutableCopy];
+  if (has_gpu_mapped) {
+    totals[@"totalGpuMappedMemoryMb"] = @(gpu_mapped / (1024 * 1024));
+  }
+  if (has_tiles) {
+    totals[@"totalTileMemoryMb"] = @(tiles / (1024 * 1024));
+  }
+  [deliveries addObject:totals];
+  for (NSDictionary<NSString*, NSNumber*>* values in deliveries) {
+    [delegate periodicHistogramSamplesAvailable:[[ArcHistogramSamples alloc]
+                                                    initArcWithValues:values
+                                                     browserIsVisible:visible]];
   }
 }
+
+void ScheduleMemorySamples();
+
+void SampleMemory() {
+  ScheduleMemorySamples();
+  memory_instrumentation::MemoryInstrumentation* instrumentation =
+      memory_instrumentation::MemoryInstrumentation::GetInstance();
+  if (!g_histogram_samples_delegate || arc::IsShuttingDown() ||
+      !instrumentation) {
+    return;
+  }
+  std::set<base::ProcessId> extension_pids;
+  for (auto it = content::RenderProcessHost::AllHostsIterator(); !it.IsAtEnd();
+       it.Advance()) {
+    content::RenderProcessHost* host = it.GetCurrentValue();
+    if (host->GetProcess().IsValid() &&
+        RendererKind(host) != ProcessKind::kRenderer) {
+      extension_pids.insert(host->GetProcess().Pid());
+    }
+  }
+  instrumentation->RequestGlobalDump(
+      {"gpu/mapped_memory", "cc/tile_memory"},
+      base::BindOnce(&DeliverMemorySamples, BrowserIsVisible(),
+                     std::move(extension_pids)));
+}
+
+void ScheduleMemorySamples() {
+  MemorySamplesTimer().Start(FROM_HERE, NextMemorySampleDelay(),
+                             base::BindOnce(&SampleMemory));
+}
+
+bool g_histogram_timers_started = false;
 
 std::string SysctlString(const char* name) {
   size_t size = 0;
@@ -629,17 +900,22 @@ void SetAccessibilityObserver(id<ArcAccessibilityObserver> observer) {
 
 void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate) {
   g_histogram_samples_delegate = delegate;
-  ScheduleFirstHistogramSample();
 }
 
-void EmitChangedCrashKeys() {
-  id<ArcCrashKeysObserver> observer = g_crash_keys_observer;
+// Chromium sets its crash keys in Crashpad's annotation list without a
+// notification, so the list is read at startup, after committed main-frame
+// navigations and with each CPU sample. Only changes after the observer
+// registered are sent, each once (runtime-observations.md 12.7, Q109).
+// Crashpad cannot tell an empty value from a cleared key, so neither is sent.
+void ScanCrashKeys(bool emit) {
   crashpad::AnnotationList* list = crashpad::AnnotationList::Get();
-  if (!list || IsShuttingDown() ||
-      ![observer respondsToSelector:@selector(onCrashKeyEmitted:value:)]) {
+  if (!list || IsShuttingDown()) {
     return;
   }
-  static base::NoDestructor<std::map<std::string, std::string>> sent;
+  id<ArcCrashKeysObserver> observer = g_crash_keys_observer;
+  emit = emit &&
+         [observer respondsToSelector:@selector(onCrashKeyEmitted:value:)];
+  static base::NoDestructor<std::map<std::string, std::string>> seen;
   NSMutableArray<NSArray<NSString*>*>* changed = [NSMutableArray array];
   for (const crashpad::Annotation* annotation : *list) {
     if (annotation->type() != crashpad::Annotation::Type::kString ||
@@ -651,14 +927,14 @@ void EmitChangedCrashKeys() {
     std::string value(UNSAFE_BUFFERS(
         std::string(static_cast<const char*>(annotation->value()),
                     annotation->size())));
-    auto [it, inserted] = sent->try_emplace(name, value);
+    auto [it, inserted] = seen->try_emplace(name, value);
     if (!inserted && it->second == value) {
       continue;
     }
     it->second = value;
     NSString* key = base::SysUTF8ToNSString(name);
     NSString* text = base::SysUTF8ToNSString(value);
-    if (key && text) {
+    if (emit && key && text) {
       [changed addObject:@[ key, text ]];
     }
   }
@@ -667,14 +943,35 @@ void EmitChangedCrashKeys() {
   }
 }
 
+void EmitChangedCrashKeys() {
+  ScanCrashKeys(true);
+}
+
+void SetCrashKeysObserver(id<ArcCrashKeysObserver> observer) {
+  ScanCrashKeys(false);
+  g_crash_keys_observer = observer;
+}
+
+void NoteMainFrameNavigationCommitted() {
+  ++g_interval_navigations;
+  EmitChangedCrashKeys();
+}
+
+void NoteUserInteraction() {
+  ++g_interval_interactions;
+}
+
 void StartAppMiscObservers() {
   GetBatterySaverObserver().Start();
-  EmitChangedCrashKeys();
+  ScanCrashKeys(true);
   if (!g_histogram_timers_started) {
     g_histogram_timers_started = true;
-    HistogramSamplesTimer().Start(FROM_HERE, kHistogramSamplesPeriod,
+    CpuSamplingRunner()->PostTask(
+        FROM_HERE,
+        base::BindOnce(base::IgnoreResult(&ReadCpu), SampledProcesses()));
+    HistogramSamplesTimer().Start(FROM_HERE, HistogramSamplesPeriod(),
                                   base::BindRepeating(&SampleHistograms));
-    ScheduleFirstHistogramSample();
+    ScheduleMemorySamples();
   }
 }
 
@@ -809,24 +1106,16 @@ void StartAppMiscObservers() {
 
 #include "arc/gen/stubs/ArcHistogramSamples.inc"
 
-- (instancetype)initArcWithCpu:(NSDictionary<NSString*, NSNumber*>*)cpu
-              browserIsVisible:(BOOL)browserIsVisible {
+- (instancetype)initArcWithValues:(NSDictionary<NSString*, NSNumber*>*)values
+                 browserIsVisible:(BOOL)browserIsVisible {
   if ((self = [super init])) {
-    auto sample = ^ArcHistogramSample*(NSString* key) {
-      return cpu[key] ? [[ArcHistogramSample alloc]
-                               initArcWithValue:cpu[key]
-                               browserIsVisible:browserIsVisible]
-                      : nil;
-    };
-    _averageTotalCpuPercent = sample(@"total");
-    _averageTotalCpuWhileInBackgroundPercent = sample(@"totalInBackground");
-    _averageBrowserCpuPercent = sample(@"browser");
-    _averageGpuProcessCpuPercent = sample(@"gpu");
-    _averageNetworkProcessCpuPercent = sample(@"network");
-    _averageRendererProcessCpuPercent = sample(@"renderer");
-    _averageExtensionEventProcessCpuPercent = sample(@"extensionEvent");
-    _idleWakeupsTotal = sample(@"wakeups");
-    _idleWakeupsTotalWhileInBackground = sample(@"wakeupsInBackground");
+    [values enumerateKeysAndObjectsUsingBlock:^(NSString* key, NSNumber* value,
+                                                BOOL* stop) {
+      [self setValue:[[ArcHistogramSample alloc]
+                         initArcWithValue:value
+                         browserIsVisible:browserIsVisible]
+              forKey:key];
+    }];
   }
   return self;
 }
@@ -1053,14 +1342,14 @@ void StartAppMiscObservers() {
 
 #include "arc/gen/stubs/ArcCrashKeysReporter.inc"
 
-// Chromium sets its crash keys directly in Crashpad's annotation list with no
-// notification, so the list is read at startup and after each committed
-// main-frame navigation and changed keys are sent (integration report 003).
-// TODO(arc-alive): spec-questions.md Q109 (which keys stock sends).
 + (void)setArcCrashKeysObserver:(id<ArcCrashKeysObserver>)arcCrashKeysObserver {
-  g_crash_keys_observer = arcCrashKeysObserver;
+  if (NSThread.isMainThread) {
+    arc::SetCrashKeysObserver(arcCrashKeysObserver);
+    return;
+  }
+  __weak id<ArcCrashKeysObserver> observer = arcCrashKeysObserver;
   ArcPostToMain(^{
-    arc::EmitChangedCrashKeys();
+    arc::SetCrashKeysObserver(observer);
   });
 }
 

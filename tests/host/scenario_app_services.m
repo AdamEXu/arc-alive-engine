@@ -47,7 +47,7 @@
             withElement:(ArcContextMenuElementInfo*)element {
   ++_contextMenus;
   [self record:@"willShowContextMenu"];
-  return NO;
+  return YES;
 }
 
 - (void)webContentsDidCloseWebLoginDialog:(ArcWebContents*)webContents {
@@ -83,6 +83,43 @@
 
 - (void)onBatterySaverModeChanged:(BOOL)active {
   [self record:active ? @"batterySaverOn" : @"batterySaverOff"];
+}
+
+@end
+
+@interface AppServicesMetricsProbe
+    : NSObject <ArcCrashKeysObserver, ArcHistogramSamplesDelegate>
+@property(nonatomic, strong) NSMutableDictionary<NSString*, NSString*>* keys;
+@property(nonatomic) NSInteger crashKeyCalls;
+@property(nonatomic) NSInteger repeatedCrashKeys;
+@property(nonatomic, strong) NSMutableArray<ArcHistogramSamples*>* cpu;
+@property(nonatomic, strong) NSMutableArray<ArcHistogramSamples*>* memory;
+@end
+
+@implementation AppServicesMetricsProbe
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _keys = [NSMutableDictionary dictionary];
+    _cpu = [NSMutableArray array];
+    _memory = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (void)onCrashKeyEmitted:(NSString*)key value:(NSString*)value {
+  ++_crashKeyCalls;
+  if ([_keys[key] isEqualToString:value]) {
+    ++_repeatedCrashKeys;
+  }
+  _keys[key] = value;
+}
+
+- (void)periodicHistogramSamplesAvailable:(ArcHistogramSamples*)samples {
+  [(samples.averageTotalCpuPercent ? _cpu : _memory) addObject:samples];
+}
+
+- (void)adhocHistogramSamplesAvailable:(ArcAdhocHistogramSamples*)samples {
 }
 
 @end
@@ -597,6 +634,115 @@ static void CheckBatterySimulation(AppServicesProbe* probe,
       });
 }
 
+static BOOL HostHasSwitch(NSString* name) {
+  for (NSString* argument in NSProcessInfo.processInfo.arguments) {
+    if ([argument hasPrefix:[NSString stringWithFormat:@"--%@=", name]]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+static BOOL IsWholeNumber(ArcHistogramSample* sample) {
+  NSNumber* value = sample.value;
+  return value && value.doubleValue == floor(value.doubleValue);
+}
+
+// runtime-observations.md 12.7 (Q109): no crash keys are replayed when the
+// observer registers.
+static void StartMetricsProbe(HostDelegate* host, AppServicesMetricsProbe* metrics,
+                              dispatch_block_t next) {
+  [ArcCrashKeysReporter setArcCrashKeysObserver:metrics];
+  [host.application setHistogramSamplesDelegate:metrics];
+  HostAfter(0.5, ^{
+    HostExpect(metrics.crashKeyCalls == 0,
+               @"no crash keys replayed at observer registration (%ld)",
+               (long)metrics.crashKeyCalls);
+    next();
+  });
+}
+
+// Q112: CPU deliveries carry integer percent x 100, 0 for idle process kinds
+// and no memory; memory deliveries come apart, per process then totals.
+static void CheckMetricsProbe(HostDelegate* host, AppServicesMetricsProbe* metrics,
+                              dispatch_block_t next) {
+  HostExpect(metrics.repeatedCrashKeys == 0,
+             @"crash keys are sent only when their value changes (%ld calls, "
+             @"%lu keys)",
+             (long)metrics.crashKeyCalls, (unsigned long)metrics.keys.count);
+  if (!HostHasSwitch(@"arc-alive-histogram-interval") ||
+      !HostHasSwitch(@"arc-alive-memory-sample-delay")) {
+    HostLog(@"SKIP histogram sample checks: interval switches not set");
+    [ArcCrashKeysReporter setArcCrashKeysObserver:nil];
+    [host.application setHistogramSamplesDelegate:nil];
+    next();
+    return;
+  }
+  HostWaitUntil(
+      30,
+      ^BOOL {
+        return metrics.cpu.count > 0 && metrics.memory.count > 1;
+      },
+      ^(BOOL delivered) {
+        ArcHistogramSamples* cpu = metrics.cpu.firstObject;
+        BOOL cpuOk =
+            delivered && IsWholeNumber(cpu.averageTotalCpuPercent) &&
+            IsWholeNumber(cpu.averageBrowserCpuPercent) &&
+            IsWholeNumber(cpu.averageGpuProcessCpuPercent) &&
+            IsWholeNumber(cpu.averageNetworkProcessCpuPercent) &&
+            IsWholeNumber(cpu.averageRendererProcessCpuPercent) &&
+            IsWholeNumber(cpu.averageExtensionEventProcessCpuPercent) &&
+            IsWholeNumber(cpu.averageExtensionPersistentProcessCpuPercent) &&
+            IsWholeNumber(cpu.averageAIServiceCpuPercent) &&
+            IsWholeNumber(cpu.idleWakeupsTotal) &&
+            cpu.idleWakeupsTotal.value.integerValue >= 0 &&
+            cpu.averageTotalCpuPercent.value.integerValue >=
+                cpu.averageBrowserCpuPercent.value.integerValue &&
+            !cpu.browserMemoryFootprintMb && !cpu.totalMemoryFootprintMb;
+        HostExpect(cpuOk,
+                   @"CPU samples: integers (percent x 100), every process kind "
+                   @"set, no memory (total %@, browser %@, renderer %@, "
+                   @"wakeups %@, %lu deliveries)",
+                   cpu.averageTotalCpuPercent.value,
+                   cpu.averageBrowserCpuPercent.value,
+                   cpu.averageRendererProcessCpuPercent.value,
+                   cpu.idleWakeupsTotal.value,
+                   (unsigned long)metrics.cpu.count);
+        NSUInteger scenarios = 0;
+        for (ArcHistogramSamples* s in metrics.cpu) {
+          NSUInteger filled =
+              (s.averageTotalCpuWithNavigationPercent != nil) +
+              (s.averageTotalCpuWithInteractionPercent != nil) +
+              (s.averageTotalCpuWhenIdleForegroundPercent != nil) +
+              (s.averageTotalCpuDuringFullscreenVideoPercent != nil) +
+              (s.averageTotalCpuWhileInBackgroundPercent != nil);
+          scenarios = MAX(scenarios, filled);
+        }
+        HostExpect(scenarios <= 1,
+                   @"at most one usage-scenario total per CPU delivery");
+        BOOL browserFirst = NO, totalsLast = NO, memoryOk = delivered;
+        for (NSUInteger i = 0; i < metrics.memory.count; ++i) {
+          ArcHistogramSamples* m = metrics.memory[i];
+          memoryOk &= !m.averageTotalCpuPercent && !m.idleWakeupsTotal;
+          if (m.browserMemoryFootprintMb.value.integerValue > 0 &&
+              !m.totalMemoryFootprintMb) {
+            browserFirst = YES;
+          }
+          if (m.totalMemoryFootprintMb.value.integerValue > 0) {
+            totalsLast = browserFirst;
+          }
+        }
+        HostExpect(memoryOk && browserFirst && totalsLast,
+                   @"memory samples: separate deliveries in MB, per process "
+                   @"then totals, no CPU (%lu deliveries, total %@ MB)",
+                   (unsigned long)metrics.memory.count,
+                   metrics.memory.lastObject.totalMemoryFootprintMb.value);
+        [ArcCrashKeysReporter setArcCrashKeysObserver:nil];
+        [host.application setHistogramSamplesDelegate:nil];
+        next();
+      });
+}
+
 static NSTask* g_authServer;
 static AppServicesProbe* g_appServicesProbe;
 
@@ -615,7 +761,11 @@ HOST_SCENARIO(app_services) {
   CheckValueClasses();
   CheckApplicationServices(host);
   CheckNotPDF(host);
+  AppServicesMetricsProbe* metrics = [[AppServicesMetricsProbe alloc] init];
   NSArray<Step>* steps = @[
+    ^(dispatch_block_t next) {
+      StartMetricsProbe(host, metrics, next);
+    },
     ^(dispatch_block_t next) {
       CheckAdBlockInfo(host, next);
     },
@@ -653,6 +803,9 @@ HOST_SCENARIO(app_services) {
     },
     ^(dispatch_block_t next) {
       CheckBatterySimulation(probe, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckMetricsProbe(host, metrics, next);
     },
   ];
   RunSteps(steps, 0, ^{

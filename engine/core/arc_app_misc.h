@@ -9,12 +9,18 @@ void SetAccessibilityObserver(id<ArcAccessibilityObserver> observer);
 void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate);
 
 // Starts what needs the browser process: the battery saver observer and the
-// periodic histogram samples timer.
+// histogram sample timers.
 void StartAppMiscObservers();
 
-// Sends the crash keys whose values changed since the last call to the
-// crash keys observer (startup and committed main-frame navigations).
+void SetCrashKeysObserver(id<ArcCrashKeysObserver> observer);
+
+// Sends the crash keys whose values changed since the last scan.
 void EmitChangedCrashKeys();
+
+// Feed the usage scenario of the current CPU sample interval. The first also
+// sends changed crash keys.
+void NoteMainFrameNavigationCommitted();
+void NoteUserInteraction();
 
 }  // namespace arc
 

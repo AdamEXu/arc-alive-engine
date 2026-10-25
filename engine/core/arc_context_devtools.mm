@@ -12,14 +12,11 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "base/strings/sys_string_conversions.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/devtools_connection_dialog.h"
 #include "chrome/browser/devtools/devtools_ui_bindings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_observer.h"
 #include "chrome/browser/ui/webui/devtools/devtools_ui.h"
-#include "chrome/common/pref_names.h"
-#include "components/prefs/pref_service.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_manager_delegate.h"
 #include "content/public/browser/navigation_controller.h"
@@ -252,8 +249,6 @@ void InstallContextDevToolsHooks() {
     return NO;
   }
   _shown = YES;
-  // TODO(arc-alive): spec-questions.md Q103 (the `for:` string of
-  // showDevTools:for: and didCloseDevTools:; the agent host id is sent).
   [delegate browserContext:context showDevTools:self for:_identifier];
   return YES;
 }
@@ -352,16 +347,9 @@ void InstallContextDevToolsHooks() {
                        kDeny];
 }
 
-// Chrome's dialog sends the user to chrome://inspect to turn remote debugging
-// off; the app has no such page, so the user-enabled pref is cleared here.
-// TODO(arc-alive): spec-questions.md Q104 (what disable means to the
-// app).
+// Chrome's Disable button does not change the remote debugging preference
+// either (runtime-observations.md 12.6).
 - (void)disable {
-  if (PrefService* local_state = g_browser_process
-                                     ? g_browser_process->local_state()
-                                     : nullptr) {
-    local_state->SetBoolean(prefs::kDevToolsRemoteDebuggingEnabled, false);
-  }
   [self deny];
 }
 

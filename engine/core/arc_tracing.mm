@@ -50,8 +50,9 @@ bool WriteTrace(const base::FilePath& path, std::string data) {
   return base::WriteFile(path, data);
 }
 
-// TODO(arc-alive): spec-questions.md Q105 (where a relative or missing
-// filePath goes; the system temporary directory is used).
+// The app always sets an absolute <dir>/trace_log.perfetto-trace.gz
+// (runtime-observations.md 12.7); anything else goes to the temporary
+// directory.
 base::FilePath ResolveTracePath(NSString* filePath) {
   NSString* path = filePath.length ? filePath : @"trace_log.perfetto-trace.gz";
   path = path.stringByExpandingTildeInPath;
