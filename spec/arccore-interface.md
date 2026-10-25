@@ -113,10 +113,10 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 | `ArcDevToolsDisplayStyle` | enum | `webContentsDevTools:displayAs:`. 3 docked right; probably 0 closed, 1 undocked, 2 left, 3 right, 4 bottom (the app's own position enum; unconfirmed, 11.5) |
 | `ArcDevToolsInspectMode` | enum | `webContentsDevTools:inspectModeDidChange:` |
 | `ArcExtensionInstallResult` | enum | second argument of the extension install completion blocks. App tests 0 = success only; `webstore_install::Result` numbering fits (10.19) |
-| `ArcImportType` | enum | `ArcImportSource.type`, `ArcImportSourceProfile.type` |
+| `ArcImportType` | enum | `ArcImportSource.type`, `ArcImportSourceProfile.type`. Same numbering as the source id: 2 Chrome, 3 Firefox, 4 Safari, 6 Edge, 7 Brave, 8 Vivaldi, 9 Opera, 10 Opera GX, 11 Arc (runtime-observations.md 12.6) |
 | `ArcImportSourceID` | enum | import source identifiers: 2 Chrome, 3 Firefox, 4 Safari, 5/6 Edge (app sends 6), 7 Brave, 8 Vivaldi, 9 Opera, 10 Opera GX, 11 Arc, 12 Safari exported data (11.5) |
 | `ArcImportSourceProfileLoadAccess` | enum | integer in the `loadImportSourceProfiles:completion:` block: 0 complete (array required), 1 restricted (nil = empty; Full Disk Access prompt), other = failure (11.5) |
-| `ArcImportCategoryType` | option set (struct) | `import:withCategories:...`, `didImportCategoryStart:withCategory:` |
+| `ArcImportCategoryType` | option set (struct) | `import:withCategories:...`, `didImportCategoryStart:withCategory:`. 0x1 history, 0x2 bookmarks and favicons, 0x4 cookies, 0x8 passwords, 0x10 search engines, 0x20 home page, 0x40 autofill form data, 0x80 extensions, 0x100 payments, 0x200 recent history, 0x400 not recent history, 0x800 session commands (runtime-observations.md 12.6) |
 | `ArcNavigationAction.navigationDisposition`, policy return, `didCreateNewWebContent:` disposition | integer | Arc's own disposition numbering 0 to 11 (fatal error at 12 or more); the policy return is a disposition, 0 = do not navigate (10.5) |
 | `ArcNavigationAction.navigationType` | integer | 0 to 4 (fatal error at 5 or more): link, form, back/forward, reload, other (10.5) |
 | `ArcSecureContext.state` | integer | 0 none, 1 secure, 2 insecure; asserts at 3 or more (10.7); plain http on ordinary origins presumably 2 (11.2) |
@@ -757,7 +757,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 [U: get]       @property (nonatomic, readonly) int javascriptPopupsDisplayedCount;
 [U: get,set]   @property (nonatomic) BOOL disallowDownloads;
 [U: get?]      @property (nonatomic, readonly) ArcErrorStatus *errorStatus;
-[U]    - (id)accessibilityTreeForTreeId:(id)treeId;
+[U]    - (NSArray<ArcAccessibilityTreeNode *> *)accessibilityTreeForTreeId:(id)treeId; // app bridges the result as [ArcAccessibilityTreeNode]; nil reads as empty (runtime-observations.md 12.4)
 [U?]   - (BOOL)activateTab:(NSError ** /*inf*/)activateTab;
 [U]    - (void)applyColorFilter:(ArcHSLAMatrix * /*inf*/)colorFilter;
 [U]    - (void)applyColorScheme:(NSInteger /*inf*/)colorScheme;
@@ -1117,7 +1117,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 @required
 - (void)webContentsActivate:(ArcWebContents *)webContentsActivate; // ArcCore sends; app implements
 - (void)webContentsSelect:(ArcWebContents *)webContentsSelect shouldActivate:(BOOL)activate; // ArcCore sends; app implements
-- (void)webContents:(ArcWebContents *)webContents didCloseWithSessionID:(ArcSessionID *)sessionID; // ArcCore sends; app implements
+- (void)webContents:(ArcWebContents *)webContents didCloseWithSessionID:(ArcSessionID *)sessionID; // ArcCore sends; app implements. sessionID: the tab-restore id the app later passes to canRestore/restoreWebContentsWithSessionId: (a new id, not the tab's sessionId), or -1 when nothing is restorable (runtime-observations.md 12.1)
 - (void)webContents:(ArcWebContents *)webContents didCreateNewWebContent:(ArcWebContents *)createNewWebContent targetURL:(NSURL *)targetURL disposition:(NSInteger)disposition; // ArcCore sends; app implements
 - (void)webContentsDidRequestEnterFullscreen:(ArcWebContents *)webContentsDidRequestEnterFullscreen withDisplayId:(NSInteger)displayId requestingOrigin:(NSString *)requestingOrigin; // ArcCore sends; app implements
 - (void)webContentsDidRequestExitFullscreen:(ArcWebContents *)webContentsDidRequestExitFullscreen; // ArcCore sends; app implements
@@ -1216,7 +1216,7 @@ Classes: 14 (10 used by the app, 4 exported only). Callback protocols: 0.
 
 - These are value or handle objects handed to the app inside `ArcWebContentsUIDelegate` callbacks. The app reads their properties and answers interactive ones on the object itself: `ArcWebLoginDialog accept:with:` (username, password strings) / `cancel` / `close`; `ArcExternalProtocolDialog accept:` (BOOL, probably "remember") / `cancel` / `close`; `ArcConfirmInfobar accept` (text from `messageText`); `ArcDevToolsConnectionDialog accept` / `deny` / `disable`. ArcCore must keep each handle alive until it is answered or closed, and tolerate the app answering late or never (closing the tab).
 - `ArcHungRendererDialog` is passed to `webContents:showHungRendererDialog:` (the app returns BOOL "handled"); the app does not call its `wait` / `crashProcess` in this build.
-- `ArcMenuModel` describes a Chromium context menu (`items` of `ArcMenuItemModel`: `type`, `label`, `icon`, `isEnabled`, `isVisible`, `accessibleName`). The app calls `menuWillShow` / `menuWillClose` on the model. It does not call `-[ArcMenuItemModel activated]`; returning YES from `webContents:willShowContextMenu:withElement:` lets the app show its own menu built from `ArcContextMenuElementInfo` (14 properties, including `x`, `y`).
+- `ArcMenuModel` describes a Chromium context menu (`items` of `ArcMenuItemModel`: `type`, `label`, `icon`, `isEnabled`, `isVisible`, `accessibleName`). The app calls `menuWillShow` / `menuWillClose` on the model. It does not call `-[ArcMenuItemModel activated]`; returning YES from `webContents:willShowContextMenu:withElement:` lets the app show its own menu built from `ArcContextMenuElementInfo` (14 properties, including `x`, `y`); on NO (what stock's app answers for page menus) the engine shows Chromium's native context menu and must notify the contents when it closes (runtime-observations.md 12.2).
 - `ArcPermissionRequest` carries a `type` (enum `ArcPermissionRequestType`); `ArcDisplayNameOrOrigin` (`nameOrOrigin`, `isOrigin`, `originUrl`) names the requester.
 - `ArcSiteSettingInfo` is read by the site control centre and Picture-in-Picture features (`siteSetting`, enum `ArcSiteSetting`); writes go through `ArcBrowserContext setContentSettingsForOrigin:...` / `setPermissionsForOrigin:...`.
 - `ArcSecureContext.state` (from `webContents:didChangeVisibleSecurityState:`) drives the connection-security UI. `ArcWebLoginDialog` exposes `authority` and `isURLPotentiallyTrustworthy` for the HTTP auth sheet ("Your connection to this site is private / not private").
@@ -1484,7 +1484,7 @@ Classes: 7 (6 used by the app, 1 exported only). Callback protocols: 2.
 [U?]   - (id)goToBackForwardListItem:(ArcBackForwardListItem * /*inf*/)backForwardListItem;
 [U?]   - (NSUInteger)hash;
 [U?]   - (BOOL)isEqual:(id)equal;
-[U]    - (id)load:(id)load initiatorOrigin:(id)initiatorOrigin;
+[U]    - (id)load:(id)load initiatorOrigin:(id)initiatorOrigin; // loads as a typed address-bar navigation: transition 1 (PAGE_TRANSITION_TYPED) with FROM_ADDRESS_BAR, typedWithHttpScheme NO (runtime-observations.md 12.3)
 [-]    - (id)load:(id)load initiatorOrigin:(id)initiatorOrigin transition:(NSInteger)transition fromAddressBar:(BOOL)addressBar typedWithHttpScheme:(BOOL)httpScheme;
 [U?]   - (id)reload;
 [U]    - (id)reloadWithoutCache;
@@ -3123,7 +3123,7 @@ Classes: 2 (1 used by the app, 1 exported only). Callback protocols: 1.
 ### Behavior notes
 
 - The app toggles Chromium accessibility modes globally: `enableAccessibilityForScreenReader`, `ensureBasicAccessibilityEnabled`, `disableAccessibility`. `ArcAccessibilityObserver accessibilityModeChanged:` reports the resulting mode string.
-- Per-contents tree access for automation: `rootFrameAccessibilityTreeId`, `accessibilityTreeForTreeId:` (returns an `ArcAccessibilityTreeNode` tree: `role`, `name`, `value`, `description`, `children`), `performAccessibilityAction:treeId:nodeId:`, `typeText:inFrameWIthAccessibilityTreeId:` (sic, capital I and W), `sendKeyEvent:treeId:` with an app-built `ArcKeyEventData` (`initWithEventType:domCode:key:windowsVirtualKeyCode:`).
+- Per-contents tree access for automation: `rootFrameAccessibilityTreeId`, `accessibilityTreeForTreeId:` (returns an `NSArray` of `ArcAccessibilityTreeNode`, presumably the root with nested children: `role`, `name`, `value`, `description`, `children`), `performAccessibilityAction:treeId:nodeId:`, `typeText:inFrameWIthAccessibilityTreeId:` (sic, capital I and W), `sendKeyEvent:treeId:` with an app-built `ArcKeyEventData` (`initWithEventType:domCode:key:windowsVirtualKeyCode:`).
 
 ### Classes
 

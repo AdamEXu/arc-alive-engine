@@ -417,7 +417,7 @@ committed navigation; `visibility` 0 (hidden) and 2 (visible);
 | `browserContext:onDeterminingFilename:defaultFilename:completionTimeout:completion:` | `ArcDownloadItem`, `NSString` `@"file.bin"`, 15.0 | `void (^)(NSString *)` called **synchronously** inside the callback with `@"file.bin"` |
 | `browserContext:onDownloadCreated:` / `onDownloadUpdated:` | `ArcDownloadItem`; `currentState` 1 (in progress) then 2 (complete). A different wrapper object can arrive for the same download (key by `id`). | - |
 | `webContentsDevTools:displayAs:` / `webContentsDevToolsDidClose:` | `ArcWebContentsDevTools`, display style 3 | - |
-| `webContentsClosingImminent:withSessionID:` then `webContents:didCloseWithSessionID:` then `webContentsPiPControllerDestroyed:` | the same `ArcWebContents`; the first carries the tab's real `ArcSessionID`, **the second carries an invalid `ArcSessionID` (`identifier` -1)** | - |
+| `webContentsClosingImminent:withSessionID:` then `webContents:didCloseWithSessionID:` then `webContentsPiPControllerDestroyed:` | the same `ArcWebContents`; the first carries the tab's real `ArcSessionID`, **the second carries an invalid `ArcSessionID` (`identifier` -1)** when nothing is restorable; for an archived (restorable) tab it carries a new positive restore id (12.1) | - |
 | `webContents:thumbnailReady:` | `NSImage` | - |
 | `webContents:didChangeVisibleSecurityState:` | `ArcSecureContext` (`state` 0 for http, 1 seen after load) | - |
 | `webContents:didChangeMediaSessionState:` / `didChangeCameraState:` / `didChangeMicrophoneState:` | integers 3 / 0 / 0 on a plain page | - |
@@ -1026,9 +1026,11 @@ medium).
 ### 10.9 Context menus (Q16)
 
 The app reads nothing from `ArcMenuModel` items and no URLs from
-`ArcContextMenuElementInfo`. Stock shows its own native context menu; the
-app only answers `willShowContextMenu:` (YES show it, NO show no menu) and
-calls `menuWillShow` / `menuWillClose`. The tabless UI always answers NO; a
+`ArcContextMenuElementInfo`. Superseded by 12.2 (handoff v4): the app's NO
+from `willShowContextMenu:` means "not handled" and the engine then shows
+Chromium's native context menu; YES means the app handled it and the engine
+shows nothing. The earlier reading here ("YES show it, NO show no menu") was
+wrong. `menuWillShow` / `menuWillClose` belong to the app's own-menu path. The tabless UI always answers NO; a
 tab answers NO when it has no handler. If item types follow
 `ui::MenuModel::ItemType`, a separator is 3, not 2 (the app does not read
 them).
@@ -1477,9 +1479,11 @@ high.
   step reads `getImportedBookmarksTree:` to let the user choose.
   `didImportLockDialogShow:withDialogBody:completion:` is the "Quit Firefox /
   Safari to continue importing" prompt; send it while the source browser
-  holds its profile. Every delegate callback must carry the same
-  `sourcePath`. `ArcImportType`, category bits and `didImportSessionWindows:`
-  timing: not recovered. Differs (`importPasswords:`, source numbering, lock
+  holds its profile (amended in 12.6: the app answers NO at once and shows
+  its own running-browser check instead). Every delegate callback must carry
+  the same `sourcePath`. `ArcImportType`, category bits and
+  `didImportSessionWindows:`: see 12.6. Also amended in 12.6: the app passes
+  nil `allowedExtensions` and NO `skipExistingCookies` at its only call site. Differs (`importPasswords:`, source numbering, lock
   dialog). Confidence: medium-high for source ids, high for load access and
   the `importPasswords:` argument, medium otherwise.
 - **Q76.** The collection is an `NSIndexSet` (bridged from a Swift
@@ -1563,3 +1567,350 @@ high.
   Options, Remove, Pin/Unpin, side panel toggle, Manage extension, View web
   permissions, and Inspect popup in developer mode. Differs probably (missing
   items). Confidence: low to medium.
+
+## 12. Answers to implementation questions, fourth batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+call sites and constants, Swift type metadata, conformances and switch
+tables, app and localized UI strings; the framework's exported metadata for
+names only; no engine code read); the stock and arc-alive boundary traces of
+integration rounds 2 and 3 (synthetic test pages only); the structure of the
+owner's archived stock-written 1.170.0 user-data-dir (key names, schema,
+counts; no personal content); public Chromium 156.0.8078.48 source. Question
+numbers refer to open-questions.md, "Implementation questions (handoff v4)".
+Scripts: `tools/re/q-handoff4/`. "Differs" marks answers that contradict
+arc-alive's current behavior as described in its question.
+
+### 12.1 Closed-tab restore id (Q113)
+
+Observed on stock in two runs (round 2 and round 3 scenarios, steps
+`archive-tab` then `restore-closed`):
+
+- Archiving a tab: the app calls `closeWithForegroundCommitTiming:` (1); the
+  engine sends `webContents:didCloseWithSessionID:` synchronously inside that
+  call. The `ArcSessionID` it carries is a **new positive id**, different from
+  the tab's own `sessionId` (tabs in the run had 121875098 to 121875101; the
+  close carried 121875103). It comes from the same id space as tab session
+  ids (unique within the launch, never reused). The app reads its
+  `identifier` inside the callback and stores the integer.
+- Restore Last Closed Tab: the app builds `ArcSessionID initWithID:` with
+  **exactly that stored integer**, calls `canRestoreWebContentsWithSessionId:`
+  (stock YES), builds a second `ArcSessionID` with the same integer and calls
+  `restoreWebContentsWithSessionId:`. The engine then announces the new
+  contents with `browser:didRestoreWebContents:withSessionId:`, whose id is the
+  same integer, and the restored contents' own `sessionId` is that integer too
+  (121875103). The restored tab has the closed tab's URL and history.
+- `didCloseWithSessionID:` carries -1 for closes that leave nothing to
+  restore: a tab that only started a download (no committed page) and a
+  `window.open` popup child closed by the page. `webContentsClosingImminent:
+  withSessionID:` before a close carries the tab's own id (table in 7.6).
+- arc-alive in the same steps sends -1 for the archived tab; the app then
+  passes -1 back and arc-alive answers NO.
+
+What the engine must do: when a closing tab becomes a Chromium tab-restore
+entry, send that entry's id (allocated like any new session id) in
+`didCloseWithSessionID:`; resolve `canRestore...` / `restore...` by exact id
+match; give the restored contents that id as its `sessionId` and pass it in
+`didRestoreWebContents:withSessionId:`. Send -1 only when no entry was made,
+and answer NO for -1, 0 or an unknown id (a "most recent" fallback would
+restore a different tab than the one the app asked for). Ids are per launch;
+the app does not carry them across relaunches (10.12). Differs. Confidence:
+high.
+
+### 12.2 Right click and context menus (Q114, corrects 10.9)
+
+- The right click reaches the page on arc-alive. In the clean round 3 run
+  (`r3new`, fresh session, normal test page, the same synthesized click as
+  stock) both engines show the same sequence: the engine sets `selectedText`
+  (nil), the app reads it, `webContents:willShowContextMenu:withElement:`
+  arrives with `ArcMenuModel` and `ArcContextMenuElementInfo`, and the app
+  returns **NO (0)**. Stock then shows a native menu (Back, Forward, Reload,
+  Save As..., Print..., Cast..., Translate to English, View Page Source,
+  Inspect); arc-alive shows none. Report 003's "no callback" came from the
+  `r3full` run, where the active tab was the leftover `about:blank` tab with
+  DevTools docked (report 003 finding 5), so it is not comparable.
+- **Return value (correction to 10.9 and the Q16 answer):** NO means "the app
+  did not handle it": the engine shows its own native context menu. YES means
+  the app handled it and the engine shows nothing. This is Chromium's
+  `WebContentsDelegate::HandleContextMenu` contract
+  (`WebContentsImpl::ShowContextMenu` asks the delegate first, then
+  `WebContentsView::ShowContextMenu`). The stock menu labels are not in the
+  app binary or its localized resources; they are Chromium's
+  `RenderViewContextMenu` strings, so the engine builds and shows that menu.
+  The app does not call `menuWillShow` / `menuWillClose` in this path; those
+  belong to its own-menu (YES) path. The tabless UI answers NO as before.
+- Event path in the app: the driver posts right mouse down/up to the app's
+  event queue (`postEvent:atStart:`), the same for both engines. The app's
+  `NSApplication` subclass and its window `sendEvent:` overrides pass right
+  clicks on unchanged (the window only activates the app first when it is
+  inactive), so `NSWindow` hit testing delivers `rightMouseDown:` to the
+  deepest view under the point. The app overrides right-mouse methods only in
+  its own chrome (sidebar, buttons, command bar), not in the view that hosts
+  `nativeView`, and its view hosting the web content does not override
+  `hitTest:`. Several app local event monitors include right mouse down; they
+  behave the same with both engines.
+- What the engine must do:
+  1. Its views above and around the contents must let hit testing reach
+     Chromium's `RenderWidgetHostViewCocoa`, which forwards `rightMouseDown:`
+     to the renderer. A right click does not move focus (no `setHasFocus:` in
+     the step on either engine).
+  2. On the renderer's context-menu request: set `selectedText` from the
+     selection (nil when empty) through the public setter, then call
+     `willShowContextMenu:withElement:` once on the main thread.
+  3. NO: pop up Chromium's context menu as an `NSMenu` at the click location
+     in the contents view, run item commands as Chromium does, and on close
+     notify the contents that the menu closed, so the next right click is not
+     dropped (`WebContentsImpl` ignores requests while a menu is marked as
+     showing).
+  4. YES: show nothing; keep the model alive until `menuWillClose`.
+- Differs. Confidence: high (event path, NO on stock followed by an engine
+  menu, request reaching the app on arc-alive); medium that the `r3full`
+  failure is only the about:blank / DevTools case.
+
+### 12.3 Typed-load arguments (Q111)
+
+The app never calls
+`load:initiatorOrigin:transition:fromAddressBar:typedWithHttpScheme:` (no
+selector reference or send in the app binary; the interface marks it `[-]`).
+Its only load call is `load:initiatorOrigin:`, from one call site. The
+five-argument crossing in the traces is the stock engine forwarding from
+inside the app's two-argument call (same timestamp, nested). Stock's
+`load:initiatorOrigin:` forwards with (1, YES, NO) for every load: 21 of 21
+in four stock runs (typed URLs, extension-created tab, popup and dialog
+pages, a download URL); arc-alive's forwards with (0, NO, NO). So no
+autocomplete field or timing decides it.
+
+Engine behavior: `load:initiatorOrigin:` loads with
+`ui::PAGE_TRANSITION_TYPED` plus `PAGE_TRANSITION_FROM_ADDRESS_BAR` and
+`url_typed_with_http_scheme` false. This also makes history count typed
+visits (`typed count`), which feeds later autocomplete relevance. Fidelity
+items seen while comparing (not affecting the load): stock's history matches
+carry `last visit since epoch` in `additionalData` (arc-alive omits it), and
+`perProviderMatches` holds only providers that returned matches (2 entries
+on stock, 19 on arc-alive). Differs. Confidence: high.
+
+### 12.4 Input events and keys (Q108, Q93, Q91, Q92)
+
+- **Q108 `inputEvent`.** The engine sets it (public setter, KVO); the app
+  decodes a one-key JSON object whose key is `click`, `input`,
+  `selectionchange`, `copy` or `paste`, with `id` and `value`.
+  - `input` in an editable field: one per DOM `input` event, `value` is the
+    field's whole current value (`x`, `xy`, `xyz`), password fields included.
+  - `input` outside editable elements: one per key press, `value` is DOM
+    `KeyboardEvent.key` (`a`, `Enter`, a space), also for keys nothing
+    handled.
+  - `click`: one per DOM `click` (field, link, and the implicit submit click
+    when Return submits a form); a right click gives none.
+  - `selectionchange`: after Find selects text, `value` = the selected text.
+    `copy` / `paste` not exercised.
+  - `id` identifies the target element, not the event: one field keeps one
+    id across its click and inputs; fields, button, body and link on a page
+    had distinct small ids; values grow within a renderer process and do not
+    reset on navigation. Consistent with Blink's DOM node ids.
+- **Q108 `didConsumeKey:withModifierFlags:underlyingEventType:`.** Sent only
+  for key events the renderer reports as consumed (text keys in a field, Tab
+  moving focus, Return submitting), just before the matching `input` JSON;
+  not for keys typed on the body without a handler. Values: macOS
+  `NSEvent.keyCode` (35 p, 48 Tab, 36 Return, ...), `NSEventModifierFlags`
+  (131072 Shift, else 0), and an event type of 3 for text keys and Return,
+  0 then 3 for Tab: Blink's keyboard event types counted from raw key down
+  (0 raw key down, 1 key down, 2 key up, 3 char), not `NSEventType`. The app
+  forwards the three values unchanged. Differs (id meaning, input values,
+  non-field input, `selectionchange`, event type). Confidence: high for the
+  observed values; medium for the id; low to medium for the type mapping.
+- **Q93 `activateTab:`.** Part of the per-contents automation group in the
+  app (with the accessibility, `typeText:...` and `sendKeyEvent:treeId:`
+  calls). It is an app request that the engine make this contents the
+  foreground, focused tab for Chromium (shown, render widget focused,
+  activated for extension tab tracking so `tabs.onActivated` fires), not a
+  notification; the app selects tabs in its own UI. NO with an error makes
+  the app's caller throw; return YES unless the contents is closed or has no
+  browser. Never called in any trace. Differs (stub). Confidence: low.
+- **Q91 action argument.** The app passes its first argument through as an
+  object and never creates `ArcAccessibilityActionData` (no class reference
+  or initializer send). Accept `ArcAccessibilityActionData`, `NSNumber`
+  (`ax::mojom::Action`) and `NSString` Chromium action names
+  (`ui::ParseAXEnum<ax::mojom::Action>`, e.g. `doDefault`, `focus`,
+  `setValue`); return YES once dispatched, NO otherwise. Differs (add
+  strings). Confidence: low for the class, high that the app never builds
+  the data object.
+- **Q92 tree.** Correction: the app bridges the result of
+  `accessibilityTreeForTreeId:` as `NSArray<ArcAccessibilityTreeNode *>`
+  (nil becomes empty), not one node. Return an array (presumably the root,
+  children nested). `setAccessibilityOverrideActive:` is the per-contents
+  switch for automation (web-contents accessibility for that contents only,
+  until NO); `ensureBasicAccessibilityEnabled` is global. The call is
+  synchronous and an empty result is accepted, so keep enable-on-first-call
+  and return empty until the renderer has sent the tree. Differs (return
+  type). Confidence: high for the type, low for call order.
+
+### 12.5 Media, tab traits, notifications, extension tabs (Q94 to Q98, Q110)
+
+- **Q94 trait 13.** The app's tab trait enum ends with WebRTC connected (13).
+  Set it while any frame of the tab uses WebRTC in Chromium's own sense (an
+  open `RTCPeerConnection` or data channel; performance manager's
+  `PageNode::UsesWebRTC`), clear it on `close()` of the last one or when the
+  document goes away; publish a new `tabTraits` set when it flips. Differs.
+  Confidence: low.
+- **Q95 `skipUserActivationForPiP:`.** Never called in any stock trace and
+  backed by no app setting or remote flag. If implemented, scope it to
+  app-initiated entry: when the app requests PiP, deliver the media session
+  `enterpictureinpicture` action with the activation or PiP token Chromium
+  already grants, so the page's own request in that handler succeeds; never a
+  general "no gesture needed" switch. Stored without effect is acceptable.
+  Confidence: low.
+- **Q96 `ignoreDisablePiPAttribute:`.** Stock sends 0 after every load in all
+  traces, never 1. With YES, a window that opens and is immediately closed by
+  Blink is worse than refusing: either exempt that app-initiated entry in the
+  renderer or keep refusing up front. Page-initiated requests on such videos
+  still reject. Confidence: medium for "0 in practice", low for stock's YES.
+- **Q97 context ids.** The app never parses or compares
+  `browserContextLocalID` / `browserContextQualifiedID`; it copies them and
+  routes by `browserContext.id` (`isIncognito`, `directoryBasename`). It never
+  reads `ArcNotification.id`, puts no profile or engine id into the system
+  notification, and routes responses through the live `ArcNotification`
+  object, so a response to a notification from an earlier launch cannot be
+  routed by the app. Keep the current formats and a correct
+  `browserContext`. Matches. Confidence: high (medium for the relaunch case).
+- **Q98 icon.** Keep `iconURL` the page-provided icon, nil without one. The
+  app has its own favicon attachment path for notifications
+  (`faviconTempFileForPage:...`), so the favicon fallback is the app's.
+  Fill `icon` from the page icon. Matches. Confidence: low.
+- **Q110 extension tabs.** Stock, `chrome.tabs.create({url})` from a service
+  worker with no `windowId`: the tab went into the browser current for the
+  extension, the just-opened Little Arc browser (type 1) hosting the calling
+  page; the engine sent `browser:extensionGroupIdForTabWithSessionId:` for the
+  new tab, then `browser:didCreateNewWebContents:isActive:` YES, and the
+  Little Arc window showed the page. The app never read `ArcBrowser.sessionId`
+  or the `windowIdentifier` getter in any run, so extension window ids are
+  invisible to it: use the browser's session id (Chromium's value)
+  consistently across `chrome.windows`, `chrome.tabs` and events; honor an
+  explicit `windowId` by announcing on that `ArcBrowser`; map `active` to
+  `isActive`; `index` and `pinned` stay in the engine's tab model (the app
+  owns placement). arc-alive's target choice matches; the gap is that it
+  announced nothing. Differs. Confidence: high for the observed case, medium
+  for windowId, low for index and pinned.
+
+### 12.6 Import and DevTools (Q99 to Q104)
+
+- **Q99 Keychain items.** "<product> Safe Storage" with the product as
+  account for Chrome, Microsoft Edge, Brave, Vivaldi, Opera and Arc; Opera GX
+  uses the Opera item (no separate product name in the stock framework).
+  Standard Application Support directories per browser; stock also knows
+  Chrome Canary's directory (presumably reported as Chrome). The app has no
+  pre-prompt for Chromium-family Keychain access, so the system prompt
+  appears during cookie, password and card categories; a denied prompt ends
+  those categories with an error and the app carries on. Matches (Canary is
+  the only addition). Confidence: high for item names, medium for
+  directories, low for Canary and `appPath`.
+- **Q100 `ArcImportType` and categories.** `ArcImportType` = the source id:
+  2 Chrome, 3 Firefox, 4 Safari, 6 Edge, 7 Brave, 8 Vivaldi, 9 Opera,
+  10 Opera GX, 11 Arc; other values read as unknown. Stock reports profile
+  `type` 11 (local Arc) and 4 (Safari) in the VM; arc-alive reports 5 for
+  every profile, which the app shows as unknown. `ArcImportCategoryType`
+  bits: 0x1 history, 0x2 bookmarks and favicons, 0x4 cookies, 0x8 saved
+  passwords, 0x10 search engines, 0x20 home page, 0x40 autofill form data,
+  0x80 extensions, 0x100 payments (cards), 0x200 recent history, 0x400 not
+  recent history, 0x800 session commands. The app's only import call passes
+  the profile's `supportedCategories` minus 0x4 unless the user chose to
+  replace cookies (or the target profile is new), minus 0x200, 0x400 and
+  0x800 when 0x1 is set (else minus 0x800); `allowedExtensions` and targets
+  nil, `skipExistingCookies` NO. There is no bookmarks-only import; the user
+  picks bookmarks afterwards from `getImportedBookmarksTree:`. Suggested
+  `supportedCategories`: Chromium family 0x1CF, Firefox 0x43, Safari 0x3.
+  Differs (type 5, cards at 0x100). Confidence: high (low for the suggested
+  masks).
+- **Q101.** `availableExtensions:` delivers `NSArray<ArcExtensionInfo *>`,
+  requested at launch per profile; the app uses it to find ad blockers.
+  `allowedExtensions` is always nil and must mean "no filter": with 0x80
+  requested, install the source's importable extensions and report them
+  through the normal extension callbacks (the app then runs its ad-blocker
+  step). `didImportSessionWindows:` has an empty app implementation and 0x800
+  is never requested, so never sending it is fine. Differs (extensions).
+  Confidence: high for classes and nil, medium for "nil = all", low for the
+  install method.
+- **Q102.** No app call of `initWithSafariExportedData:...` and no UI for it;
+  a source 12 would be dropped. Keep it not offered. Matches. Confidence:
+  high.
+- **Q103.** The `for:` string is an opaque key: the app stores the DevTools
+  object per profile under it, opens one standalone DevTools window per key,
+  and closes it on `didCloseDevTools:` with the same key. Unique per window,
+  identical in both calls, stable while open; the agent host id works.
+  Targets (from Chromium): workers including extension service workers,
+  targets without a tab, chrome://inspect. Matches. Confidence: high for the
+  app's use, low for the targets.
+- **Q104.** The app only ever answers `deny`, synchronously, when it has no
+  handler; it never sends `accept` or `disable`. Make `disable` deny only
+  (Chrome's Disable does not change the preference). Approval-mode remote
+  debugging is effectively always denied; `--remote-debugging-port` works.
+  Differs slightly, no app-visible effect. Confidence: high.
+- **Amendments to 11.5 (Q73).** The app's
+  `didImportLockDialogShow:withDialogBody:completion:` shows nothing and calls
+  the completion with NO synchronously; the "Quit Firefox / Safari" UI is the
+  app's own running-application check before import. If the engine sends the
+  callback, treat NO as cancel for that profile. Each requested single bit
+  gets one `didImportCategoryStart:` before its `didImportCategoryEnd:` (the
+  app asserts on an end without a start), with the same `sourcePath`.
+  Confidence: high for the lock dialog, medium-high for the pairing.
+
+### 12.7 Metrics, tracing, crash keys, displays, sharing (Q105 to Q107, Q109, Q112, Q106)
+
+- **Q112 CPU samples.** CPU and wakeup samples come in one
+  `periodicHistogramSamplesAvailable:` every 120 s (Chromium's long power
+  metrics interval), with every memory getter nil. Values are integers equal
+  to Chromium's `PerformanceMonitor.AverageCPU10.*` samples: percent of one
+  core times 100, averaged over the interval (445 = 4.45 %). On stock total
+  equalled browser, and GPU, network, renderer, both extension kinds, AI
+  service and `idleWakeupsTotal` were present with 0 (send 0, not nil).
+  Wakeups: idle wakeups per second over the interval. Extension split per
+  Chromium: persistent background page = persistent, else event. One
+  usage-scenario total per interval: `averageTotalCpuWithNavigationPercent`
+  was filled (equal to total) in intervals with navigations and nothing in a
+  video interval; other scenario mappings, battery and background were not
+  exercised. Memory samples come in separate, sporadic deliveries with CPU
+  getters nil, in MB, per process then totals (Chromium's memory metrics
+  emitter). Differs (units, memory delivery, scenario fill). Confidence: high
+  for cadence and shape, medium for x100, low for unexercised scenarios.
+- **Q109 crash keys.** No replay at observer registration (first callback
+  15 ms later; earlier startup keys such as command-line switches never
+  arrive). Each Chromium crash-key set is sent once; a key is re-sent only
+  when its value changes (also back to an earlier value); unchanged repeats
+  and clears are not sent; empty strings are sent as set. Keys and values
+  are `NSString`. Keys seen: `keep_alive_registry`, `num-extensions`,
+  `extension-1`, `num-component-extensions`, `component-extension-N`,
+  `gpu-venid`, `gpu-devid`, `gpu_count`, `gpu-generation-intel`,
+  `gpu-driver`, `gpu-psver`, `gpu-vsver`, `gpu-glver`,
+  `SWVersion-old_FHType`, `SWVersion-new_FHType`, `ext_event_name`,
+  `extension-function-caller-1`, `extensions-destructing_ext_func_name`,
+  `nav_reentrancy_caller1-LoadIf_pending`, `SafeBrowsing-prefix_match`,
+  `BFCacheMismatch-navigation_type`, `BFCacheMismatch-did_replace`,
+  `SetBindings-bindings`, `SetBindings-bindings_`, `content-debug_label`,
+  `ProfileKeepAlive-origin`, the `Autofill-*` form keys and
+  `total-discardable-memory-allocated`, all Chromium's own keys with their
+  usual formats. Differs (no replay at registration). Confidence: high for
+  names and once-per-change, medium for no replay and no clears.
+- **Q107 `frameForDisplayId:error:`.** Called only from the app's handler for
+  `webContentsDidRequestEnterFullscreen:withDisplayId:requestingOrigin:`,
+  which skips the call for -1 (`display::kInvalidDisplayId`) and otherwise
+  passes Chromium's display id (the `CGDirectDisplayID` / `NSScreenNumber`).
+  The app reads `rectValue`; nil plus error makes it request fullscreen
+  without a frame. Keep `NSScreen.frame` in Cocoa coordinates. Matches.
+  Confidence: high for class and id, low for the coordinate space with
+  displays above or below the primary.
+- **Q105 tracing path.** The app always passes an absolute path: it creates
+  its trace directory, sets `filePath` to `<dir>/trace_log.perfetto-trace.gz`,
+  then `setTracingDuration:` and `setPrivacyFilteringEnabled:`; it may zip the
+  whole directory after `didCompleteTracing:` and never parses the file.
+  Write a gzip Perfetto proto trace at exactly that path, finished before the
+  completion callback. Matches. Confidence: high for the path, medium for
+  the format.
+- **Q106 cast and tab sharing.** `cast` backs the app's Cast command; its BOOL
+  is returned to the caller (presumably "dialog shown"). Stock reports
+  `isCastEnabled` NO and never called it, so NO and nothing shown is
+  stock-equivalent. `shareThisTab` / `stopSharingThisTab` are the app's
+  "Share this tab instead" and stop buttons of its screen-share bar;
+  `webContents:onShareThisTabStateChanged:` YES tells the app to offer
+  "Share this tab instead" on that tab (an active switchable tab capture
+  exists and this tab is not the captured one), NO when that ends. Matches
+  if arc-alive offers no tab-capture switching, else differs. Confidence:
+  medium (low for the `cast` BOOL).
