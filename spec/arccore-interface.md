@@ -104,19 +104,26 @@ Swift metadata in the app names these imported (`__C`) types from ArcCore. Raw v
 | `ArcFeature` | enum | `isFeatureEnabled:`, `setFeatureEnabled:enabled:`, `setStringFeatureValue:value:`, `setIntFeatureValue:value:`. Raw values, the app flag behind each and startup values: runtime-observations.md 9.2 |
 | `ArcWebContentsState` | enum | `ArcWebContents.state` |
 | `ArcWebContentsVisibility` | enum | `ArcWebContents.visibility` |
-| `ArcFreezingVoteType` | enum | `emitFreezingVote:` |
+| `ArcFreezingVoteType` | enum | `emitFreezingVote:`: 1 keep running, 0 freeze (runtime-observations.md 10.8) |
 | `ArcNavigationDirection` | enum | navigation (exact member unknown) |
-| `ArcPermissionRequestType` | enum | `ArcPermissionRequest.type` (app file `ADK/ArcPermissionRequestType+Utils.swift`, has an "Unhandled ArcPermissionRequestType" fallback) |
+| `ArcPermissionRequestType` | enum | `ArcPermissionRequest.type` (app file `ADK/ArcPermissionRequestType+Utils.swift`, has an "Unhandled ArcPermissionRequestType" fallback). Arc's own numbering 0 to 27, asserts at 28 or more; table in runtime-observations.md 10.6 |
 | `ArcPermissionResponseType` | enum | completion value of `webContents:willAskForPermission:withRequests:withQuietUIReason:completion:` |
-| `ArcContentSettingsType` | enum | `getContentSettingForOrigin:withContentSettingType:`, `setContentSettingsForOrigin:withContentSettingTypes:...` |
-| `ArcSiteSetting` | enum | `...withSiteSetting:`, `ArcSiteSettingInfo` |
-| `ArcDevToolsDisplayStyle` | enum | `webContentsDevTools:displayAs:` |
+| `ArcContentSettingsType` | enum | `getContentSettingForOrigin:withContentSettingType:`, `setContentSettingsForOrigin:withContentSettingTypes:...`. Arc's own numbering 0 to 36 (not Chromium's `ContentSettingsType`); table in runtime-observations.md 10.13 |
+| `ArcSiteSetting` | enum | `...withSiteSetting:`, `ArcSiteSettingInfo`. 0 = no rule; probably Chromium `ContentSetting` (1 allow, 2 block, 3 ask), unconfirmed (10.13) |
+| `ArcDevToolsDisplayStyle` | enum | `webContentsDevTools:displayAs:`. 3 docked right; the app models right, bottom, left, undocked (10.10) |
 | `ArcDevToolsInspectMode` | enum | `webContentsDevTools:inspectModeDidChange:` |
-| `ArcExtensionInstallResult` | enum | second argument of the extension install completion blocks |
+| `ArcExtensionInstallResult` | enum | second argument of the extension install completion blocks. App tests 0 = success only; `webstore_install::Result` numbering fits (10.19) |
 | `ArcImportType` | enum | `ArcImportSource.type`, `ArcImportSourceProfile.type` |
 | `ArcImportSourceID` | enum | import source identifiers (`loadImportSourceProfiles:`) |
 | `ArcImportSourceProfileLoadAccess` | enum | integer in the `loadImportSourceProfiles:completion:` block |
 | `ArcImportCategoryType` | option set (struct) | `import:withCategories:...`, `didImportCategoryStart:withCategory:` |
+| `ArcNavigationAction.navigationDisposition`, policy return, `didCreateNewWebContent:` disposition | integer | Arc's own disposition numbering 0 to 11 (fatal error at 12 or more); the policy return is a disposition, 0 = do not navigate (10.5) |
+| `ArcNavigationAction.navigationType` | integer | 0 to 4 (fatal error at 5 or more): link, form, back/forward, reload, other (10.5) |
+| `ArcSecureContext.state` | integer | 0 none, 1 secure, 2 insecure; asserts at 3 or more (10.7) |
+| `ArcCookie.sameSite` | integer | `net::CookieSameSite` + 1: 0 unspecified, 1 none, 2 lax, 3 strict (10.11) |
+| `ArcSearchEngine.status` | integer | Chromium active status: 0 unspecified, 1 active, 2 deactivated; app-added engines must report 1 (10.15) |
+| `ArcDownloadItem.currentState` | integer | Chromium `DownloadState` + 1 (10.17) |
+| media session state, camera, microphone, available actions | integer / index set | Chromium media session mojom values (10.8) |
 | `ArcAdhocHistogramType` | enum | `ArcAdhocHistogramSample.type` |
 | `ArcAIServiceType` | enum | AI service; values from the shipped header: Classification 0, Embedding 1, Inference 2, NomicEmbedText 3, CommandBarRanking 4 |
 | `ArcAIServiceError` | enum | AI completion status; shipped header `AIServiceError`: IllegalState 0, InvalidParameter 1, NotImplemented 2, NotInitialized 3, AlreadyInitialized 4, InvalidLibraryPath 5, LibraryNotFound 6, LibraryMissingRequiredSymbols 7, CannotDownloadModel 8, ModelNotLoaded 9, OtherError 10 (the C API adds None = -1) |
@@ -431,7 +438,7 @@ Classes: 12 (7 used by the app, 5 exported only). Callback protocols: 2.
 [U]    - (void)setCookie:(id)cookie withCookie:(ArcCookie * /*inf*/)cookie_;
 [U?]   - (void)setDelegate:(id<ArcBrowserDelegate> /*inf*/)delegate;
 [U?]   - (void)setWindow:(NSWindow * /*inf*/)window;
-[U]    - (void)showExtensionContextMenu:(id)extensionContextMenu;
+[U]    - (void)showExtensionContextMenu:(NSString * /*inf: extension id*/)extensionContextMenu; // no reply; stock shows a native extension menu at the pointer (runtime-observations.md 10.19)
 [U]    - (void)takeOwnershipOfWebContents:(ArcWebContents * /*inf*/)webContents;
 [U]    - (void)toggleJavaScriptFromAppleEventsAllowed;
 [U]    - (void)triggerExtensionOmniboxInput:(id)triggerExtensionOmniboxInput inputText:(id)inputText disposition:(NSInteger)disposition;
@@ -2129,7 +2136,7 @@ Classes: 8 (7 used by the app, 1 exported only). Callback protocols: 1.
 [-]    - (void)deleteByTimeRangeStart:(id)timeRangeStart end:(id)end completion:(id /*block: signature unknown*/)completion;
 [-]    - (void)deleteByURL:(id)uRL endTime:(id)endTime completion:(id /*block: signature unknown*/)completion;
 [U]    - (void)deleteUrlsFromHistory:(id)history completion:(void (^)(NSInteger) /*site*/)completion;
-[U]    - (void)expireHistory:(id)expireHistory completion:(void (^)(NSInteger) /*site*/)completion;
+[U]    - (void)expireHistory:(NSSet<NSURL *> *)expireHistory completion:(void (^)(NSInteger) /*site*/)completion; // empty set = all history; status 0 success (runtime-observations.md 10.17)
 [-]    - (void)expireHistoryBetween:(id)expireHistoryBetween forBeginTime:(id)beginTime forEndTime:(id)endTime completion:(id /*block: signature unknown*/)completion;
 [-]    - (void)getLocalCacheGUID:(id /*block: signature unknown*/)localCacheGUID;
 [U]    - (void)getTopSitesFromHistory:(void (^)(NSArray *) /*site*/)history;
@@ -2323,7 +2330,7 @@ Classes: 2 (2 used by the app, 0 exported only). Callback protocols: 1.
 [U?]   - (NSUInteger)hash;
 [U?]   - (BOOL)isEqual:(id)equal;
 [U?]   - (void)setDelegate:(id<ArcBrowserContextDownloadsDelegate> /*inf*/)delegate;
-[U]    - (void)startDownload:(id)download error:(NSError ** /*inf*/)error;
+[U]    - (void)startDownload:(NSURL *)download error:(NSError ** /*inf*/)error;
 @end
 ```
 - ArcCore-internal members (C++ typed, not callable from Swift, not part of the contract): `browser_context_downloads`, `downloadsDelegate`, `initWithBrowserContextDownloads:`, `initWithBrowserContextDownloads:forBrowserContext:`
@@ -2385,7 +2392,7 @@ Classes: 6 (5 used by the app, 1 exported only). Callback protocols: 1.
 - The ADK wrapper calls `ArcBrowserContextExtensions` for listing (`listExtensions`, `getExtensionInfo:`), install from the Chrome Web Store (`installExtensionFromWebstore:unattended:completion:`, completion `void (^)(NSString *extensionId, NSUInteger result)`, result is `ArcExtensionInstallResult`), install unpacked (`installExtensionFromUnpackedPath:completion:`), enable/disable/reload/uninstall, keyboard commands (`getAllExtensionCommands`, `executeExtensionCommand:commandName:`), pinned toolbar order and `runJSInExtensionBackgroundPage:js_code:`.
 - `isExtensionSystemReady` is polled, and `browserContextDidExtensionSystemReady:` signals readiness; the app defers extension UI until then.
 - `ArcBrowserContextExtensionsDelegate` (on `ADKClientLive.BrowserExtensionsLifeCycleManager`) gets install/uninstall/enable/disable notifications and manifest/runtime errors (`ArcExtensionRuntimeError`).
-- Toolbar actions and popups go through `ArcBrowserDelegate` (`didUpdateExtensionToolbarAction(s):`, `didOpenExtensionPopup:webContents:`, `didResizeExtensionPopup:size:`, `didCloseExtensionPopup:`). The popup is a normal `ArcWebContents` that the app hosts in its own window (`nativeView`).
+- Toolbar actions and popups go through `ArcBrowserDelegate` (`didUpdateExtensionToolbarAction(s):`, `didOpenExtensionPopup:webContents:`, `didResizeExtensionPopup:size:`, `didCloseExtensionPopup:`). The popup is a normal `ArcWebContents` that the app hosts in its own window (`nativeView`). The engine sends open, then resize with the popup's auto-sized content size in points (again whenever it changes), then close; the app sizes its window from the resize call (runtime-observations.md 10.19). A failed unpacked load also sends `browserContext:didFailLoadUnpacked:withManifestError:`.
 
 ### Classes
 
@@ -3205,7 +3212,7 @@ Classes: 6 (6 used by the app, 0 exported only). Callback protocols: 5.
 [U: get]       @property (nonatomic, readonly) ArcWebContents *toolboxWebContents;
 [U?]   - (void)close;
 [U]    - (void)closeProtocolConnection:(id)protocolConnection;
-[U]    - (BOOL)currentPanel:(void (^)(NSString *, NSError *) /*site*/)currentPanel error:(NSError ** /*inf*/)error;
+[U]    - (BOOL)currentPanel:(void (^)(NSString *, NSError *) /*site*/)currentPanel error:(NSError ** /*inf*/)error; // name is a Chromium DevTools panel id; the app compares with @"console" and @"network" (runtime-observations.md 10.10)
 [U]    - (BOOL)execute:(id<ArcDevToolsProtocolCommand> /*inf*/)execute completion:(void (^)(NSString *, NSError *) /*site*/)completion error:(NSError ** /*inf*/)error;
 [U?]   - (NSUInteger)hash;
 [-]    - (void)inspectElementAt:(CGPoint)inspectElementAt;

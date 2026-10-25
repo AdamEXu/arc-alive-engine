@@ -79,6 +79,14 @@ Requirements on the host environment that follow from this design:
 
 Observed in helper process listings (runtime-observations.md 9.6): besides the app's own argv (passed unchanged to the configuration), the browser-process command line carries `--user-data-dir=<profilePath>/User Data` and `--bcny-app-id=<applicationID>` (`0`), both added by the engine and copied by Chromium to every child. Children run from the plain `Browser Helper.app`, the GPU process included; no Aperitif helper was launched. Browser-only switches (for example `--no-startup-window`, `--no-first-run`) are not visible this way; `chrome://version` in a stock tab would show them (open-questions.md, implementation question Q6). A replacement may add whatever browser-only switches it needs to suppress Chromium's own startup window and first-run UI, as long as it leaves an existing `First Run` sentinel and the profile alone.
 
+## 6b. Chromium feature state and stock profile state
+
+Observed in stock user-data-dirs (runtime-observations.md 10.1, 10.2):
+
+- The engine takes its Chromium-facing settings from the app's defaults domain at startup, before the `FeatureList` is built (`chromiumEnabledFeatures` / `chromiumDisabledFeatures` as feature-list strings, `disableSkiaGraphite`, `disableCompositorRecycling`, `backForwardCacheEnabled`, ...). Each listed feature becomes a forced trial `ArcFeatureOverrideStudy_<Feature>` (group `Enable` / `Disable`). `ArcFeature` values set after `initialize:` do not change the running session.
+- Stock applies a fixed set of Chromium feature overrides in every session (list in runtime-observations.md 10.2, including `BackForwardCache` off), uses no variations seed and does not apply Chromium's field-trial testing config. A replacement should run with the testing config off and apply the same overrides.
+- Keyword database in stock profiles: `Is Prepopulated Engines Migration Enabled` 0, `Builtin Keyword Version` 100033, `Builtin Keyword Country` US, `Starter Pack Keyword Version` 13, schema version 158. Upstream Chromium 156 with its default features reads this without any migration and leaves the prepopulated rows unchanged.
+
 ## 7. Other process-wide behavior the app depends on
 
 - Web notifications go through the app (`ArcNotificationCenter`), not through Chromium's own notification helper path; the Alerts helpers exist for Chromium's native alert notifications and may still be used by the engine.

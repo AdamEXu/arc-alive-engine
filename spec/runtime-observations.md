@@ -564,7 +564,7 @@ delegate and the navigation/thumbnail observer of the same tab.
 | `ArcWebContentsVisibility` 0, 2 | hidden, visible |
 | `ArcWebContentsState` 0, 2 | live; set to 2 on tabs being discarded at quit |
 | `ArcDevToolsDisplayStyle` 3 | docked DevTools |
-| `ArcPermissionRequestType` 16 | first request from a page that asks for geolocation, then notifications |
+| `ArcPermissionRequestType` 16 | notifications prompt from a page that asks for geolocation, then notifications (geolocation did not prompt; see 10.6) |
 | `ArcContentSettingsType` 29 | `getContentSettingForOrigin:withContentSettingType:` (result `permissionType` 28, `siteSetting` 0) |
 | `ArcFeature` 27 | `setStringFeatureValue:value:` with `@""` |
 | `ArcFreezingVoteType` 0, 1 | `emitFreezingVote:` |
@@ -807,3 +807,361 @@ Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --
   run `run` never returned and `didQuitRunLoop` never came, and the app's
   `didQuitRunLoop` does nothing, so returning from `run` is not something the
   app needs.
+
+## 10. Answers to implementation questions, second batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+call sites, Swift switch tables, app strings and protocol metadata; no
+engine code read); the s4/s5 boundary traces and the stock runs of
+integration report 001; the on-disk state of a stock user-data-dir last run by
+stock 1.170.0; public Chromium 156.0.8078.48 source for what Chromium values
+mean. Question numbers refer to open-questions.md, "Implementation questions
+(handoff v2)". Scripts: `tools/re/q-handoff2/`.
+
+### 10.1 Chromium-facing feature settings (Q8)
+
+Sources: the on-disk state of a stock user-data-dir last run by stock
+1.170.0 (the same profile was also checked after 1.169.0 and after the stock
+1.170.0 engine in the keep-alive copy), and the defaults key names both
+binaries use. Chromium writes a
+`ChromeFeatureState` file into the user-data-dir with the running session's
+feature overrides (upstream `app_mode_common.h` `kFeatureStateFileName`, used
+by app shims), so it shows what the stock engine applied at startup.
+
+- The engine reads the Chromium-facing settings from the app's standard user
+  defaults domain while it builds Chromium's `FeatureList`, not from the
+  `ArcFeature` setters. Defaults keys involved (names shared by app and
+  engine):
+  `chromiumEnabledFeatures`, `chromiumDisabledFeatures`, `disableSkiaGraphite`,
+  `disableCompositorRecycling`, `backForwardCacheEnabled`,
+  `disableBackForwardCache`, `enableCertificateTransparency`,
+  `useMetalByDefault`, `useChromiumAutoPiP`, `useChromiumAutoPiPForGMeetOnly`,
+  `macCoalescedResizing`, `enablePageContentExtraction`,
+  `enableTopBandColorSampling`, `enableDetailedUserActivityEvents`,
+  `homeSurfaceExtensionEnabled`, `autoPictureInPictureOnWindowOccluded`.
+- Observed effect: the profile's defaults had `chromiumDisabledFeatures` =
+  `"CATransactionV2"` (an `NSString`; no array form seen), and in the same
+  session `ArcFeature` 27 was `@""` and 28 was not sent. The stock session's
+  feature state disabled `CATransactionV2` through a forced field trial
+  `ArcFeatureOverrideStudy_CATransactionV2` with group `Disable`. So each
+  listed feature becomes a one-group field trial named
+  `ArcFeatureOverrideStudy_<Feature>`, group `Enable` or `Disable`, associated
+  with the feature override (visible in `chrome://version` variations and
+  `--force-fieldtrials`). A plain `--enable-features` / `--disable-features`
+  entry has the same effect on the feature itself.
+- `BackForwardCache` was disabled the same way
+  (`ArcFeatureOverrideStudy_BackForwardCache/Disable`) in every stock session
+  examined, although neither `backForwardCacheEnabled` nor
+  `disableBackForwardCache` was set in the defaults. So stock disables the
+  back/forward cache unless `backForwardCacheEnabled` is YES (the exact rule
+  for the two keys is not observed).
+- No evidence that the engine persists values given to `ArcFeature` setters:
+  nothing engine-written held them, and the cached flag store had no
+  `chromium-disabled-features` flag while the defaults value existed. Values
+  set through `setStringFeatureValue:` for 27/28 after `initialize:` did not
+  show in that session's feature state.
+- `disableSkiaGraphite`, `disableCompositorRecycling`: BOOL defaults keys read
+  by the engine (names only; not set in any stock domain examined).
+
+### 10.2 Stock feature state and the keyword database (Q9)
+
+Stock Chromium-side feature overrides, identical in sessions of 1.169.0
+(Chromium 155) and 1.170.0 (156) on the same profile:
+
+- Disabled: `AutofillServerCommunication`, `BackForwardCache` (10.1),
+  `BrowsingTopics`, `CATransactionV2` (from the user's defaults),
+  `ContextualCueingV2`, `ContextualTasks`, `EnforcePrivacySandboxAttestations`,
+  `FedCm`, `Glic`, `Indigo`, `LensOverlay`, `LiveCaption`,
+  `MacAppCodeSignClone`, `MacAppCodeSignCloneRenameAsBundle`, `MerchantTrust`,
+  `NetworkTimeServiceQuerying`, `PageContentCache`, `PageInfoAboutThisSite`,
+  `PageInfoAboutThisSiteMoreLangs`, `PreloadMediaEngagementData`,
+  `ServiceWorkerAutoPreload`, `TailoredSecurityIntegration`, and the engine's
+  own `ArcDisableBluetoothForTests`.
+- Enabled: `AnnotatedPageContentExtraction`, `LocationProviderManager` (no
+  forced params), `UkmSamplingRate` with param `_default_sampling` =
+  `1000000` (trial `UkmSamplingRate`, group `Sampled_NoSeed_Stable`), and
+  `CanvasDrawElement`, which came from the user's `chrome://flags` entry
+  (`browser.enabled_labs_experiments` = `canvas-draw-element@1`).
+- These defaults are attached to trials named after the Chromium source file
+  that declares the feature (`autofill_features`, `content_features`,
+  `media_switches`, `page_info_features`, ...), each with group `ArcDefault`.
+  The trial names are diagnostic only; what matters is the feature state.
+- No variations seed is used: `VariationsSeedV2` holds an empty seed, Local
+  State has no seed signature or fetch time, and none of Chromium's
+  `fieldtrial_testing_config` studies appear (for example no
+  `PrepopulatedEnginesMigration`), so stock sessions do not apply Chromium's
+  field-trial testing config. A replacement should run with the
+  testing config off (`--disable-field-trial-config` in a non-official build).
+- Keyword database (`Web Data`, `meta` table) in all three stock profiles
+  after 1.170.0: `version` 158, `last_compatible_version` 158,
+  `Builtin Keyword Version` **100033** (100032 under 1.169.0),
+  `Builtin Keyword Country` 21843 (`US`), `Starter Pack Keyword Version` 13,
+  `Is Prepopulated Engines Migration Enabled` **0**. Prepopulated rows:
+  ids 1 Google, 3 Bing, 92 DuckDuckGo, 101 Ecosia, 109 Brave, 117 Perplexity;
+  starter pack 1 `@bookmarks`, 2 `@history`.
+- Consequences with upstream Chromium 156 (from public source): migration
+  state 0 matches `PrepopulatedEnginesMigration` and
+  `PrepopulatedEnginesShadowVariants` both off (their upstream defaults), so
+  a stock profile needs no migration and does not hit the rollback
+  `DUMP_WILL_BE_NOTREACHED`. Profiles with migration bits set were not
+  written by stock. Upstream's prepopulated data version is 215, below the
+  stock 100033, so upstream treats a stock keyword table as newer and leaves
+  the prepopulated rows alone (it never "downgrades" them). The stock US list
+  has Perplexity (117) beside upstream's five; a replacement only needs it
+  for profiles it creates itself.
+
+### 10.3 `executeJavascript:reason:completion:` (Q10)
+
+- `reason` is diagnostic only: the app fills it from the calling source
+  file's identifier. It changes nothing observable.
+- While a script runs the app holds a freezing vote 1 on the tab and clears it
+  in the completion (10.8).
+- The app's scripts use only DOM, `window` and `visualViewport` APIs; none
+  needs a user gesture.
+- Scripts sent to one document must share one persistent world: later
+  scripts call functions that earlier scripts defined on `window`.
+- Whether that is the page's main world or an isolated world was not
+  determined. Running in the main world without a user gesture satisfies
+  every script the app sends.
+
+### 10.4 Text-field state (Q11)
+
+From the app's uses of each property:
+
+- `hadFormOrUserEdits`: the page has had form interaction or user edits;
+  stays YES until a new document commits.
+- `hasDirtyTextField`: some frame has a text field with typed, unsubmitted
+  content; goes back to NO when the field is emptied or the form submitted.
+  The app uses it to hold off automatic updates ("reported unsaved work").
+- `passwordTextFieldActive`: the focused element is an `<input
+  type=password>`.
+- `undoableFieldActive`: the focused element is editable (undo applies);
+  `freeformTextFieldActive`: the focused element accepts free text.
+
+### 10.5 Navigation dispositions and policy (Q12)
+
+These are Arc's own numbering, not `WindowOpenDisposition`. One app
+converter handles `ArcNavigationAction.navigationDisposition`, the
+`decidePolicyForNavigationAction:` return value and the `disposition` of
+`didCreateNewWebContent:...`; it accepts 0 to 11 and stops the app with a
+fatal error on 12 or more (Chromium's `NEW_SPLIT_VIEW` is 12).
+
+| Value | Meaning (from the app's mapping; confidence medium-low except 1, 2, 6) |
+|---|---|
+| 0 | ignore / do not navigate |
+| 1 | current tab |
+| 2 | new foreground tab |
+| 3 | new background tab |
+| 4 | picture in picture |
+| 5 | new window |
+| 6 | popup (`window.open`, also with features) |
+| 7 | treated like 3 |
+| 8 | incognito |
+| 9 | split view (the app turns 1 or 2 into 9 when Option is held) |
+| 10 | special handling |
+| 11 | treated like 3 |
+
+- The policy return is a disposition: with no delegate the app returns the
+  action's own disposition; for `window.open` it returned 2 and the engine
+  then announced the new contents with disposition 2. So the engine opens the
+  navigation with the returned disposition, and 0 means do not navigate.
+- `navigationType` must be 0 to 4 (5 or more is a fatal error): 0 link
+  (including script `location.href`), 1 form submission, 2 back/forward,
+  3 reload, 4 other (including `window.open`). Meanings medium-low; the
+  range is high.
+
+### 10.6 Permission request types (Q13)
+
+`ArcPermissionRequestType` is Arc's own enum, 0 to 27; the app asserts
+"Unhandled ArcPermissionRequestType" on 28 or more:
+
+0 AR session, 1 camera pan/tilt/zoom, 2 camera, 3 captured surface control,
+4 clipboard, 5 top-level storage access, 6 disk quota, 7 file system access,
+8 local fonts, 9 geolocation, 10 hand tracking, 11 identity provider,
+12 idle detection, 13 microphone, 14 MIDI sysex, 15 multiple downloads,
+16 notifications, 17 keyboard lock, 18 pointer lock, 19 protocol handler,
+20 sensors, 21 storage access, 22 VR session, 23 web app installation,
+24 window management, 25 local network, 26 loopback network, 27 ambient
+login.
+
+Correction to 7.6/7.13: the request seen with type 16 was the notifications
+prompt; geolocation never prompted in s5. `ArcPermissionResponseType` values
+were not found statically.
+
+### 10.7 Secure context state (Q14)
+
+Arc's own enum: 0 none (http, including potentially trustworthy origins
+such as `127.0.0.1`; 12 observations), 1 secure (https; 6 observations),
+2 insecure. The app asserts "Unknown ADKNative secure context state" on 3 or
+more, so Chromium's raw `SecurityLevel` (`SECURE` = 3) must not be passed.
+Which Chromium levels map to 2 is inferred (dangerous and warning levels;
+medium).
+
+### 10.8 Smaller answers (Q15, Q17, Q18, Q19, Q21)
+
+- Q15: the app never reads `ArcContextMenuElementInfo.inputType` or
+  `nodeType`; any value works.
+- Q17: vote 1 keeps the tab running (held around script execution, thumbnail
+  requests and open DevTools; 11 constant call sites); vote 0 comes from the
+  app's freeze/discard policy for hidden tabs and asks for the tab to be
+  frozen (medium).
+- Q18: `forcedViewSize` `{0,0}` means not forced. Browser tabs set every flag
+  NO except `initiallyHidden` YES. The full field set is `foreground`,
+  `untracked`, `forceDisplayPDFInline`, `setupForDarkMode`,
+  `transparentBackground`, `disallowDownloads`, `disallowAutoplay`,
+  `forceAllowAutoplay`, `disallowContextMenus`, `initiallyMuted`,
+  `initiallyHidden`, `forcedViewSize`; non-default values come from other
+  owners (background content fetches, PDF extraction, Boosts editor,
+  extension popups, previews), meanings from names only (low).
+- Q19: values are Chromium's media session mojom numbers. State 0 active,
+  1 ducking, 2 suspended, 3 inactive (the app clamps to 0..3; a plain page is
+  3). Camera state 1 = turned on; microphone state 2 = unmuted. Available
+  actions are an index set of `MediaSessionAction` values; the app tests 2
+  previous track, 3 next track, 13 toggle microphone, 14 toggle camera. Sent
+  once when the engine starts observing a new renderer's media session and
+  then on each change, not on every provisional navigation.
+- Q21: the app only checks for 0 (closed); any non-zero value means the page
+  stayed open.
+
+### 10.9 Context menus (Q16)
+
+The app reads nothing from `ArcMenuModel` items and no URLs from
+`ArcContextMenuElementInfo`. Stock shows its own native context menu; the
+app only answers `willShowContextMenu:` (YES show it, NO show no menu) and
+calls `menuWillShow` / `menuWillClose`. The tabless UI always answers NO; a
+tab answers NO when it has no handler. If item types follow
+`ui::MenuModel::ItemType`, a separator is 3, not 2 (the app does not read
+them).
+
+### 10.10 DevTools (Q20)
+
+`-[ArcWebContentsDevTools currentPanel:error:]` takes a completion block
+(it delivers the panel name asynchronously). The app compares the name with
+`console` and `network`, Chromium's DevTools panel ids. The app models dock
+sides right, bottom, left and undocked; only 3 (docked right) was observed.
+`ArcDevToolsInspectMode` values were not found.
+
+### 10.11 Cookies (Q22)
+
+`ArcCookie.sameSite` is `net::CookieSameSite` + 1: 0 unspecified, 1 none,
+2 lax, 3 strict. The app maps `NSHTTPCookie` nil to 0, Lax to 2, Strict to
+3, and back 3 to Strict, anything else to Lax; it never produces 1.
+`expirationDate` is seconds since 1970, 0 for no expiry. The app does not use
+`hostOnly`.
+
+### 10.12 Restore (Q23)
+
+Stock profiles keep Chromium's tab-restore files (`Sessions/Tabs_*`, tab
+entries only); a busy profile held exactly 25 entries, Chromium's cap, so
+closed tabs are persisted on disk. Whether they restore after a relaunch
+through the Arc API was not observed (`ArcSessionID` values are fresh per
+launch). `restoreBrowser:...` belongs to the Chromium session-restore path
+the app leaves off (`ArcFeature` 6 NO) and was never called. The app asserts
+it never receives `didRestoreForeignTab:`, so `restoreForeignTab:` returning
+nil is harmless.
+
+### 10.13 Content settings (Q24)
+
+`ArcContentSettingsType` is Arc's own enum, 0 to 36 (other values hit a
+Swift unexpected-enum trap): 0 geolocation, 1 a second geolocation entry
+(probably geolocation with options; low), 2 camera, 3 camera pan/tilt/zoom,
+4 microphone, 5 sensors, 6 notifications, 7 JavaScript, 8 images, 9 popups,
+10 window management, 11 ads, 12 background sync, 13 sound, 14 automatic
+downloads, 15 MIDI sysex, 16 clipboard, 17 USB, 18 HID, 19 serial, 20 file
+system write, 21 local fonts, 22 Bluetooth, 23 Bluetooth scanning, 24 hand
+tracking, 25 VR, 26 AR, 27 idle detection, 28 federated identity,
+29 automatic picture in picture, 30 captured surface control, 31 automatic
+fullscreen, 32 keyboard lock, 33 pointer lock, 34 web app installation,
+35 local network, 36 loopback network. The traced query 29 is the app's
+auto-PiP check. The app reads `contentSettingsType` and `siteSetting`, never
+`permissionType`. `ArcSiteSetting` 0 was seen for "no rule"; the auto-PiP
+code special-cases 2. Chromium's `ContentSetting` numbering (1 allow,
+2 block, 3 ask) fits but is not confirmed (medium-low).
+
+### 10.14 Favicons (Q25)
+
+Unsettled: the app only calls these through protocol tables, and no
+constant was recovered. Chromium 156's `IconType` is no longer a mask
+(0 invalid, 1 favicon, 2 touch icon, 3 touch precomposed, 4 web manifest
+icon).
+
+### 10.15 Search engines (Q26)
+
+- The app always passes `%s` (all 19 seeded engines and the Google
+  fallback). Stock stores `{searchTerms}`.
+- URLs returned by the engine are expanded except for the search terms:
+  stock `getDefaultSearchEngine` returned
+  `https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8`,
+  with the other Chromium tokens filled in and the literal `{searchTerms}`
+  percent-encoded. The app's placeholder handling recognizes only
+  `%7BsearchTerms%7D` and `%s`.
+- `status` is Chromium's active status: 0 unspecified, 1 active,
+  2 deactivated. Stock gave 0 for the prepopulated Google entry and 1 for
+  every engine the app added; the app treats an engine as active when
+  `status == 1` or it is prepopulated, so a constant 0 deactivates the app's
+  own engines. (Integration report 001 said all 20 had 0; the s5 trace
+  shows 1 for the app-added ones.)
+
+### 10.16 Translate (Q27)
+
+`supportedTranslateLanguages` is an `NSArray<NSString *>` of 132 entries
+(Chromium 156's list size). The UI inserts the strings directly, so display
+names in the app locale are likely (medium-low). With translation not
+offered, stock sent `targetLanguage` `@""`.
+
+### 10.17 Downloads and history (Q30 to Q34)
+
+- Q30: the app maps `currentState` 1 in progress (paused when `isPaused`),
+  2 complete, 3 cancelled, 4 failed (interrupted): Chromium
+  `DownloadState` + 1.
+- Q31: the app ignores the `deleteUrlsFromHistory:` status; for
+  `expireHistory:` 0 is success and anything else shows an error alert.
+- Q32: the argument of `expireHistory:completion:` is an `NSSet<NSURL *>`.
+  The only caller passes an empty set to clear all history of an import
+  destination profile, so an empty set must expire all history. A non-empty
+  set presumably restricts expiry to those URLs, as in Chromium's
+  `ExpireHistoryBetween` (medium).
+- Q33: `startDownload:error:` takes an `NSURL`.
+- Q34: the app always sets `duplicateHandlingPolicy` 0 and
+  `matchingAlgorithm` 0; `maxResults` 500, 1, or a clamped caller value.
+
+### 10.18 Autocomplete (Q40, Q41)
+
+- The completion BOOL is "done". The app forwards results to a Combine
+  subject and finishes it on YES, ignoring later calls. Stock calls the
+  completion once synchronously inside `autocomplete:...` (the app read
+  `combinedMatches` while the method was still on the stack, for all 16
+  keystrokes), sometimes once more after it returned. A superseded query
+  got no further calls (medium).
+- `matchType` is Chromium's `AutocompleteMatchType::ToString` string: seen
+  `history-url`, `search-what-you-typed`, `url-what-you-typed`; the app's
+  table also has `search-suggest`, `search-history`, `search-suggest-entity`,
+  `history-title`, `navsuggest`, `search-other-engine`,
+  `search-calculator-answer`, `bookmark-title`. `additionalData` keys are
+  Chromium's (`typed count`, `visit count`, `last visit`,
+  `last visit since epoch`, `relevance_from_server`, `should_prefetch`,
+  `should_prerender`).
+- Q41: the `providers` value is passed through from Swift with no constant
+  call site, and stock runs never called the method. Chromium
+  `AutocompleteProvider::Type` bits with 0 for the defaults is acceptable
+  (low).
+
+### 10.19 Extensions (Q42 to Q45)
+
+- Q42: the app only distinguishes 0 (success) from non-zero; Chromium's
+  `webstore_install::Result` numbering fits. A failed unpacked load also
+  sends `browserContext:didFailLoadUnpacked:withManifestError:` (high).
+- Q43: `ArcBrowserDelegate` has `browser:didOpenExtensionPopup:webContents:`,
+  `browser:didResizeExtensionPopup:size:` (`CGSize`, the popup's
+  auto-sized content size in points) and `browser:didCloseExtensionPopup:`,
+  sent in that order; the app resizes its popup window on the resize call.
+- Q44: the argument is an `NSString` (likely the extension id), with no
+  completion, model or callback; stock shows a native extension context menu
+  at the pointer itself (medium).
+- Q45: stock profiles have `extensions.ui.developer_mode = true` only in the
+  profile that holds an unpacked extension (location 4) and no such key in
+  the others, so stock does not force it for every profile. Whether
+  `installExtensionFromUnpackedPath:` turns it on was not observed; turning
+  it on before an unpacked load matches the observed state. Stock traces with
+  `--load-extension` also needed
+  `--disable-features=DisableLoadExtensionCommandLineSwitch`.
