@@ -1,0 +1,372 @@
+// Browser windows, cookies, search engines, content settings and profiles.
+
+#import "host.h"
+
+@interface BrowserScenarioTab : NSObject
+@property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@end
+
+@implementation BrowserScenarioTab
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    _events = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (void)webContentsClosingImminent:(ArcWebContents*)webContents
+                     withSessionID:(ArcSessionID*)sessionID {
+  [_events addObject:[NSString stringWithFormat:@"closingImminent:%ld",
+                                                (long)sessionID.identifier]];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCloseWithSessionID:(ArcSessionID*)sessionID {
+  [_events addObject:[NSString stringWithFormat:@"didClose:%ld",
+                                                (long)sessionID.identifier]];
+}
+
+@end
+
+@interface BrowserScenarioPrefsObserver
+    : NSObject <ArcBrowserContextPreferencesObserver>
+@property(nonatomic) NSInteger searchEngineUpdates;
+@end
+
+@implementation BrowserScenarioPrefsObserver
+
+- (void)browserContextPreferencesDidUpdate:(ArcBrowserContext*)context {
+}
+
+- (void)browserContextPreferencesDidUpdateSearchEngines:
+    (ArcBrowserContext*)context {
+  _searchEngineUpdates++;
+}
+
+- (void)browserContextPreferences:(ArcBrowserContext*)context
+               didAddSearchEngine:(ArcSearchEngine*)searchEngine
+                               by:(NSInteger)by {
+}
+
+@end
+
+@interface BrowserScenarioBrowserDelegate : NSObject
+@property(nonatomic, strong) ArcWebContents* restored;
+@property(nonatomic, strong) ArcSessionID* restoredFrom;
+@end
+
+@implementation BrowserScenarioBrowserDelegate
+
+- (void)browser:(ArcBrowser*)browser
+    didRestoreWebContents:(ArcWebContents*)restoreWebContents
+            withSessionId:(ArcSessionID*)sessionId {
+  _restored = restoreWebContents;
+  _restoredFrom = sessionId;
+}
+
+- (void)sidePanelWillUnhide:(ArcBrowserSidePanel*)sidePanel {
+}
+
+@end
+
+static void CheckRestore(HostDelegate* host, dispatch_block_t next) {
+  ArcBrowser* browser =
+      [host.application createBrowser:host.context
+                         withDelegate:nil
+                            forWindow:NSUUID.UUID.UUIDString];
+  BrowserScenarioBrowserDelegate* delegate =
+      [[BrowserScenarioBrowserDelegate alloc] init];
+  [browser setDelegate:(id<ArcBrowserDelegate>)delegate];
+  [browser.sidePanel setDelegate:(id<ArcBrowserSidePanelDelegate>)delegate];
+  HostExpect(browser.isCastEnabled, @"isCastEnabled is YES");
+  ArcWebContents* tab =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  NSURL* url = [NSURL URLWithString:HostOption(@"host-url", @"https://example.com")];
+  [tab.navigationController load:url initiatorOrigin:nil];
+  HostWaitUntil(
+      15,
+      ^BOOL {
+        return tab.url != nil && !tab.isLoading;
+      },
+      ^(BOOL loaded) {
+        ArcSessionID* closedID =
+            [[ArcSessionID alloc] initWithID:tab.sessionId.identifier];
+        HostExpect(![browser canRestoreWebContentsWithSessionId:closedID],
+                   @"an open tab is not restorable");
+        [tab close];
+        HostExpect([browser canRestoreWebContentsWithSessionId:closedID],
+                   @"canRestoreWebContentsWithSessionId: YES after close");
+        [browser restoreWebContentsWithSessionId:closedID];
+        HostWaitUntil(
+            15,
+            ^BOOL {
+              return delegate.restored.url != nil;
+            },
+            ^(BOOL restored) {
+              HostExpect(restored &&
+                             [delegate.restoredFrom isEqual:closedID],
+                         @"browser:didRestoreWebContents:withSessionId: with "
+                         @"the closed tab's id");
+              HostExpect([delegate.restored.url.host isEqual:url.host],
+                         @"restored tab reloads %@", delegate.restored.url);
+              HostExpect(![browser canRestoreWebContentsWithSessionId:closedID],
+                         @"a restored tab is no longer restorable");
+              [browser tryToCloseSkipBeforeUnloadHandlers:YES
+                                                 callback:^(NSInteger r) {
+                                                   next();
+                                                 }];
+            });
+      });
+}
+
+static BOOL CookiesContain(NSArray* cookies, NSString* name) {
+  for (ArcCookie* cookie in cookies) {
+    if ([cookie isKindOfClass:[ArcCookie class]] &&
+        [cookie.name isEqualToString:name]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+static BOOL EnginesContain(NSArray* engines, NSString* keyword) {
+  for (ArcSearchEngine* engine in engines) {
+    if ([engine.keyword isEqualToString:keyword]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+static void CheckWindows(HostDelegate* host, dispatch_block_t next) {
+  ArcBrowser* second = [host.application createBrowser:host.context
+                                          withDelegate:nil
+                                             forWindow:NSUUID.UUID.UUIDString];
+  HostExpect(second.type == 0 && second.isInitialized &&
+                 ![second.sessionId isEqual:host.browser.sessionId],
+             @"second normal window with its own session id");
+  HostExpect(second.sidePanel != nil && second.sidePanel == second.sidePanel,
+             @"sidePanel is one object per browser");
+  ArcBrowser* popup = [host.application createPopupBrowser:host.context
+                                              withDelegate:nil];
+  HostExpect(popup.type == 1, @"popup browser has type 1");
+
+  ArcWebContents* tab =
+      [second createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  BrowserScenarioTab* recorder = [[BrowserScenarioTab alloc] init];
+  [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)recorder];
+  [tab.navigationController load:[NSURL URLWithString:@"about:blank"]
+                 initiatorOrigin:nil];
+  NSInteger sessionID = tab.sessionId.identifier;
+  __block BOOL calledBack = NO;
+  [second tryToCloseSkipBeforeUnloadHandlers:NO
+                                    callback:^(NSInteger result) {
+                                      calledBack = YES;
+                                      HostExpect(result == 0,
+                                                 @"close callback receives 0");
+                                      NSArray* expected = @[
+                                        [NSString stringWithFormat:
+                                                      @"closingImminent:%ld",
+                                                      (long)sessionID],
+                                        @"didClose:-1"
+                                      ];
+                                      HostExpect(
+                                          [recorder.events isEqual:expected],
+                                          @"tab close callbacks before the "
+                                          @"browser callback: %@",
+                                          recorder.events);
+                                      HostExpect(!second.isInitialized,
+                                                 @"closed browser reports "
+                                                 @"isInitialized NO");
+                                      HostExpect(tab.navigationController !=
+                                                     nil,
+                                                 @"closed tab still answers "
+                                                 @"navigationController");
+                                      [popup
+                                          tryToCloseSkipBeforeUnloadHandlers:YES
+                                                                    callback:^(
+                                                                        NSInteger
+                                                                            r) {
+                                                                      next();
+                                                                    }];
+                                    }];
+  HostExpect(!calledBack, @"close callback is asynchronous");
+}
+
+static void CheckCookies(HostDelegate* host, dispatch_block_t next) {
+  ArcBrowser* browser = host.browser;
+  NSURL* url = [NSURL URLWithString:@"https://example.com/"];
+  ArcCookie* cookie = [[ArcCookie alloc] init];
+  cookie.name = @"arc_alive_test";
+  cookie.value = @"1";
+  cookie.domain = @"example.com";
+  cookie.path = @"/";
+  cookie.secure = YES;
+  cookie.expirationDate = NSDate.date.timeIntervalSince1970 + 3600;
+  [browser setCookie:url withCookie:cookie];
+  HostAfter(0.5, ^{
+    [browser getAllCookies:url
+                completion:^(NSArray* cookies) {
+                  HostExpect(CookiesContain(cookies, @"arc_alive_test"),
+                             @"setCookie: then getAllCookies:completion: "
+                             @"finds it (%lu cookies)",
+                             (unsigned long)cookies.count);
+                  [browser removeCookie:url withName:@"arc_alive_test"];
+                  HostAfter(0.5, ^{
+                    [browser getAllCookies:^(NSArray* all) {
+                      HostExpect(!CookiesContain(all, @"arc_alive_test"),
+                                 @"removeCookie:withName: removes it");
+                      next();
+                    }];
+                  });
+                }];
+  });
+}
+
+static void CheckSearchEngines(HostDelegate* host, dispatch_block_t next) {
+  ArcBrowserContextPreferences* prefs = host.context.preferences;
+  HostExpect(prefs == host.context.preferences,
+             @"preferences is one object per context");
+  NSURL* downloads = prefs.downloadFilePath;
+  HostExpect(downloads.isFileURL && [downloads.absoluteString hasSuffix:@"/"],
+             @"downloadFilePath is a directory file URL: %@", downloads);
+  for (ArcBrowserContextAttributes* attributes in
+       [host.application availableBrowserContextAttributes]) {
+    HostExpect(attributes.userColor != nil, @"%@ has a userColor (%u,%u,%u,%u)",
+               attributes.directoryBasename, attributes.userColor.r,
+               attributes.userColor.g, attributes.userColor.b,
+               attributes.userColor.a);
+  }
+  BrowserScenarioPrefsObserver* observer =
+      [[BrowserScenarioPrefsObserver alloc] init];
+  [prefs addObserver:observer];
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return observer.searchEngineUpdates > 0;
+      },
+      ^(BOOL satisfied) {
+        HostExpect(satisfied, @"browserContextPreferencesDidUpdateSearchEngines:");
+        NSArray* engines = [prefs getSearchEngines];
+        HostExpect(engines.count > 0, @"getSearchEngines lists %lu engines",
+                   (unsigned long)engines.count);
+        HostExpect([prefs getDefaultSearchEngine].url.length > 0,
+                   @"default search engine %@",
+                   [prefs getDefaultSearchEngine].name);
+        ArcSearchEngine* engine =
+            [[ArcSearchEngine alloc] init:@"Arc Alive Test"
+                                  keyword:@"arcalive"
+                                      url:@"https://example.com/?q=%s"
+                               faviconUrl:nil];
+        NSError* error = nil;
+        HostExpect([prefs addSearchEngine:engine error:&error],
+                   @"addSearchEngine:error: (%@)", error);
+        HostExpect(EnginesContain([prefs getSearchEngines], @"arcalive"),
+                   @"added engine is listed");
+        HostExpect([prefs removeSearchEngine:engine error:&error],
+                   @"removeSearchEngine:error: (%@)", error);
+        HostExpect(!EnginesContain([prefs getSearchEngines], @"arcalive"),
+                   @"removed engine is gone");
+        BOOL suggest = prefs.searchSuggestEnabled;
+        prefs.searchSuggestEnabled = !suggest;
+        HostExpect(prefs.searchSuggestEnabled == !suggest,
+                   @"searchSuggestEnabled round-trips");
+        prefs.searchSuggestEnabled = suggest;
+        [prefs removeObserver:observer];
+        next();
+      });
+}
+
+static void CheckContentSettings(HostDelegate* host, dispatch_block_t next) {
+  ArcBrowserContext* context = host.context;
+  NSURL* origin = [NSURL URLWithString:@"https://example.com"];
+  ArcSiteSettingInfo* info = [context getContentSettingForOrigin:origin
+                                          withContentSettingType:29];
+  HostExpect([info isKindOfClass:[ArcSiteSettingInfo class]] &&
+                 info.siteSetting == 0,
+             @"untouched origin reports siteSetting 0");
+  [context setContentSettingsForOrigin:origin
+               withContentSettingTypes:@[ @6 ]
+                       withSiteSetting:2];
+  ArcSiteSettingInfo* blocked = [context getContentSettingForOrigin:origin
+                                             withContentSettingType:6];
+  HostExpect(blocked.siteSetting == 2 && blocked.contentSettingsType == 6,
+             @"notifications blocked for the origin (%lu)",
+             (unsigned long)blocked.siteSetting);
+  NSArray* changed = [context getChangedContentSettingsForOrigin:origin];
+  HostExpect(changed.count >= 1, @"changed settings list the rule");
+  [context setContentSettingsForOrigin:origin
+               withContentSettingTypes:@[ @6 ]
+                       withSiteSetting:0];
+  ArcSiteSettingInfo* reset = [context getContentSettingForOrigin:origin
+                                           withContentSettingType:6];
+  HostExpect(reset.siteSetting == 0,
+             @"resetting returns the origin to default");
+
+  ArcBrowser* browser = host.browser;
+  BOOL allowed = browser.isJavaScriptFromAppleEventsAllowed;
+  [browser toggleJavaScriptFromAppleEventsAllowed];
+  HostExpect(browser.isJavaScriptFromAppleEventsAllowed == !allowed,
+             @"toggleJavaScriptFromAppleEventsAllowed flips the pref");
+  [browser toggleJavaScriptFromAppleEventsAllowed];
+
+  __block BOOL faviconCalled = NO;
+  [context favicon:[NSURL URLWithString:HostOption(@"host-url",
+                                                   @"https://example.com")]
+        completion:^(NSImage* image) {
+          faviconCalled = YES;
+          HostLog(@"favicon:completion: -> %@",
+                  image ? NSStringFromSize(image.size) : @"nil");
+          next();
+        }];
+  HostExpect(!faviconCalled, @"favicon completion is asynchronous");
+}
+
+static void CheckProfiles(HostDelegate* host, dispatch_block_t next) {
+  NSError* error = nil;
+  BOOL started = [host.application
+      createBrowserContext:@"Arc Alive Hidden"
+                  isHidden:YES
+                      type:0
+                completion:^(ArcBrowserContext* context) {
+                  NSString* name = context.id.directoryBasename;
+                  HostExpect(context != nil && name.length &&
+                                 ![name isEqualToString:@"Default"],
+                             @"hidden profile created: %@", name);
+                  HostExpect([host.application getBrowserContext:name
+                                                            type:0] == context,
+                             @"getBrowserContext finds the new profile");
+                  NSError* deleteError = nil;
+                  HostExpect([host.application deleteBrowserContext:name
+                                                              error:&deleteError],
+                             @"deleteBrowserContext: (%@)", deleteError);
+                  HostExpect(![host.application
+                                 deleteBrowserContext:@"No Such Profile"
+                                                error:&deleteError] &&
+                                 deleteError != nil,
+                             @"deleting an unknown profile fails with an error");
+                  next();
+                }
+                     error:&error];
+  HostExpect(started, @"createBrowserContext: accepted (%@)", error);
+  if (!started) {
+    next();
+  }
+  HostExpect([host.application debugProperties].count > 0,
+             @"debugProperties lists entries");
+}
+
+HOST_SCENARIO(browser) {
+  CheckWindows(host, ^{
+    CheckCookies(host, ^{
+      CheckSearchEngines(host, ^{
+        CheckContentSettings(host, ^{
+          CheckRestore(host, ^{
+            CheckProfiles(host, done);
+          });
+        });
+      });
+    });
+  });
+}

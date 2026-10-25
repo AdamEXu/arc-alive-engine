@@ -1,14 +1,585 @@
-// Filled in by the arc_devtools area.
-
 #import "arc/api/ArcCore.h"
 
+#include <map>
+#include <memory>
+#include <string>
+
+#import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#include "base/containers/span.h"
+#include "base/json/json_reader.h"
+#include "base/json/json_writer.h"
+#include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/strings/string_view_util.h"
+#include "base/strings/sys_string_conversions.h"
+#include "base/values.h"
+#include "chrome/browser/devtools/devtools_ui_bindings.h"
+#include "chrome/browser/ui/webui/devtools/devtools_ui.h"
+#include "chrome/browser/profiles/profile.h"
+#include "content/public/browser/devtools_agent_host.h"
+#include "content/public/browser/devtools_agent_host_client.h"
+#include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/web_contents.h"
+#include "ui/base/page_transition_types.h"
+#include "ui/gfx/geometry/rect.h"
+#include "url/gurl.h"
 
-@implementation ArcWebContentsDevTools
+@interface ArcWebContentsDevTools ()
+- (void)arc_frontendDocked:(BOOL)docked;
+- (void)arc_frontendRequestedClose;
+- (void)arc_frontendLoaded;
+- (void)arc_frontendNeedsFocus;
+- (void)arc_inspectModeEnded;
+- (void)arc_dispatchProtocolMessage:(NSString*)message
+                         connection:(NSNumber*)connection;
+@end
+
+namespace {
+
+constexpr char kFrontendURL[] = "devtools://devtools/bundled/devtools_app.html";
+// ArcDevToolsDisplayStyle: 3 is docked (runtime-observations.md 7.13).
+// TODO(arc-alive): spec-questions.md Q20.
+constexpr NSUInteger kDisplayDocked = 3;
+constexpr NSUInteger kDisplayUndocked = 0;
+// ArcDevToolsInspectMode values are not known; 0 is reported when the
+// element picker ends. TODO(arc-alive): spec-questions.md Q20.
+constexpr NSUInteger kInspectModeNone = 0;
+
+NSError* DevToolsError(NSString* message) {
+  return [NSError errorWithDomain:ArcErrorDomain
+                             code:-1
+                         userInfo:@{NSLocalizedDescriptionKey : message}];
+}
+
+std::string ToUTF8(id value) {
+  return [value isKindOfClass:[NSString class]]
+             ? base::SysNSStringToUTF8(value)
+             : std::string();
+}
+
+// Owned by DevToolsUIBindings once installed; forwards to the wrapper.
+class FrontendDelegate : public DevToolsUIBindings::Delegate {
+ public:
+  FrontendDelegate(ArcWebContentsDevTools* owner,
+                   content::WebContents* inspected)
+      : owner_(owner), inspected_(inspected->GetWeakPtr()) {}
+  ~FrontendDelegate() override = default;
+
+  content::WebContents* GetInspectedWebContents() override {
+    return inspected_.get();
+  }
+  void ActivateWindow() override { [Owner() arc_frontendNeedsFocus]; }
+  void CloseWindow() override { [Owner() arc_frontendRequestedClose]; }
+  void Inspect(scoped_refptr<content::DevToolsAgentHost> host) override {}
+  void SetInspectedPageBounds(const gfx::Rect& rect) override {}
+  void InspectElementCompleted() override { [Owner() arc_inspectModeEnded]; }
+  void SetIsDocked(bool is_docked) override {
+    [Owner() arc_frontendDocked:is_docked];
+  }
+  void OpenInNewTab(const std::string& url) override {}
+  void OpenSearchResultsInNewTab(const std::string& query) override {}
+  void SetWhitelistedShortcuts(const std::string& message) override {}
+  void SetEyeDropperActive(bool active) override {}
+  void OpenNodeFrontend() override {}
+  void InspectedContentsClosing() override {
+    [Owner() arc_frontendRequestedClose];
+  }
+  void OnLoadCompleted() override { [Owner() arc_frontendLoaded]; }
+  void ReadyForTest() override {}
+  void ConnectionReady() override {}
+  void SetOpenNewWindowForPopups(bool value) override {}
+  infobars::ContentInfoBarManager* GetInfoBarManager() override {
+    return nullptr;
+  }
+  void RenderProcessGone(bool crashed) override {}
+  void ShowCertificateViewer(const std::string& cert_chain) override {}
+  int GetDockStateForLogging() override { return 0; }
+  int GetOpenedByForLogging() override { return 0; }
+  int GetClosedByForLogging() override { return 0; }
+
+ private:
+  ArcWebContentsDevTools* Owner() const {
+    return arc::IsShuttingDown() ? nil : owner_;
+  }
+
+  __weak ArcWebContentsDevTools* owner_;
+  base::WeakPtr<content::WebContents> inspected_;
+};
+
+// A CDP client on the inspected page's frame target. `connection` is nil for
+// the shared client behind execute: and subscribe:.
+class ProtocolClient : public content::DevToolsAgentHostClient {
+ public:
+  ProtocolClient(ArcWebContentsDevTools* owner, NSNumber* connection)
+      : owner_(owner), connection_(connection) {}
+  ~ProtocolClient() override { Detach(); }
+
+  bool Attach(content::WebContents* contents) {
+    if (host_) {
+      return true;
+    }
+    if (!contents) {
+      return false;
+    }
+    host_ = content::DevToolsAgentHost::GetOrCreateFor(contents);
+    if (!host_ || !host_->AttachClient(this)) {
+      host_ = nullptr;
+      return false;
+    }
+    return true;
+  }
+
+  void Detach() {
+    if (host_) {
+      host_->DetachClient(this);
+      host_ = nullptr;
+    }
+  }
+
+  bool Send(const std::string& message) {
+    if (!host_) {
+      return false;
+    }
+    host_->DispatchProtocolMessage(this, base::as_byte_span(message));
+    return true;
+  }
+
+  void DispatchProtocolMessage(content::DevToolsAgentHost* agent_host,
+                               base::span<const uint8_t> message) override {
+    if (arc::IsShuttingDown()) {
+      return;
+    }
+    NSString* text =
+        base::SysUTF8ToNSString(std::string(base::as_string_view(message)));
+    [owner_ arc_dispatchProtocolMessage:text connection:connection_];
+  }
+
+  void AgentHostClosed(content::DevToolsAgentHost* agent_host) override {
+    host_ = nullptr;
+  }
+
+  bool MayAttachToURL(const GURL& url, bool is_webui) override { return true; }
+
+ private:
+  __weak ArcWebContentsDevTools* owner_;
+  NSNumber* connection_;
+  scoped_refptr<content::DevToolsAgentHost> host_;
+};
+
+}  // namespace
+
+@implementation ArcWebContentsDevTools {
+  __weak ArcWebContents* _owner;
+  __weak id<ArcWebContentsDevToolsDelegate> _delegate;
+  std::unique_ptr<content::WebContents> _frontendContents;
+  raw_ptr<DevToolsUIBindings> _bindings;
+  ArcWebContents* _frontend;
+  BOOL _frontendLoaded;
+  NSMutableArray<dispatch_block_t>* _pendingFrontendCalls;
+
+  std::unique_ptr<ProtocolClient> _client;
+  int _nextCommandId;
+  NSMutableDictionary<NSNumber*, void (^)(NSString*, NSError*)>* _commands;
+  NSInteger _nextSubscriptionId;
+  NSMutableDictionary<NSNumber*, NSDictionary*>* _subscriptions;
+  std::map<NSInteger, std::unique_ptr<ProtocolClient>> _connections;
+  NSMutableDictionary<NSNumber*, void (^)(NSString*, NSError*)>*
+      _connectionCallbacks;
+  NSInteger _nextConnectionId;
+}
+
+@synthesize toolboxWebContents = _toolboxWebContents;
 
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner {
-  return [super init];
+  if ((self = [super init])) {
+    _owner = owner;
+    _pendingFrontendCalls = [NSMutableArray array];
+    _commands = [NSMutableDictionary dictionary];
+    _subscriptions = [NSMutableDictionary dictionary];
+    _connectionCallbacks = [NSMutableDictionary dictionary];
+  }
+  return self;
+}
+
+- (void)dealloc {
+  _connections.clear();
+  _client.reset();
+  _bindings = nullptr;
+  _frontendContents.reset();
+}
+
+- (void)setDelegate:(id<ArcWebContentsDevToolsDelegate>)delegate {
+  _delegate = delegate;
+}
+
+- (id)webContents {
+  return _frontend;
+}
+
+- (BOOL)isEqual:(id)other {
+  return self == other;
+}
+
+- (NSUInteger)hash {
+  return reinterpret_cast<NSUInteger>(self);
+}
+
+// The front end is Chrome's bundled DevTools app driven by
+// DevToolsUIBindings; the host embeds its nativeView (docked).
+- (BOOL)arc_openWithPanel:(NSString*)panel {
+  content::WebContents* inspected = _owner.arc_webContents;
+  if (!inspected) {
+    return NO;
+  }
+  if (_frontendContents) {
+    return YES;
+  }
+  Profile* profile = Profile::FromBrowserContext(inspected->GetBrowserContext());
+  std::string url = std::string(kFrontendURL) +
+                    "?remoteBase=" + DevToolsUI::GetRemoteBaseURL().spec() +
+                    "&targetType=tab&can_dock=true";
+  if (panel.length) {
+    url += "&panel=" + base::SysNSStringToUTF8(panel);
+  }
+  _frontendContents = content::WebContents::Create(
+      content::WebContents::CreateParams(profile));
+  _frontendContents->GetController().LoadURL(
+      GURL(url), content::Referrer(), ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
+      std::string());
+  _bindings = DevToolsUIBindings::ForWebContents(_frontendContents.get());
+  if (!_bindings) {
+    _frontendContents.reset();
+    return NO;
+  }
+  _bindings->SetDelegate(new FrontendDelegate(self, inspected));
+  _bindings->AttachTo(content::DevToolsAgentHost::GetOrCreateForTab(inspected));
+  _frontend = [ArcWebContents
+      arc_wrapperForUnownedWebContents:_frontendContents.get()];
+  _frontendLoaded = NO;
+  [self arc_frontendDocked:YES];
+  return YES;
+}
+
+- (void)arc_callFrontend:(NSString*)method argument:(NSString*)argument {
+  std::string name = base::SysNSStringToUTF8(method);
+  std::string arg = argument ? base::SysNSStringToUTF8(argument) : std::string();
+  __weak ArcWebContentsDevTools* weakSelf = self;
+  dispatch_block_t call = ^{
+    ArcWebContentsDevTools* strongSelf = weakSelf;
+    if (!strongSelf || !strongSelf->_bindings) {
+      return;
+    }
+    if (arg.empty()) {
+      strongSelf->_bindings->CallClientMethod("DevToolsAPI", name);
+    } else {
+      strongSelf->_bindings->CallClientMethod("DevToolsAPI", name,
+                                              base::Value(arg));
+    }
+  };
+  if (_frontendLoaded) {
+    call();
+  } else {
+    [_pendingFrontendCalls addObject:call];
+  }
+}
+
+- (void)open {
+  [self arc_openWithPanel:nil];
+}
+
+- (void)openConsoleView {
+  BOOL existed = _frontendContents != nullptr;
+  if ([self arc_openWithPanel:@"console"] && existed) {
+    [self arc_callFrontend:@"showPanel" argument:@"console"];
+  }
+}
+
+- (void)openNetworkView {
+  BOOL existed = _frontendContents != nullptr;
+  if ([self arc_openWithPanel:@"network"] && existed) {
+    [self arc_callFrontend:@"showPanel" argument:@"network"];
+  }
+}
+
+- (void)openInspectView {
+  if ([self arc_openWithPanel:@"elements"]) {
+    [self arc_callFrontend:@"enterInspectElementMode" argument:nil];
+  }
+}
+
+- (void)inspectElementAt:(CGPoint)inspectElementAt {
+  if (![self arc_openWithPanel:@"elements"]) {
+    return;
+  }
+  if (content::WebContents* inspected = _owner.arc_webContents) {
+    content::DevToolsAgentHost::GetOrCreateFor(inspected)->InspectElement(
+        inspected->GetPrimaryMainFrame(), inspectElementAt.x,
+        inspectElementAt.y);
+  }
+}
+
+// TODO(arc-alive): spec-questions.md Q20 (which panel names the app expects).
+- (BOOL)currentPanel:(void (^)(NSString*, NSError*))currentPanel
+               error:(NSError**)error {
+  if (!_frontendContents) {
+    if (error) {
+      *error = DevToolsError(@"DevTools is not open");
+    }
+    return NO;
+  }
+  ArcStubLog(self, _cmd);
+  if (error) {
+    *error = DevToolsError(@"currentPanel is not available");
+  }
+  return NO;
+}
+
+- (void)close {
+  if (!_frontendContents) {
+    return;
+  }
+  [self arc_tearDownFrontend];
+  id<ArcWebContentsDevToolsDelegate> delegate = _delegate;
+  if (!arc::IsShuttingDown() &&
+      [delegate respondsToSelector:@selector(webContentsDevToolsDidClose:)]) {
+    [delegate webContentsDevToolsDidClose:self];
+  }
+}
+
+- (void)arc_tearDownFrontend {
+  [_pendingFrontendCalls removeAllObjects];
+  if (_bindings) {
+    _bindings->Detach();
+    _bindings = nullptr;
+  }
+  _frontendLoaded = NO;
+  _frontend = nil;
+  std::unique_ptr<content::WebContents> contents = std::move(_frontendContents);
+  contents.reset();
+}
+
+- (void)arc_frontendDocked:(BOOL)docked {
+  id<ArcWebContentsDevToolsDelegate> delegate = _delegate;
+  if ([delegate respondsToSelector:@selector(webContentsDevTools:displayAs:)]) {
+    [delegate webContentsDevTools:self
+                        displayAs:docked ? kDisplayDocked : kDisplayUndocked];
+  }
+}
+
+- (void)arc_frontendRequestedClose {
+  // The bindings may be mid-call; tear down from a fresh task.
+  __weak ArcWebContentsDevTools* weakSelf = self;
+  ArcPostToMain(^{
+    [weakSelf close];
+  });
+}
+
+- (void)arc_frontendLoaded {
+  _frontendLoaded = YES;
+  NSArray<dispatch_block_t>* calls = [_pendingFrontendCalls copy];
+  [_pendingFrontendCalls removeAllObjects];
+  for (dispatch_block_t call in calls) {
+    call();
+  }
+}
+
+- (void)arc_frontendNeedsFocus {
+  id<ArcWebContentsDevToolsDelegate> delegate = _delegate;
+  if ([delegate respondsToSelector:@selector(webContentsDevToolsNeedsFocus:)]) {
+    [delegate webContentsDevToolsNeedsFocus:self];
+  }
+}
+
+- (void)arc_inspectModeEnded {
+  id<ArcWebContentsDevToolsDelegate> delegate = _delegate;
+  if ([delegate respondsToSelector:@selector(webContentsDevTools:
+                                            inspectModeDidChange:)]) {
+    [delegate webContentsDevTools:self inspectModeDidChange:kInspectModeNone];
+  }
+}
+
+// Chrome DevTools Protocol client.
+
+- (BOOL)arc_ensureClient {
+  if (!_client) {
+    _client = std::make_unique<ProtocolClient>(self, nil);
+  }
+  return _client->Attach(_owner.arc_webContents);
+}
+
+- (int)arc_sendMethod:(const std::string&)method params:(NSString*)params {
+  base::DictValue command;
+  int command_id = ++_nextCommandId;
+  command.Set("id", command_id);
+  command.Set("method", method);
+  if (params.length) {
+    std::optional<base::Value> parsed =
+        base::JSONReader::Read(base::SysNSStringToUTF8(params),
+                               base::JSON_PARSE_CHROMIUM_EXTENSIONS);
+    if (parsed && parsed->is_dict()) {
+      command.Set("params", std::move(*parsed));
+    }
+  }
+  std::string json;
+  base::JSONWriter::Write(command, &json);
+  return _client->Send(json) ? command_id : 0;
+}
+
+- (BOOL)execute:(id<ArcDevToolsProtocolCommand>)execute
+     completion:(void (^)(NSString*, NSError*))completion
+          error:(NSError**)error {
+  NSString* domain = execute.domain;
+  NSString* name = execute.name;
+  if (!domain.length || !name.length || ![self arc_ensureClient]) {
+    if (error) {
+      *error = DevToolsError(@"cannot send DevTools protocol command");
+    }
+    return NO;
+  }
+  int command_id =
+      [self arc_sendMethod:ToUTF8(domain) + "." + ToUTF8(name)
+                    params:execute.params];
+  if (!command_id) {
+    if (error) {
+      *error = DevToolsError(@"cannot send DevTools protocol command");
+    }
+    return NO;
+  }
+  void (^callback)(NSString*, NSError*) = [completion copy];
+  if (!callback) {
+    callback = ^(NSString*, NSError*) {
+    };
+  }
+  _commands[@(command_id)] = callback;
+  return YES;
+}
+
+- (id)subscribe:(id<ArcDevToolsProtocolEvent>)subscribe
+       autoEnable:(BOOL)autoEnable
+     notification:(void (^)(NSNumber*, NSString*, NSError*))notification {
+  NSString* domain = subscribe.domain;
+  NSString* name = subscribe.name;
+  if (!domain.length || !name.length || ![self arc_ensureClient]) {
+    return nil;
+  }
+  if (autoEnable) {
+    [self arc_sendMethod:ToUTF8(domain) + ".enable" params:nil];
+  }
+  void (^block)(NSNumber*, NSString*, NSError*) = [notification copy];
+  if (!block) {
+    block = ^(NSNumber*, NSString*, NSError*) {
+    };
+  }
+  NSNumber* subscription = @(++_nextSubscriptionId);
+  _subscriptions[subscription] = @{
+    @"method" : [NSString stringWithFormat:@"%@.%@", domain, name],
+    @"block" : block,
+  };
+  return subscription;
+}
+
+- (BOOL)unsubscribe:(id)unsubscribe {
+  if (![unsubscribe isKindOfClass:[NSNumber class]] ||
+      !_subscriptions[unsubscribe]) {
+    return NO;
+  }
+  [_subscriptions removeObjectForKey:unsubscribe];
+  return YES;
+}
+
+- (id)openProtocolConnection:(void (^)(NSString*, NSError*))protocolConnection
+                       error:(NSError**)error {
+  NSNumber* connection = @(++_nextConnectionId);
+  auto client = std::make_unique<ProtocolClient>(self, connection);
+  if (!client->Attach(_owner.arc_webContents)) {
+    if (error) {
+      *error = DevToolsError(@"cannot attach to the page");
+    }
+    return nil;
+  }
+  _connections[connection.integerValue] = std::move(client);
+  _connectionCallbacks[connection] = [protocolConnection copy];
+  return connection;
+}
+
+- (BOOL)sendProtocolMessage:(id)protocolMessage
+               connectionID:(id)connectionID
+                      error:(NSError**)error {
+  auto it = [connectionID isKindOfClass:[NSNumber class]]
+                ? _connections.find([connectionID integerValue])
+                : _connections.end();
+  if (it == _connections.end() || ![protocolMessage isKindOfClass:[NSString class]] ||
+      !it->second->Send(base::SysNSStringToUTF8(protocolMessage))) {
+    if (error) {
+      *error = DevToolsError(@"no such DevTools protocol connection");
+    }
+    return NO;
+  }
+  return YES;
+}
+
+- (void)closeProtocolConnection:(id)protocolConnection {
+  if (![protocolConnection isKindOfClass:[NSNumber class]]) {
+    return;
+  }
+  _connections.erase([protocolConnection integerValue]);
+  [_connectionCallbacks removeObjectForKey:protocolConnection];
+}
+
+- (void)arc_dispatchProtocolMessage:(NSString*)message
+                         connection:(NSNumber*)connection {
+  if (connection) {
+    void (^callback)(NSString*, NSError*) = _connectionCallbacks[connection];
+    if (callback) {
+      callback(message, nil);
+    }
+    return;
+  }
+  std::optional<base::Value> parsed =
+      base::JSONReader::Read(base::SysNSStringToUTF8(message),
+                             base::JSON_PARSE_CHROMIUM_EXTENSIONS);
+  if (!parsed || !parsed->is_dict()) {
+    return;
+  }
+  const base::DictValue& dict = parsed->GetDict();
+  if (std::optional<int> command_id = dict.FindInt("id")) {
+    void (^completion)(NSString*, NSError*) = _commands[@(*command_id)];
+    if (!completion) {
+      return;
+    }
+    [_commands removeObjectForKey:@(*command_id)];
+    if (const base::DictValue* failure = dict.FindDict("error")) {
+      const std::string* text = failure->FindString("message");
+      completion(nil, DevToolsError(text ? base::SysUTF8ToNSString(*text)
+                                         : @"DevTools protocol error"));
+      return;
+    }
+    std::string result = "{}";
+    if (const base::Value* value = dict.Find("result")) {
+      base::JSONWriter::Write(*value, &result);
+    }
+    completion(base::SysUTF8ToNSString(result), nil);
+    return;
+  }
+  const std::string* method = dict.FindString("method");
+  if (!method) {
+    return;
+  }
+  NSString* methodName = base::SysUTF8ToNSString(*method);
+  std::string params = "{}";
+  if (const base::Value* value = dict.Find("params")) {
+    base::JSONWriter::Write(*value, &params);
+  }
+  NSString* paramsJSON = base::SysUTF8ToNSString(params);
+  for (NSNumber* subscription in [_subscriptions.allKeys copy]) {
+    NSDictionary* entry = _subscriptions[subscription];
+    if ([entry[@"method"] isEqualToString:methodName]) {
+      void (^block)(NSNumber*, NSString*, NSError*) = entry[@"block"];
+      block(subscription, paramsJSON, nil);
+    }
+  }
 }
 
 #include "arc/gen/stubs/ArcWebContentsDevTools.inc"

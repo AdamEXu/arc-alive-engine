@@ -2,10 +2,19 @@
 
 #include <memory>
 
+#import "arc/core/arc_br_cookies.h"
+#import "arc/core/arc_br_favicons.h"
+#import "arc/core/arc_br_profiles.h"
+#import "arc/core/arc_br_site_settings.h"
 #import "arc/core/arc_engine.h"
+#import "arc/core/arc_autocomplete.h"
+#import "arc/core/arc_dh_metrics.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#import "arc/core/arc_web_contents_internal.h"
 #include "base/memory/raw_ptr.h"
+#include "base/scoped_observation.h"
+#include "chrome/browser/profiles/profile_observer.h"
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
@@ -13,6 +22,10 @@
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "content/public/browser/web_contents.h"
+
+@interface ArcBrowserContext ()
+- (void)arc_profileWillBeDestroyed;
+@end
 
 namespace {
 
@@ -22,8 +35,25 @@ NSMapTable<NSValue*, ArcBrowserContext*>* ContextRegistry() {
   return registry;
 }
 
+class ProfileLifetimeObserver : public ProfileObserver {
+ public:
+  ProfileLifetimeObserver(Profile* profile, ArcBrowserContext* owner)
+      : owner_(owner) {
+    observation_.Observe(profile);
+  }
+
+  void OnProfileWillBeDestroyed(Profile* profile) override {
+    observation_.Reset();
+    [owner_ arc_profileWillBeDestroyed];
+  }
+
+ private:
+  __weak ArcBrowserContext* owner_;
+  base::ScopedObservation<Profile, ProfileObserver> observation_{this};
+};
+
 ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
-  if (!g_browser_process || !g_browser_process->profile_manager()) {
+  if (!profile || !g_browser_process || !g_browser_process->profile_manager()) {
     return nullptr;
   }
   return g_browser_process->profile_manager()
@@ -82,9 +112,11 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
 @end
 
 @implementation ArcBrowserContext {
-  // Profiles are owned by ProfileManager and outlive their wrapper's use.
-  // TODO(arc-alive): drop the wrapper when a profile is destroyed.
+  // Cleared when ProfileManager destroys the profile; the wrapper then stays
+  // messageable but inert.
   raw_ptr<Profile> _profile;
+  std::unique_ptr<ProfileLifetimeObserver> _lifetimeObserver;
+  NSUInteger _hash;
   __weak id<ArcBrowserContextDelegate> _delegate;
 }
 
@@ -104,6 +136,7 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
   NSValue* key = [NSValue valueWithPointer:profile];
   ArcBrowserContext* context = [ContextRegistry() objectForKey:key];
   if (!context) {
+    arc::ObserveProfileAttributes();
     context = [[ArcBrowserContext alloc] initArcWithProfile:profile];
     [ContextRegistry() setObject:context forKey:key];
   }
@@ -117,8 +150,22 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
         initArcWithDirectoryBasename:base::SysUTF8ToNSString(
                                           profile->GetBaseName().value())
                           isIncognito:profile->IsOffTheRecord()];
+    _lifetimeObserver = std::make_unique<ProfileLifetimeObserver>(profile, self);
+    _hash = reinterpret_cast<NSUInteger>(profile);
   }
   return self;
+}
+
+- (void)arc_profileWillBeDestroyed {
+  Profile* profile = _profile.get();
+  [ContextRegistry() removeObjectForKey:[NSValue valueWithPointer:profile]];
+  _profile = nullptr;
+  _lifetimeObserver.reset();
+  id<ArcBrowserContextDelegate> delegate = _delegate;
+  if (!arc::IsShuttingDown() &&
+      [delegate respondsToSelector:@selector(didDestroy:)]) {
+    [delegate didDestroy:self];
+  }
 }
 
 - (Profile*)arc_profile {
@@ -168,7 +215,7 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
 
 - (ArcMetrics*)metrics {
   if (!_metrics) {
-    _metrics = [[ArcMetrics alloc] init];
+    _metrics = [[ArcMetrics alloc] initArcWithContext:self];
   }
   return _metrics;
 }
@@ -211,32 +258,99 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
   return [self arc_createWebContents:webContents browser:nil];
 }
 
+- (ArcBrowserContextAutocomplete*)createAutocompleteControllerWithProviders:
+    (NSUInteger)providers {
+  return arc::ContextCreateAutocompleteController(self, providers);
+}
+
 - (ArcWebContents*)arc_createWebContents:(ArcWebContentsConfiguration*)config
                                  browser:(ArcBrowser*)browser {
+  if (!_profile) {
+    return nil;
+  }
   content::WebContents::CreateParams params(_profile.get());
   params.initially_hidden = config ? config.initiallyHidden : YES;
-  // TODO(arc-alive): web contents area. The remaining configuration flags
-  // (foreground, untracked, autoplay, context menus, transparency, muting,
-  // forced view size) are not applied yet.
   std::unique_ptr<content::WebContents> contents =
       content::WebContents::Create(params);
-  return [[ArcWebContents alloc] initArcWithWebContents:std::move(contents)
-                                                 context:self
-                                                 browser:browser];
+  ArcWebContents* webContents =
+      [[ArcWebContents alloc] initArcWithWebContents:std::move(contents)
+                                             context:self
+                                             browser:browser];
+  [webContents arc_applyConfiguration:config];
+  return webContents;
 }
 
 - (BOOL)isEqual:(id)other {
   if (self == other) {
     return YES;
   }
-  if (![other isKindOfClass:[ArcBrowserContext class]]) {
+  if (![other isKindOfClass:[ArcBrowserContext class]] || !_profile) {
     return NO;
   }
   return ((ArcBrowserContext*)other).arc_profile == _profile.get();
 }
 
+- (void)getAllCookies:(void (^)(NSArray*))allCookies {
+  arc::GetCookies(_profile.get(), nil, allCookies);
+}
+
+- (void)getAllCookies:(id)allCookies completion:(void (^)(NSArray*))completion {
+  arc::GetCookies(_profile.get(), allCookies, completion);
+}
+
+- (void)deleteAllCookies:(void (^)(NSUInteger))allCookies {
+  arc::DeleteAllCookies(_profile.get(), allCookies);
+}
+
+- (void)favicon:(id)favicon completion:(void (^)(NSImage*))completion {
+  arc::GetFavicon(_profile.get(), favicon, completion);
+}
+
+- (void)favicon:(id)favicon
+         iconTypes:(NSInteger)iconTypes
+      sizeInPixels:(NSInteger)pixels
+    fallbackToHost:(BOOL)host
+        completion:(void (^)(NSImage*))completion {
+  arc::GetSizedFavicon(_profile.get(), favicon, iconTypes, pixels, host,
+                       completion);
+}
+
+- (void)faviconTempFileForPage:(id)page
+                     iconTypes:(NSInteger)iconTypes
+                  sizeInPixels:(NSInteger)pixels
+                fallbackToHost:(BOOL)host
+                    completion:(void (^)(NSURL*))completion {
+  arc::GetFaviconTempFile(_profile.get(), page, iconTypes, pixels, host,
+                          completion);
+}
+
+- (void)setFaviconData:(id)faviconData
+               forPage:(id)page
+               iconURL:(id)iconURL
+              iconType:(NSInteger)iconType
+            completion:(void (^)(BOOL))completion {
+  arc::SetFaviconData(_profile.get(), faviconData, page, iconURL, iconType,
+                      completion);
+}
+
+- (id)getContentSettingForOrigin:(id)origin
+          withContentSettingType:(NSUInteger)contentSettingType {
+  return arc::GetContentSetting(_profile.get(), origin, contentSettingType);
+}
+
+- (id)getChangedContentSettingsForOrigin:(id)origin {
+  return arc::GetChangedContentSettings(_profile.get(), origin);
+}
+
+- (void)setContentSettingsForOrigin:(id)origin
+            withContentSettingTypes:(id)contentSettingTypes
+                    withSiteSetting:(NSUInteger)siteSetting {
+  arc::SetContentSettings(_profile.get(), origin, contentSettingTypes,
+                          siteSetting);
+}
+
 - (NSUInteger)hash {
-  return reinterpret_cast<NSUInteger>(_profile.get());
+  return _hash;
 }
 
 #include "arc/gen/stubs/ArcBrowserContext.inc"
