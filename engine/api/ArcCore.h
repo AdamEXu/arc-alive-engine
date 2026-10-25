@@ -516,7 +516,7 @@ ARC_EXPORT
 - (void)setCookie:(id)cookie withCookie:(ArcCookie *)cookie_;
 - (void)setDelegate:(id<ArcBrowserDelegate>)delegate;
 - (void)setWindow:(NSWindow *)window;
-- (void)showExtensionContextMenu:(id)extensionContextMenu;
+- (void)showExtensionContextMenu:(NSString *)extensionContextMenu;
 - (void)takeOwnershipOfWebContents:(ArcWebContents *)webContents;
 - (void)toggleJavaScriptFromAppleEventsAllowed;
 - (void)triggerExtensionOmniboxInput:(id)triggerExtensionOmniboxInput inputText:(id)inputText disposition:(NSInteger)disposition;
@@ -1405,7 +1405,7 @@ ARC_EXPORT
 - (void)deleteByTimeRangeStart:(id)timeRangeStart end:(id)end completion:(id)completion;
 - (void)deleteByURL:(id)uRL endTime:(id)endTime completion:(id)completion;
 - (void)deleteUrlsFromHistory:(id)history completion:(void (^)(NSInteger))completion;
-- (void)expireHistory:(id)expireHistory completion:(void (^)(NSInteger))completion;
+- (void)expireHistory:(NSSet<NSURL *> *)expireHistory completion:(void (^)(NSInteger))completion;
 - (void)expireHistoryBetween:(id)expireHistoryBetween forBeginTime:(id)beginTime forEndTime:(id)endTime completion:(id)completion;
 - (void)getLocalCacheGUID:(id)localCacheGUID;
 - (void)getTopSitesFromHistory:(void (^)(NSArray *))history;
@@ -1516,7 +1516,7 @@ ARC_EXPORT
 @interface ArcBrowserContextDownloads : NSObject
 @property (nonatomic, weak) ArcBrowserContext *owner;
 - (void)setDelegate:(id<ArcBrowserContextDownloadsDelegate>)delegate;
-- (void)startDownload:(id)download error:(NSError * *)error;
+- (void)startDownload:(NSURL *)download error:(NSError * *)error;
 @end
 
 // Area: Downloads

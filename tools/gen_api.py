@@ -8,9 +8,10 @@ Outputs (all under engine/):
   gen/exported_classes.txt      class list used by the exports check
 
 A class is hand-written when some engine/core/*.mm file contains
-`@implementation <Class>` (no category). Selectors defined in that block are
-taken from the source; every other declared selector is stubbed in the .inc,
-which the hand-written @implementation must #include.
+`@implementation <Class>` (no category). Selectors defined in that block and in
+any `@implementation <Class> (<Category>)` block are taken from the source;
+every other declared selector is stubbed in the .inc, which the hand-written
+@implementation must #include.
 """
 import os
 import re
@@ -247,13 +248,15 @@ def stub_body(c, m):
 def scan_manual(core_dir):
     manual = {}
     synthesized = {}
+    categories = {}
     for fn in sorted(os.listdir(core_dir)):
         if not fn.endswith('.mm'):
             continue
         text = open(os.path.join(core_dir, fn)).read()
-        for m in re.finditer(r'^@implementation (\w+)\s*(?:\{|$)(.*?)^@end', text, re.M | re.S):
+        for m in re.finditer(r'^@implementation (\w+)\s*(\(\w+\))?\s*(?:\{|$)(.*?)^@end', text, re.M | re.S):
             cls = m.group(1)
-            body = m.group(2)
+            is_category = m.group(2) is not None
+            body = m.group(3)
             sels = set()
             for dm in re.finditer(r'^([-+])\s*\(([^{;]*?)\{', body, re.M | re.S):
                 head = dm.group(2)
@@ -264,8 +267,15 @@ def scan_manual(core_dir):
                 else:
                     sel = re.sub(r'^.*?\)\s*', '', head).strip()
                 sels.add((dm.group(1), sel))
+            if is_category:
+                categories.setdefault(cls, set()).update(sels)
+                continue
             manual[cls] = (fn, sels)
             synthesized[cls] = set(re.findall(r'^@synthesize (\w+)', body, re.M))
+    for cls, sels in categories.items():
+        if cls not in manual:
+            raise SystemExit('category of %s without a hand-written @implementation' % cls)
+        manual[cls][1].update(sels)
     return manual, synthesized
 
 
