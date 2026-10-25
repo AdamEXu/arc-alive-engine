@@ -6,6 +6,7 @@
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#include "base/auto_reset.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
@@ -119,7 +120,13 @@ class AutocompleteSession : public AutocompleteController::Observer,
     }
     completion_ = [completion copy];
     ++generation_;
-    controller_->Start(input);
+    {
+      base::AutoReset<bool> starting(&starting_, true);
+      controller_->Start(input);
+    }
+    // runtime-observations.md 10.18: the first result is delivered before
+    // autocomplete:... returns; later updates arrive asynchronously.
+    DeliverSynchronously();
   }
 
   void DeleteMatch(const AutocompleteMatch& match) {
@@ -132,7 +139,7 @@ class AutocompleteSession : public AutocompleteController::Observer,
   void OnResultChanged(AutocompleteController* controller,
                        bool default_match_changed) override {
     void (^completion)(ArcAutocompleteResult*, BOOL) = completion_;
-    if (!completion || arc::IsShuttingDown()) {
+    if (starting_ || !completion || arc::IsShuttingDown()) {
       return;
     }
     ArcAutocompleteResult* result = ConvertResult(controller);
@@ -142,7 +149,8 @@ class AutocompleteSession : public AutocompleteController::Observer,
     }
     uint64_t generation = generation_;
     base::WeakPtr<AutocompleteSession> weak = weak_factory_.GetWeakPtr();
-    // OnResultChanged runs inside Start(); the completion must not.
+    // Posted so that a new query started from the completion does not
+    // re-enter the controller while it notifies its observers.
     ArcPostCompletion(completion, ^{
       if (weak && weak->generation_ == generation && !arc::IsShuttingDown()) {
         completion(result, done);
@@ -154,6 +162,18 @@ class AutocompleteSession : public AutocompleteController::Observer,
   void OnProfileWillBeDestroyed(Profile* profile) override { Reset(); }
 
  private:
+  void DeliverSynchronously() {
+    void (^completion)(ArcAutocompleteResult*, BOOL) = completion_;
+    if (!completion || !controller_ || arc::IsShuttingDown()) {
+      return;
+    }
+    BOOL done = controller_->done();
+    if (done) {
+      completion_ = nil;
+    }
+    completion(ConvertResult(controller_.get()), done);
+  }
+
   void Reset() {
     completion_ = nil;
     if (controller_) {
@@ -168,6 +188,7 @@ class AutocompleteSession : public AutocompleteController::Observer,
   base::ScopedObservation<Profile, ProfileObserver> profile_observation_{this};
   void (^completion_)(ArcAutocompleteResult*, BOOL);
   uint64_t generation_ = 0;
+  bool starting_ = false;
   base::WeakPtrFactory<AutocompleteSession> weak_factory_{this};
 };
 
@@ -238,8 +259,6 @@ BOOL BrowserAutocomplete(ArcBrowser* browser,
   NSString* query = [text isKindOfClass:[NSString class]] ? text : @"";
   NSString* keywordText =
       [keyword isKindOfClass:[NSString class]] ? keyword : @"";
-  // TODO(arc-alive): spec-questions.md Q40 (the BOOL is taken to mean "done";
-  // it is YES exactly once per query unless a newer query supersedes it).
   session->Start(query, cursorPosition, preventInlineAutocomplete, startFresh,
                  keywordText, completion);
   return YES;
@@ -260,9 +279,8 @@ ArcBrowserContextAutocomplete* ContextCreateAutocompleteController(
   if (!profile) {
     return nil;
   }
-  // TODO(arc-alive): spec-questions.md Q41 (provider bits are taken to be
-  // Chromium's AutocompleteProvider::Type values; 0 selects the omnibox
-  // default set).
+  // runtime-observations.md 10.18: Chromium AutocompleteProvider::Type bits,
+  // 0 for the omnibox defaults.
   int provider_types = providers
                            ? static_cast<int>(providers)
                            : AutocompleteClassifier::DefaultOmniboxProviders();
