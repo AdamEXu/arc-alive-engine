@@ -21,6 +21,8 @@
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
+#include "chrome/browser/search_engines/template_url_service_factory.h"
+#include "components/search_engines/template_url_service.h"
 #include "content/public/browser/web_contents.h"
 
 @interface ArcBrowserContext ()
@@ -156,6 +158,12 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
                           isIncognito:profile->IsOffTheRecord()];
     _lifetimeObserver = std::make_unique<ProfileLifetimeObserver>(profile, self);
     _hash = reinterpret_cast<NSUInteger>(profile);
+    // The app lists search engines right after looking up a context; start
+    // reading the keyword data now so that the list is complete by then.
+    if (TemplateURLService* service =
+            TemplateURLServiceFactory::GetForProfile(profile)) {
+      service->Load();
+    }
   }
   return self;
 }

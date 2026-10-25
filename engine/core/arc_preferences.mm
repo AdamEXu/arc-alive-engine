@@ -209,13 +209,7 @@ class PreferencesBridge : public TemplateURLServiceObserver {
     _observers = [NSHashTable weakObjectsHashTable];
   }
   [_observers addObject:observer];
-  Profile* profile = [self arc_profile];
-  if (!profile) {
-    return;
-  }
-  if (!_bridge) {
-    _bridge = std::make_unique<PreferencesBridge>(profile, self);
-  }
+  [self arc_ensureBridge];
   // A loaded service sends no change notification of its own; the app expects
   // the search engine list soon after registering (runtime-observations.md
   // 7.3).
@@ -225,6 +219,15 @@ class PreferencesBridge : public TemplateURLServiceObserver {
     ArcPostToMain(^{
       [weakSelf arc_searchEnginesChanged];
     });
+  }
+}
+
+// The bridge starts the keyword data load and reports its end as
+// browserContextPreferencesDidUpdateSearchEngines:.
+- (void)arc_ensureBridge {
+  Profile* profile = [self arc_profile];
+  if (profile && !_bridge) {
+    _bridge = std::make_unique<PreferencesBridge>(profile, self);
   }
 }
 
@@ -399,11 +402,17 @@ class PreferencesBridge : public TemplateURLServiceObserver {
       base::SysNSStringToUTF16(engine.keyword));
 }
 
+// Before the keyword data is loaded this lists only the engines known from
+// prefs; observers hear browserContextPreferencesDidUpdateSearchEngines: once
+// the load ends (integration report 002, profile C).
 - (NSArray<ArcSearchEngine*>*)getSearchEngines {
   NSMutableArray<ArcSearchEngine*>* engines = [NSMutableArray array];
   TemplateURLService* service = [self arc_templateURLService];
   if (!service) {
-    return engines;
+    return @[];
+  }
+  if (!service->loaded()) {
+    [self arc_ensureBridge];
   }
   for (TemplateURL* templateURL : service->GetTemplateURLs()) {
     if (templateURL->type() == TemplateURL::NORMAL) {
@@ -413,7 +422,7 @@ class PreferencesBridge : public TemplateURLServiceObserver {
                                                         ->search_terms_data()]];
     }
   }
-  return engines;
+  return [engines copy];
 }
 
 - (ArcSearchEngine*)getDefaultSearchEngine {
