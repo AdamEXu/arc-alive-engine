@@ -1,0 +1,40 @@
+diff --git a/third_party/crashpad/crashpad/client/annotation.cc b/third_party/crashpad/crashpad/client/annotation.cc
+index 59dc15da4a..d4e05f18a4 100644
+--- a/third_party/crashpad/crashpad/client/annotation.cc
++++ b/third_party/crashpad/crashpad/client/annotation.cc
+@@ -14,6 +14,7 @@
+ 
+ #include "client/annotation.h"
+ 
++#include <atomic>
+ #include <type_traits>
+ 
+ #include "base/check_op.h"
+@@ -28,12 +29,27 @@ static_assert(std::is_standard_layout<Annotation>::value,
+ constexpr size_t Annotation::kNameMaxLength;
+ constexpr size_t Annotation::kValueMaxSize;
+ 
++namespace {
++
++// arc-alive: lets the embedding engine see every value set, empty ones
++// included; Clear() does not pass through SetSize().
++std::atomic<void (*)(const Annotation*)> g_set_observer{nullptr};
++
++}  // namespace
++
++void SetAnnotationSetObserver(void (*observer)(const Annotation*)) {
++  g_set_observer.store(observer, std::memory_order_release);
++}
++
+ void Annotation::SetSize(ValueSizeType size) {
+   DCHECK_LT(size, kValueMaxSize);
+   size_ = size;
+   // Use Register() instead of Get() in case the calling module has not
+   // explicitly initialized the annotation list, to avoid crashing.
+   AnnotationList::Register()->Add(this);
++  if (auto* observer = g_set_observer.load(std::memory_order_acquire)) {
++    observer(this);
++  }
+ }
+ 
+ void Annotation::Clear() {

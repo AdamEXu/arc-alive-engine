@@ -5,6 +5,7 @@
 #include <sys/sysctl.h>
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cmath>
 #include <optional>
@@ -18,6 +19,7 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #include "base/apple/scoped_cftyperef.h"
+#include "base/auto_reset.h"
 #include "base/command_line.h"
 #include "base/cpu.h"
 #include "base/files/file_path.h"
@@ -31,7 +33,9 @@
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
+#include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
@@ -184,7 +188,7 @@ BatterySaverObserver& GetBatterySaverObserver() {
 // with the memory getters nil; values are integers, percent of one core x 100
 // averaged over the interval, every process kind 0 rather than nil. Memory
 // footprints come in separate deliveries at Chromium's Poisson-distributed
-// memory log delay, one per process and then the totals, with the CPU getters
+// memory log delay, batched per DeliverMemorySamples, with the CPU getters
 // nil. --arc-alive-histogram-interval and --arc-alive-memory-sample-delay
 // (seconds) shorten both for tests. Per-process CPU readings run on a
 // background sequence (not BEST_EFFORT: those tasks are held back until
@@ -476,7 +480,6 @@ void SampleHistograms() {
   if (arc::IsShuttingDown()) {
     return;
   }
-  arc::EmitChangedCrashKeys();
   bool visible = BrowserIsVisible();
   UsageScenario scenario = g_histogram_samples_delegate
                                ? CurrentScenario(visible)
@@ -502,22 +505,37 @@ NSNumber* MemoryMb(uint64_t kb) {
   return @(static_cast<int64_t>(kb / 1024));
 }
 
+constexpr base::TimeDelta kMemoryTotalsDelay = base::Seconds(5);
+
+void SendMemoryDelivery(bool visible, NSDictionary<NSString*, NSNumber*>* values) {
+  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
+  if (arc::IsShuttingDown() || !values.count ||
+      ![delegate respondsToSelector:@selector
+                 (periodicHistogramSamplesAvailable:)]) {
+    return;
+  }
+  [delegate periodicHistogramSamplesAvailable:[[ArcHistogramSamples alloc]
+                                                  initArcWithValues:values
+                                                   browserIsVisible:visible]];
+}
+
+// Per-process samples are batched with at most one value per field, a new
+// delivery starting when a field repeats; the last batch goes out with the
+// totals about 5 s later (runtime-observations.md 13.2). Audio service, AI
+// service and swap stay nil, as on stock.
 void DeliverMemorySamples(
     bool visible,
     std::set<base::ProcessId> extension_pids,
     memory_instrumentation::mojom::RequestOutcome outcome,
     std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
-  id<ArcHistogramSamplesDelegate> delegate = g_histogram_samples_delegate;
-  if (!dump || arc::IsShuttingDown() ||
-      ![delegate respondsToSelector:@selector
-                 (periodicHistogramSamplesAvailable:)]) {
+  if (!dump || arc::IsShuttingDown() || !g_histogram_samples_delegate) {
     return;
   }
   using memory_instrumentation::mojom::ProcessType;
   uint64_t total = 0, renderers = 0, shared = 0, resident = 0, gpu_mapped = 0,
            tiles = 0;
   bool has_gpu_mapped = false, has_tiles = false;
-  NSMutableArray<NSDictionary<NSString*, NSNumber*>*>* deliveries =
+  NSMutableArray<NSMutableDictionary<NSString*, NSNumber*>*>* batches =
       [NSMutableArray array];
   for (const auto& process : dump->process_dumps()) {
     const auto& os = process.os_dump();
@@ -552,38 +570,50 @@ void DeliverMemorySamples(
         break;
       case ProcessType::UTILITY: {
         const std::string service = process.service_name().value_or("");
-        key = service == "network.mojom.NetworkService"
-                  ? @"networkServiceMemoryFootprintMb"
-              : service == "audio.mojom.AudioService"
-                  ? @"audioServiceMemoryFootprintMb"
-                  : @"utilityMemoryFootprintMb";
+        if (service == "network.mojom.NetworkService") {
+          key = @"networkServiceMemoryFootprintMb";
+        } else if (service != "audio.mojom.AudioService") {
+          key = @"utilityMemoryFootprintMb";
+        }
         break;
       }
       default:
         break;
     }
-    if (key) {
-      [deliveries addObject:@{key : MemoryMb(os.private_footprint_kb)}];
+    if (!key) {
+      continue;
     }
+    NSMutableDictionary<NSString*, NSNumber*>* batch = batches.lastObject;
+    if (!batch || batch[key]) {
+      batch = [NSMutableDictionary dictionary];
+      [batches addObject:batch];
+    }
+    batch[key] = MemoryMb(os.private_footprint_kb);
   }
-  NSMutableDictionary<NSString*, NSNumber*>* totals = [@{
-    @"totalMemoryFootprintMb" : MemoryMb(total),
-    @"totalRendererMemoryFootprintMb" : MemoryMb(renderers),
-    @"totalSharedMemoryFootprintMb" : MemoryMb(shared),
-    @"totalResidentSetMb" : MemoryMb(resident),
-  } mutableCopy];
+  NSMutableDictionary<NSString*, NSNumber*>* last =
+      batches.count > 1 ? batches.lastObject : [NSMutableDictionary dictionary];
+  if (batches.count > 1) {
+    [batches removeLastObject];
+  }
+  last[@"totalMemoryFootprintMb"] = MemoryMb(total);
+  last[@"totalRendererMemoryFootprintMb"] = MemoryMb(renderers);
+  last[@"totalSharedMemoryFootprintMb"] = MemoryMb(shared);
+  last[@"totalResidentSetMb"] = MemoryMb(resident);
   if (has_gpu_mapped) {
-    totals[@"totalGpuMappedMemoryMb"] = @(gpu_mapped / (1024 * 1024));
+    last[@"totalGpuMappedMemoryMb"] = @(gpu_mapped / (1024 * 1024));
   }
   if (has_tiles) {
-    totals[@"totalTileMemoryMb"] = @(tiles / (1024 * 1024));
+    last[@"totalTileMemoryMb"] = @(tiles / (1024 * 1024));
   }
-  [deliveries addObject:totals];
-  for (NSDictionary<NSString*, NSNumber*>* values in deliveries) {
-    [delegate periodicHistogramSamplesAvailable:[[ArcHistogramSamples alloc]
-                                                    initArcWithValues:values
-                                                     browserIsVisible:visible]];
+  for (NSDictionary<NSString*, NSNumber*>* batch in batches) {
+    SendMemoryDelivery(visible, batch);
   }
+  NSDictionary<NSString*, NSNumber*>* trailing = [last copy];
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE, base::BindOnce(^{
+        SendMemoryDelivery(visible, trailing);
+      }),
+      kMemoryTotalsDelay);
 }
 
 void ScheduleMemorySamples();
@@ -902,59 +932,89 @@ void SetHistogramSamplesDelegate(id<ArcHistogramSamplesDelegate> delegate) {
   g_histogram_samples_delegate = delegate;
 }
 
-// Chromium sets its crash keys in Crashpad's annotation list without a
-// notification, so the list is read at startup, after committed main-frame
-// navigations and with each CPU sample. Only changes after the observer
-// registered are sent, each once (runtime-observations.md 12.7, Q109).
-// Crashpad cannot tell an empty value from a cleared key, so neither is sent.
-void ScanCrashKeys(bool emit) {
-  crashpad::AnnotationList* list = crashpad::AnnotationList::Get();
-  if (!list || IsShuttingDown()) {
+}  // namespace arc
+
+namespace {
+
+// Crash keys are observed at the set call (chromium-patches/0078), so empty
+// values arrive and scoped keys are seen even though their scope clears them
+// again; clears never reach Annotation::SetSize. Only changes are posted, each
+// once (runtime-observations.md 12.7, 13.2).
+base::Lock& CrashKeyLock() {
+  static base::NoDestructor<base::Lock> lock;
+  return *lock;
+}
+
+std::map<std::string, std::string>& LastCrashKeyValues() {
+  static base::NoDestructor<std::map<std::string, std::string>> values;
+  return *values;
+}
+
+scoped_refptr<base::SingleThreadTaskRunner>& CrashKeyMainRunner() {
+  static base::NoDestructor<scoped_refptr<base::SingleThreadTaskRunner>> runner;
+  return *runner;
+}
+
+thread_local bool g_in_crash_key_hook = false;
+std::atomic<bool> g_crash_keys_observed{false};
+
+void DeliverCrashKey(std::string name, std::string value) {
+  id<ArcCrashKeysObserver> observer = g_crash_keys_observer;
+  if (arc::IsShuttingDown() ||
+      ![observer respondsToSelector:@selector(onCrashKeyEmitted:value:)]) {
     return;
   }
-  id<ArcCrashKeysObserver> observer = g_crash_keys_observer;
-  emit = emit &&
-         [observer respondsToSelector:@selector(onCrashKeyEmitted:value:)];
-  static base::NoDestructor<std::map<std::string, std::string>> seen;
-  NSMutableArray<NSArray<NSString*>*>* changed = [NSMutableArray array];
-  for (const crashpad::Annotation* annotation : *list) {
-    if (annotation->type() != crashpad::Annotation::Type::kString ||
-        !annotation->is_set() || !annotation->name()) {
-      continue;
-    }
-    std::string name(annotation->name());
-    // SAFETY: a set string annotation holds size() bytes at value().
-    std::string value(UNSAFE_BUFFERS(
-        std::string(static_cast<const char*>(annotation->value()),
-                    annotation->size())));
-    auto [it, inserted] = seen->try_emplace(name, value);
+  NSString* key = base::SysUTF8ToNSString(name);
+  NSString* text = base::SysUTF8ToNSString(value);
+  if (key.length && text) {
+    [observer onCrashKeyEmitted:key value:text];
+  }
+}
+
+void OnAnnotationSet(const crashpad::Annotation* annotation) {
+  if (g_in_crash_key_hook ||
+      annotation->type() != crashpad::Annotation::Type::kString ||
+      !annotation->name()) {
+    return;
+  }
+  base::AutoReset<bool> guard(&g_in_crash_key_hook, true);
+  std::string name(annotation->name());
+  // SAFETY: a string annotation holds size() bytes at value().
+  std::string value(UNSAFE_BUFFERS(std::string(
+      static_cast<const char*>(annotation->value()), annotation->size())));
+  scoped_refptr<base::SingleThreadTaskRunner> runner;
+  {
+    base::AutoLock lock(CrashKeyLock());
+    auto [it, inserted] = LastCrashKeyValues().try_emplace(name, value);
     if (!inserted && it->second == value) {
-      continue;
+      return;
     }
     it->second = value;
-    NSString* key = base::SysUTF8ToNSString(name);
-    NSString* text = base::SysUTF8ToNSString(value);
-    if (emit && key && text) {
-      [changed addObject:@[ key, text ]];
-    }
+    runner = CrashKeyMainRunner();
   }
-  for (NSArray<NSString*>* entry in changed) {
-    [observer onCrashKeyEmitted:entry[0] value:entry[1]];
+  if (runner && g_crash_keys_observed.load(std::memory_order_relaxed)) {
+    runner->PostTask(FROM_HERE, base::BindOnce(&DeliverCrashKey,
+                                               std::move(name),
+                                               std::move(value)));
   }
 }
 
-void EmitChangedCrashKeys() {
-  ScanCrashKeys(true);
-}
+}  // namespace
+
+namespace crashpad {
+// chromium-patches/0078-crashpad-annotation-set-observer.patch
+void SetAnnotationSetObserver(void (*observer)(const Annotation*));
+}  // namespace crashpad
+
+namespace arc {
 
 void SetCrashKeysObserver(id<ArcCrashKeysObserver> observer) {
-  ScanCrashKeys(false);
   g_crash_keys_observer = observer;
+  g_crash_keys_observed = observer != nil;
 }
 
 void NoteMainFrameNavigationCommitted() {
   ++g_interval_navigations;
-  EmitChangedCrashKeys();
 }
 
 void NoteUserInteraction() {
@@ -963,7 +1023,11 @@ void NoteUserInteraction() {
 
 void StartAppMiscObservers() {
   GetBatterySaverObserver().Start();
-  ScanCrashKeys(true);
+  {
+    base::AutoLock lock(CrashKeyLock());
+    CrashKeyMainRunner() = base::SingleThreadTaskRunner::GetCurrentDefault();
+  }
+  crashpad::SetAnnotationSetObserver(&OnAnnotationSet);
   if (!g_histogram_timers_started) {
     g_histogram_timers_started = true;
     CpuSamplingRunner()->PostTask(

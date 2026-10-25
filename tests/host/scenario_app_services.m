@@ -94,6 +94,8 @@
 @property(nonatomic) NSInteger repeatedCrashKeys;
 @property(nonatomic, strong) NSMutableArray<ArcHistogramSamples*>* cpu;
 @property(nonatomic, strong) NSMutableArray<ArcHistogramSamples*>* memory;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* memoryTimes;
+@property(nonatomic, strong) NSMutableSet<NSString*>* emptyKeys;
 @end
 
 @implementation AppServicesMetricsProbe
@@ -103,6 +105,8 @@
     _keys = [NSMutableDictionary dictionary];
     _cpu = [NSMutableArray array];
     _memory = [NSMutableArray array];
+    _memoryTimes = [NSMutableArray array];
+    _emptyKeys = [NSMutableSet set];
   }
   return self;
 }
@@ -113,10 +117,18 @@
     ++_repeatedCrashKeys;
   }
   _keys[key] = value;
+  if (!value.length) {
+    [_emptyKeys addObject:key];
+  }
 }
 
 - (void)periodicHistogramSamplesAvailable:(ArcHistogramSamples*)samples {
-  [(samples.averageTotalCpuPercent ? _cpu : _memory) addObject:samples];
+  if (samples.averageTotalCpuPercent) {
+    [_cpu addObject:samples];
+  } else {
+    [_memory addObject:samples];
+    [_memoryTimes addObject:@(NSProcessInfo.processInfo.systemUptime)];
+  }
 }
 
 - (void)adhocHistogramSamplesAvailable:(ArcAdhocHistogramSamples*)samples {
@@ -681,7 +693,11 @@ static void CheckMetricsProbe(HostDelegate* host, AppServicesMetricsProbe* metri
   HostWaitUntil(
       30,
       ^BOOL {
-        return metrics.cpu.count > 0 && metrics.memory.count > 1;
+        BOOL totals = NO;
+        for (ArcHistogramSamples* m in metrics.memory) {
+          totals |= m.totalMemoryFootprintMb != nil;
+        }
+        return metrics.cpu.count > 0 && totals;
       },
       ^(BOOL delivered) {
         ArcHistogramSamples* cpu = metrics.cpu.firstObject;
@@ -720,23 +736,43 @@ static void CheckMetricsProbe(HostDelegate* host, AppServicesMetricsProbe* metri
         }
         HostExpect(scenarios <= 1,
                    @"at most one usage-scenario total per CPU delivery");
-        BOOL browserFirst = NO, totalsLast = NO, memoryOk = delivered;
+        BOOL memoryOk = delivered, oneValuePerField = YES;
+        NSInteger perProcess = -1, totalsAt = -1;
         for (NSUInteger i = 0; i < metrics.memory.count; ++i) {
           ArcHistogramSamples* m = metrics.memory[i];
-          memoryOk &= !m.averageTotalCpuPercent && !m.idleWakeupsTotal;
-          if (m.browserMemoryFootprintMb.value.integerValue > 0 &&
-              !m.totalMemoryFootprintMb) {
-            browserFirst = YES;
+          memoryOk &= !m.averageTotalCpuPercent && !m.idleWakeupsTotal &&
+                      !m.audioServiceMemoryFootprintMb &&
+                      !m.aiServiceMemoryFootprintMb &&
+                      !m.totalPrivateSwapFootprintMb;
+          if (m.browserMemoryFootprintMb && !m.totalMemoryFootprintMb &&
+              perProcess < 0) {
+            perProcess = (NSInteger)i;
           }
-          if (m.totalMemoryFootprintMb.value.integerValue > 0) {
-            totalsLast = browserFirst;
+          if (m.totalMemoryFootprintMb && totalsAt < 0) {
+            totalsAt = (NSInteger)i;
+            if (m.rendererMemoryFootprintMb &&
+                m.rendererMemoryFootprintMb.value.integerValue >
+                    m.totalRendererMemoryFootprintMb.value.integerValue) {
+              oneValuePerField = NO;
+            }
           }
         }
-        HostExpect(memoryOk && browserFirst && totalsLast,
-                   @"memory samples: separate deliveries in MB, per process "
-                   @"then totals, no CPU (%lu deliveries, total %@ MB)",
+        double gap = perProcess >= 0 && totalsAt > perProcess
+                         ? metrics.memoryTimes[totalsAt].doubleValue -
+                               metrics.memoryTimes[perProcess].doubleValue
+                         : 0;
+        HostExpect(memoryOk && perProcess >= 0 && totalsAt > perProcess,
+                   @"memory samples: per-process deliveries, then the totals, "
+                   @"no CPU, audio, AI service or swap (%lu deliveries, total "
+                   @"%@ MB)",
                    (unsigned long)metrics.memory.count,
-                   metrics.memory.lastObject.totalMemoryFootprintMb.value);
+                   metrics.memory[MAX(totalsAt, 0)].totalMemoryFootprintMb.value);
+        HostExpect(gap > 3.5 && oneValuePerField,
+                   @"memory totals follow the first per-process delivery after "
+                   @"about 5 s, renderer values per process (%.1f s)",
+                   gap);
+        HostLog(@"crash keys set to an empty value: %@",
+                [metrics.emptyKeys.allObjects componentsJoinedByString:@","]);
         [ArcCrashKeysReporter setArcCrashKeysObserver:nil];
         [host.application setHistogramSamplesDelegate:nil];
         next();
