@@ -1,64 +1,64 @@
-[host 72029.132] CHECK ok   closed tab still answers navigationController
-[host 72029.132] <- didCloseBrowser: (null)
-[host 72029.656] CHECK ok   setCookie: then getAllCookies:completion: finds it (1 cookies)
-[host 72030.164] CHECK ok   removeCookie:withName: removes it
-[host 72030.164] CHECK ok   preferences is one object per context
-[host 72030.164] CHECK ok   downloadFilePath is a directory file URL: file:///Users/adam/Downloads/
-[host 72030.164] CHECK ok   Default has a userColor (11,87,208,255)
-[host 72030.268] CHECK ok   browserContextPreferencesDidUpdateSearchEngines:
-[host 72030.268] CHECK ok   getSearchEngines lists 1 engines
-[host 72030.268] CHECK ok   default search engine Google
-[host 72030.268] CHECK ok   addSearchEngine:error: ((null))
-[host 72030.269] CHECK ok   added engine is listed
-[host 72030.269] CHECK ok   removeSearchEngine:error: ((null))
-[host 72030.269] CHECK ok   removed engine is gone
-[host 72030.269] CHECK ok   searchSuggestEnabled round-trips
-[host 72030.269] CHECK ok   untouched origin reports siteSetting 0
-[host 72030.270] CHECK ok   notifications blocked for the origin (2)
-[host 72030.270] CHECK ok   changed settings list the rule
-[host 72030.270] CHECK ok   resetting returns the origin to default
-[host 72030.270] CHECK ok   toggleJavaScriptFromAppleEventsAllowed flips the pref
-[host 72030.270] CHECK ok   favicon completion is asynchronous
-[host 72030.271] favicon:completion: -> nil
-[host 72030.271] CHECK ok   isCastEnabled is NO
-[host 72030.391] CHECK ok   close: didCloseWithSessionID: carries a new positive restore id (1045901709, tab 1045901707)
-[host 72030.391] CHECK ok   close: only that id is restorable (not the tab's id, not -1)
-[host 72030.505] CHECK ok   close: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
-[host 72030.505] CHECK ok   close: restored tab reloads https://example.com/
-[host 72030.505] CHECK ok   close: a restored tab is no longer restorable
-[host 72030.620] CHECK ok   closeWithForegroundCommitTiming:: didCloseWithSessionID: carries a new positive restore id (1045901715, tab 1045901713)
-[host 72030.620] CHECK ok   closeWithForegroundCommitTiming:: only that id is restorable (not the tab's id, not -1)
-[host 72030.730] CHECK ok   closeWithForegroundCommitTiming:: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
-[host 72030.730] CHECK ok   closeWithForegroundCommitTiming:: restored tab reloads https://example.com/
-[host 72030.730] CHECK ok   closeWithForegroundCommitTiming:: a restored tab is no longer restorable
-[host 72030.845] CHECK ok   discard: didCloseWithSessionID: carries a new positive restore id (1045901721, tab 1045901719)
-[host 72030.845] CHECK ok   discard: only that id is restorable (not the tab's id, not -1)
-[host 72030.955] CHECK ok   discard: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
-[host 72030.955] CHECK ok   discard: restored tab reloads https://example.com/
-[host 72030.955] CHECK ok   discard: a restored tab is no longer restorable
-[host 72031.172] CHECK ok   window.close(): didCloseWithSessionID: carries a new positive restore id (1045901727, tab 1045901725)
-[host 72031.172] CHECK ok   window.close(): only that id is restorable (not the tab's id, not -1)
-[host 72031.285] CHECK ok   window.close(): browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
-[host 72031.285] CHECK ok   window.close(): restored tab reloads https://example.com/
-[host 72031.285] CHECK ok   window.close(): a restored tab is no longer restorable
-[host 72031.286] <- didCloseBrowser: 40C02A4B-A121-4CF4-A675-AC639A1D294D
-[host 72031.286] CHECK ok   createBrowserContext: accepted ((null))
-[host 72031.286] CHECK ok   debugProperties lists entries
-[host 72031.299] CHECK ok   hidden profile created: Profile 13
-[host 72031.300] CHECK ok   getBrowserContext finds the new profile
-[host 72031.301] CHECK ok   deleteBrowserContext: ((null))
-[host 72031.301] CHECK ok   deleting an unknown profile fails with an error
-[host 72031.301] scenario browser: done
-[host 72031.338] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15777479694692032521,6339497769593520335,262144 --field-trial-handle=1718379636,r,10590720274711715711,7579657082420501590,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3467266644749149899,16916842474772485797,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 72031.338] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,8792611315327663981,13456372878716811528,524288 --field-trial-handle=1718379636,r,10590720274711715711,7579657082420501590,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3467266644749149899,16916842474772485797,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 72031.338] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,2695272671511605954,15125653146248591885,524288 --field-trial-handle=1718379636,r,10590720274711715711,7579657082420501590,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3467266644749149899,16916842474772485797,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 72031.338] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=72027973987 --shared-files --metrics-shmem-handle=1752395122,r,1397614950815812007,15321815365890093324,1572864 --field-trial-handle=1718379636,r,10590720274711715711,7579657082420501590,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3467266644749149899,16916842474772485797,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=88
-[host 72031.338] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=15 --launch-time-ticks=72031172962 --shared-files --metrics-shmem-handle=1752395122,r,6934881669635658268,1597404665998337758,1572864 --field-trial-handle=1718379636,r,10590720274711715711,7579657082420501590,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3467266644749149899,16916842474772485797,4 --trace-process-track-uuid=3190709000367499229 --enable-logging=stderr --v=0 --seatbelt-client=86
-[host 72031.338] child: /bin/ps -axo ppid=,command=
-[host 72031.338] scenarios finished, 0 check(s) failed
-[host 72031.865] tryToTerminate: -> 2
-[host 72031.876] tryToTerminate: deferred decision 1
-54 host checks, 0 failed
+[host 76818.355] CHECK ok   notifications blocked for the origin (2)
+[host 76818.355] CHECK ok   changed settings list the rule
+[host 76818.355] CHECK ok   resetting returns the origin to default
+[host 76818.355] CHECK ok   toggleJavaScriptFromAppleEventsAllowed flips the pref
+[host 76818.356] CHECK ok   favicon completion is asynchronous
+[host 76818.356] favicon:completion: -> nil
+[host 76818.356] CHECK ok   isCastEnabled is NO
+[host 76818.474] close: open tab ready 0, visibility 2
+[host 76818.476] CHECK ok   close: didCloseWithSessionID: carries a new positive restore id (1045914081, tab 1045914079)
+[host 76818.476] CHECK ok   close: only that id is restorable (not the tab's id, not -1)
+[host 76818.590] CHECK ok   close: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
+[host 76818.590] CHECK ok   close: restored tab reloads https://example.com/
+[host 76818.590] CHECK ok   close: a restored tab is no longer restorable
+[host 76818.590] CHECK ok   close: the restored tab has its title when announced (Example Domain, closed Example Domain)
+[host 76828.695] SKIP close: restored tab painting, the host window is not on screen (loaded 1, visibility 0)
+[host 76828.695] CHECK ok   close: the restored tab shown in a window loads and is ready to display (Example Domain, ready 0, visibility 0)
+[host 76828.819] closeWithForegroundCommitTiming:: open tab ready 0, visibility 2
+[host 76828.821] CHECK ok   closeWithForegroundCommitTiming:: didCloseWithSessionID: carries a new positive restore id (1045914087, tab 1045914085)
+[host 76828.821] CHECK ok   closeWithForegroundCommitTiming:: only that id is restorable (not the tab's id, not -1)
+[host 76828.932] CHECK ok   closeWithForegroundCommitTiming:: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
+[host 76828.932] CHECK ok   closeWithForegroundCommitTiming:: restored tab reloads https://example.com/
+[host 76828.932] CHECK ok   closeWithForegroundCommitTiming:: a restored tab is no longer restorable
+[host 76828.932] CHECK ok   closeWithForegroundCommitTiming:: the restored tab has its title when announced (Example Domain, closed Example Domain)
+[host 76839.032] SKIP closeWithForegroundCommitTiming:: restored tab painting, the host window is not on screen (loaded 1, visibility 0)
+[host 76839.032] CHECK ok   closeWithForegroundCommitTiming:: the restored tab shown in a window loads and is ready to display (Example Domain, ready 0, visibility 0)
+[host 76839.157] discard: open tab ready 0, visibility 2
+[host 76839.159] CHECK ok   discard: didCloseWithSessionID: carries a new positive restore id (1045914093, tab 1045914091)
+[host 76839.159] CHECK ok   discard: only that id is restorable (not the tab's id, not -1)
+[host 76839.274] CHECK ok   discard: browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
+[host 76839.274] CHECK ok   discard: restored tab reloads https://example.com/
+[host 76839.274] CHECK ok   discard: a restored tab is no longer restorable
+[host 76839.274] CHECK ok   discard: the restored tab has its title when announced (Example Domain, closed Example Domain)
+[host 76849.378] SKIP discard: restored tab painting, the host window is not on screen (loaded 1, visibility 0)
+[host 76849.378] CHECK ok   discard: the restored tab shown in a window loads and is ready to display (Example Domain, ready 0, visibility 0)
+[host 76849.503] window.close(): open tab ready 0, visibility 2
+[host 76849.607] CHECK ok   window.close(): didCloseWithSessionID: carries a new positive restore id (1045914099, tab 1045914097)
+[host 76849.607] CHECK ok   window.close(): only that id is restorable (not the tab's id, not -1)
+[host 76849.723] CHECK ok   window.close(): browser:didRestoreWebContents:withSessionId: with the restore id, which the restored tab's sessionId equals
+[host 76849.724] CHECK ok   window.close(): restored tab reloads https://example.com/
+[host 76849.724] CHECK ok   window.close(): a restored tab is no longer restorable
+[host 76849.724] CHECK ok   window.close(): the restored tab has its title when announced (Example Domain, closed Example Domain)
+[host 76859.828] SKIP window.close(): restored tab painting, the host window is not on screen (loaded 1, visibility 0)
+[host 76859.828] CHECK ok   window.close(): the restored tab shown in a window loads and is ready to display (Example Domain, ready 0, visibility 0)
+[host 76859.832] <- didCloseBrowser: 5812EF2C-4ABA-405D-B498-EC7D86B8D5A1
+[host 76859.833] CHECK ok   createBrowserContext: accepted ((null))
+[host 76859.833] CHECK ok   debugProperties lists entries
+[host 76859.856] CHECK ok   hidden profile created: Profile 17
+[host 76859.856] CHECK ok   getBrowserContext finds the new profile
+[host 76859.858] CHECK ok   deleteBrowserContext: ((null))
+[host 76859.859] CHECK ok   deleting an unknown profile fails with an error
+[host 76859.860] scenario browser: done
+[host 76859.905] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7097702525188465834,15189050126381208117,262144 --field-trial-handle=1718379636,r,6320117232777326860,15449574592777474487,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12670081449581159039,2461637421844327482,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 76859.906] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3146318308139490675,7850179488463499997,524288 --field-trial-handle=1718379636,r,6320117232777326860,15449574592777474487,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12670081449581159039,2461637421844327482,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 76859.906] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13153520661405837065,3337022680419748298,524288 --field-trial-handle=1718379636,r,6320117232777326860,15449574592777474487,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12670081449581159039,2461637421844327482,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 76859.906] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=76816063787 --shared-files --metrics-shmem-handle=1752395122,r,2356448169769577613,3015909848095490832,1572864 --field-trial-handle=1718379636,r,6320117232777326860,15449574592777474487,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12670081449581159039,2461637421844327482,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 76859.906] child: /Users/adam/.t3/projects/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Users/adam/.t3/projects/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --file-url-path-alias=/gen=/Users/adam/.t3/projects/arc-alive/out/host/gen --lang=en-US --num-raster-threads=4 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=15 --launch-time-ticks=76849608072 --shared-files --metrics-shmem-handle=1752395122,r,17451417000867332334,6208193040649107339,1572864 --field-trial-handle=1718379636,r,6320117232777326860,15449574592777474487,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12670081449581159039,2461637421844327482,4 --trace-process-track-uuid=3190709000367499229 --enable-logging=stderr --v=0 --seatbelt-client=120
+[host 76859.906] child: /bin/ps -axo ppid=,command=
+[host 76859.907] scenarios finished, 0 check(s) failed
+[host 76860.436] tryToTerminate: -> 2
+[host 76860.446] tryToTerminate: deferred decision 1
+62 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
 ok    no Aperitif helper launched
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1792944190" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1792948978" / Arc exists

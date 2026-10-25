@@ -820,11 +820,15 @@ Does stock report Arc windows (main and Little Arc) to extensions through `chrom
 
 Current behavior: `tabs.Tab.windowId` is the browser's session id and `activateTab:` sends `tabs.onActivated`; `chrome.windows.*` sees no engine browsers and no other tab events fire for engine tabs.
 
+**Answered (spec handoff v6, runtime-observations.md 13.4):** every `ArcBrowser` is an extension window (id = session id, normal or popup, focus and bounds from its `NSWindow`); `windows.get` / `getAll` / `getCurrent` / `getLastFocused`, `windows.onCreated` / `onRemoved` / `onFocusChanged` and `tabs.onCreated` / `onAttached` / `onDetached` / `onRemoved` work for browser-owned tabs (`chromium-patches/0077`, `0079`). Still open: last-activated order without a focused window, and `tabs.query` / `get` / `onUpdated` over engine tabs.
+
 ## Q116. Chrome Canary import profiles
 
 What name does stock give a Chrome Canary profile, and can Chrome and Canary profiles both appear under `type` 2?
 
 Current behavior: Canary profiles are listed as type 2 with Chrome's Keychain item and their Local State names.
+
+**Answered (v6, 13.3):** type 2, matches.
 
 ## Q117. CPU usage-scenario totals outside navigation intervals
 
@@ -832,11 +836,15 @@ Which scenario total does stock fill for an idle visible foreground, typing with
 
 Current behavior: Chromium's `GetLongIntervalScenario` order from the state at the end of the interval; at most one total per delivery.
 
+**Answered (v6, 13.2):** Chromium's long-interval scenario mapped onto the five getters, as implemented.
+
 ## Q118. Memory sample deliveries
 
 How many memory deliveries does stock send per dump, is `rendererMemoryFootprintMb` one delivery per renderer or one aggregate, and does stock fill `totalPrivateSwapFootprintMb`, `aiServiceMemoryFootprintMb` or the `memoryPressureWindowDuration*` samples?
 
 Current behavior: one delivery per process (private footprint in MB), then one with the totals; the others nil.
+
+**Answered (v6, 13.2):** per-process deliveries with at most one value per field (a repeated field starts a new one), the last batch with the totals about 5 s later; swap, AI service, audio service and pressure windows nil.
 
 ## Q119. Crash keys with empty values
 
@@ -844,11 +852,15 @@ Current behavior: one delivery per process (private footprint in MB), then one w
 
 Current behavior: keys set to an empty value are not sent.
 
+**Answered (v6, 13.2):** crash keys are observed at the set call (`chromium-patches/0078`), empty values sent as `@""`, clears never sent.
+
 ## Q120. Arc's own profiles as an import source
 
 When the engine lists Arc's own profiles as import source 11, does stock leave out the import target profile or profiles already loaded?
 
 Current behavior: every profile of the engine's user-data-dir is listed.
+
+**Answered (v6, 13.3):** matches.
 
 ## Q121. Imported unpacked and disabled extensions
 
@@ -856,11 +868,15 @@ Does stock reinstall unpacked extensions from a source profile, and are extensio
 
 Current behavior: unpacked extensions whose folder still exists are installed (developer mode on); disabled ones are installed enabled.
 
+**Answered (v6, 13.3, suggested):** Web Store extensions from the store, unpacked ones skipped, source-disabled ones disabled after install.
+
 ## Q122. `value` in `inputEvent` click JSON
 
 Does stock's `click` JSON carry a `value` key, and with what?
 
 Current behavior: `{"click":{"id":n,"value":""}}`.
+
+**Answered (v6, 13.1):** `{"click":{"id":n}}` without `value`.
 
 ## Q123. `inputEvent` copy and paste values
 
@@ -868,11 +884,15 @@ What is `value` for `copy` and `paste`: the selected text, the pasted text, empt
 
 Current behavior: the selection for copy, the pasted plain text for paste.
 
+**Answered (v6, 13.1):** matches.
+
 ## Q124. `inputEvent` for non-text controls
 
 Does stock send anything when a checkbox, radio, range, select, date or color control changes, or for keys pressed while one is focused?
 
 Current behavior: the DOM key for key presses on them, nothing for their DOM `input` events.
+
+**Answered (v6, 13.1):** matches.
 
 ## Q125. `inputEvent` inside iframes
 
@@ -880,14 +900,45 @@ Are clicks and input inside same-site and cross-site iframes reported, and from 
 
 Current behavior: reported for every frame of the primary page, ids per renderer process.
 
+**Answered (v6, 13.1):** matches.
+
 ## Q126. Items of the native page context menu
 
 Stock's menu for a page body was Back, Forward, Reload, Save As..., Print..., Cast..., Translate to English, View Page Source, Inspect (12.2). Chromium's `RenderViewContextMenu` adds Chrome-window items in some contexts (for example Open Link in New Window, Open Link in Incognito Window, Search with Google Lens, Send to Your Devices, QR code). Which items does stock show for links, images, selections and editable fields, and do commands that open contents (Open Link in New Tab) reach the app as `didCreateNewWebContent:` with disposition 3?
 
 Current behavior: Chromium's menu as built without a Chrome browser window; opening commands go through the contents' delegate as for page-opened contents.
 
+**Answered (v6, 13.5):** the native menu drops Chromium's Open Link in Split View (its NEW_SPLIT_VIEW command needs a Chrome tab strip) and offers an engine item that opens the link with Arc's split-view disposition 9, as stock's menu has it (report 004); it drops Lens, QR code, send to devices, reading mode and profile/app items; opening commands arrive as page-opened contents (3, 5, 8); every action disposition is clamped to 0...11.
+
 ## Q127. Tab trait 13 after `close()`
 
 12.5 says trait 13 clears on `close()` of the last peer connection. In Chromium 156 the page's `UsesWebRTC` stays set after both ends of a connected pair and their data channels are closed, and clears only when the document goes away. Did stock clear 13 right after `close()` with the page still open?
 
 Current behavior: Chromium's performance manager state, so 13 clears when the document goes away.
+
+**Answered (v6, 13.6, suggested):** 13 while a peer connection of the tab is connected, from content's peer connection tracking; cleared on the last close, failure or frame teardown.
+
+## Q128. Utility process memory samples
+
+With per-process memory deliveries in dump order, does stock send one `utilityMemoryFootprintMb` per dump or one per utility process (a second utility process would start an extra delivery before the renderers)?
+
+Current behavior: one per utility process, each repeat starting a new delivery.
+
+
+## Q129. Announcement of a restored tab
+
+Integration report 004 (finding 2): on stock the contents passed to `browser:didRestoreWebContents:withSessionId:` is an object the app already observes, announced before the callback; on arc-alive the tab stays white. Which call announces it first on stock (`browser:didCreateNewWebContents:isActive:`, a UI delegate callback, something else), with which arguments, and does the app attach or load the restored contents itself or expect the engine to have done so?
+
+Current behavior: a new contents (initially hidden) is created, its history restored and loaded, its `url` and `title` taken from the restored entry, then announced only with `didRestoreWebContents:`.
+
+## Q130. Open Link in Little Arc
+
+Stock's link menu (report 004) has Open Link in Split View and Open Link in Little Arc. Which disposition does stock send for each (split view presumably 9), and is the Little Arc item the engine's or an app item added through the model?
+
+Current behavior: Open Link in Split View opens as page-opened contents with disposition 9; there is no Little Arc item.
+
+## Q131. Stock framework build size
+
+Report 004 measures main-process RSS 57 MB above stock at startup and 150 MB after a soak, and helpers 17 MB each above stock; in the host most of the RSS difference is mapped framework pages (footprint is about 75 MB, RSS about 195 MB). What are the segment sizes of stock's `ArcCore` binary (`__TEXT`, `__DATA_CONST`, `__LINKEDIT`, symbol count), and is it an official (LTO, order file) build?
+
+Current behavior: a non-official release build, 241 MB `__TEXT`; local symbols are stripped at packaging (`__LINKEDIT` 175 MB to 3.5 MB).

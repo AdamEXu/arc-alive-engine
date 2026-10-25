@@ -1,91 +1,61 @@
 host exit 0
-LP initialize-start 0.106
-LP initialize-done 0.131
+LP initialize-start 0.094
+LP initialize-done 0.110
 LP encryption 1
-LP did-initialize 0.330
-LP context Profile 2 0.350 lookup=0.000 search-engines=1
-LP context Default 0.350 lookup=0.000 search-engines=1
-LP context Profile 1 0.350 lookup=0.000 search-engines=1
-LP first-contents-created 0.386 took=0.035
-LP search-engines-updated Profile 2 0.386 count=1
-LP search-engines-updated Default 0.386 count=1
-LP search-engines-updated Profile 1 0.386 count=1
-LP downloads-initialized Profile 2 0.640 items=19143 complete=19000 read=0.021
-LP downloads-initialized Profile 1 0.842 items=19140 complete=19000 read=0.020
-LP downloads-initialized Default 1.048 items=19112 complete=19000 read=0.018
-LP all-downloads-initialized 1.066
-LP startup-max-stall 0.387 at 1.066
-LP reads Profile 2 1.066 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.002
-LP reads Default 1.067 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
-LP reads Profile 1 1.068 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
-LP first-contents-ready 1.077
-LP history-deleted Profile 2 30.338 items=0 expiration=1
-LP history-deleted Profile 1 30.358 items=0 expiration=1
-LP history-deleted Default 30.359 items=0 expiration=1
-LP settled-max-stall 0.022 at 30.374
-LP quit 79.818
-stall stack at 0.385 (age=0.162):
-    cbs_get_any_asn1_element(cbs_st*, cbs_st*, unsigned int*, unsigned long*, int*, int*, int) (in ArcCore) + 0
-    bssl::der::Parser::ReadOptionalTag(unsigned int, std::__Cr::optional<bssl::der::Input>*) (in ArcCore) + 88
-    bssl::ParseTbsCertificate(bssl::der::Input, bssl::ParseCertificateOptions const&, bssl::ParsedTbsCertificate*, bssl::CertErrors*) (in ArcCore) + 940
-    bssl::ParsedCertificate::Create(std::__Cr::unique_ptr<crypto_buffer_st, bssl::internal::Deleter>, bssl::ParseCertificateOptions const&, bssl::CertErrors*) (in ArcCore) + 376
-    net::ChromeRootStoreData::ChromeRootStoreData(base::span<net::ChromeRootCertInfo const, 18446744073709551615ul, net::ChromeRootCertInfo const*>, base::span<base::span<unsigned char const, 18446744073709551615ul, unsigned char const*> const, 18446744073709551615ul, base::span<unsigned char const, 18446744073709551615ul, unsigned char const*> const*>, bool, long long) (in ArcCore) + 1104
-    net::ChromeRootStoreData::CreateFromCompiledRootStore() (in ArcCore) + 116
-    cert_verifier::CertVerifierServiceFactoryImpl::GetNewCertVerifier(mojo::PendingReceiver<cert_verifier::mojom::CertVerifierService>, mojo::PendingReceiver<cert_verifier::mojom::CertVerifierServiceUpdater>, mojo::PendingRemote<cert_verifier::mojom::CertVerifierServiceClient>, mojo::StructPtr<cert_verifier::mojom::CertVerifierCreationParams>) (in ArcCore) + 68
-    cert_verifier::mojom::CertVerifierServiceFactoryStubDispatch::Accept(cert_verifier::mojom::CertVerifierServiceFactory*, mojo::Message*) (in ArcCore) + 372
-    mojo::InterfaceEndpointClient::HandleValidatedMessage(mojo::Message*) (in ArcCore) + 880
-    mojo::MessageDispatcher::Accept(mojo::Message*) (in ArcCore) + 284
-    mojo::InterfaceEndpointClient::HandleIncomingMessage(mojo::Message*) (in ArcCore) + 72
-    mojo::internal::MultiplexRouter::ProcessIncomingMessage(mojo::internal::MultiplexRouter::MessageWrapper*, mojo::internal::MultiplexRouter::ClientCallBehavior, base::SequencedTaskRunner*) (in ArcCore) + 656
-    mojo::internal::MultiplexRouter::Accept(mojo::Message*) (in ArcCore) + 500
-    mojo::MessageDispatcher::Accept(mojo::Message*) (in ArcCore) + 284
-    mojo::Connector::DispatchMessage(mojo::ScopedHandleBase<mojo::MessageHandle>) (in ArcCore) + 376
-    mojo::Connector::ReadAllAvailableMessages() (in ArcCore) + 200
-    mojo::Connector::OnWatcherHandleReady(char const*, unsigned int) (in ArcCore) + 64
-    <deduplicated_symbol> (in ArcCore) + 80
-    <deduplicated_symbol> (in ArcCore) + 92
-    mojo::SimpleWatcher::OnHandleReady(int, unsigned int, mojo::HandleSignalsState const&) (in ArcCore) + 344
-    base::TaskAnnotator::RunTaskImpl(base::PendingTask&) (in ArcCore) + 388
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWorkImpl(base::LazyNow*) (in ArcCore) + 924
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWork() (in ArcCore) + 96
-    base::MessagePumpCFRunLoopBase::RunWork() (in ArcCore) + 128
-    base::apple::CallWithEHFrame(void () block_pointer) (in ArcCore) + 16
-    base::MessagePumpCFRunLoopBase::RunWorkSource(void*) (in ArcCore) + 60
-stall stack at 0.665 (age=0.154):
-    partition_alloc::SlotAddressAndSize::From(unsigned long, partition_alloc::internal::pool_handle, partition_alloc::internal::ReservationOffsetTableAddressInfo, long) (in ArcCore) + 196
-    <deduplicated_symbol> (in ArcCore) + 52
-    ChromeDownloadManagerDelegate::CancelAllEphemeralWarnings() (in ArcCore) + 288
-    content::DownloadManagerImpl::OnDownloadManagerInitialized() (in ArcCore) + 268
-    content::DownloadManagerImpl::PostInitialization(content::DownloadManager::DownloadInitializationDependency) (in ArcCore) + 624
-    DownloadHistory::LoadHistoryDownloads(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>> const&) (in ArcCore) + 1960
-    content::DownloadManagerImpl::OnHistoryQueryComplete(base::OnceCallback<void ()>) (in ArcCore) + 52
-    DownloadHistory::QueryCallback(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>) (in ArcCore) + 216
-    void base::internal::DecayedFunctorTraits<void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory>&&>::Invoke<void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory> const&, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory> const&, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>&&) (in ArcCore) + 100
-    auto void base::internal::ReplyAdapter<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(base::OnceCallback<void (std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>)>, std::__Cr::unique_ptr<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::default_delete<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>>>*)::'lambda'(auto&&...)::operator()<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(auto&&...) const (in ArcCore) + 88
-    void base::internal::ReplyAdapter<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(base::OnceCallback<void (std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>)>, std::__Cr::unique_ptr<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::default_delete<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>>>*) (in ArcCore) + 32
-    <deduplicated_symbol> (in ArcCore) + 36
-    <deduplicated_symbol> (in ArcCore) + 52
-    base::internal::Invoker<base::internal::FunctorTraits<void (*&&)(base::internal::PostTaskAndReplyRelay), base::internal::PostTaskAndReplyRelay&&>, base::internal::BindState<false, true, false, void (*)(base::internal::PostTaskAndReplyRelay), base::internal::PostTaskAndReplyRelay>, void ()>::RunOnce(base::internal::BindStateBase*) (in ArcCore) + 44
-    base::TaskAnnotator::RunTaskImpl(base::PendingTask&) (in ArcCore) + 388
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWorkImpl(base::LazyNow*) (in ArcCore) + 924
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWork() (in ArcCore) + 96
-    base::MessagePumpCFRunLoopBase::RunWork() (in ArcCore) + 128
-    base::apple::CallWithEHFrame(void () block_pointer) (in ArcCore) + 16
-    base::MessagePumpCFRunLoopBase::RunWorkSource(void*) (in ArcCore) + 60
-    CoreFoundation+0x7d3e4
-    CoreFoundation+0x7d378
-    CoreFoundation+0x7d0e4
-    CoreFoundation+0x7bd38
-    CoreFoundation+0x7b368
-    HIToolbox+0xc327c
-stall stack at 0.860 (age=0.154):
-    libobjc.A.dylib+0xed10
-    libobjc.A.dylib+0xeba0
-    libobjc.A.dylib+0xeba0
-    libobjc.A.dylib+0xea74
-    -[ArcDownloadItem initArcWithItem:context:] (in ArcCore) + 92
-    -[ArcBrowserContextDownloads arc_wrap:] (in ArcCore) + 72
-    -[ArcBrowserContextDownloads arc_sendInitialized] (in ArcCore) + 184
+LP did-initialize 0.308
+LP context Profile 2 0.329 lookup=0.000 search-engines=1
+LP context Default 0.329 lookup=0.000 search-engines=1
+LP context Profile 1 0.329 lookup=0.000 search-engines=1
+LP first-contents-created 0.365 took=0.036
+LP search-engines-updated Profile 2 0.366 count=1
+LP search-engines-updated Default 0.366 count=1
+LP search-engines-updated Profile 1 0.366 count=1
+LP downloads-initialized Default 0.550 items=19112 complete=19000 read=0.015
+LP downloads-initialized Profile 2 0.748 items=19143 complete=19000 read=0.018
+LP downloads-initialized Profile 1 0.953 items=19140 complete=19000 read=0.017
+LP all-downloads-initialized 0.969
+LP startup-max-stall 0.388 at 0.969
+LP reads Profile 2 0.969 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
+LP reads Default 0.971 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
+LP reads Profile 1 0.972 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
+LP first-contents-ready 0.982
+LP history-deleted Default 30.286 items=0 expiration=1
+LP history-deleted Profile 2 30.309 items=0 expiration=1
+LP history-deleted Profile 1 30.319 items=0 expiration=1
+LP settled-max-stall 0.027 at 30.368
+LP quit 79.723
+stall stack at 0.280 (age=0.158):
+    base::SHA1Hash(base::span<unsigned char const, 18446744073709551615ul, unsigned char const*>) (in ArcCore) + 0
+    crx_file::id_util::HashedIdInHex(std::__Cr::basic_string_view<char, std::__Cr::char_traits<char>>) (in ArcCore) + 44
+    extensions::HashedExtensionId::HashedExtensionId(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&) (in ArcCore) + 52
+    extensions::Manifest::Manifest(extensions::mojom::ManifestLocation, base::DictValue, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>, bool) (in ArcCore) + 68
+    extensions::Manifest::Manifest(extensions::mojom::ManifestLocation, base::DictValue, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>) (in ArcCore) + 92
+    extensions::Extension::Create(base::FilePath const&, extensions::mojom::ManifestLocation, base::DictValue const&, int, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char16_t, std::__Cr::char_traits<char16_t>, std::__Cr::allocator<char16_t>>*) (in ArcCore) + 528
+    extensions::Extension::Create(base::FilePath const&, extensions::mojom::ManifestLocation, base::DictValue const&, int, std::__Cr::basic_string<char16_t, std::__Cr::char_traits<char16_t>, std::__Cr::allocator<char16_t>>*) (in ArcCore) + 32
+    extensions::ComponentLoader::Load(extensions::ComponentLoader::ComponentExtensionInfo const&) (in ArcCore) + 72
+    extensions::ComponentLoader::LoadAll() (in ArcCore) + 108
+    extensions::ExtensionService::Init() (in ArcCore) + 72
+    extensions::ChromeExtensionSystem::Shared::Init(bool) (in ArcCore) + 892
+    extensions::ChromeExtensionSystem::InitForRegularProfile(bool) (in ArcCore) + 108
+    ProfileManager::DoFinalInitForServices(Profile*, bool) (in ArcCore) + 100
+    ProfileManager::DoFinalInit(ProfileManager::ProfileInfo*, bool) (in ArcCore) + 84
+    ProfileManager::CreateAndInitializeProfile(base::FilePath const&, base::OnceCallback<std::__Cr::unique_ptr<Profile, std::__Cr::default_delete<Profile>> (base::FilePath const&)>) (in ArcCore) + 1364
+    ProfileManager::GetProfile(base::FilePath const&) (in ArcCore) + 172
+    GetStartupProfile(base::FilePath const&, base::CommandLine const&) (in ArcCore) + 116
+    ChromeBrowserMainParts::PreMainMessageLoopRunImpl() (in ArcCore) + 816
+    ChromeBrowserMainParts::PreMainMessageLoopRun() (in ArcCore) + 60
+    content::BrowserMainLoop::PreMainMessageLoopRun() (in ArcCore) + 148
+    content::StartupTaskRunner::RunAllTasksNow(bool) (in ArcCore) + 100
+    content::BrowserMainLoop::CreateStartupTasks() (in ArcCore) + 560
+    content::BrowserMainRunnerImpl::Initialize(content::MainFunctionParams) (in ArcCore) + 84
+    content::BrowserMain(content::MainFunctionParams) (in ArcCore) + 100
+    content::RunBrowserProcessMain(content::MainFunctionParams, content::ContentMainDelegate*) (in ArcCore) + 140
+    content::ContentMainRunnerImpl::RunBrowser(content::MainFunctionParams, bool) (in ArcCore) + 1324
+stall stack at 0.552 (age=0.153):
+    libobjc.A.dylib+0xe420
+    libobjc.A.dylib+0xe420
+    LargeProfileHost+0xff8
+    -[ArcBrowserContextDownloads arc_sendInitialized] (in ArcCore) + 408
     __52-[ArcBrowserContextDownloads arc_managerInitialized]_block_invoke (in ArcCore) + 28
     CoreFoundation+0x7cf84
     CoreFoundation+0x7ce94
@@ -105,12 +75,42 @@ stall stack at 0.860 (age=0.154):
     content::BrowserMain(content::MainFunctionParams) (in ArcCore) + 132
     content::RunBrowserProcessMain(content::MainFunctionParams, content::ContentMainDelegate*) (in ArcCore) + 140
     content::ContentMainRunnerImpl::RunBrowser(content::MainFunctionParams, bool) (in ArcCore) + 1324
-stall stack at 0.982 (age=0.251):
-    <deduplicated_symbol> (in ArcCore) + 276
-    <deduplicated_symbol> (in ArcCore) + 76
-    <deduplicated_symbol> (in ArcCore) + 380
-    content::DownloadManagerImpl::OnDownloadCreated(std::__Cr::unique_ptr<download::DownloadItemImpl, std::__Cr::default_delete<download::DownloadItemImpl>>) (in ArcCore) + 96
-    content::DownloadManagerImpl::CreateDownloadItem(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, unsigned int, base::FilePath const&, base::FilePath const&, std::__Cr::vector<GURL, std::__Cr::allocator<GURL>> const&, GURL const&, content::StoragePartitionConfig const&, GURL const&, GURL const&, std::__Cr::optional<url::Origin> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::Time, base::Time, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, long long, long long, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, download::DownloadItem::DownloadState, download::DownloadDangerType, download::DownloadInterruptReason, bool, base::Time, bool, std::__Cr::vector<download::DownloadItem::ReceivedSlice, std::__Cr::allocator<download::DownloadItem::ReceivedSlice>> const&, base::FilePath const&) (in ArcCore) + 856
+    content::ContentMainRunnerImpl::Run() (in ArcCore) + 668
+    content::(anonymous namespace)::RunInitializedContentProcessImpl(content::ContentMainRunner*) (in ArcCore) + 384
+    ChromeMainEmbeddedRun() (in ArcCore) + 40
+stall stack at 0.736 (age=0.153):
+    partition_alloc::SlotAddressAndSize::From(unsigned long, partition_alloc::internal::pool_handle, partition_alloc::internal::ReservationOffsetTableAddressInfo, long) (in ArcCore) + 60
+    <deduplicated_symbol> (in ArcCore) + 40
+    <deduplicated_symbol> (in ArcCore) + 40
+    content::DownloadManagerImpl::GetAllDownloads(std::__Cr::vector<base::raw_ptr<download::DownloadItem, (partition_alloc::internal::RawPtrTraits)1>, std::__Cr::allocator<base::raw_ptr<download::DownloadItem, (partition_alloc::internal::RawPtrTraits)1>>>*) (in ArcCore) + 80
+    -[ArcBrowserContextDownloads arc_sendInitialized] (in ArcCore) + 116
+    __52-[ArcBrowserContextDownloads arc_managerInitialized]_block_invoke (in ArcCore) + 28
+    CoreFoundation+0x7cf84
+    CoreFoundation+0x7ce94
+    CoreFoundation+0x7bd54
+    CoreFoundation+0x7b368
+    HIToolbox+0xc327c
+    HIToolbox+0xc64e8
+    HIToolbox+0x251484
+    AppKit+0x3aa34
+    AppKit+0x9d95cc
+    base::MessagePumpNSApplication::DoRun(base::MessagePump::Delegate*) (in ArcCore) + 216
+    base::MessagePumpCFRunLoopBase::Run(base::MessagePump::Delegate*) (in ArcCore) + 212
+    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::Run(bool, base::TimeDelta) (in ArcCore) + 308
+    base::RunLoop::Run(base::Location const&) (in ArcCore) + 400
+    content::BrowserMainLoop::RunMainMessageLoop() (in ArcCore) + 272
+    content::BrowserMainRunnerImpl::Run() (in ArcCore) + 148
+    content::BrowserMain(content::MainFunctionParams) (in ArcCore) + 132
+    content::RunBrowserProcessMain(content::MainFunctionParams, content::ContentMainDelegate*) (in ArcCore) + 140
+    content::ContentMainRunnerImpl::RunBrowser(content::MainFunctionParams, bool) (in ArcCore) + 1324
+    content::ContentMainRunnerImpl::Run() (in ArcCore) + 668
+    content::(anonymous namespace)::RunInitializedContentProcessImpl(content::ContentMainRunner*) (in ArcCore) + 384
+stall stack at 0.837 (age=0.254):
+    partition_alloc::internal::PartitionBucket::SlowPathAlloc(partition_alloc::PartitionRoot*, partition_alloc::internal::AllocFlags, unsigned long, unsigned long, partition_alloc::internal::SlotSpanMetadata**, bool*, bool*) (in ArcCore) + 744
+    partition_alloc::internal::PartitionBucket::SlowPathAlloc(partition_alloc::PartitionRoot*, partition_alloc::internal::AllocFlags, unsigned long, unsigned long, partition_alloc::internal::SlotSpanMetadata**, bool*, bool*) (in ArcCore) + 132
+    void* partition_alloc::PartitionRoot::Alloc<(partition_alloc::internal::AllocFlags)17>(unsigned long, char const*) (in ArcCore) + 2096
+    content::(anonymous namespace)::DownloadItemFactoryImpl::CreatePersistedItem(download::DownloadItemImplDelegate*, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, unsigned int, base::FilePath const&, base::FilePath const&, std::__Cr::vector<GURL, std::__Cr::allocator<GURL>> const&, GURL const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, GURL const&, GURL const&, std::__Cr::optional<url::Origin> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::Time, base::Time, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, long long, long long, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, download::DownloadItem::DownloadState, download::DownloadDangerType, download::DownloadInterruptReason, bool, base::Time, bool, std::__Cr::vector<download::DownloadItem::ReceivedSlice, std::__Cr::allocator<download::DownloadItem::ReceivedSlice>> const&) (in ArcCore) + 124
+    content::DownloadManagerImpl::CreateDownloadItem(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, unsigned int, base::FilePath const&, base::FilePath const&, std::__Cr::vector<GURL, std::__Cr::allocator<GURL>> const&, GURL const&, content::StoragePartitionConfig const&, GURL const&, GURL const&, std::__Cr::optional<url::Origin> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::Time, base::Time, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, long long, long long, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, download::DownloadItem::DownloadState, download::DownloadDangerType, download::DownloadInterruptReason, bool, base::Time, bool, std::__Cr::vector<download::DownloadItem::ReceivedSlice, std::__Cr::allocator<download::DownloadItem::ReceivedSlice>> const&, base::FilePath const&) (in ArcCore) + 656
     DownloadHistory::LoadHistoryDownloads(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>> const&) (in ArcCore) + 1192
     content::DownloadManagerImpl::OnHistoryQueryComplete(base::OnceCallback<void ()>) (in ArcCore) + 52
     DownloadHistory::QueryCallback(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>) (in ArcCore) + 216
@@ -125,53 +125,53 @@ stall stack at 0.982 (age=0.251):
     base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWork() (in ArcCore) + 96
     base::MessagePumpCFRunLoopBase::RunWork() (in ArcCore) + 128
     base::apple::CallWithEHFrame(void () block_pointer) (in ArcCore) + 16
-    base::MessagePumpCFRunLoopBase::RunWorkSource(void*) (in ArcCore) + 60
-    CoreFoundation+0x7d3e4
-    CoreFoundation+0x7d378
-    CoreFoundation+0x7d0e4
-    CoreFoundation+0x7bd38
+    base::MessagePumpCFRunLoopBase::RunDelayedWorkTimer(__CFRunLoopTimer*, void*) (in ArcCore) + 60
+    CoreFoundation+0x96520
+    CoreFoundation+0x961e0
+    CoreFoundation+0x95d1c
+    CoreFoundation+0x7c128
     CoreFoundation+0x7b368
     HIToolbox+0xc327c
-stall stack at 1.088 (age=0.356):
-    partition_alloc::internal::SchedulerLoopQuarantineBranch<true, (partition_alloc::internal::QuarantineTarget)0>::PurgeInternal(unsigned long, bool) (in ArcCore) + 252
-    partition_alloc::internal::SchedulerLoopQuarantineBranch<true, (partition_alloc::internal::QuarantineTarget)0>::Quarantine(partition_alloc::SlotStart, partition_alloc::internal::SlotSpanMetadata*, partition_alloc::internal::BucketSizeDetails const&) (in ArcCore) + 128
-    partition_alloc::internal::SchedulerLoopQuarantineBranch<true, (partition_alloc::internal::QuarantineTarget)0>::Quarantine(partition_alloc::SlotStart, partition_alloc::internal::SlotSpanMetadata*, partition_alloc::internal::BucketSizeDetails const&) (in ArcCore) + 128
-    void partition_alloc::PartitionRoot::FreeInline<(partition_alloc::internal::FreeFlags)22>(void*, partition_alloc::FreeHint<partition_alloc::internal::FreeFlags partition_alloc::internal::FreeHintFlags<partition_alloc::internal::FreeFlags>(partition_alloc::internal::FreeFlags)((partition_alloc::internal::FreeFlags)22)>::Type) (in ArcCore) + 812
-    history::DownloadRow::~DownloadRow() (in ArcCore) + 500
-    base::internal::BindState<true, true, false, void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>> const&), base::WeakPtr<DownloadHistory>, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>::Destroy(base::internal::BindStateBase const*) (in ArcCore) + 76
-    base::internal::BindStateHolder::~BindStateHolder() (in ArcCore) + 52
-    content::DownloadManagerImpl::OnHistoryQueryComplete(base::OnceCallback<void ()>) (in ArcCore) + 60
-    DownloadHistory::QueryCallback(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>) (in ArcCore) + 216
-    void base::internal::DecayedFunctorTraits<void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory>&&>::Invoke<void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory> const&, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(void (DownloadHistory::*)(std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>), base::WeakPtr<DownloadHistory> const&, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>&&) (in ArcCore) + 100
-    auto void base::internal::ReplyAdapter<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(base::OnceCallback<void (std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>)>, std::__Cr::unique_ptr<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::default_delete<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>>>*)::'lambda'(auto&&...)::operator()<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(auto&&...) const (in ArcCore) + 88
-    void base::internal::ReplyAdapter<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>(base::OnceCallback<void (std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>)>, std::__Cr::unique_ptr<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>, std::__Cr::default_delete<std::__Cr::tuple<std::__Cr::vector<history::DownloadRow, std::__Cr::allocator<history::DownloadRow>>>>>*) (in ArcCore) + 32
-    <deduplicated_symbol> (in ArcCore) + 36
-    <deduplicated_symbol> (in ArcCore) + 52
-    base::internal::Invoker<base::internal::FunctorTraits<void (*&&)(base::internal::PostTaskAndReplyRelay), base::internal::PostTaskAndReplyRelay&&>, base::internal::BindState<false, true, false, void (*)(base::internal::PostTaskAndReplyRelay), base::internal::PostTaskAndReplyRelay>, void ()>::RunOnce(base::internal::BindStateBase*) (in ArcCore) + 44
-    base::TaskAnnotator::RunTaskImpl(base::PendingTask&) (in ArcCore) + 388
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWorkImpl(base::LazyNow*) (in ArcCore) + 924
-    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::DoWork() (in ArcCore) + 96
-    base::MessagePumpCFRunLoopBase::RunWork() (in ArcCore) + 128
-    base::apple::CallWithEHFrame(void () block_pointer) (in ArcCore) + 16
-    base::MessagePumpCFRunLoopBase::RunWorkSource(void*) (in ArcCore) + 60
-    CoreFoundation+0x7d3e4
-    CoreFoundation+0x7d378
-    CoreFoundation+0x7d0e4
-    CoreFoundation+0x7bd38
+stall stack at 0.945 (age=0.362):
+    CoreFoundation+0x3f14
+    CoreFoundation+0x3efc
+    CoreFoundation+0x39cc
+    base::SysUTF8ToNSString(std::__Cr::basic_string_view<char, std::__Cr::char_traits<char>>) (in ArcCore) + 56
+    -[ArcDownloadItem initArcWithItem:context:] (in ArcCore) + 136
+    -[ArcBrowserContextDownloads arc_wrap:] (in ArcCore) + 72
+    -[ArcBrowserContextDownloads arc_sendInitialized] (in ArcCore) + 184
+    __52-[ArcBrowserContextDownloads arc_managerInitialized]_block_invoke (in ArcCore) + 28
+    CoreFoundation+0x7cf84
+    CoreFoundation+0x7ce94
+    CoreFoundation+0x7c340
     CoreFoundation+0x7b368
+    HIToolbox+0xc327c
+    HIToolbox+0xc64e8
+    HIToolbox+0x251484
+    AppKit+0x3aa34
+    AppKit+0x9d95cc
+    base::MessagePumpNSApplication::DoRun(base::MessagePump::Delegate*) (in ArcCore) + 216
+    base::MessagePumpCFRunLoopBase::Run(base::MessagePump::Delegate*) (in ArcCore) + 212
+    base::sequence_manager::internal::ThreadControllerWithMessagePumpImpl::Run(bool, base::TimeDelta) (in ArcCore) + 308
+    base::RunLoop::Run(base::Location const&) (in ArcCore) + 400
+    content::BrowserMainLoop::RunMainMessageLoop() (in ArcCore) + 272
+    content::BrowserMainRunnerImpl::Run() (in ArcCore) + 148
+    content::BrowserMain(content::MainFunctionParams) (in ArcCore) + 132
+    content::RunBrowserProcessMain(content::MainFunctionParams, content::ContentMainDelegate*) (in ArcCore) + 140
+    content::ContentMainRunnerImpl::RunBrowser(content::MainFunctionParams, bool) (in ArcCore) + 1324
 ok    three profiles loaded (3)
 ok    downloadManagerInitializedWithItems: for every profile
+ok    Default: 19112 download items
 ok    Profile 2: 19143 download items
 ok    Profile 1: 19140 download items
-ok    Default: 19112 download items
-ok    every profile's downloads initialized after 1.1 s (max 10.0)
+ok    every profile's downloads initialized after 1.0 s (max 10.0)
 ok    Profile 2: getSearchEngines non-empty once loaded (1)
 ok    Default: getSearchEngines non-empty once loaded (1)
 ok    Profile 1: getSearchEngines non-empty once loaded (1)
 ok    Profile 2: getSearchEngines non-empty right after the lookup (1)
 ok    Default: getSearchEngines non-empty right after the lookup (1)
 ok    Profile 1: getSearchEngines non-empty right after the lookup (1)
-ok    didInitializeBrowserProcess after 0.33 s (max 3.0)
-ok    first web contents loaded after 1.08 s (max 5.0)
-ok    longest main-thread stall from didInitializeBrowserProcess to the last profile loaded 0.387 s (max 0.5)
-ok    longest main-thread stall after startup 0.022 s (max 1.0)
+ok    didInitializeBrowserProcess after 0.31 s (max 3.0)
+ok    first web contents loaded after 0.98 s (max 5.0)
+ok    longest main-thread stall from didInitializeBrowserProcess to the last profile loaded 0.388 s (max 0.5)
+ok    longest main-thread stall after startup 0.027 s (max 1.0)
