@@ -50,15 +50,71 @@ NSString* DialogTitle(content::RenderFrameHost* frame) {
                        : @"This page says";
 }
 
-// ArcPermissionRequestType raw values. Only geolocation (16) was observed
-// (runtime-observations.md 7.13); every other type is reported as
-// 1000 + permissions::RequestType so it cannot collide with a stock value.
-// TODO(arc-alive): spec-questions.md Q13.
+// Arc's own ArcPermissionRequestType, 0 to 27 (runtime-observations.md
+// 10.6); the app asserts on anything else. Every macOS RequestType has a
+// namesake there, so no value needs to be approximated.
 NSInteger ArcPermissionType(permissions::RequestType type) {
-  if (type == permissions::RequestType::kGeolocation) {
-    return 16;
+  using permissions::RequestType;
+  switch (type) {
+    case RequestType::kArSession:
+      return 0;
+    case RequestType::kCameraPanTiltZoom:
+      return 1;
+    case RequestType::kCameraStream:
+      return 2;
+    case RequestType::kCapturedSurfaceControl:
+      return 3;
+    case RequestType::kClipboard:
+      return 4;
+    case RequestType::kTopLevelStorageAccess:
+      return 5;
+    case RequestType::kDiskQuota:
+      return 6;
+    case RequestType::kFileSystemAccess:
+      return 7;
+    case RequestType::kLocalFonts:
+      return 8;
+    case RequestType::kGeolocation:
+      return 9;
+    case RequestType::kHandTracking:
+      return 10;
+    case RequestType::kIdentityProvider:
+      return 11;
+    case RequestType::kIdleDetection:
+      return 12;
+    case RequestType::kMicStream:
+      return 13;
+    case RequestType::kMidiSysex:
+      return 14;
+    case RequestType::kMultipleDownloads:
+      return 15;
+    case RequestType::kNotifications:
+      return 16;
+    case RequestType::kKeyboardLock:
+      return 17;
+    case RequestType::kPointerLock:
+      return 18;
+    case RequestType::kRegisterProtocolHandler:
+      return 19;
+    case RequestType::kSensors:
+      return 20;
+    case RequestType::kStorageAccess:
+      return 21;
+    case RequestType::kVrSession:
+      return 22;
+    case RequestType::kWebAppInstallation:
+      return 23;
+    case RequestType::kWindowManagement:
+      return 24;
+    case RequestType::kLocalNetwork:
+      return 25;
+    case RequestType::kLoopbackNetwork:
+      return 26;
+    case RequestType::kAmbientLogin:
+      return 27;
   }
-  return 1000 + static_cast<NSInteger>(type);
+  // Unreachable on macOS; storage access is a harmless in-range fallback.
+  return 21;
 }
 
 class ArcPermissionPrompt : public permissions::PermissionPrompt {
@@ -151,7 +207,8 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
 
   // ArcPermissionResponseType values follow permissions::PermissionAction:
   // 0 granted, 1 denied, 2 dismissed, 3 ignored, 5 granted once.
-  // TODO(arc-alive): spec-questions.md Q13.
+  // TODO(arc-alive): spec-questions.md Q49 (ArcPermissionResponseType values
+  // were not found, runtime-observations.md 10.6).
   void Respond(NSUInteger response) {
     if (answered_ || !delegate_) {
       return;

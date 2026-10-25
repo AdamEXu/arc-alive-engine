@@ -229,8 +229,8 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
 @synthesize isEditable = _isEditable;
 
 // inputType carries blink::mojom::FormControlType + 1 (0 = not a form
-// control) and nodeType blink::mojom::ContextMenuDataMediaType.
-// TODO(arc-alive): spec-questions.md Q15.
+// control) and nodeType blink::mojom::ContextMenuDataMediaType; the app reads
+// neither (runtime-observations.md 10.8).
 - (instancetype)initArcWithParams:(const content::ContextMenuParams&)params {
   if ((self = [super init])) {
     _x = params.x;
@@ -296,8 +296,8 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
   return [_label stringByReplacingOccurrencesOfString:@"&" withString:@""];
 }
 
-// TODO(arc-alive): spec-questions.md Q16 (the delegate protocol is not
-// visible; it is stored and never called).
+// The app never activates items (runtime-observations.md 10.9), so the
+// delegate is only stored.
 - (void)setDelegate:(id)delegate {
   _delegate = delegate;
 }
@@ -342,28 +342,6 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
 }
 
 #include "arc/gen/stubs/ArcErrorStatus.inc"
-
-@end
-
-@implementation ArcWebContentsMediaSession {
-  __weak id<ArcWebContentsMediaSessionDelegate> _delegate;
-}
-
-@synthesize owner = _owner;
-
-- (void)setDelegate:(id<ArcWebContentsMediaSessionDelegate>)delegate {
-  _delegate = delegate;
-}
-
-- (id<ArcWebContentsMediaSessionDelegate>)arc_delegate {
-  return _delegate;
-}
-
-- (id)getMediaContentTypes:(NSError**)mediaContentTypes {
-  return [NSIndexSet indexSet];
-}
-
-#include "arc/gen/stubs/ArcWebContentsMediaSession.inc"
 
 @end
 
@@ -444,8 +422,6 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
 
 @end
 
-// TODO(arc-alive): spec-questions.md Q17 (ArcFreezingVoteType meaning; votes
-// are recorded and cleared but do not freeze or unfreeze pages yet).
 @implementation ArcFreezingVoteToken {
   __weak ArcWebContents* _owner;
   NSInteger _type;
@@ -458,6 +434,10 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
     _type = type;
   }
   return self;
+}
+
+- (NSInteger)arc_type {
+  return _type;
 }
 
 - (void)clearVote {

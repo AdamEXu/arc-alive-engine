@@ -5,6 +5,8 @@
 
 #include <memory>
 
+#include "base/functional/callback.h"
+
 namespace content {
 class WebContents;
 struct ContextMenuParams;
@@ -81,6 +83,16 @@ struct ContextMenuParams;
 
 @interface ArcFreezingVoteToken ()
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner type:(NSInteger)type;
+@property(nonatomic, readonly) NSInteger arc_type;
+@end
+
+// arc_wc_core_hung_renderer.mm.
+@interface ArcHungRendererDialog ()
+- (instancetype)initArcWithProcessId:(int)processId
+                           restarter:(base::RepeatingClosure)restarter;
+// YES until the dialog is answered (wait, crashProcess) or invalidated.
+@property(nonatomic, readonly) BOOL arc_isPending;
+- (void)arc_invalidate;
 @end
 
 @interface ArcWebContents ()
