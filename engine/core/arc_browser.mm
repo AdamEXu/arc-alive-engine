@@ -502,10 +502,15 @@ void BrowserBeforeUnloadFired(content::WebContents* contents, bool proceed) {
   if (!wrapper) {
     return;
   }
-  for (ArcBrowser* browser in
-       [ArcBrowserApplication arc_current].arc_openBrowsers) {
-    [browser arc_beforeUnloadFired:wrapper proceed:proceed];
-  }
+  // Integration report 006, finding 1: Chromium keeps using the contents
+  // after this returns (it fires unload through ClosePage), so a close that
+  // destroys it must not run inside the callback.
+  ArcPostToMain(^{
+    for (ArcBrowser* browser in
+         [ArcBrowserApplication arc_current].arc_openBrowsers) {
+      [browser arc_beforeUnloadFired:wrapper proceed:proceed];
+    }
+  });
 }
 
 }  // namespace arc

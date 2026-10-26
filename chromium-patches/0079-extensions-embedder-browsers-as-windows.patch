@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/extensions/api/tabs/windows_event_router.cc b/chrome/browser/extensions/api/tabs/windows_event_router.cc
-index 28fe247622..a53eb5753a 100644
+index 28fe247622..7b7a0cb9b3 100644
 --- a/chrome/browser/extensions/api/tabs/windows_event_router.cc
 +++ b/chrome/browser/extensions/api/tabs/windows_event_router.cc
 @@ -35,6 +35,14 @@ using content::BrowserContext;
@@ -17,7 +17,40 @@ index 28fe247622..a53eb5753a 100644
  namespace windows = extensions::api::windows;
  
  namespace {
-@@ -201,7 +209,9 @@ void WindowsEventRouter::OnWindowControllerAdded(
+@@ -97,8 +105,22 @@ bool WillDispatchWindowEvent(
+   return true;
+ }
+ 
++// arc-alive: the event can be dispatched after a lazy listener starts, by
++// which time the window may be gone, so the controller is looked up by id.
++WindowController* FindWindowControllerById(int window_id) {
++  if (window_id == extension_misc::kUnknownWindowId) {
++    return nullptr;
++  }
++  for (WindowController* controller : *WindowControllerList::GetInstance()) {
++    if (controller->GetWindowId() == window_id) {
++      return controller;
++    }
++  }
++  return nullptr;
++}
++
+ bool WillDispatchWindowFocusedEvent(
+-    WindowController* window_controller,
++    int focused_window_id,
+     BrowserContext* browser_context,
+     mojom::ContextType target_context,
+     const Extension* extension,
+@@ -106,6 +128,8 @@ bool WillDispatchWindowFocusedEvent(
+     std::optional<base::ListValue>& event_args_out,
+     mojom::EventFilteringInfoPtr& event_filtering_info_out,
+     bool* dispatch_separate_event_out) {
++  WindowController* window_controller =
++      FindWindowControllerById(focused_window_id);
+   int window_id = extension_misc::kUnknownWindowId;
+   Profile* new_active_context = nullptr;
+   bool has_filter =
+@@ -201,7 +225,9 @@ void WindowsEventRouter::OnWindowControllerAdded(
      return;
    }
    // Ignore any windows without an associated browser (e.g., AppWindows).
@@ -28,7 +61,7 @@ index 28fe247622..a53eb5753a 100644
      return;
    }
  
-@@ -225,7 +235,9 @@ void WindowsEventRouter::OnWindowControllerRemoved(
+@@ -225,7 +251,9 @@ void WindowsEventRouter::OnWindowControllerRemoved(
      return;
    }
    // Ignore any windows without an associated browser (e.g., AppWindows).
@@ -39,7 +72,7 @@ index 28fe247622..a53eb5753a 100644
      return;
    }
  
-@@ -245,7 +257,9 @@ void WindowsEventRouter::OnWindowBoundsChanged(
+@@ -245,7 +273,9 @@ void WindowsEventRouter::OnWindowBoundsChanged(
      return;
    }
    // Ignore any windows without an associated browser (e.g., AppWindows).
@@ -50,7 +83,7 @@ index 28fe247622..a53eb5753a 100644
      return;
    }
  
-@@ -254,9 +268,8 @@ void WindowsEventRouter::OnWindowBoundsChanged(
+@@ -254,9 +284,8 @@ void WindowsEventRouter::OnWindowBoundsChanged(
    constexpr WindowController::PopulateTabBehavior populate_behavior =
        WindowController::kDontPopulateTabs;
    constexpr mojom::ContextType context_type = mojom::ContextType::kUnspecified;
@@ -62,3 +95,14 @@ index 28fe247622..a53eb5753a 100644
    DispatchEvent(events::WINDOWS_ON_BOUNDS_CHANGED,
                  windows::OnBoundsChanged::kEventName, window_controller,
                  std::move(args));
+@@ -304,7 +333,9 @@ void WindowsEventRouter::OnActiveWindowChanged(
+       events::WINDOWS_ON_FOCUS_CHANGED, windows::OnFocusChanged::kEventName,
+       base::ListValue());
+   event->will_dispatch_callback =
+-      base::BindRepeating(&WillDispatchWindowFocusedEvent, window_controller);
++      base::BindRepeating(&WillDispatchWindowFocusedEvent,
++                          window_controller ? window_controller->GetWindowId()
++                                            : extension_misc::kUnknownWindowId);
+   EventRouter::Get(profile_)->BroadcastEvent(std::move(event));
+ }
+ 
