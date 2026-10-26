@@ -1,100 +1,100 @@
-[host 2382.913] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 2382.928] initialize: -> 0
-[host 2382.939] isEncryptionAvailable -> 1
-[host 2382.939] run: enter, version 156.0.8078.48
-[7316:73094:1026/045041.820203:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 2383.015] getNonDefaultFlags: completion with 0 flags
-[host 2383.018] <- didInitializeBrowserProcess
-[host 2383.018] availableBrowserContextAttributes: 1 entries
-[host 2383.018] getBrowserContext:Default -> <ArcBrowserContext: 0x11c0128aa80> (Default, "Your Chromium")
-[host 2383.049] createWebContents: -> <ArcWebContents: 0x11c002c7200> session 1050554117
-[host 2383.049] KVO title = <null>
-[host 2383.049] KVO url = <null>
-[host 2383.049] KVO isLoading = 0
-[host 2383.049] KVO loadProgress = 0
-[host 2383.049] KVO canGoBack = 0
-[host 2383.049] KVO navigationID = 0
-[host 2383.049] KVO visibility = 0
-[host 2383.049] KVO isReadyToDisplay = 0
-[host 2383.049] KVO visibility = 2
-[host 2383.049] KVO visibility = 0
-[host 2383.053] KVO visibility = 2
-[host 2383.063] KVO isLoading = 1
-[host 2383.063] KVO loadProgress = 0.1
-[host 2383.063] KVO loadProgress = 0.1
-[host 2383.064] load https://example.com -> https://example.com/
-[host 2383.064] <- didReceiveGPUInfoUpdate: 0
-[host 2383.064] <- didStartProvisionalNavigation: https://example.com/
-[host 2383.073] <- didConnectToNetworkProcess
-[host 2383.104] availableBrowserContextAttributes: 1 entries
-[host 2383.104] getBrowserContext:Default -> <ArcBrowserContext: 0x11c0128aa80> (Default, "Your Chromium")
-[host 2383.129] KVO url = https://example.com/
-[host 2383.129] KVO title = example.com
-[host 2383.132] KVO canGoBack = 0
-[host 2383.132] KVO navigationID = 1
-[host 2383.132] <- didCommitNavigation: https://example.com/ (200)
-[host 2383.133] KVO title = Example Domain
-[host 2383.135] KVO canGoBack = 0
-[host 2383.166] KVO loadProgress = 1
-[host 2383.166] KVO loadProgress = 1
-[host 2383.166] KVO loadProgress = 1
-[host 2383.166] KVO isLoading = 0
-[host 2383.166] <- didFinishNavigation: https://example.com/
-[host 2383.194] KVO isReadyToDisplay = 1
-[host 2384.221] scenario devtools: start
-[host 2384.222] CHECK ok   devTools is one object per tab
-[host 2384.226] <- webContentsDevTools:displayAs: 3
-[host 2384.226] CHECK ok   open reports displayAs: 3 (docked right)
-[host 2384.226] CHECK ok   devTools.webContents is the front end
-[host 2384.226] CHECK ok   front end wrapper is stable
-[host 2384.332] CHECK ok   front end loaded devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab
-[host 2384.332] CHECK ok   subscribe:autoEnable:notification:
-[host 2384.333] CHECK ok   execute:completion:error: sent ((null))
-[7316:73094:1026/045043.161544:INFO:CONSOLE:1] "arc-alive", source:  (1)
-[7316:73094:1026/045043.230584:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab (0)
-[host 2384.433] CHECK ok   Runtime.evaluate result: {"result":{"description":"42","type":"number","value":42}}
-[host 2384.433] CHECK ok   Runtime.consoleAPICalled notification
-[host 2384.433] CHECK ok   unsubscribe:
-[host 2384.434] CHECK ok   Target.getTargetInfo sent
-[host 2384.535] CHECK ok   Target.getTargetInfo answers asynchronously
-[host 2384.536] CHECK ok   Target.getTargetInfo gives the page's targetId ({"targetInfo":{"attached":true,"browserContextId":"A16923E98CA76992D2F3C03C0E2B9253","canAccessOpener":false,"targetId":"6FA84469ED9C62A28E3ED9185ECB4AFD","title":"Example Domain","type":"page","url":"https://example.com/"}})
-[7316:73094:1026/045043.991879:INFO:arc/core/arc_browser_application.mm:95] ArcCore: browser startup complete 2145.94 ms after didInitializeBrowserProcess
-[host 2386.116] CHECK ok   currentPanel:error: accepted ((null))
-[host 2386.219] CHECK ok   currentPanel completion runs asynchronously
-[host 2386.219] CHECK ok   currentPanel after openConsoleView is console (console)
-[host 2387.826] CHECK ok   currentPanel after openNetworkView is network (network)
-[host 2388.880] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":260,\"visibility\":\"visible\"}"
-[host 2388.880] CHECK ok   Elements panel uses the front end's full width (1024 of 1024)
-[host 2388.880] CHECK ok   Elements tree has nodes (260)
-[host 2388.880] CHECK ok   still reported docked right (3)
-[host 2388.887] <- webContentsDevToolsDidClose:
-[host 2388.887] CHECK ok   close sends webContentsDevToolsDidClose:
-[host 2388.887] CHECK ok   no front end after close
-[7316:73094:1026/045049.520645:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab&panel=elements (0)
-[host 2391.497] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":179,\"visibility\":\"visible\"}"
-[host 2391.498] CHECK ok   Elements panel has a DOM tree for a never-loaded tab ({
+[host 146.893] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 146.906] initialize: -> 0
+[host 146.914] isEncryptionAvailable -> 1
+[host 146.914] run: enter, version 156.0.8078.48
+[1125:8744:1026/053444.840216:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 146.979] getNonDefaultFlags: completion with 0 flags
+[host 146.981] <- didInitializeBrowserProcess
+[host 146.981] availableBrowserContextAttributes: 1 entries
+[host 146.981] getBrowserContext:Default -> <ArcBrowserContext: 0x10c012bf700> (Default, "Your Chromium")
+[host 147.009] createWebContents: -> <ArcWebContents: 0x10c00306a00> session 1050560055
+[host 147.009] KVO title = <null>
+[host 147.009] KVO url = <null>
+[host 147.009] KVO isLoading = 0
+[host 147.009] KVO loadProgress = 0
+[host 147.009] KVO canGoBack = 0
+[host 147.009] KVO navigationID = 0
+[host 147.009] KVO visibility = 0
+[host 147.009] KVO isReadyToDisplay = 0
+[host 147.010] KVO visibility = 2
+[host 147.010] KVO visibility = 0
+[host 147.012] KVO visibility = 2
+[host 147.019] KVO isLoading = 1
+[host 147.019] KVO loadProgress = 0.1
+[host 147.019] KVO loadProgress = 0.1
+[host 147.020] load https://example.com -> https://example.com/
+[host 147.020] <- didReceiveGPUInfoUpdate: 0
+[host 147.020] <- didStartProvisionalNavigation: https://example.com/
+[host 147.027] <- didConnectToNetworkProcess
+[host 147.063] availableBrowserContextAttributes: 1 entries
+[host 147.063] getBrowserContext:Default -> <ArcBrowserContext: 0x10c012bf700> (Default, "Your Chromium")
+[host 147.065] KVO url = https://example.com/
+[host 147.065] KVO title = example.com
+[host 147.067] KVO canGoBack = 0
+[host 147.067] KVO navigationID = 1
+[host 147.067] <- didCommitNavigation: https://example.com/ (200)
+[host 147.068] KVO title = Example Domain
+[host 147.069] KVO canGoBack = 0
+[host 147.077] KVO loadProgress = 1
+[host 147.077] KVO loadProgress = 1
+[host 147.077] KVO loadProgress = 1
+[host 147.077] KVO isLoading = 0
+[host 147.077] <- didFinishNavigation: https://example.com/
+[host 147.111] KVO isReadyToDisplay = 1
+[host 148.114] scenario devtools: start
+[host 148.114] CHECK ok   devTools is one object per tab
+[host 148.120] <- webContentsDevTools:displayAs: 3
+[host 148.120] CHECK ok   open reports displayAs: 3 (docked right)
+[host 148.120] CHECK ok   devTools.webContents is the front end
+[host 148.120] CHECK ok   front end wrapper is stable
+[host 148.226] CHECK ok   front end loaded devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab
+[host 148.227] CHECK ok   subscribe:autoEnable:notification:
+[host 148.227] CHECK ok   execute:completion:error: sent ((null))
+[1125:8744:1026/053446.107829:INFO:CONSOLE:1] "arc-alive", source:  (1)
+[1125:8744:1026/053446.183413:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab (0)
+[host 148.332] CHECK ok   Runtime.evaluate result: {"result":{"description":"42","type":"number","value":42}}
+[host 148.332] CHECK ok   Runtime.consoleAPICalled notification
+[host 148.332] CHECK ok   unsubscribe:
+[host 148.332] CHECK ok   Target.getTargetInfo sent
+[host 148.433] CHECK ok   Target.getTargetInfo answers asynchronously
+[host 148.433] CHECK ok   Target.getTargetInfo gives the page's targetId ({"targetInfo":{"attached":true,"browserContextId":"6C1FB60D41D1021D5639887902C9FC2B","canAccessOpener":false,"targetId":"C1594490B61F3DE41FC361D5F636575B","title":"Example Domain","type":"page","url":"https://example.com/"}})
+[1125:8744:1026/053446.971059:INFO:arc/core/arc_browser_application.mm:95] ArcCore: browser startup complete 2109.14 ms after didInitializeBrowserProcess
+[host 149.951] CHECK ok   currentPanel:error: accepted ((null))
+[host 150.060] CHECK ok   currentPanel completion runs asynchronously
+[host 150.060] CHECK ok   currentPanel after openConsoleView is console (console)
+[host 151.681] CHECK ok   currentPanel after openNetworkView is network (network)
+[host 152.732] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":260,\"visibility\":\"visible\"}"
+[host 152.732] CHECK ok   Elements panel uses the front end's full width (1024 of 1024)
+[host 152.732] CHECK ok   Elements tree has nodes (260)
+[host 152.732] CHECK ok   still reported docked right (3)
+[host 152.739] <- webContentsDevToolsDidClose:
+[host 152.739] CHECK ok   close sends webContentsDevToolsDidClose:
+[host 152.739] CHECK ok   no front end after close
+[1125:8744:1026/053452.324006:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab&panel=elements (0)
+[host 155.331] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":179,\"visibility\":\"visible\"}"
+[host 155.331] CHECK ok   Elements panel has a DOM tree for a never-loaded tab ({
     nodes = 179;
     panel = 1024;
     visibility = visible;
     window = 1024;
 })
-[7316:73094:1026/045052.074470:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab&panel=elements (0)
-[host 2394.117] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":179,\"visibility\":\"visible\"}"
-[host 2394.117] CHECK ok   Elements panel has a DOM tree for about:blank ({
+[1125:8744:1026/053454.896151:INFO:CONSOLE:0] "Autofocus processing was blocked because a document already has a focused element.", source: devtools://devtools/bundled/devtools_app.html?remoteBase=https://chrome-devtools-frontend.appspot.com/serve_file/@d0c02bfad08ec92a6ffcf989e53cd995e6381a4c/&targetType=tab&panel=elements (0)
+[host 157.901] front end layout: "{\"panel\":1024,\"window\":1024,\"nodes\":179,\"visibility\":\"visible\"}"
+[host 157.901] CHECK ok   Elements panel has a DOM tree for about:blank ({
     nodes = 179;
     panel = 1024;
     visibility = visible;
     window = 1024;
 })
-[host 2394.130] scenario devtools: done
-[host 2394.163] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,12584672551827841231,6409319482346962932,262144 --field-trial-handle=1718379636,r,210546629093552749,3785629724760036293,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9003894750136699911,12973024961953733282,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 2394.163] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,10663858547054068789,8858661406466510370,524288 --field-trial-handle=1718379636,r,210546629093552749,3785629724760036293,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9003894750136699911,12973024961953733282,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 2394.163] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,11919898189978591327,3209604548279933722,524288 --field-trial-handle=1718379636,r,210546629093552749,3785629724760036293,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9003894750136699911,12973024961953733282,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=46
-[host 2394.163] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=2383067064 --shared-files --metrics-shmem-handle=1752395122,r,3851383507751156756,18392987006681211764,1572864 --field-trial-handle=1718379636,r,210546629093552749,3785629724760036293,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9003894750136699911,12973024961953733282,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
-[host 2394.163] child: <defunct>
-[host 2394.163] child: <defunct>
-[host 2394.163] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=11 --launch-time-ticks=2393081487 --shared-files --metrics-shmem-handle=1752395122,r,18323075639267498189,9272562113233488355,1572864 --field-trial-handle=1718379636,r,210546629093552749,3785629724760036293,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9003894750136699911,12973024961953733282,4 --trace-process-track-uuid=3190708996619331833 --enable-logging=stderr --v=0 --seatbelt-client=108
-[host 2394.163] child: /bin/ps -axo ppid=,command=
-[host 2394.163] scenarios finished, 0 check(s) failed
-[host 2394.695] tryToTerminate: -> 2
-[host 2394.733] tryToTerminate: deferred decision 1
+[host 157.912] scenario devtools: done
+[host 157.946] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,12598847271766896940,15712645943267262062,262144 --field-trial-handle=1718379636,r,16835518392822622883,12501490769709023715,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10596689909366851718,10527016978310937700,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 157.946] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,8332871186510726226,18273928219999511447,524288 --field-trial-handle=1718379636,r,16835518392822622883,12501490769709023715,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10596689909366851718,10527016978310937700,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 157.947] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,6995117090902425557,4617475465834584201,524288 --field-trial-handle=1718379636,r,16835518392822622883,12501490769709023715,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10596689909366851718,10527016978310937700,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=47
+[host 157.947] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=147022672 --shared-files --metrics-shmem-handle=1752395122,r,18134287806310146626,9286132681725275167,1572864 --field-trial-handle=1718379636,r,16835518392822622883,12501490769709023715,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10596689909366851718,10527016978310937700,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
+[host 157.947] child: <defunct>
+[host 157.947] child: <defunct>
+[host 157.947] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=11 --launch-time-ticks=156866077 --shared-files --metrics-shmem-handle=1752395122,r,8732251044992115712,9400385556156727886,1572864 --field-trial-handle=1718379636,r,16835518392822622883,12501490769709023715,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10596689909366851718,10527016978310937700,4 --trace-process-track-uuid=3190708996619331833 --enable-logging=stderr --v=0 --seatbelt-client=108
+[host 157.947] child: /bin/ps -axo ppid=,command=
+[host 157.947] scenarios finished, 0 check(s) failed
+[host 158.455] tryToTerminate: -> 2
+[host 158.481] tryToTerminate: deferred decision 1

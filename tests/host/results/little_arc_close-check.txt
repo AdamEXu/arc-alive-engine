@@ -1,63 +1,63 @@
-[host 2549.153] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 2549.168] initialize: -> 0
-[host 2549.177] isEncryptionAvailable -> 1
-[host 2549.177] run: enter, version 156.0.8078.48
-[host 2549.300] getNonDefaultFlags: completion with 0 flags
-[host 2549.303] <- didInitializeBrowserProcess
-[host 2549.303] availableBrowserContextAttributes: 1 entries
-[host 2549.303] getBrowserContext:Default -> <ArcBrowserContext: 0x1140129e280> (Default, "Your Chromium")
-[host 2549.331] createWebContents: -> <ArcWebContents: 0x114002c6a00> session 1050554929
-[host 2549.331] KVO title = <null>
-[host 2549.331] KVO url = <null>
-[host 2549.331] KVO isLoading = 0
-[host 2549.331] KVO loadProgress = 0
-[host 2549.331] KVO canGoBack = 0
-[host 2549.331] KVO navigationID = 0
-[host 2549.331] KVO visibility = 0
-[host 2549.335] KVO isReadyToDisplay = 0
-[host 2549.335] KVO visibility = 2
-[host 2549.335] KVO visibility = 0
-[host 2549.338] KVO visibility = 2
-[host 2549.347] KVO isLoading = 1
-[host 2549.348] KVO loadProgress = 0.1
-[host 2549.349] KVO loadProgress = 0.1
-[host 2549.349] load https://example.com -> https://example.com/
-[host 2549.349] <- didReceiveGPUInfoUpdate: 0
-[host 2549.350] <- didStartProvisionalNavigation: https://example.com/
-[host 2549.358] <- didConnectToNetworkProcess
-[host 2549.403] availableBrowserContextAttributes: 1 entries
-[host 2549.403] getBrowserContext:Default -> <ArcBrowserContext: 0x1140129e280> (Default, "Your Chromium")
-[host 2549.408] KVO url = https://example.com/
-[host 2549.408] KVO title = example.com
-[host 2549.410] KVO canGoBack = 0
-[host 2549.410] KVO navigationID = 1
-[host 2549.410] <- didCommitNavigation: https://example.com/ (200)
-[host 2549.412] KVO title = Example Domain
-[host 2549.413] KVO canGoBack = 0
-[host 2549.427] KVO loadProgress = 1
-[host 2549.427] KVO loadProgress = 1
-[host 2549.428] KVO loadProgress = 1
-[host 2549.428] KVO isLoading = 0
-[host 2549.428] <- didFinishNavigation: https://example.com/
-[host 2549.461] KVO isReadyToDisplay = 1
-[host 2550.452] scenario little_arc_close: start
-[host 2550.727] CHECK ok   two Little Arc browsers with three loaded tabs each and the focus extension installed
-[host 2551.760] waiting for the extension service worker to stop
-[host 2588.499] <- didCloseBrowser: (null)
-[host 2596.901] CHECK ok   closing a used Little Arc browser whose pages handle beforeunload, while its focus event is pending, does not crash
-[host 2596.906] <- didCloseBrowser: (null)
-[host 2602.102] CHECK ok   the second Little Arc browser closes too
-[host 2602.102] scenario little_arc_close: done
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,9671761148824032366,7516213680294929392,262144 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,4744826250789460159,5525686209451670251,524288 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,14503837802981794359,16721895473244025890,524288 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=47
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=2549351986 --shared-files --metrics-shmem-handle=1752395122,r,6746997931531075202,2056361880428556037,1572864 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=12 --launch-time-ticks=2550506716 --shared-files --metrics-shmem-handle=1752395122,r,3952771785485850985,2439639140535306403,1572864 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708997556373682 --enable-logging=stderr --v=0 --seatbelt-client=81
-[host 2602.202] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=14 --launch-time-ticks=2588496848 --shared-files --metrics-shmem-handle=1752395122,r,2929821970764891145,10927449505915765420,1572864 --field-trial-handle=1718379636,r,763581203739741186,6415763199940403412,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11415831107709094163,1007993456950817102,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=119
-[host 2602.202] child: /bin/ps -axo ppid=,command=
-[host 2602.202] scenarios finished, 0 check(s) failed
-[host 2602.710] tryToTerminate: -> 2
-[host 2602.737] tryToTerminate: deferred decision 1
+[host 312.917] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 312.932] initialize: -> 0
+[host 312.941] isEncryptionAvailable -> 1
+[host 312.941] run: enter, version 156.0.8078.48
+[host 313.024] getNonDefaultFlags: completion with 0 flags
+[host 313.027] <- didInitializeBrowserProcess
+[host 313.027] availableBrowserContextAttributes: 1 entries
+[host 313.027] getBrowserContext:Default -> <ArcBrowserContext: 0x13c09c75680> (Default, "Your Chromium")
+[host 313.063] createWebContents: -> <ArcWebContents: 0x13c08d07200> session 1050560867
+[host 313.064] KVO title = <null>
+[host 313.064] KVO url = <null>
+[host 313.064] KVO isLoading = 0
+[host 313.064] KVO loadProgress = 0
+[host 313.064] KVO canGoBack = 0
+[host 313.064] KVO navigationID = 0
+[host 313.064] KVO visibility = 0
+[host 313.064] KVO isReadyToDisplay = 0
+[host 313.065] KVO visibility = 2
+[host 313.065] KVO visibility = 0
+[host 313.068] KVO visibility = 2
+[host 313.075] KVO isLoading = 1
+[host 313.075] KVO loadProgress = 0.1
+[host 313.075] KVO loadProgress = 0.1
+[host 313.076] load https://example.com -> https://example.com/
+[host 313.076] <- didReceiveGPUInfoUpdate: 0
+[host 313.077] <- didStartProvisionalNavigation: https://example.com/
+[host 313.087] <- didConnectToNetworkProcess
+[host 313.124] availableBrowserContextAttributes: 1 entries
+[host 313.124] getBrowserContext:Default -> <ArcBrowserContext: 0x13c09c75680> (Default, "Your Chromium")
+[host 313.131] KVO url = https://example.com/
+[host 313.131] KVO title = example.com
+[host 313.133] KVO canGoBack = 0
+[host 313.133] KVO navigationID = 1
+[host 313.133] <- didCommitNavigation: https://example.com/ (200)
+[host 313.134] KVO title = Example Domain
+[host 313.136] KVO canGoBack = 0
+[host 313.159] KVO loadProgress = 1
+[host 313.159] KVO loadProgress = 1
+[host 313.159] KVO loadProgress = 1
+[host 313.159] KVO isLoading = 0
+[host 313.159] <- didFinishNavigation: https://example.com/
+[host 313.194] KVO isReadyToDisplay = 1
+[host 314.177] scenario little_arc_close: start
+[host 314.461] CHECK ok   two Little Arc browsers with three loaded tabs each and the focus extension installed
+[host 315.484] waiting for the extension service worker to stop
+[host 352.072] <- didCloseBrowser: (null)
+[host 360.563] CHECK ok   closing a used Little Arc browser whose pages handle beforeunload, while its focus event is pending, does not crash
+[host 360.575] <- didCloseBrowser: (null)
+[host 365.837] CHECK ok   the second Little Arc browser closes too
+[host 365.837] scenario little_arc_close: done
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7763281807677218232,11164296847040152251,262144 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,8293563532947305530,12942148636742646324,524288 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,17338001111907124487,1828480344887294509,524288 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=47
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=313079023 --shared-files --metrics-shmem-handle=1752395122,r,6787071837133506300,13911563965321173138,1572864 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=12 --launch-time-ticks=314234497 --shared-files --metrics-shmem-handle=1752395122,r,416919963487243073,9589210795893808750,1572864 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708997556373682 --enable-logging=stderr --v=0 --seatbelt-client=82
+[host 365.929] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=14 --launch-time-ticks=352070860 --shared-files --metrics-shmem-handle=1752395122,r,11033969841571160624,14944772993685154353,1572864 --field-trial-handle=1718379636,r,5341226028304970038,5629637927434614679,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12816313265030694000,14028899616912753129,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=119
+[host 365.929] child: /bin/ps -axo ppid=,command=
+[host 365.929] scenarios finished, 0 check(s) failed
+[host 366.445] tryToTerminate: -> 2
+[host 366.482] tryToTerminate: deferred decision 1
 3 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1792990407" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1792993050" / Arc exists
