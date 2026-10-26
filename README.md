@@ -14,7 +14,7 @@ Not affiliated with or endorsed by The Browser Company. arc-alive ships no Arc c
 - `engine/`: the ArcCore sources, seen by Chromium as `//arc` (symlink). `engine/api/ArcCore.h` and `engine/gen/` are generated from `spec/arccore-interface.md` by `tools/gen_api.py`; hand-written classes live in `engine/core/`.
 - `chromium-patches/`: every change to upstream Chromium, applied by `scripts/setup_chromium.sh` and reverted by `scripts/reset_chromium.sh`.
 - `scripts/build.sh` builds `ArcCore.framework` (`build/args.gn`, a fast development configuration), `scripts/package.sh` strips local symbols and signs a copy into `out/dist/`. Release packages use the official configuration: fetch Chromium's public PGO profile as described in `build/args.official.gn`, then `ARC_ARGS=build/args.official.gn OUT_DIR=out/OfficialPGO scripts/build.sh` and `OUT_DIR=out/OfficialPGO scripts/package.sh` (about 2.5 hours from scratch on a 14-core, 36 GB Mac; a one-file change relinks in about 2 minutes).
-- `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`).
+- `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`). Windowed tests (`tests/host`, `tests/large_profile`, `tests/stock_profile`) run only inside a test VM: `scripts/remote_test.sh <command>` copies the built host and `out/dist/` to the VM, runs there and copies the results back; the scripts refuse to start outside a VM.
 - `spec-questions.md`: questions for the spec team, referenced from TODOs in the code.
 
 ## Translation

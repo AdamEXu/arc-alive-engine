@@ -4,6 +4,11 @@
 # Usage: tests/host/run.sh [url] [scenarios]
 # Without scenarios the host saves screenshots and quits 8 s after the load.
 set -euo pipefail
+# Windowed tests run only inside the test VM (scripts/remote_test.sh).
+if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" != 1 ]]; then
+  echo "error: windowed tests run only in the test VM; use scripts/remote_test.sh" >&2
+  exit 2
+fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 out="$root/out/host"

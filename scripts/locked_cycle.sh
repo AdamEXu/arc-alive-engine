@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds, packages, rebuilds the test host and runs the given scenario groups
-# (tests/host/run_all.sh) while holding a lock, so that parallel agents never
+# (tests/host/run_all.sh, inside the test VM) while holding a lock, so that parallel agents never
 # build or run the shared out/ directories at the same time.
 # Usage: scripts/locked_cycle.sh [group...]
 set -uo pipefail
@@ -15,4 +15,4 @@ if ! "$root/scripts/build.sh" > "$root/out/logs/locked-build.log" 2>&1; then
   exit 1
 fi
 "$root/scripts/package.sh" > /dev/null && "$root/tests/host/build.sh" > /dev/null || exit 1
-[[ $# -gt 0 ]] && "$root/tests/host/run_all.sh" "$@"
+[[ $# -gt 0 ]] && "$root/scripts/remote_test.sh" tests/host/run_all.sh "$@"

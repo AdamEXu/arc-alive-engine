@@ -11,6 +11,11 @@
 # LP_DOWNLOADS / LP_URLS / LP_VISITS (fixture size per profile, with
 # --rebuild-fixture).
 set -uo pipefail
+# Windowed tests run only inside the test VM (scripts/remote_test.sh).
+if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" != 1 ]]; then
+  echo "error: windowed tests run only in the test VM; use scripts/remote_test.sh" >&2
+  exit 2
+fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 source "$root/scripts/env.sh"
