@@ -266,6 +266,25 @@ static void RunIdle(HostDelegate* host, dispatch_block_t done, NSString* name) {
                              @"%@: no main-thread stall over 0.25 s while "
                              @"loading four tabs (%.3f s)",
                              name, settleStall);
+                  // runtime-observations.md 16.1: no local network access
+                  // (mDNS on UDP 5353) without a WebRTC page.
+                  NSTask* lsof = [[NSTask alloc] init];
+                  lsof.executableURL = [NSURL fileURLWithPath:@"/usr/sbin/lsof"];
+                  lsof.arguments = @[ @"-nP", @"-iUDP:5353" ];
+                  NSPipe* pipe = [NSPipe pipe];
+                  lsof.standardOutput = pipe;
+                  lsof.standardError = [NSFileHandle fileHandleWithNullDevice];
+                  [lsof launchAndReturnError:nil];
+                  NSData* data = [pipe.fileHandleForReading readDataToEndOfFile];
+                  [lsof waitUntilExit];
+                  NSString* listing =
+                      [[NSString alloc] initWithData:data
+                                            encoding:NSUTF8StringEncoding];
+                  HostExpect(![listing containsString:@"Browser"] &&
+                                 ![listing containsString:@"ArcAlive"],
+                             @"%@: no process of the engine listens on mDNS "
+                             @"(UDP 5353) after startup and loads",
+                             name);
                   IdleCleanup();
                   host.webContents.nativeView.hidden = NO;
                   done();

@@ -61,6 +61,10 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 @property(nonatomic) BOOL menuAnswer;
 @property(nonatomic, copy) NSString* permissionName;
 @property(nonatomic, strong) NSImage* capturedImage;
+@property(nonatomic) BOOL holdPermission;
+@property(nonatomic, copy) void (^heldCompletion)(NSUInteger);
+@property(nonatomic) NSInteger permissionAsks;
+@property(nonatomic) NSInteger permissionCloses;
 @property(nonatomic, copy) NSURL* popupTarget;
 @property(nonatomic) NSInteger menuQueries;
 @property(nonatomic, copy) NSString* sourceLanguage;
@@ -247,9 +251,18 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
   [self.events addObject:@"permission"];
   self.permissionRequests = requests;
   self.permissionName = permission.nameOrOrigin;
+  self.permissionAsks++;
+  if (self.holdPermission) {
+    self.heldCompletion = completion;
+    return;
+  }
   HostAfter(0.3, ^{
     completion(1);
   });
+}
+
+- (void)webContentsClosePermission:(ArcWebContents*)webContents {
+  self.permissionCloses++;
 }
 
 - (BOOL)webContents:(ArcWebContents*)webContents
@@ -1062,6 +1075,67 @@ HOST_SCENARIO(web_contents) {
       pick(@[ @[ @"Open Link in Split View", @9 ],
               @[ @"Open Link in Little Arc", @10 ] ],
            0);
+    },
+    ^(dispatch_block_t next) {
+      // runtime-observations.md 16.2: hiding the tab closes its prompt and
+      // keeps the request; the app's following 3 is not a decision, and the
+      // tab asks again when shown.
+      probe.holdPermission = YES;
+      NSInteger asks = probe.permissionAsks;
+      NSInteger closes = probe.permissionCloses;
+      [contents executeJavascript:@"Notification.requestPermission().then(p => "
+                                  @"{ document.title = 'notif=' + p; }); 0"
+                           reason:@"test"
+                       completion:^(NSString* result, BOOL success){
+                       }];
+      HostWaitUntil(10, ^BOOL {
+        return probe.permissionAsks > asks && probe.heldCompletion != nil;
+      },
+                    ^(BOOL asked) {
+        void (^first)(NSUInteger) = probe.heldCompletion;
+        probe.heldCompletion = nil;
+        NSView* superview = view.superview;
+        [view removeFromSuperview];
+        HostWaitUntil(10, ^BOOL {
+          return probe.permissionCloses > closes;
+        },
+                      ^(BOOL closed) {
+          HostExpect(asked && closed,
+                     @"hiding the tab closes its open permission prompt "
+                     @"(webContentsClosePermission:)");
+          if (first) {
+            first(3);
+          }
+          HostAfter(1.0, ^{
+            HostExpect(![contents.title hasPrefix:@"notif="],
+                       @"the app's 3 after that close is not a decision "
+                       @"(title %@)",
+                       contents.title);
+            [superview addSubview:view];
+            HostWaitUntil(10, ^BOOL {
+              return probe.permissionAsks > asks + 1 && probe.heldCompletion;
+            },
+                          ^(BOOL again) {
+              HostExpect(again, @"showing the tab again asks again");
+              probe.holdPermission = NO;
+              void (^second)(NSUInteger) = probe.heldCompletion;
+              probe.heldCompletion = nil;
+              if (second) {
+                second(3);
+              }
+              HostWaitUntil(5, ^BOOL {
+                return [contents.title hasPrefix:@"notif="];
+              },
+                            ^(BOOL resolved) {
+                HostExpect([contents.title isEqualToString:@"notif=default"],
+                           @"3 while the prompt is open resolves default (%@)",
+                           contents.title);
+                next();
+              });
+            });
+          });
+        });
+      });
     },
     ^(dispatch_block_t next) {
       // runtime-observations.md 15.4: one themeColor change per change of the

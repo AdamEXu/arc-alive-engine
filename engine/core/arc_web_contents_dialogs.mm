@@ -143,8 +143,11 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
 
   // permissions::PermissionPrompt:
   bool UpdateAnchor() override { return true; }
+  // runtime-observations.md 16.2: a hidden tab's prompt closes
+  // (webContentsClosePermission:) with its requests kept; the app's later
+  // completion for it is not a decision, and the tab asks again when shown.
   TabSwitchingBehavior GetTabSwitchingBehavior() override {
-    return kKeepPromptAlive;
+    return kDestroyPromptButKeepRequestPending;
   }
   permissions::PermissionPromptDisposition GetPromptDisposition()
       const override {
