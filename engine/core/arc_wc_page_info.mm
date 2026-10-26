@@ -9,6 +9,9 @@
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_internal.h"
+#include "chrome/browser/media/router/media_router_feature.h"
+#include "components/media_router/browser/media_router_dialog_controller.h"
+#include "components/media_router/browser/media_router_metrics.h"
 #include "base/apple/bridging.h"
 #include "base/apple/scoped_cftyperef.h"
 #include "base/functional/bind.h"
@@ -93,11 +96,21 @@ SFCertificatePanel* g_certificate_panel = nil;
   }
 }
 
-// Stock reports cast off and the app shows nothing for NO; the engine offers
-// no tab-capture switching, so onShareThisTabStateChanged: is never sent
-// (runtime-observations.md 12.7).
+// The engine offers no tab-capture switching, so onShareThisTabStateChanged:
+// is never sent (runtime-observations.md 12.7).
+// Opens Chromium's Cast dialog for this contents (runtime-observations.md
+// 15.3); YES when the call created it.
 - (BOOL)cast {
-  return NO;
+  content::WebContents* contents = self.arc_webContents;
+  if (!contents || !media_router::MediaRouterEnabled(contents->GetBrowserContext())) {
+    return NO;
+  }
+  auto* controller =
+      media_router::MediaRouterDialogController::GetOrCreateForWebContents(
+          contents);
+  return controller &&
+         controller->ShowMediaRouterDialog(
+             media_router::MediaRouterDialogActivationLocation::PAGE);
 }
 
 - (void)shareThisTab {

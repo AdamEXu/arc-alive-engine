@@ -15,6 +15,16 @@
 #include "base/strings/utf_string_conversions.h"
 #include "arc/core/arc_internal.h"
 #include "arc/core/arc_navigation_values.h"
+#include "chrome/browser/media/router/media_router_feature.h"
+#include "chrome/browser/search_engines/template_url_service_factory.h"
+#include "chrome/common/chrome_render_frame.mojom.h"
+#include "components/lens/lens_metadata.mojom.h"
+#include "components/search_engines/template_url.h"
+#include "components/search_engines/template_url_service.h"
+#include "components/web_modal/web_contents_modal_dialog_manager.h"
+#include "mojo/public/cpp/bindings/associated_remote.h"
+#include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
+#include "ui/base/l10n/l10n_util.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
@@ -44,6 +54,7 @@ namespace {
 
 // Engine-only command id, outside Chromium's IDC ranges.
 constexpr int kOpenLinkInLittleArc = 59900;
+constexpr int kCaptureImage = 59901;
 
 NSMenuItem* MenuItemForCommand(ui::MenuModel* model,
                                NSMenu* menu,
@@ -87,6 +98,78 @@ class EngineContextMenu : public RenderViewContextMenuMac {
   // services (runtime-observations.md 13.5). Open Link in Split View opens
   // with NEW_SPLIT_VIEW, Arc disposition 12 territory, which is a fatal error
   // in the app (10.5).
+  // runtime-observations.md 15.1 and 15.2: Chromium's web image search
+  // without its Chrome-browser-window condition, then the engine's Capture
+  // Image..., after Copy Image Address.
+  void AddImageItems() {
+    std::optional<size_t> anchor = menu_model_.GetIndexOfCommandId(
+        IDC_CONTENT_CONTEXT_COPYIMAGELOCATION);
+    if (!params_.has_image_contents || !anchor) {
+      return;
+    }
+    size_t at = *anchor + 1;
+    if (const TemplateURL* provider = ImageSearchProvider()) {
+      menu_model_.InsertItemAt(
+          at++, IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE,
+          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHWEBFORIMAGE,
+                                     provider->short_name()));
+    }
+    // TODO(arc-alive): localize; Chromium has no string for Capture Image.
+    menu_model_.InsertItemAt(at, kCaptureImage, u"Capture Image\u2026");
+  }
+
+  const TemplateURL* ImageSearchProvider() const {
+    TemplateURLService* service = TemplateURLServiceFactory::GetForProfile(
+        Profile::FromBrowserContext(source_web_contents_->GetBrowserContext()));
+    const TemplateURL* provider =
+        service ? service->GetDefaultSearchProvider() : nullptr;
+    return provider &&
+                   provider->image_url_ref().IsValid(service->search_terms_data())
+               ? provider
+               : nullptr;
+  }
+
+  // Full-size bitmap of the clicked image, as Copy Image takes it.
+  void CaptureImage() {
+    content::RenderFrameHost* frame = GetRenderFrameHost();
+    if (!frame) {
+      return;
+    }
+    mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame> chrome_frame;
+    frame->GetRemoteAssociatedInterfaces()->GetInterface(&chrome_frame);
+    auto* raw = chrome_frame.get();
+    raw->RequestImageForContextNode(
+        /*image_min_area_pixels=*/0, gfx::Size(16384, 16384),
+        chrome::mojom::ImageFormat::PNG, /*quality=*/100,
+        base::BindOnce(
+            [](mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame> keep,
+               base::WeakPtr<content::WebContents> contents,
+               const std::vector<uint8_t>& image_data,
+               const gfx::Size& original_size,
+               const gfx::Size& downscaled_size, const std::string& mime_type,
+               std::vector<lens::mojom::LatencyLogPtr> log_data) {
+              if (!contents || image_data.empty()) {
+                return;
+              }
+              NSImage* image = [[NSImage alloc]
+                  initWithData:[NSData dataWithBytes:image_data.data()
+                                              length:image_data.size()]];
+              if (!image) {
+                return;
+              }
+              image.size = NSMakeSize(original_size.width(),
+                                      original_size.height());
+              ArcWebContents* wrapper =
+                  [ArcWebContents arc_wrapperForWebContents:contents.get()];
+              id<ArcWebContentsUIDelegate> ui = wrapper.arc_uiDelegate;
+              if ([ui respondsToSelector:@selector(webContents:
+                                                  didCaptureImage:)]) {
+                [ui webContents:wrapper didCaptureImage:image];
+              }
+            },
+            std::move(chrome_frame), source_web_contents_->GetWeakPtr()));
+  }
+
   void RemoveUnsupportedItems() {
     static constexpr int kRemoved[] = {
         IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW,
@@ -122,6 +205,7 @@ class EngineContextMenu : public RenderViewContextMenuMac {
       menu_model_.InsertItemAt(*new_window + 2, kOpenLinkInLittleArc,
                                u"Open Link in Little Arc");
     }
+    AddImageItems();
     // Stock lists Search Google for "..." right after Look Up (report 005).
     std::optional<size_t> search =
         menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_SEARCHWEBFOR);
@@ -162,6 +246,17 @@ class EngineContextMenu : public RenderViewContextMenuMac {
         command_id == kOpenLinkInLittleArc) {
       return params_.link_url.is_valid() && params_.link_url.IsStandard();
     }
+    if (command_id == kCaptureImage ||
+        command_id == IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE) {
+      return params_.has_image_contents;
+    }
+    if (command_id == IDC_ROUTE_MEDIA) {
+      auto* modal = web_modal::WebContentsModalDialogManager::FromWebContents(
+          source_web_contents_);
+      return media_router::MediaRouterEnabled(
+                 source_web_contents_->GetBrowserContext()) &&
+             (!modal || !modal->IsDialogActive());
+    }
     // Chromium asks a Chrome browser window for these; stock enables them.
     if (command_id == IDC_RELOAD) {
       return !source_web_contents_->IsCrashed();
@@ -184,6 +279,10 @@ class EngineContextMenu : public RenderViewContextMenuMac {
     if (command_id == IDC_RELOAD) {
       source_web_contents_->GetController().Reload(content::ReloadType::NORMAL,
                                                    /*check_for_repost=*/true);
+      return;
+    }
+    if (command_id == kCaptureImage) {
+      CaptureImage();
       return;
     }
     if (command_id != IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW &&

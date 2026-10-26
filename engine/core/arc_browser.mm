@@ -8,6 +8,8 @@
 #import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#include "chrome/browser/media/router/media_router_feature.h"
+#include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
@@ -370,8 +372,23 @@ constexpr NSInteger kCloseCancelled = 1;
   }
 }
 
-// Stock answers NO (integration report 003).
+// runtime-observations.md 15.3: NO until the browser holds a live contents,
+// then Chromium's Cast command rule (Media Router enabled, no web-modal
+// dialog showing).
 - (BOOL)isCastEnabled {
+  Profile* profile = _context.arc_profile;
+  if (_closed || !profile || !media_router::MediaRouterEnabled(profile)) {
+    return NO;
+  }
+  for (ArcWebContents* tab in _webContents) {
+    content::WebContents* contents = tab.arc_webContents;
+    if (!contents || tab.arc_isClosed) {
+      continue;
+    }
+    auto* modal =
+        web_modal::WebContentsModalDialogManager::FromWebContents(contents);
+    return !modal || !modal->IsDialogActive();
+  }
   return NO;
 }
 

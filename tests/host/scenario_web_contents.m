@@ -60,6 +60,8 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 @property(nonatomic) BOOL nativeMenuTracked;
 @property(nonatomic) BOOL menuAnswer;
 @property(nonatomic, copy) NSString* permissionName;
+@property(nonatomic, strong) NSImage* capturedImage;
+@property(nonatomic, copy) NSURL* popupTarget;
 @property(nonatomic) NSInteger menuQueries;
 @property(nonatomic, copy) NSString* sourceLanguage;
 @property(nonatomic) NSInteger groupIdQueries;
@@ -137,6 +139,11 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 }
 
 - (void)webContents:(ArcWebContents*)webContents
+    didCaptureImage:(NSImage*)captureImage {
+  self.capturedImage = captureImage;
+}
+
+- (void)webContents:(ArcWebContents*)webContents
     didDetermineSourceLanguage:(NSString*)determineSourceLanguage
             isTranslateEnabled:(BOOL)translateEnabled
                 targetLanguage:(NSString*)targetLanguage
@@ -210,6 +217,7 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
   [self.events addObject:@"newWebContent"];
   self.popup = createNewWebContent;
   self.popupDisposition = disposition;
+  self.popupTarget = targetURL;
   [createNewWebContent setUIDelegate:(id<ArcWebContentsUIDelegate>)self];
   [createNewWebContent
       setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)self];
@@ -345,6 +353,17 @@ HOST_SCENARIO(web_contents) {
             @"<html><head><title>Onload Popup</title></head><body "
             @"onload=\"window.opened=!!window.open('popup.html', '', "
             @"'width=300,height=200')\">onload</body></html>");
+  WritePage(root, @"themed.html",
+            @"<html><head><title>Themed</title><meta name=theme-color "
+            @"content='#336699'></head><body>themed</body></html>");
+  WritePage(root, @"image.html",
+            @"<html><head><title>Image</title></head><body style='margin:0'>"
+            @"<canvas id=c width=800 height=600></canvas><script>"
+            @"const c = document.getElementById('c'), g = c.getContext('2d');"
+            @"g.fillStyle = '#c03'; g.fillRect(0, 0, 800, 600);"
+            @"const i = new Image(); i.id = 'img'; i.src = c.toDataURL();"
+            @"i.style = 'display:block;width:100vw;height:100vh';"
+            @"document.body.replaceChildren(i);</script></body></html>");
   WritePage(root, @"page2.html",
             @"<html><head><title>Page Two</title></head><body>two</body></html>");
   WritePage(root, @"popup.html",
@@ -527,14 +546,14 @@ HOST_SCENARIO(web_contents) {
     },
     ^(dispatch_block_t next) {
       HostWaitUntil(10, ^BOOL {
-        return probe.thumbnail != nil && probe.sourceLanguage != nil &&
-               !contents.isLoading;
+        return probe.thumbnail != nil && !contents.isLoading;
       },
                     ^(BOOL ok) {
                       HostExpect(probe.thumbnail != nil,
                                  @"webContents:thumbnailReady: with an NSImage");
-                      HostExpect(probe.sourceLanguage.length > 0,
-                                 @"didDetermineSourceLanguage: (%@)",
+                      HostExpect(![probe.sourceLanguage isEqualToString:@"und"],
+                                 @"no didDetermineSourceLanguage: with und for "
+                                 @"a page without a determined language (%@)",
                                  probe.sourceLanguage);
                       HostExpect(contents.supportedTranslateLanguages.count > 0,
                                  @"supportedTranslateLanguages (%lu)",
@@ -1043,6 +1062,151 @@ HOST_SCENARIO(web_contents) {
       pick(@[ @[ @"Open Link in Split View", @9 ],
               @[ @"Open Link in Little Arc", @10 ] ],
            0);
+    },
+    ^(dispatch_block_t next) {
+      // runtime-observations.md 15.4: one themeColor change per change of the
+      // page's theme color, never one per load.
+      void (^loadPage)(NSString*, dispatch_block_t) = ^(NSString* name,
+                                                        dispatch_block_t then) {
+        [contents.navigationController
+                       load:[NSURL URLWithString:[base stringByAppendingString:name]]
+            initiatorOrigin:nil];
+        HostWaitUntil(10, ^BOOL {
+          return [contents.url.lastPathComponent isEqualToString:name] &&
+                 !contents.isLoading;
+        },
+                      ^(BOOL ok) {
+                        HostAfter(0.5, then);
+                      });
+      };
+      loadPage(@"page2.html", ^{
+        NSInteger before = probe.kvoCounts[@"themeColor"].integerValue;
+        loadPage(@"themed.html", ^{
+          NSInteger themed = probe.kvoCounts[@"themeColor"].integerValue;
+          ArcColor* color = contents.themeColor;
+          loadPage(@"page2.html", ^{
+            NSInteger cleared = probe.kvoCounts[@"themeColor"].integerValue;
+            [contents.navigationController reload];
+            HostWaitUntil(10, ^BOOL {
+              return !contents.isLoading;
+            },
+                          ^(BOOL reloaded) {
+                            HostAfter(0.5, ^{
+                              NSInteger after =
+                                  probe.kvoCounts[@"themeColor"].integerValue;
+                              HostExpect(themed == before + 1 && color != nil &&
+                                             cleared == themed + 1 &&
+                                             contents.themeColor == nil &&
+                                             after == cleared,
+                                         @"themeColor is set once per change "
+                                         @"(themed +%ld, cleared +%ld, reload "
+                                         @"+%ld)",
+                                         (long)(themed - before),
+                                         (long)(cleared - themed),
+                                         (long)(after - cleared));
+                              next();
+                            });
+                          });
+          });
+        });
+      });
+    },
+    ^(dispatch_block_t next) {
+      // runtime-observations.md 15.1, 15.2: the image menu has Search ... for
+      // Image (new foreground tab, 2) and Capture Image... (didCaptureImage:).
+      [contents.navigationController
+                     load:[NSURL URLWithString:[base stringByAppendingString:@"image.html"]]
+          initiatorOrigin:nil];
+      HostWaitUntil(10, ^BOOL {
+        return [contents.title isEqualToString:@"Image"] && !contents.isLoading;
+      },
+                    ^(BOOL loaded) {
+        __block void (^pick)(NSArray<NSString*>*, NSUInteger);
+        void (^pickBlock)(NSArray<NSString*>*, NSUInteger) =
+            ^(NSArray<NSString*>* prefixes, NSUInteger i) {
+          if (i >= prefixes.count) {
+            dispatch_block_t done = next;
+            dispatch_async(dispatch_get_main_queue(), ^{
+              pick = nil;
+              done();
+            });
+            return;
+          }
+          NSString* prefix = prefixes[i];
+          __block NSArray<NSString*>* titles = nil;
+          id tracking = [NSNotificationCenter.defaultCenter
+              addObserverForName:NSMenuDidBeginTrackingNotification
+                          object:nil
+                           queue:nil
+                      usingBlock:^(NSNotification* note) {
+                        NSMenu* menu = note.object;
+                        if (menu.supermenu || titles) {
+                          return;
+                        }
+                        NSMutableArray* all = [NSMutableArray array];
+                        NSInteger chosen = -1;
+                        for (NSInteger k = 0; k < menu.numberOfItems; ++k) {
+                          NSString* title = [menu itemAtIndex:k].title;
+                          [all addObject:title];
+                          if (chosen < 0 && [title hasPrefix:prefix]) {
+                            chosen = k;
+                          }
+                        }
+                        titles = all;
+                        HostAfter(0.2, ^{
+                          if (chosen >= 0) {
+                            [menu performActionForItemAtIndex:chosen];
+                          }
+                          [menu cancelTracking];
+                        });
+                      }];
+          probe.menuAnswer = NO;
+          probe.popup = nil;
+          probe.capturedImage = nil;
+          HostAfter(1.0, ^{
+            Click(host.window, view, NSEventTypeRightMouseDown,
+                  NSEventTypeRightMouseUp);
+            HostWaitUntil(10, ^BOOL {
+              return titles != nil &&
+                     (probe.capturedImage != nil || probe.popup != nil);
+            },
+                          ^(BOOL done) {
+                            NSUInteger copyAddress = [titles indexOfObject:@"Copy Image Address"];
+                            NSUInteger at = NSNotFound;
+                            for (NSUInteger k = 0; k < titles.count; ++k) {
+                              if ([titles[k] hasPrefix:prefix]) {
+                                at = k;
+                              }
+                            }
+                            HostExpect(at != NSNotFound && copyAddress != NSNotFound &&
+                                           at > copyAddress,
+                                       @"the image menu has %@ after Copy Image "
+                                       @"Address (%@)",
+                                       prefix, [titles componentsJoinedByString:@" | "]);
+                            if ([prefix hasPrefix:@"Capture"]) {
+                              HostExpect(probe.capturedImage.size.width == 800 &&
+                                             probe.capturedImage.size.height == 600,
+                                         @"Capture Image... delivers the full-size "
+                                         @"image through didCaptureImage: (%@)",
+                                         NSStringFromSize(probe.capturedImage.size));
+                            } else {
+                              HostExpect(probe.popup != nil &&
+                                             probe.popupDisposition == 2,
+                                         @"Search ... for Image opens a new "
+                                         @"foreground tab, disposition 2 (%ld, %@)",
+                                         (long)probe.popupDisposition,
+                                         probe.popupTarget.host);
+                              [probe.popup close];
+                              probe.popup = nil;
+                            }
+                            [NSNotificationCenter.defaultCenter removeObserver:tracking];
+                            pick(prefixes, i + 1);
+                          });
+          });
+        };
+        pick = pickBlock;
+        pick(@[ @"Capture Image", @"Search " ], 0);
+      });
     },
     ^(dispatch_block_t next) {
       [probe.events removeAllObjects];

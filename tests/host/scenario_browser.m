@@ -124,6 +124,10 @@ static void CheckRestoreAfter(HostDelegate* host, ArcBrowser* browser,
         ArcSessionID* tabID =
             [[ArcSessionID alloc] initWithID:tab.sessionId.identifier];
         NSString* closedTitle = [tab.title copy];
+        if (index == 0) {
+          HostExpect(browser.isCastEnabled,
+                     @"isCastEnabled is YES once the browser holds a tab");
+        }
         HostLog(@"%@: open tab ready %d, visibility %ld", name, tab.isReadyToDisplay,
                 (long)tab.visibility);
         closers[index](tab);
@@ -237,7 +241,8 @@ static void CheckRestore(HostDelegate* host, dispatch_block_t next) {
       [[BrowserScenarioBrowserDelegate alloc] init];
   [browser setDelegate:(id<ArcBrowserDelegate>)delegate];
   [browser.sidePanel setDelegate:(id<ArcBrowserSidePanelDelegate>)delegate];
-  HostExpect(!browser.isCastEnabled, @"isCastEnabled is NO");
+  HostExpect(!browser.isCastEnabled,
+             @"isCastEnabled is NO before the browser's first tab");
   NSArray<NSString*>* names =
       @[ @"close", @"closeWithForegroundCommitTiming:", @"discard",
          @"window.close()" ];

@@ -44,6 +44,7 @@
 #include "components/translate/core/browser/translate_driver.h"
 #include "components/translate/core/browser/translate_manager.h"
 #include "components/translate/core/browser/translate_prefs.h"
+#include "components/language_detection/core/constants.h"
 #include "components/translate/core/common/language_detection_details.h"
 #include "components/zoom/zoom_controller.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -619,11 +620,6 @@ class WebContentsBridge : public content::WebContentsObserver,
   void RenderFrameCreated(content::RenderFrameHost* rfh) override {
     if (!rfh->GetParent()) {
       input_observer_.Observe(rfh->GetRenderWidgetHost());
-    }
-  }
-  void DOMContentLoaded(content::RenderFrameHost* rfh) override {
-    if (rfh->IsInPrimaryMainFrame()) {
-      [Owner() arc_themeColorChanged];
     }
   }
   void DidGetUserInteraction(const blink::WebInputEvent& event) override {
@@ -1863,14 +1859,8 @@ class WebContentsBridge : public content::WebContentsObserver,
 // document (integration report 002, finding 8; runtime-observations.md 7.4):
 // the favicon driver then delivers the new page's icon.
 - (void)arc_resetPerDocumentState {
-  content::WebContents* contents = self.arc_webContents;
   self.favicon = nil;
   self.tabTraits = [NSMutableIndexSet indexSet];
-  // Stock never sets a nil theme color (integration report 006).
-  if (ArcColor* color =
-          contents ? ArcColorFromSkColor(contents->GetThemeColor()) : nil) {
-    self.themeColor = color;
-  }
   self.hasFocus = self.hasFocus;
   if (self.state != 2) {
     self.state = 0;
@@ -1889,10 +1879,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   ArcColor* color = ArcColorFromSkColor(contents->GetThemeColor());
   ArcColor* current = self.themeColor;
-  if (!color) {
+  if (!color && !current) {
     return;
   }
-  if (current && color.r == current.r && color.g == current.g &&
+  if (color && current && color.r == current.r && color.g == current.g &&
       color.b == current.b && color.a == current.a) {
     return;
   }
@@ -2455,6 +2445,12 @@ class WebContentsBridge : public content::WebContentsObserver,
   translate::TranslateManager* manager =
       client ? client->GetTranslateManager() : nullptr;
   if (!manager) {
+    return;
+  }
+  // Stock sends nothing when no language was determined
+  // (runtime-observations.md 15.5).
+  if (details.adopted_language.empty() ||
+      details.adopted_language == language_detection::kUnknownLanguageCode) {
     return;
   }
   std::string locale = g_browser_process->GetApplicationLocale();
