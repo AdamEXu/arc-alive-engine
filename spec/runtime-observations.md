@@ -2413,3 +2413,215 @@ described in its question or in report 006.
   Differs. Confidence: high for "never `und`"; medium for pages without a
   declared language but with enough text for a reliable model result (not
   traced on stock).
+
+## 16. Answers to implementation questions, eighth batch (2026-10-26)
+
+Sources: runtime observation of the stock keep-alive copy of Arc 1.170.0
+(89123) in the test VM (macOS 15.7.7), synthetic profile, local test site
+and public sites only. Instruments: the boundary call logger (cap 200 calls
+per selector), a second test-only logger that records the app's
+autocomplete requests with the fields of every `ArcAutocompleteMatch` the
+engine returns (read through their public properties), the app's
+permission completions with their values and timing, and every tab-trait
+set and change; listening UDP sockets per process (`lsof`), helper command
+lines, the macOS network-extension log, `footprint`, `ps` and `vmmap
+--summary` for memory. No engine code read or disassembled. Question
+numbers refer to open-questions.md, "Implementation questions (handoff
+v8)". Scripts: `tools/re/q-handoff8/`, test page
+`tools/trace/testsite/webrtc.html`. "Differs" marks answers that contradict
+arc-alive's current behavior as described in its question or in report 007.
+
+### 16.1 WebRTC mDNS candidates and the Local Network prompt (Q133)
+
+- Stock keeps Chromium's default: a page that creates a peer connection with
+  a data channel and gathers candidates gets only mDNS host candidates
+  (2 candidates, both `<uuid>.local`, no raw address). With
+  `--disable-features=WebRtcHideLocalIpsWithMdns` the same page gets 2 raw
+  host candidates, so the feature is on in stock and not among its fixed
+  overrides. No helper or main-process command line names the feature.
+- UDP 5353: nothing listens on it after launch (browser idle with its
+  restored tabs, 10 s after the first window). The network service utility
+  process (`network.mojom.NetworkService`) binds `*:5353` when the first page
+  gathers candidates and keeps it bound for the rest of the session (still
+  bound after navigating away and after the Cast dialog). No other Arc
+  process binds it; opening the Cast dialog (Media Router discovery) added
+  no other 5353 listener.
+- macOS attributes the access to the app: the network-extension log shows
+  `LocalNetwork: found bundle id company.thebrowser.Browser` events at the
+  moment of the first candidate gathering and none earlier in the session.
+  macOS 15 keys its Local Network decision on the signing identifier, here
+  the bundle identifier, which both keep-alive copies share; the VM already
+  held a rule for that identifier (multicast denied) when stock was tested,
+  so stock showed no alert. Stock would therefore raise the same prompt on
+  its first WebRTC page on a machine without a decision. In round 7 the
+  arc-alive copy ran first, so it met the undecided state first; report
+  007's "only arc-alive" does not separate the engines.
+- With multicast denied, a page's loopback connection between two of its own
+  peer connections never left `connecting` on stock (mDNS names cannot be
+  resolved); with the feature disabled it connected. This is Chromium's
+  behavior, not an engine difference.
+- Answer: keep the feature on and bind 5353 lazily, as Chromium does;
+  nothing local-network should start at launch. Matches (if arc-alive also
+  binds only on WebRTC pages, as its question says). Confidence: high for
+  the feature state and when 5353 is bound; medium that the round 7 alert
+  came from order rather than an engine difference (the alert text was
+  never captured).
+
+### 16.2 Notification permission prompt left open (Q134)
+
+Notification prompt from `Notification.requestPermission()` on the local
+test page (request type 16, `quietUIReason` 0); every completion the app
+made carried value 3. Observed sequences on stock:
+
+| Situation | Calls, in order | Page result |
+|---|---|---|
+| Prompt open, the app opens and shows a new tab (the report 007 "moving on") | engine `webContentsClosePermission:` for the hidden contents; about 0.5 s later the app calls the pending completion with 3 | none: `requestPermission()` stays pending |
+| Back to that tab | engine sends a new `willAskForPermission:` for the same contents, origin and type; the prompt shows again | still pending |
+| Tab switched away and back again | `webContentsClosePermission:`, completion 3, then a new ask on return | pending |
+| Esc on the prompt | completion 3 first, then `webContentsClosePermission:` in the same millisecond | "default" |
+| A new ask arriving while the app is closing another tab's prompt | the app answers the new ask with 3 within 30 ms, before any close for it | "default" |
+
+- Rule the stock engine follows (Chromium's permission request manager): when
+  the contents is hidden it closes its prompt view
+  (`webContentsClosePermission:`) but keeps the requests queued; a completion
+  that arrives for an ask the engine has already closed is not a decision;
+  when the contents becomes visible again it asks again with a new
+  `willAskForPermission:` and a new completion. A completion with 3 that
+  arrives while the ask is still open (Esc, or the app declining at once) is
+  Chromium's ignore: the request ends and the page sees "default".
+- So the engine tells the cases apart by its own order: did it send
+  `webContentsClosePermission:` for this ask before the completion came.
+  Differs (arc-alive resolves "default" on the 3 that follows its own close).
+  Confidence: high for the observed sequences; medium that every hidden
+  case (window minimized, Space switch) follows the same rule, since only
+  tab switches were run.
+- Not observed: a tab closed with its prompt open (the harness's close did
+  not close the tab), a reload with the prompt open.
+
+### 16.3 Typed-URL inline completion after a relaunch (Q135)
+
+- Setup as report 007: three typed loads of `127.0.0.1:8765/page2.html?typed`,
+  one of `index.html?other` and one of `127.0.0.1:8765/pa` (which itself went
+  to `page2.html` by inline completion), quit, relaunch on the same profile,
+  open the command bar, type `127.0.0.1:8765/pa` one key at a time.
+- The app calls `autocomplete:...` once per keystroke with
+  `preventInlineAutocomplete` NO every time, `startFresh` YES on the first
+  key only, `cursorPosition` at the end of the text, empty keyword.
+- Stock's result for `127.0.0.1:8765/pa` (first delivery not done, second
+  done, same three matches in `combinedMatches` order):
+
+| # | `matchType` | provider | `relevance` | `allowedToBeDefaultMatch` | `inlineAutocompleteText` | `hasTabMatch` |
+|---|---|---|---|---|---|---|
+| 0 | history-url | HistoryURL | 1413 | YES | `ge2.html` | NO |
+| 1 | search-what-you-typed | Search | 850 | YES | empty | NO |
+| 2 | history-url | HistoryQuick in the first delivery, HistoryURL in the done one | 1412 (1305 in the same session before the relaunch) | YES | `ge2.html?typed` | NO after relaunch, YES in the same session |
+
+  `fillIntoEdit` and `contents` are the full URL without scheme; the first
+  match is the default and has an inline completion. The app shows the
+  field completed inline (to `page2.html?typed`, its own pick among the
+  results, offered as Switch to Tab for an open tab) with the typed text as
+  the second and third row.
+- Stock therefore does complete inline after a relaunch. Report 007's stock
+  observation came from text inserted in one step into a command bar that
+  had not opened yet: in the rerun that path produced no `autocomplete:`
+  call at all and no command bar. Typing key by key is the valid comparison.
+- Answer: keep Chromium's controller as is with the app's
+  `preventInlineAutocomplete`; arc-alive's inline completion matches stock.
+  The app offers Switch to Tab from its own tab list even when
+  `hasTabMatch` is NO, so arc-alive's "Error response" row first is the
+  app ranking an open tab that matched the text (that 404 tab existed only
+  in arc-alive's run), not an engine ranking difference.
+  Matches. Confidence: high for the values; medium for the explanation of
+  the report 007 difference.
+
+### 16.4 Deferred experiments resolved: image menu and Cast (Q132a to Q132c; amends 15.1 to 15.3)
+
+- Image menu on stock, right click on an 800 by 300 image with Google as
+  default engine, items in order: Open Image in New Tab, Save Image As...,
+  Capture Image..., Copy Image, Copy Image Address, Search Google for Image,
+  separator, Inspect. Capture Image... sits between Save Image As... and
+  Copy Image; Search Google for Image is last before the separator.
+- Search Google for Image: `decidePolicyForNavigationAction:` with
+  `navigationDisposition` 2 and `navigationType` 0, answered 2 by the app,
+  then `didCreateNewWebContent:targetURL:disposition:` with target
+  `https://lens.google.com/v3/upload` (one query parameter, `lm`); the new
+  foreground tab showed Google's results page. So the request goes to
+  Google's current image-search URL from Chromium's prepopulated engine
+  data, which is a Lens upload endpoint; 15.1's "not Lens" holds for the
+  command (no Lens overlay or side panel, no "Search Image with Google"
+  item), not for the host. Use the default engine's image URL as Chromium
+  has it. Confidence: high.
+- Capture Image...: one `webContents:didCaptureImage:` with an `NSImage`, on
+  the main thread, 2.3 s after the menu opened (the app's pick plus the
+  image fetch), followed by the contents losing focus; no navigation, no new
+  contents. The app showed its capture view over the page: the whole image
+  at its natural aspect (all 800 by 300 of it, not the visible crop) with
+  Send To, Save to Library, Copy, Save..., Send via iMessage..., Edit,
+  Retake and New Easel. Confidence: high for the call; medium for full
+  size (judged from the view, pixel size not logged).
+- `isCastEnabled`: NO at launch and on the first command-bar open (no tab
+  created yet in that window), YES on the next opens after the first
+  `createWebContents:`, as 15.3. Choosing Cast... in the page menu opened
+  Chromium's Cast dialog ("Cast tab", 320 by 184 points) as its own window,
+  centered horizontally on the web view near its top. With Local Network
+  access denied for the app the dialog still opened (no devices).
+  Confidence: high.
+
+### 16.5 Stock main-process memory on the browse-then-idle workload (report 007 finding 2)
+
+Same workload as report 007's soak (round 5 soak script: 3 Spaces, about 25
+tabs of local pages and public sites, Picture in Picture, a Little Arc
+window, split view, extension popup, then 20 minutes of tab and Space
+switching, scrolling, typing, downloads and short-lived tabs; 124 actions),
+then 30 minutes with no input at all, main process sampled every 12 to 13 s.
+One stock run.
+
+| Point | Main RSS | Main footprint | Helpers | Total footprint |
+|---|---|---|---|---|
+| 70 s after launch (separate launch, nothing injected) | 270 MB | 100 MB | 3 | 215 MB |
+| Soak start | 458 MB | 256 MB | 35 | 3065 MB |
+| Soak 10 min | 478 MB | 241 MB | 34 | 3035 MB |
+| Soak 20 min | 482 MB | 244 MB | 35 | 3033 MB |
+| Idle 0 to 15.7 min | 478 to 482 MB | 243 to 244 MB | 34 to 35 | 2861 to 3025 MB |
+| Idle 15.9 min to 30 min | 491 MB | 250 to 251 MB | 34 | 2893 to 2902 MB |
+
+- During the soak the main process grows slowly (+24 MB RSS in 20
+  minutes); footprint moves between 236 and 265 MB from sample to sample
+  with no trend.
+- Idle: flat to within 4 MB except one step of +13 MB RSS / +8 MB footprint
+  between two samples 13 s apart, 15.7 to 15.9 minutes into the idle period,
+  with no input; flat again afterwards. Nothing of the size of arc-alive's
+  idle step (+159 MB RSS within one second, footprint to 387 MB) occurred in
+  30 minutes. Report 007's stock daily-driver step (+128 MB RSS, +59 MB
+  footprint at about minute 25, during activity) is the only stock step of
+  that size seen so far, and it came during use, not idle.
+- `vmmap --summary` of the main process (all images together, not only the
+  framework): footprint 99.7 MB at startup, 243.4 MB after the soak,
+  250.7 MB after the idle period, peak 292.8 MB. Dirty `__DATA` 9.3 MB
+  then 9.9 MB, dirty `__DATA_CONST` about 0.1 MB, `__TEXT` and `__LINKEDIT`
+  clean (resident 698 MB and 56 MB at startup, 578 MB and 46 MB after
+  idle). IOSurface 21.5 MB at startup, 41.4 MB after the soak, unchanged
+  through idle. Between the post-soak and post-idle snapshots the only
+  dirty growth is shared memory (11.2 to 18.3 MB, 224 to 229 regions); the
+  largest dirty region (memory tag 253) stays
+  at 154 MB. So the small stock idle step is shared memory, not heap.
+- Answer for the engine: stock's main process stays within about 15 MB
+  across 30 idle minutes after this workload. A step of +150 MB or more
+  while idle is not stock behavior. Confidence: high for this workload (one
+  run, 143 idle samples); medium as a general statement.
+
+### 16.6 Deferred experiment: tab trait 13 (Q127; amends 13.6)
+
+- Stock, loopback page with two peer connections and a data channel (no
+  media tracks), run with `WebRtcHideLocalIpsWithMdns` disabled so the
+  connection can form in the VM: connected and open, then `close()` on both
+  after 15 s, then a second and third page doing the same, one of them
+  reloaded while connected. Every `setTabTraits:` on those contents and
+  every change seen in the `tabTraits` the app reads: only the empty set at
+  creation and at the first load, never 13 or any other trait, before,
+  during or after the connection.
+- So stock does not raise trait 13 for a data-channel-only connection. It
+  may be tied to WebRTC media (not tested: a loopback call with tracks needs
+  camera access in the VM). Revised suggestion: do not set 13 for
+  data-channel-only peer connections. Confidence: high for data channels;
+  the media case stays open.
