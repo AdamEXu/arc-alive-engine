@@ -1904,7 +1904,8 @@ on stock, 19 on arc-alive). Differs. Confidence: high.
   Write a gzip Perfetto proto trace at exactly that path, finished before the
   completion callback. Matches. Confidence: high for the path, medium for
   the format.
-- **Q106 cast and tab sharing.** `cast` backs the app's Cast command; its BOOL
+- **Q106 cast and tab sharing.** (Cast part amended by 15.3: stock answers
+  YES once the browser has a tab.) `cast` backs the app's Cast command; its BOOL
   is returned to the caller (presumably "dialog shown"). Stock reports
   `isCastEnabled` NO and never called it, so NO and nothing shown is
   stock-equivalent. `shareThisTab` / `stopSharingThisTab` are the app's
@@ -2115,6 +2116,10 @@ current behavior as described in its question.
 - Amended by 14.2 (Q130): stock's link menu (report 004) also has Open Link
   in Split View and Open Link in Little Arc, both the engine's own items, sent
   as dispositions 9 and 10.
+- Amended by 15.1 to 15.3 (Q132): stock's image menu also has Capture
+  Image... (engine item, `didCaptureImage:`) and Search <engine> for Image
+  (Chromium's web image search, disposition 2), and its page menu's Cast...
+  is enabled once a tab exists.
 
 ### 13.6 Tab trait 13 (Q127)
 
@@ -2268,3 +2273,143 @@ segment sizes, symbol-table counts):
   framework pages depend on how scattered the code touched at startup is,
   which ThinLTO and PGO reduce. Confidence: high for the sizes and the
   official-build reading; medium for its effect on RSS.
+
+## 15. Answers to implementation questions, seventh batch (2026-10-25)
+
+Sources: the official Arc 1.170.0 (89123) release image, read-only (app-side
+call sites and delegate implementations; for the framework only where menu
+labels occur, in the binary or its English locale resources; no engine code
+read or disassembled); the stock boundary traces of integration rounds 1 to 3
+(synthetic test pages only); integration reports 005 and 006; public Chromium
+156.0.8078.48 source. Question numbers refer to open-questions.md,
+"Implementation questions (handoff v7)". Scripts: `tools/re/q-handoff7/`.
+"Differs" marks answers that contradict arc-alive's current behavior as
+described in its question or in report 006.
+
+### 15.1 Search for Image (Q132)
+
+- The label is Chromium's own string: "Search $1 for Image" (title case,
+  `$1` the default search engine's short name), present in the framework's
+  English locale resources; the app has no such label. It is Chromium's
+  "search web for image" command, not the Lens command (whose label, "Search
+  Image with $1", stock does not show).
+- Chromium 156 adds it only when `GetImageSearchProvider()` returns an
+  engine, and that function returns nothing without a Chrome browser window.
+  Stock's engine therefore lifts that one condition and keeps the others:
+  the clicked element has image contents, search is allowed by policy, the
+  default search engine has a valid image search URL (Google and Bing in
+  Chromium's prepopulated list; not DuckDuckGo, so the item is then absent),
+  and the plain web command is used, never Lens.
+- Choosing it runs Chromium's search by image: the engine asks the renderer
+  for the image (downscaled thumbnail as Chromium does, at most 600 by 600),
+  fills the engine's image URL and POST parameters, and opens the result as
+  a browser-initiated POST navigation in a new foreground tab. Through the
+  contents' delegate this reaches the app like the other opening commands
+  (13.5): page-opened contents with Arc disposition 2, announced with
+  `didCreateNewWebContent:targetURL:disposition:`; the target URL is the
+  engine's image search URL (for Google, its search-by-image upload
+  endpoint). No app callback is involved.
+- Vendor service: the request goes to the user's default search engine,
+  exactly as in Chromium, with no API key. The replacement must not embed
+  any vendor key and must not route it through Lens or any other service.
+- Position: Chromium's, in the image block after Copy Image Address.
+  Differs (item missing). Confidence: high for the label and that it is the
+  engine's search-web-for-image command; medium for the disposition and the
+  item's position (no stock trace of choosing it).
+
+### 15.2 Capture Image (Q132)
+
+- An engine item: the label is in the framework binary, like Open Link in
+  Little Arc and Open Link in Split View (14.2), not in the app binary or its
+  resources as a menu label. Chromium has no such item.
+- The interface carries exactly one path for it: the app's UI delegate
+  `webContents:didCaptureImage:` (`NSImage *`). The app's main web-contents
+  delegate forwards the image to the owner of that tab; the tabless
+  delegate ignores it. The app has its own captured-image view with copy,
+  save (with a default file name for an image captured from the web) and
+  share actions, which is what the ellipsis in "Capture Image..." leads to.
+- Engine behavior: show "Capture Image..." in the image menu when the
+  clicked element has image contents. On choosing it, obtain the clicked
+  image's decoded bitmap from the renderer (as Copy Image does, full size,
+  not the search thumbnail), convert it to an `NSImage` (size in points at
+  the image's natural size), and call `webContents:didCaptureImage:` once on
+  the main thread on the contents' UI delegate. No navigation, no new
+  contents, no disposition. If the bitmap cannot be obtained, send nothing.
+- Differs (item missing). Confidence: medium that the item ends in
+  `didCaptureImage:` (the only matching interface path; no stock trace of
+  choosing it); low for full size versus a thumbnail and for the position
+  (report 005 lists the items but not their order).
+
+### 15.3 Cast and `isCastEnabled` (Q132, report 006 row; amends 12.7)
+
+- When the app asks: `-[ArcBrowser isCastEnabled]` is read each time the
+  app opens its command bar (together with the search engines and
+  `isJavaScriptFromAppleEventsAllowed`), to decide whether to offer its
+  Cast command. 12.7 saw only NO because those runs never asked after a tab
+  existed.
+- Stock answers, in all three traced runs: NO at startup and on every ask
+  before that browser's first `createWebContents:`, YES on every ask after
+  it (report 005's "about 25 s" is when the first tab was created). Nothing
+  time-based. This matches Chromium's rule for the Cast command
+  (`CanRouteMedia` and the menu's `IsRouteMediaEnabled`): the Media Router
+  is enabled for the profile (feature on, not disabled by policy) and the
+  browser has a current contents with no web-modal dialog showing.
+- Engine behavior: YES when the Media Router is enabled for the browser's
+  context and the browser holds a live contents (the one most recently made
+  visible) with no web-modal dialog; NO otherwise, in particular before its
+  first contents exists.
+- The page menu's Cast... item is Chromium's own Cast command, enabled by the
+  same rule for the contents clicked; stock shows it enabled once a tab
+  exists. `-[ArcWebContents cast]` (the app's Cast command, on the current
+  tab) and the menu item do the same thing: open Chromium's Cast dialog for
+  that contents. Without a Chrome browser window Chromium places the dialog
+  centered at the top of the contents' bounds, which is what the engine
+  should do. `cast` returns YES when the dialog was created by the call, NO
+  when it was already showing (brought to front) or could not be created.
+  No app callback follows; the dialog is the engine's own window.
+- Vendor service: device discovery and casting use the local network (the
+  system may ask for local network access the first time), with no API key;
+  the replacement must not embed any key. Casting to a device needs no
+  service beyond what Chromium's Media Router itself contacts.
+- Differs (`isCastEnabled` always NO, item disabled). Confidence: high for
+  the observed answers and when the app asks; medium for "live contents" as
+  the exact condition (no stock trace with all tabs closed again) and for the
+  dialog placement; low for the `cast` BOOL (unchanged from 12.7).
+
+### 15.4 `setThemeColor:` (report 006 row)
+
+- Stock in three traced runs: one call per change of the page's theme color,
+  never one per load. On the test site only `index.html` declares a theme
+  color. New tab with `index.html`: `ArcColor`. Navigate to `page2.html`:
+  nil. Back: `ArcColor`. Forward: nil. Reload of `page2.html`: no call. New
+  tabs with pages without a theme color: no call (the initial value is
+  already nil). Each call comes about 20 ms after `didFinishNavigation:`,
+  after the page painted.
+- arc-alive (round 3 trace, same steps): nil at commit and then the color
+  for the same load, nil twice for one load of `page2.html`, and so on;
+  report 006 counts 19 nil against stock's 0 in its steps.
+- This is Chromium's `WebContentsObserver::DidChangeThemeColor` contract:
+  `WebContentsImpl` notifies only for the primary page, only after its first
+  visually non-empty paint, and only when the value differs from the last
+  value sent.
+- Engine behavior: set `themeColor` only from `DidChangeThemeColor`, with
+  `GetThemeColor()` converted to `ArcColor`, or nil when the page has none.
+  Do not reset it at navigation start or commit, and do not set it again with
+  an equal value. Differs. Confidence: high.
+
+### 15.5 `didDetermineSourceLanguage:...` (report 006 row)
+
+- Stock in every traced run sent the callback only when a language was
+  determined: (`@"English"`, NO, `@""`, NO) for `https://example.com/` and
+  for `arc://history/`, about 60 ms after the load. For the local test pages (no `lang` attribute, little
+  text) it sent nothing, in 15 stock runs. It never sent `@"und"`.
+- arc-alive sends (`@"und"`, NO, `@""`, NO) for every local test page load
+  (and English for example.com, as stock). Chromium returns `und` when
+  neither the page's declared language nor a reliable model result exists.
+- Engine behavior: on Chromium's language-determined event for the primary
+  page, call the delegate only if the determined code is not `und`; pass its
+  display name as today, translate disabled and an empty target while no
+  translation key is configured (11.4, Q65). Send nothing for `und`.
+  Differs. Confidence: high for "never `und`"; medium for pages without a
+  declared language but with enough text for a reliable model result (not
+  traced on stock).

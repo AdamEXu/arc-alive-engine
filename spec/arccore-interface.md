@@ -432,7 +432,7 @@ Classes: 12 (7 used by the app, 5 exported only). Callback protocols: 2.
 [U]    - (void)executeExtensionAction:(id)extensionAction;
 [U?]   - (void)getAllCookies:(void (^)(NSArray *) /*site*/)allCookies;
 [U]    - (void)getAllCookies:(id)allCookies completion:(void (^)(NSArray *) /*site*/)completion;
-[U]    - (BOOL)isCastEnabled;
+[U]    - (BOOL)isCastEnabled; // read whenever the app opens its command bar; NO until the browser has a live contents, then YES while the Media Router is enabled and no web-modal dialog shows (runtime-observations.md 15.3)
 [U?]   - (BOOL)isEqual:(id)equal;
 [U?]   - (BOOL)isInitialized;
 [U]    - (BOOL)isJavaScriptFromAppleEventsAllowed;
@@ -733,7 +733,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 [U: get?,set?] @property (nonatomic) NSInteger state; // KVO-observed by app
 [U: get?]      @property (nonatomic) NSInteger visibility; // KVO-observed by app
 [U: get?]      @property (nonatomic) float zoomLevel; // KVO-observed by app
-[U: get?]      @property (nonatomic, strong) ArcColor *themeColor; // KVO-observed by app
+[U: get?]      @property (nonatomic, strong) ArcColor *themeColor; // KVO-observed by app; set only when Chromium reports a theme color change (after first paint, value differs from last sent), nil when the new page has none; never reset per load (15.4)
 [U: get]       @property (nonatomic, strong) ArcColor4f *rootBackgroundColor; // KVO-observed by app
 [U: get]       @property (nonatomic) CGSize pendingRenderFrameViewportSize; // KVO-observed by app
 [U: get?]      @property (nonatomic, readonly) BOOL isInitialized;
@@ -769,7 +769,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 [U?]   - (void)captureFullPage:(void (^)(NSImage *) /*site*/)fullPage;
 [U]    - (void)captureRegion:(CGRect)region completion:(void (^)(NSImage *) /*site*/)completion;
 [U]    - (void)captureViewport:(void (^)(NSImage *) /*site*/)viewport;
-[U?]   - (BOOL)cast;
+[U?]   - (BOOL)cast; // opens the engine's Cast dialog for this contents (same as the page menu's Cast...), YES only if this call created it (15.3)
 [U]    - (BOOL)clearSiteDataAndReload:(NSError ** /*inf*/)clearSiteDataAndReload;
 [U?]   - (ArcWebContents * /*inf*/)clone;
 [U?]   - (void)close;
@@ -1147,7 +1147,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 - (void)webContents:(ArcWebContents *)webContents didChangeMuteState:(BOOL)muteState; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents showWebUIDialog:(ArcWebDialog *)webUIDialog; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents didCloseWebUIDialog:(ArcWebDialog *)closeWebUIDialog; // ArcCore sends; app implements
-- (void)webContents:(ArcWebContents *)webContents didCaptureImage:(NSImage *)captureImage; // ArcCore sends; app implements
+- (void)webContents:(ArcWebContents *)webContents didCaptureImage:(NSImage *)captureImage; // ArcCore sends; app implements. Sent once on the main thread when the user chooses the engine's Capture Image... item on an image, with that image; the app shows its captured-image view (15.2)
 - (void)webContents:(ArcWebContents *)webContents showsAuxiliaryWindow:(NSWindow *)showsAuxiliaryWindow; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents showExternalProtocolDialog:(ArcExternalProtocolDialog *)externalProtocolDialog; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents showWebLoginDialog:(ArcWebLoginDialog *)webLoginDialog; // ArcCore sends; app implements
@@ -1159,7 +1159,7 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 - (void)webContents:(ArcWebContents *)webContents showTranslateError:(int)translateError; // ArcCore sends; app implements
 - (void)webContentsShowTranslateInProgress:(ArcWebContents *)progress; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents showTranslateComplete:(NSString *)translateComplete; // ArcCore sends; app implements
-- (void)webContents:(ArcWebContents *)webContents didDetermineSourceLanguage:(NSString *)determineSourceLanguage isTranslateEnabled:(BOOL)translateEnabled targetLanguage:(NSString *)targetLanguage isTranslationPending:(BOOL)translationPending; // ArcCore sends; app implements
+- (void)webContents:(ArcWebContents *)webContents didDetermineSourceLanguage:(NSString *)determineSourceLanguage isTranslateEnabled:(BOOL)translateEnabled targetLanguage:(NSString *)targetLanguage isTranslationPending:(BOOL)translationPending; // ArcCore sends; app implements. Only for a determined language, never for `und` (15.5)
 - (void)webContents:(ArcWebContents *)webContents onTranslateCompleteToLanguage:(NSString *)language; // ArcCore sends; app implements
 - (void)webContents:(ArcWebContents *)webContents onTranslateError:(int)translateError; // ArcCore sends; app implements
 - (BOOL)webContents:(ArcWebContents *)webContents showHungRendererDialog:(ArcHungRendererDialog *)hungRendererDialog; // ArcCore sends; app implements
