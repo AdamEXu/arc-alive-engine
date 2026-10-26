@@ -30,7 +30,7 @@ rsync -a --delete -e "$rsync_ssh" \
 
 env_args=()
 for name in WRONG_KEY KEYCHAIN SCENARIOS HOST_TIMEOUT LP_MAX_INIT LP_MAX_STALL \
-            LP_SETTLE LP_DOWNLOADS LP_URLS LP_VISITS; do
+            LP_SETTLE LP_DOWNLOADS LP_URLS LP_VISITS MallocStackLogging HOST_ARGS; do
   [[ -n "${!name+x}" ]] && env_args+=("$name=$(printf %q "${!name}")")
 done
 command="$(printf '%q ' "$@")"

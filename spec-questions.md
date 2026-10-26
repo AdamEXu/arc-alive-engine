@@ -957,3 +957,21 @@ Report 005: stock's image menu has Capture Image... and Search Google for Image,
 Current behavior: neither image item is offered; Cast... is shown disabled; `isCastEnabled` is NO.
 
 **Answered (spec handoff v8, runtime-observations.md 15.1 to 15.3):** Search ... for Image is Chromium's web image search on the default engine (new foreground tab, disposition 2), Capture Image... sends the full-size image to `webContents:didCaptureImage:`, `isCastEnabled` is YES once the browser holds a live contents and the Cast items open Chromium's Cast dialog. Implemented.
+
+## Q133. WebRTC mDNS and the Local Network prompt
+
+In the test VM the only local-network activity by arc-alive's processes is a helper (the network service) binding UDP 5353 when a page creates a WebRTC peer connection: Chromium's mDNS host-candidate obfuscation (`WebRtcHideLocalIpsWithMdns`), which on macOS 15 triggers the Local Network prompt once per code signature. Media Router discovery does not start without a Cast interaction. Does stock's engine keep that feature on (its network service binding 5353 on WebRTC pages), or disable it among its fixed feature overrides?
+
+Current behavior: Chromium's default (on); the prompt can appear on the first WebRTC page per signature.
+
+## Q134. Notification permission left unanswered
+
+Report 007: with the notification prompt left open and the test moving on, the page's `requestPermission()` resolved "default" on arc-alive and never on stock. Which app calls arrive in that sequence on both engines (a `willAskForPermission:` completion with which value, `webContentsClosePermission:`, a tab switch or navigation), so the engine can tell a dismissal from an abandoned prompt?
+
+Current behavior: a completion value other than 0, 1, 3 and 5 dismisses the request (`Dismiss`), which resolves "default".
+
+## Q135. Inline completion of a typed history URL
+
+Report 007, finding 6: after a relaunch, typing `127.0.0.1:8765/pa` makes arc-alive inline-complete `page2.html` and rank an open-tab "Error response" match first, while stock completes nothing inline and lists the typed text first. Which `ArcAutocompleteResult` stock returns for that input (default match type, `inlineAutocompleteText`, `allowedToBeDefaultMatch`, relevance of the first three matches, `hasTabMatch`), and with which `preventInlineAutocomplete` value the app calls?
+
+Current behavior: Chromium's controller with the app's `preventInlineAutocomplete`; typed visits count since Q111.

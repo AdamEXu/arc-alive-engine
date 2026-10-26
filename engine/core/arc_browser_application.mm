@@ -3,6 +3,7 @@
 #include <string>
 
 #import "arc/core/arc_app_misc.h"
+#include "arc/core/arc_memory_diag.h"
 #import "arc/core/arc_br_profiles.h"
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_engine_hooks.h"
@@ -466,6 +467,7 @@ bool ReadOrCreateSafeStorageKey() {
 
 - (void)arc_browserProcessDidStart {
   arc::StartAppMiscObservers();
+  arc::StartAllocatorDumpLogging();
   arc::InstallWebLoginHandlerFactory();
   arc::InstallContextDevToolsHooks();
   WatchBrowserStartupCompletion();
