@@ -955,3 +955,5 @@ Current behavior: a non-official release build, 241 MB `__TEXT`; local symbols a
 Report 005: stock's image menu has Capture Image... and Search Google for Image, and its page menu enables Cast... (with `isCastEnabled` YES from about 25 s after launch). Chromium builds image search only with a Chrome browser window, and has no Capture Image item. What do Capture Image... and Search Google for Image do on stock (disposition, new contents or app callback, which URL), and what does stock's Cast... item call, and what turns `isCastEnabled` YES?
 
 Current behavior: neither image item is offered; Cast... is shown disabled; `isCastEnabled` is NO.
+
+**Answered (spec handoff v8, runtime-observations.md 15.1 to 15.3):** Search ... for Image is Chromium's web image search on the default engine (new foreground tab, disposition 2), Capture Image... sends the full-size image to `webContents:didCaptureImage:`, `isCastEnabled` is YES once the browser holds a live contents and the Cast items open Chromium's Cast dialog. Implemented.
