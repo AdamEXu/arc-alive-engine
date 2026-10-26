@@ -158,8 +158,7 @@ static void WaitFor(NSTimeInterval timeout, BOOL (^condition)(void),
 }
 
 static NSTask* StartAuthServer(int port) {
-  NSString* path = [[NSString stringWithUTF8String:__FILE__]
-      stringByDeletingLastPathComponent];
+  NSString* path = HostTestsDir();
   NSTask* task = [[NSTask alloc] init];
   task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/python3"];
   task.arguments = @[

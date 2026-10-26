@@ -256,8 +256,7 @@ static void Script(ArcWebContents* contents, NSString* script,
 
 HOST_SCENARIO(media) {
   int port = 19000 + (int)(NSProcessInfo.processInfo.processIdentifier % 1000);
-  NSString* root = [[@(__FILE__) stringByDeletingLastPathComponent]
-      stringByAppendingPathComponent:@"pages"];
+  NSString* root = [HostTestsDir() stringByAppendingPathComponent:@"pages"];
   NSTask* server = StartMediaServer(root, port);
   NSString* base = [NSString stringWithFormat:@"http://127.0.0.1:%d/", port];
   NSURL* (^page)(NSString*) = ^(NSString* name) {
@@ -496,13 +495,19 @@ HOST_SCENARIO(media) {
     },
     ^(dispatch_block_t next) {
       HostAfter(1.5, ^{
-        NSString* path = [[[@(__FILE__) stringByDeletingLastPathComponent]
+        NSString* path = [[HostTestsDir()
             stringByAppendingPathComponent:@"../../out/host"]
             stringByAppendingPathComponent:@"media-pip.png"];
         double bright = CaptureBrightFraction(pipWindow, path);
         HostLog(@"PiP window capture -> %@ (bright fraction %.3f)", path, bright);
-        HostExpect(bright > 0.2,
-                   @"the PiP videoView shows video frames, not black (%.3f)", bright);
+        if (bright < 0) {
+          HostLog(@"SKIP PiP frame check: no window capture (Screen Recording "
+                  @"is not granted to this session)");
+        } else {
+          HostExpect(bright > 0.2,
+                     @"the PiP videoView shows video frames, not black (%.3f)",
+                     bright);
+        }
         HostExpect(AllBelow(probe.features, 10) && probe.features.count > 0,
                    @"pipFeatureStateChanged: uses Arc's 0 to 10 features (%@)",
                    probe.features);

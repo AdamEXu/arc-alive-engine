@@ -35,6 +35,9 @@ void HostLog(NSString* format, ...) NS_FORMAT_FUNCTION(1, 2);
 void HostExpect(BOOL condition, NSString* format, ...) NS_FORMAT_FUNCTION(2, 3);
 NSString* HostOption(NSString* name, NSString* fallback);
 void HostAfter(NSTimeInterval seconds, dispatch_block_t block);
+// tests/host of the checkout the running host was built into
+// (<root>/out/host/ArcAliveTestHost.app), so runs in a test VM find it too.
+NSString* HostTestsDir(void);
 // Polls `condition` every 100 ms until it holds or `timeout` passes.
 void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
                    void (^done)(BOOL satisfied));

@@ -22,7 +22,7 @@ rsync_ssh="ssh -F $root/.local/vm/ssh_config"
 ssh "${ssh_opts[@]}" "$vm" "mkdir -p '$remote/out' '$remote/engine'" || exit 1
 rsync -a --delete -e "$rsync_ssh" \
   --exclude 'results/' --exclude '__pycache__/' \
-  "$root/tests" "$root/tools" "$root/scripts" "$vm:$remote/" || exit 1
+  "$root/tests" "$root/tools" "$root/scripts" "$root/build" "$vm:$remote/" || exit 1
 rsync -a --delete -e "$rsync_ssh" "$root/engine/api" "$vm:$remote/engine/" || exit 1
 rsync -a --delete -e "$rsync_ssh" "$root/out/dist" "$vm:$remote/out/" || exit 1
 rsync -a --delete -e "$rsync_ssh" \

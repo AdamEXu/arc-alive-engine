@@ -117,6 +117,12 @@ void HostExpect(BOOL condition, NSString* format, ...) {
   HostLog(@"%@ %@", condition ? @"CHECK ok  " : @"CHECK FAIL", message);
 }
 
+NSString* HostTestsDir(void) {
+  NSString* root = [[[NSBundle.mainBundle.bundlePath stringByDeletingLastPathComponent]
+      stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
+  return [root stringByAppendingPathComponent:@"tests/host"];
+}
+
 void HostAfter(NSTimeInterval seconds, dispatch_block_t block) {
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
                  dispatch_get_main_queue(), block);

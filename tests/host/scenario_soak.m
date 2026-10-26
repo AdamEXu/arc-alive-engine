@@ -417,7 +417,7 @@ static const NSUInteger kTabRestoreEntries = 25;
   [_server terminate];
   NSString* path = HostOption(
       @"host-soak-csv",
-      [[[NSString stringWithUTF8String:__FILE__] stringByDeletingLastPathComponent]
+      [HostTestsDir()
           stringByAppendingPathComponent:
               [NSString stringWithFormat:@"results/%@.csv", _name]]);
   [_csv writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];

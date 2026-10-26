@@ -22,6 +22,8 @@ source "$root/scripts/env.sh"
 out="$root/out/large_profile"
 app="$out/LargeProfileHost.app/Contents/MacOS/LargeProfileHost"
 lock=/tmp/arc-alive-build.lock
+# coreutils timeout is not part of macOS.
+run_with_timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 mkdir -p "$out"
 
 until mkdir "$lock" 2>/dev/null; do sleep 10; done
@@ -34,7 +36,7 @@ if [[ "${1:-}" == --rebuild-fixture ]]; then
   trash_if_exists "$out/base"
 fi
 if [[ ! -d "$out/base" ]]; then
-  timeout 120 "$app" --lp-profile-path="$out/base" --lp-create=3 \
+  run_with_timeout 120 "$app" --lp-profile-path="$out/base" --lp-create=3 \
     --use-mock-keychain > "$out/create.log" 2>&1
   python3 "$here/populate.py" "$out/base/User Data" \
     --downloads "${LP_DOWNLOADS:-3000}" --urls "${LP_URLS:-20000}" \
@@ -42,7 +44,7 @@ if [[ ! -d "$out/base" ]]; then
 fi
 trash_if_exists "$out/run"
 ditto "$out/base" "$out/run"
-timeout 300 "$app" --lp-profile-path="$out/run" --use-mock-keychain \
+run_with_timeout 300 "$app" --lp-profile-path="$out/run" --use-mock-keychain \
   --lp-settle="${LP_SETTLE:-75}" \
   --enable-logging=stderr --v=0 > "$out/run.log" 2>&1
 echo "host exit $?"
@@ -100,10 +102,14 @@ check(t <= max_init, "every profile's downloads initialized after %.1f s (max %.
 for l in find("reads"):
     engines = field(l, "search-engines")
     check(engines > 0, "%s: getSearchEngines non-empty once loaded (%d)" % (name(l), engines))
+updated = {name(l) for l in find("search-engines-updated") if field(l, "count") > 0}
 for l in contexts:
     engines = field(l, "search-engines")
-    check(engines > 0, "%s: getSearchEngines non-empty right after the lookup (%d)"
-          % (name(l), engines))
+    # An early call may come before the keyword database is read; the
+    # update callback then follows (integration report 002).
+    check(engines > 0 or name(l) in updated,
+          "%s: getSearchEngines non-empty right after the lookup, or updated "
+          "once the keywords load (%d)" % (name(l), engines))
 boot = find("did-initialize")
 t = at(boot[0]) if boot else float("inf")
 check(t <= max_boot, "didInitializeBrowserProcess after %.2f s (max %.1f)" % (t, max_boot))

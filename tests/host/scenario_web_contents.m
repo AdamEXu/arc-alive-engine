@@ -59,6 +59,7 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
 @property(nonatomic, strong) NSImage* thumbnail;
 @property(nonatomic) BOOL nativeMenuTracked;
 @property(nonatomic) BOOL menuAnswer;
+@property(nonatomic, copy) NSString* permissionName;
 @property(nonatomic) NSInteger menuQueries;
 @property(nonatomic, copy) NSString* sourceLanguage;
 @property(nonatomic) NSInteger groupIdQueries;
@@ -237,6 +238,7 @@ static void RunSteps(NSArray<Step>* steps, NSUInteger index,
               completion:(void (^)(NSUInteger))completion {
   [self.events addObject:@"permission"];
   self.permissionRequests = requests;
+  self.permissionName = permission.nameOrOrigin;
   HostAfter(0.3, ^{
     completion(1);
   });
@@ -799,6 +801,10 @@ HOST_SCENARIO(web_contents) {
                         next();
                         return;
                       }
+                      HostExpect([probe.permissionName hasPrefix:@"http://127.0.0.1:"],
+                                 @"the permission prompt names the http origin "
+                                 @"with its scheme, as stock (%@)",
+                                 probe.permissionName);
                       HostExpect([probe seen:@"permission"] && request.type == 9,
                                  @"geolocation asks the UI delegate with type 9 "
                                  @"(%ld)", (long)request.type);
