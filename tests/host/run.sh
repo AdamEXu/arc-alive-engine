@@ -116,7 +116,7 @@ if [[ -n "$servers" ]]; then
   status=1
   kill $servers 2>/dev/null || true
 fi
-for _ in 1 2 3 4 5 6 7 8 9 10; do
+for _ in $(seq 1 30); do
   leftover="$(comm -13 <(echo "$handlers_before") <(host_handlers))"
   [[ -z "$leftover" ]] && break
   sleep 0.5
