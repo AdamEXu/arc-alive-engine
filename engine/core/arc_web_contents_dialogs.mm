@@ -384,8 +384,8 @@ void JavaScriptDialogManager::RunBeforeUnloadDialog(
       runJavaScriptApplicationModalBeforeUnloadPanel:
           is_reload ? @"Reload site?" : @"Leave site?"
                                          withMessage:
-                                             @"Changes that you made may not "
-                                             @"be saved."
+                                             @"Changes you made may not be "
+                                             @"saved."
                               withPrimaryButtonLabel:is_reload ? @"Reload"
                                                                : @"Leave"
                                           completion:^(BOOL proceed) {

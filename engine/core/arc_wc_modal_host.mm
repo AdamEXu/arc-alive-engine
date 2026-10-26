@@ -30,6 +30,8 @@ class ModalDialogHost
       public content::WebContentsUserData<ModalDialogHost> {
  public:
   ~ModalDialogHost() override {
+    [dim_window_.parentWindow removeChildWindow:dim_window_];
+    [dim_window_ orderOut:nil];
     for (auto& observer : observers_) {
       observer.OnHostDestroying();
     }
@@ -81,24 +83,33 @@ class ModalDialogHost
       : content::WebContentsUserData<ModalDialogHost>(*contents) {}
   friend class content::WebContentsUserData<ModalDialogHost>;
 
-  // Stock dims the page under a tab-modal dialog (integration report 005).
+  // Stock dims the whole window, sidebar and toolbar included, under a
+  // tab-modal dialog (integration reports 005, 007). The app's own views can
+  // draw above a subview, so the dimming is a child window over the parent.
   void SetDimmed(bool dimmed) {
-    NSView* page = GetWebContents().GetNativeView().GetNativeNSView();
-    NSView* view = page.window.contentView ?: page;
-    if (!dimmed || !view) {
-      [dim_view_ removeFromSuperview];
-      dim_view_ = nil;
+    NSWindow* window =
+        GetWebContents().GetNativeView().GetNativeNSView().window;
+    if (!dimmed || !window) {
+      if (dim_window_) {
+        [dim_window_.parentWindow removeChildWindow:dim_window_];
+        [dim_window_ orderOut:nil];
+        dim_window_ = nil;
+      }
       return;
     }
-    if (dim_view_.superview == view) {
+    if (dim_window_.parentWindow == window) {
+      [dim_window_ setFrame:window.frame display:YES];
       return;
     }
-    dim_view_ = [[NSView alloc] initWithFrame:view.bounds];
-    dim_view_.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    dim_view_.wantsLayer = YES;
-    dim_view_.layer.backgroundColor =
-        [NSColor colorWithWhite:0 alpha:0.3].CGColor;
-    [view addSubview:dim_view_ positioned:NSWindowAbove relativeTo:nil];
+    dim_window_ = [[NSWindow alloc] initWithContentRect:window.frame
+                                              styleMask:NSWindowStyleMaskBorderless
+                                                backing:NSBackingStoreBuffered
+                                                  defer:NO];
+    dim_window_.releasedWhenClosed = NO;
+    dim_window_.opaque = NO;
+    dim_window_.hasShadow = NO;
+    dim_window_.backgroundColor = [NSColor colorWithWhite:0 alpha:0.3];
+    [window addChildWindow:dim_window_ ordered:NSWindowAbove];
   }
 
   // Centred over the window's content area, as stock places print preview.
@@ -123,6 +134,10 @@ class ModalDialogHost
       if (!candidate.parentWindow) {
         [window addChildWindow:candidate ordered:NSWindowAbove];
       }
+      if (dim_window_) {
+        [dim_window_ setFrame:window.frame display:YES];
+        [candidate orderWindow:NSWindowAbove relativeTo:dim_window_.windowNumber];
+      }
       NSView* frame_view = candidate.contentView.superview ?: candidate.contentView;
       frame_view.wantsLayer = YES;
       frame_view.layer.cornerRadius = 10;
@@ -139,7 +154,7 @@ class ModalDialogHost
     }
   }
 
-  NSView* __strong dim_view_;
+  NSWindow* __strong dim_window_;
   base::ObserverList<web_modal::ModalDialogHostObserver> observers_;
   base::WeakPtrFactory<ModalDialogHost> weak_factory_{this};
 
