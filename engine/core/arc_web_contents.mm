@@ -1866,7 +1866,11 @@ class WebContentsBridge : public content::WebContentsObserver,
   content::WebContents* contents = self.arc_webContents;
   self.favicon = nil;
   self.tabTraits = [NSMutableIndexSet indexSet];
-  self.themeColor = contents ? ArcColorFromSkColor(contents->GetThemeColor()) : nil;
+  // Stock never sets a nil theme color (integration report 006).
+  if (ArcColor* color =
+          contents ? ArcColorFromSkColor(contents->GetThemeColor()) : nil) {
+    self.themeColor = color;
+  }
   self.hasFocus = self.hasFocus;
   if (self.state != 2) {
     self.state = 0;
@@ -1885,7 +1889,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   ArcColor* color = ArcColorFromSkColor(contents->GetThemeColor());
   ArcColor* current = self.themeColor;
-  if (color && current && color.r == current.r && color.g == current.g &&
+  if (!color) {
+    return;
+  }
+  if (current && color.r == current.r && color.g == current.g &&
       color.b == current.b && color.a == current.a) {
     return;
   }

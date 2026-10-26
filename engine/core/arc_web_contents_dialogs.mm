@@ -35,13 +35,16 @@ ArcWebContents* WrapperFor(content::WebContents* contents) {
   return [ArcWebContents arc_wrapperForWebContents:contents];
 }
 
-NSString* OriginDisplayString(const GURL& url) {
+NSString* OriginDisplayString(
+    const GURL& url,
+    url_formatter::SchemeDisplay scheme_display =
+        url_formatter::SchemeDisplay::OMIT_HTTP_AND_HTTPS) {
   url::Origin origin = url::Origin::Create(url);
   if (origin.opaque() || url.SchemeIsFile()) {
     return nil;
   }
-  return base::SysUTF16ToNSString(url_formatter::FormatOriginForSecurityDisplay(
-      origin, url_formatter::SchemeDisplay::OMIT_HTTP_AND_HTTPS));
+  return base::SysUTF16ToNSString(
+      url_formatter::FormatOriginForSecurityDisplay(origin, scheme_display));
 }
 
 NSString* DialogTitle(content::RenderFrameHost* frame) {
@@ -172,7 +175,11 @@ class ArcPermissionPrompt : public permissions::PermissionPrompt {
     }
     GURL origin = delegate_->GetRequestingOrigin();
     NSString* originString = base::SysUTF8ToNSString(origin.spec());
-    NSString* display = OriginDisplayString(origin) ?: originString;
+    // Stock's prompt names http origins with their scheme (report 006).
+    NSString* display =
+        OriginDisplayString(origin,
+                            url_formatter::SchemeDisplay::OMIT_CRYPTOGRAPHIC) ?:
+        originString;
     NSMutableArray<ArcPermissionRequest*>* requests = [NSMutableArray array];
     for (const auto& request : delegate_->Requests()) {
       [requests

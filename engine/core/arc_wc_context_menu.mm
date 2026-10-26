@@ -130,8 +130,14 @@ class EngineContextMenu : public RenderViewContextMenuMac {
     if (search && look_up && *search > *look_up + 1) {
       std::u16string label = menu_model_.GetLabelAt(*search);
       menu_model_.RemoveItemAt(*search);
-      menu_model_.InsertItemAt(*look_up + 1, IDC_CONTENT_CONTEXT_SEARCHWEBFOR,
-                               label);
+      size_t at = *look_up + 1;
+      if (at < menu_model_.GetItemCount() &&
+          menu_model_.GetTypeAt(at) == ui::MenuModel::TYPE_SEPARATOR) {
+        ++at;
+      } else {
+        menu_model_.InsertSeparatorAt(at++, ui::NORMAL_SEPARATOR);
+      }
+      menu_model_.InsertItemAt(at, IDC_CONTENT_CONTEXT_SEARCHWEBFOR, label);
     }
     for (size_t i = 0; i < menu_model_.GetItemCount();) {
       bool separator =

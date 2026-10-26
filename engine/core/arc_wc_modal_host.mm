@@ -83,7 +83,8 @@ class ModalDialogHost
 
   // Stock dims the page under a tab-modal dialog (integration report 005).
   void SetDimmed(bool dimmed) {
-    NSView* view = GetWebContents().GetNativeView().GetNativeNSView();
+    NSView* page = GetWebContents().GetNativeView().GetNativeNSView();
+    NSView* view = page.window.contentView ?: page;
     if (!dimmed || !view) {
       [dim_view_ removeFromSuperview];
       dim_view_ = nil;
@@ -122,6 +123,13 @@ class ModalDialogHost
       if (!candidate.parentWindow) {
         [window addChildWindow:candidate ordered:NSWindowAbove];
       }
+      NSView* frame_view = candidate.contentView.superview ?: candidate.contentView;
+      frame_view.wantsLayer = YES;
+      frame_view.layer.cornerRadius = 10;
+      frame_view.layer.masksToBounds = YES;
+      candidate.opaque = NO;
+      candidate.backgroundColor = NSColor.clearColor;
+      candidate.hasShadow = YES;
       gfx::Size size = widget->GetWindowBoundsInScreen().size();
       size.SetToMin(host.size());
       widget->SetBounds(gfx::Rect(
