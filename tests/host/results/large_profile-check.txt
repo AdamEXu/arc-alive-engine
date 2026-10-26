@@ -1,204 +1,96 @@
 host exit 0
-LP initialize-start 0.091
-LP initialize-done 0.108
+LP initialize-start 1.706
+LP initialize-done 1.723
 LP encryption 1
-LP did-initialize 0.336
-LP context Profile 2 0.354 lookup=0.000 search-engines=1
-LP context Default 0.354 lookup=0.000 search-engines=1
-LP context Profile 1 0.354 lookup=0.000 search-engines=1
-LP first-contents-created 0.390 took=0.035
-LP search-engines-updated Profile 2 0.390 count=1
-LP search-engines-updated Default 0.390 count=1
-LP search-engines-updated Profile 1 0.390 count=1
-LP downloads-initialized Default 0.585 items=19112 complete=19000 read=0.018
-LP downloads-initialized Profile 2 0.790 items=19143 complete=19000 read=0.022
-LP downloads-initialized Profile 1 1.003 items=19140 complete=19000 read=0.019
-LP all-downloads-initialized 1.023
-LP startup-max-stall 0.411 at 1.023
-LP reads Profile 2 1.023 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
-LP reads Default 1.024 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
-LP reads Profile 1 1.025 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.001
-LP first-contents-ready 1.037
-LP history-deleted Default 30.305 items=0 expiration=1
-LP history-deleted Profile 2 30.340 items=0 expiration=1
-LP history-deleted Profile 1 30.365 items=0 expiration=1
-LP settled-max-stall 0.030 at 30.380
-LP quit 79.776
-stall stack at 0.282 (age=0.160):
-    base::i18n::InitializeICU() (in ArcCore) + 8
-    content::protocol::MemoryHandler::GetBrowserSamplingProfile(std::__Cr::unique_ptr<content::protocol::Memory::SamplingProfile, std::__Cr::default_delete<content::protocol::Memory::SamplingProfile>>*) (in ArcCore) + 1112
-    content::protocol::MemoryHandler::GetBrowserSamplingProfile(std::__Cr::unique_ptr<content::protocol::Memory::SamplingProfile, std::__Cr::default_delete<content::protocol::Memory::SamplingProfile>>*) (in ArcCore) + 676
-    mojo::internal::BindingState<devtools_media_encoding_service::mojom::DevToolsMediaEncodingServiceClient, mojo::RawPtrImplRefTraits<devtools_media_encoding_service::mojom::DevToolsMediaEncodingServiceClient>>::Bind(mojo::internal::PendingReceiverState*, scoped_refptr<base::SequencedTaskRunner>) (in ArcCore) + 200
-    base::internal::VectorBuffer<scoped_refptr<AudioChunk>>::DestructRange(base::span<scoped_refptr<AudioChunk>, 18446744073709551615ul, scoped_refptr<AudioChunk>*>) (in ArcCore) + 148
-    void std::__Cr::__function::__policy_func<void ()>::__call_func[abi:sqn240000]<perfetto::internal::TracingMuxerImpl::CreateStartupTracingSession(perfetto::protos::gen::TraceConfig const&, perfetto::Tracing::SetupStartupTracingOpts)::$_0>(std::__Cr::__function::__policy_storage const*) (in ArcCore) + 148
-    std::__Cr::vector<std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>, std::__Cr::allocator<std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>>> base::internal::SplitStringUsingSubstrT<std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>, std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>, char16_t>(std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>, std::__Cr::basic_string_view<char16_t, std::__Cr::char_traits<char16_t>>, base::WhitespaceHandling, base::SplitResult) (in ArcCore) + 828
-    mojo::internal::Serializer<mojo::ArrayDataView<gfx::mojom::PointFDataView>, std::__Cr::vector<gfx::PointF, std::__Cr::allocator<gfx::PointF>>>::Deserialize(mojo::internal::Array_Data<mojo::internal::Pointer<gfx::mojom::internal::PointF_Data>>*, std::__Cr::vector<gfx::PointF, std::__Cr::allocator<gfx::PointF>>*, mojo::Message*) (in ArcCore) + 276
-    v8::internal::compiler::turboshaft::OpIndex v8::internal::compiler::turboshaft::ValueNumberingReducer<v8::internal::compiler::turboshaft::AssemblerOpInterface<v8::internal::compiler::turboshaft::ReducerBase<v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::LoopStackCheckElisionReducer, v8::internal::compiler::turboshaft::LateLoadEliminationReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer, v8::internal::compiler::turboshaft::BranchEliminationReducer, v8::internal::compiler::turboshaft::ValueNumberingReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::LoopStackCheckElisionReducer, v8::internal::compiler::turboshaft::LateLoadEliminationReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer, v8::internal::compiler::turboshaft::BranchEliminationReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::ValueNumberingReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>>>>::AddOrFind<v8::internal::compiler::turboshaft::SameValueOp>(v8::internal::compiler::turboshaft::OpIndex) (in ArcCore) + 56
-    content::MediaStreamManager::RemoveInvalidDeviceIds(content::MediaDeviceSaltAndOrigin const&, blink::TrackControls const&, std::__Cr::vector<blink::WebMediaDeviceInfo, std::__Cr::allocator<blink::WebMediaDeviceInfo>> const&, std::__Cr::vector<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>, std::__Cr::allocator<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>>*) const (in ArcCore) + 472
-    content::protocol::PageHandler::StartScreencast(std::__Cr::optional<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>, std::__Cr::optional<int>, std::__Cr::optional<int>, std::__Cr::optional<int>, std::__Cr::optional<int>, std::__Cr::optional<int>, std::__Cr::optional<bool>) (in ArcCore) + 920
-    content::protocol::PageHandler::CaptureScreenshot(std::__Cr::optional<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>, std::__Cr::optional<int>, std::__Cr::unique_ptr<content::protocol::Page::Viewport, std::__Cr::default_delete<content::protocol::Page::Viewport>>, std::__Cr::optional<bool>, std::__Cr::optional<bool>, std::__Cr::optional<bool>, std::__Cr::unique_ptr<content::protocol::Page::Backend::CaptureScreenshotCallback, std::__Cr::default_delete<content::protocol::Page::Backend::CaptureScreenshotCallback>>) (in ArcCore) + 416
-    content::protocol::Emulation::SensorReading::deserializer_descriptor()::$_2::__invoke(crdtp::DeserializerState*, void*) (in ArcCore) + 16
-    content::protocol::DOM::(anonymous namespace)::CommandByName(std::__Cr::span<unsigned char const, 18446744073709551615ul>)::$_0::operator()() const (in ArcCore) + 128
-    content::protocol::DevtoolsClearCacheObserver::~DevtoolsClearCacheObserver() (in ArcCore) + 132
-    content::protocol::(anonymous namespace)::BuildProtocolDeviceBoundSessionFailedRequest(net::device_bound_sessions::FailedRequest const&) (in ArcCore) + 196
-    content::protocol::NetworkHandler::OnTrustTokenOperationDone(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, network::mojom::TrustTokenOperationResult const&) (in ArcCore) + 1280
-    content::protocol::NetworkHandler::LoadNetworkResource(std::__Cr::optional<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::unique_ptr<content::protocol::Network::LoadNetworkResourceOptions, std::__Cr::default_delete<content::protocol::Network::LoadNetworkResourceOptions>>, std::__Cr::unique_ptr<content::protocol::Network::Backend::LoadNetworkResourceCallback, std::__Cr::default_delete<content::protocol::Network::Backend::LoadNetworkResourceCallback>>) (in ArcCore) + 2636
-    v8::internal::compiler::RegisterAllocationData::RegisterAllocationData(v8::internal::RegisterConfiguration const*, v8::internal::Zone*, v8::internal::compiler::Frame*, v8::internal::compiler::InstructionSequence*, v8::internal::TickCounter*, char const*) (in ArcCore) + 852
-    safe_browsing::ClientSideDetectionHostBase::MaybeGetAccessToken(std::__Cr::unique_ptr<safe_browsing::ClientPhishingRequest, std::__Cr::default_delete<safe_browsing::ClientPhishingRequest>>, std::__Cr::optional<bool>, bool, bool) (in ArcCore) + 152
-    <deduplicated_symbol> (in ArcCore) + 240
-    safe_browsing::BaseFileInputStream::~BaseFileInputStream() (in ArcCore) + 16
+LP did-initialize 1.934
+LP context Profile 1 1.989 lookup=0.000 search-engines=1
+LP context Default 1.990 lookup=0.001 search-engines=1
+LP context Profile 2 1.990 lookup=0.001 search-engines=1
+LP first-contents-created 2.033 took=0.042
+LP search-engines-updated Profile 1 2.037 count=1
+LP downloads-initialized Default 2.039 items=2875 complete=2850 read=0.002
+LP search-engines-updated Default 2.042 count=1
+LP downloads-initialized Profile 2 2.044 items=2874 complete=2850 read=0.003
+LP search-engines-updated Profile 2 2.048 count=1
+LP downloads-initialized Profile 1 2.074 items=2868 complete=2850 read=0.003
+LP all-downloads-initialized 2.077
+LP startup-max-stall 0.102 at 2.036
+LP reads Profile 1 2.077 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.002
+LP reads Default 2.079 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.002
+LP reads Profile 2 2.081 engagement=270 search-engines=1 default=google.com bookmark-roots=4 took=0.002
+LP first-contents-ready 2.107
+LP history-deleted Default 31.886 items=3 expiration=1
+LP history-deleted Profile 1 31.927 items=1 expiration=1
+LP history-deleted Profile 2 31.939 items=3 expiration=1
+LP settled-max-stall 0.030 at 31.977
+LP quit 80.622
+stall stack at 1.915 (age=0.164):
+    ArcCore+0x2e40c44
+    ArcCore+0x30fad98
+    ArcCore+0x3c9f504
+    ArcCore+0x31203dc
+    ArcCore+0x312010c
+    ArcCore+0x311fa5c
+    ArcCore+0x3080cb8
+    ArcCore+0x307eef8
+    ArcCore+0x307ed04
+    ArcCore+0x307e188
+    ArcCore+0x3128198
+    ArcCore+0x331e560
+    ArcCore+0x35aabe0
+    ArcCore+0x32c3858
+    ArcCore+0x32c2188
+    ArcCore+0x30a74f4
+    ArcCore+0x30a68d0
+    ArcCore+0x32b7c9c
+    ArcCore+0x32b7b00
+    ArcCore+0x32b6a7c
+    ArcCore+0x32b5d8c
+    ArcCore+0x249e45c
+    ArcCore+0x437d968
+    ArcCore+0x4202bb0
+    ArcCore+0x43d8af0
     LargeProfileHost+0x1d2c
-    CoreFoundation+0x71d3c
-    CoreFoundation+0x1013f8
-    CoreFoundation+0x10133c
-stall stack at 0.382 (age=0.260):
-    libsystem_kernel.dylib+0x389c
-    libsystem_pthread.dylib+0x3e14
-    libsystem_pthread.dylib+0x1840
-    SkRecordCanvas::onDrawPoints(SkCanvas::PointMode, unsigned long, SkPoint const*, SkPaint const&) (in ArcCore) + 400
-    tint::wgsl::ParseBuiltinFn(std::__Cr::basic_string_view<char, std::__Cr::char_traits<char>>) (in ArcCore) + 5912
-    perfetto::trace_processor::util::ProtoToArgsParser::WorkItem::~WorkItem() (in ArcCore) + 300
-    std::__Cr::__variant_detail::__union<(std::__Cr::__variant_detail::_Trait)1, 0ul, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem, perfetto::trace_processor::util::ProtoToArgsParser::DebugAnnotationWorkItem, perfetto::trace_processor::util::ProtoToArgsParser::NestedValueWorkItem>* std::__Cr::construct_at[abi:sqn240000]<std::__Cr::__variant_detail::__union<(std::__Cr::__variant_detail::_Trait)1, 0ul, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem, perfetto::trace_processor::util::ProtoToArgsParser::DebugAnnotationWorkItem, perfetto::trace_processor::util::ProtoToArgsParser::NestedValueWorkItem>, std::__Cr::in_place_index_t<0ul> const&, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem, std::__Cr::__variant_detail::__union<(std::__Cr::__variant_detail::_Trait)1, 0ul, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem, perfetto::trace_processor::util::ProtoToArgsParser::DebugAnnotationWorkItem, perfetto::trace_processor::util::ProtoToArgsParser::NestedValueWorkItem>*>(std::__Cr::__variant_detail::__union<(std::__Cr::__variant_detail::_Trait)1, 0ul, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem, perfetto::trace_processor::util::ProtoToArgsParser::DebugAnnotationWorkItem, perfetto::trace_processor::util::ProtoToArgsParser::NestedValueWorkItem>*, std::__Cr::in_place_index_t<0ul> const&, perfetto::trace_processor::util::ProtoToArgsParser::WorkItem&&) (in ArcCore) + 72
-    media::PaintCanvasVideoRenderer::Paint(scoped_refptr<media::VideoFrame>, cc::PaintCanvas*, cc::PaintFlags const&, media::PaintCanvasVideoRenderer::PaintParams const&, viz::RasterContextProvider*) (in ArcCore) + 740
-    v8::internal::maglev::RecomputeKnownNodeAspectsProcessor::ProcessThrowingNode(v8::internal::maglev::NodeBase*, bool) (in ArcCore) + 300
-    remote_cocoa::mojom::RenderWidgetHostNSViewProxy::DisplayCursor(ui::Cursor const&) (in ArcCore) + 100
-    content::mojom::WebUIStubDispatch::Accept(content::mojom::WebUI*, mojo::Message*) (in ArcCore) + 92
-    Builtins_LoadICGenericBaseline (in ArcCore) + 1524
-    Builtins_LoadIC_Noninlined (in ArcCore) + 2552
-    v8::internal::compiler::turboshaft::MachineOptimizationReducer<v8::internal::compiler::turboshaft::EmitProjectionReducer<v8::internal::compiler::turboshaft::AssemblerOpInterface<v8::internal::compiler::turboshaft::ReducerBase<v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::WasmLoweringReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::WasmLoweringReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>>>>>::TryReduceToRor(v8::internal::compiler::turboshaft::V<v8::internal::compiler::turboshaft::UntaggedUnion<v8::internal::compiler::turboshaft::WordWithBits<32ul>, v8::internal::compiler::turboshaft::WordWithBits<64ul>>>, v8::internal::compiler::turboshaft::V<v8::internal::compiler::turboshaft::UntaggedUnion<v8::internal::compiler::turboshaft::WordWithBits<32ul>, v8::internal::compiler::turboshaft::WordWithBits<64ul>>>, v8::internal::compiler::turboshaft::WordBinopOp::Kind, v8::internal::compiler::turboshaft::WordRepresentation) (in ArcCore) + 488
-    v8::internal::compiler::turboshaft::MachineOptimizationReducer<v8::internal::compiler::turboshaft::EmitProjectionReducer<v8::internal::compiler::turboshaft::AssemblerOpInterface<v8::internal::compiler::turboshaft::ReducerBase<v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::WasmLoweringReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::WasmLoweringReducer, v8::internal::compiler::turboshaft::MachineOptimizationReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>>>>>::TryMatchAddReduce(v8::internal::compiler::turboshaft::OpIndex, v8::internal::compiler::turboshaft::OpIndex) (in ArcCore) + 472
-    extensions::NetworkingPrivateDisableNetworkTypeFunction::Run() (in ArcCore) + 240
-    extensions::NetworkingPrivateGetEnabledNetworkTypesFunction::Result(base::ListValue) (in ArcCore) + 620
-    extensions::NetworkingPrivateGetDeviceStatesFunction::Result(std::__Cr::optional<std::__Cr::vector<extensions::api::networking_private::DeviceStateProperties, std::__Cr::allocator<extensions::api::networking_private::DeviceStateProperties>>>) (in ArcCore) + 144
-    LargeProfileHost+0x31f0
-    LargeProfileHost+0x2c0c
-    LargeProfileHost+0x2108
-    libdispatch.dylib+0x1b2c
+stall stack at 2.004 (age=0.256):
+    libsystem_kernel.dylib+0x2320
+    libsystem_c.dylib+0x5788
+    LaunchServices+0x4458
     libdispatch.dylib+0x1b85c
-    libdispatch.dylib+0x38b80
-    libdispatch.dylib+0x10db0
-    libdispatch.dylib+0x10cec
-stall stack at 0.589 (age=0.157):
-    libsystem_pthread.dylib+0x1bf4
-    std::__Cr::list<std::__Cr::shared_ptr<perfetto::ProducerEndpoint>, std::__Cr::allocator<std::__Cr::shared_ptr<perfetto::ProducerEndpoint>>>::erase[abi:sqn240000](std::__Cr::__list_const_iterator<std::__Cr::shared_ptr<perfetto::ProducerEndpoint>, void*>) (in ArcCore) + 80
-    std::__Cr::__tree<std::__Cr::__value_type<content::RenderProcessHost*, std::__Cr::map<int, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>, std::__Cr::less<int>, std::__Cr::allocator<std::__Cr::pair<int const, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>>>>>, std::__Cr::__map_value_compare<content::RenderProcessHost*, std::__Cr::pair<content::RenderProcessHost* const, std::__Cr::map<int, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>, std::__Cr::less<int>, std::__Cr::allocator<std::__Cr::pair<int const, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>>>>>, std::__Cr::less<content::RenderProcessHost*>>, std::__Cr::allocator<std::__Cr::pair<content::RenderProcessHost* const, std::__Cr::map<int, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>, std::__Cr::less<int>, std::__Cr::allocator<std::__Cr::pair<int const, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>>>>>>>::erase[abi:sqn240000](std::__Cr::__tree_const_iterator<std::__Cr::__value_type<content::RenderProcessHost*, std::__Cr::map<int, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>, std::__Cr::less<int>, std::__Cr::allocator<std::__Cr::pair<int const, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>>>>>, std::__Cr::__tree_node<std::__Cr::__value_type<content::RenderProcessHost*, std::__Cr::map<int, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>, std::__Cr::less<int>, std::__Cr::allocator<std::__Cr::pair<int const, mojo::AssociatedRemote<extensions::mojom::EventDispatcher>>>>>, void*>*, long>) (in ArcCore) + 64
-    CoreFoundation+0x434c
-    CoreFoundation+0x3a38
-    <deduplicated_symbol> (in ArcCore) + 732
-    safe_browsing::v5_hash_list_rice_decoder::DecodeRemovals(safe_browsing::V5::HashList const&, std::__Cr::vector<unsigned int, std::__Cr::allocator<unsigned int>>&) (in ArcCore) + 100
-    LargeProfileHost+0x1038
-    std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> safe_browsing::v5_rice_utils::SerializeToBigEndianBytes<unsigned long long>(std::__Cr::vector<unsigned long long, std::__Cr::allocator<unsigned long long>>) (in ArcCore) + 160
-    std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> safe_browsing::v5_rice_utils::SerializeToBigEndianBytes<unsigned int>(std::__Cr::vector<unsigned int, std::__Cr::allocator<unsigned int>>) (in ArcCore) + 516
-    CoreFoundation+0x7cf84
-    CoreFoundation+0x7ce94
-    CoreFoundation+0x7bd54
-    CoreFoundation+0x7b368
-    HIToolbox+0xc327c
-    HIToolbox+0xc64e8
-    HIToolbox+0x251484
-    AppKit+0x3aa34
-    AppKit+0x9d95cc
-    v8::internal::compiler::turboshaft::OpIndex v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>::Emit<v8::internal::compiler::turboshaft::UnreachableOp>() (in ArcCore) + 208
-    v8::internal::compiler::turboshaft::TypedOptimizationsReducer<v8::internal::compiler::turboshaft::TypeInferenceReducer<v8::internal::compiler::turboshaft::EmitProjectionReducer<v8::internal::compiler::turboshaft::AssemblerOpInterface<v8::internal::compiler::turboshaft::ReducerBase<v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>>>>>>::TryAssembleConstantForType(v8::internal::compiler::turboshaft::Type const&) (in ArcCore) + 224
-    v8::internal::maglev::ProcessResult v8::internal::maglev::NodeMultiProcessor<v8::internal::maglev::(anonymous namespace)::SafepointingNodeProcessor, v8::internal::maglev::(anonymous namespace)::MaglevCodeGeneratingNodeProcessor>::Process<v8::internal::maglev::UpdateJSArrayLength, v8::internal::maglev::ProcessingState>(v8::internal::maglev::UpdateJSArrayLength*, v8::internal::maglev::ProcessingState const&) (in ArcCore) + 376
-    v8::internal::maglev::ProcessResult v8::internal::maglev::NodeMultiProcessor<v8::internal::maglev::(anonymous namespace)::SafepointingNodeProcessor, v8::internal::maglev::(anonymous namespace)::MaglevCodeGeneratingNodeProcessor>::Process<v8::internal::maglev::Float64ToString, v8::internal::maglev::ProcessingState>(v8::internal::maglev::Float64ToString*, v8::internal::maglev::ProcessingState const&) (in ArcCore) + 624
-    content::protocol::NetworkHandler::OnTrustTokenOperationDone(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, network::mojom::TrustTokenOperationResult const&) (in ArcCore) + 72
-    content::protocol::(anonymous namespace)::CreateNetworkFactoryForDevTools(std::__Cr::basic_string_view<char, std::__Cr::char_traits<char>>, content::RenderProcessHost*, int, url::Origin const&, mojo::StructPtr<network::mojom::URLLoaderFactoryParams>) (in ArcCore) + 28
-    content::protocol::NetworkHandler::LoadNetworkResource(std::__Cr::optional<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, std::__Cr::unique_ptr<content::protocol::Network::LoadNetworkResourceOptions, std::__Cr::default_delete<content::protocol::Network::LoadNetworkResourceOptions>>, std::__Cr::unique_ptr<content::protocol::Network::Backend::LoadNetworkResourceCallback, std::__Cr::default_delete<content::protocol::Network::Backend::LoadNetworkResourceCallback>>) (in ArcCore) + 2708
-stall stack at 0.769 (age=0.156):
-    std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> std::__Cr::operator+<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>&&, char) (in ArcCore) + 60
-    chacha20_poly1305_open (in ArcCore) + 3360
-    blink::FormMCPSchema::FillData(blink::JSONObject const&) (in ArcCore) + 636
-    _ZNSt4__Cr8optionalIN10iamf_tools16SubblockScheduleEEaSB9sqn240000IS2_TnNS_9enable_ifIXsr4_AndINS_17integral_constantIbXntu9__is_sameu14__remove_cvrefIT_ES3_EEEENS_7_OrImplIXaantcvbsr10_IsNotSameIS8_S2_EE5valuenesZT1_Li0EEE7_ResultINS6_IbXntu9__is_sameS8_S2_EEEENS_4_NotINS_9is_scalarIS2_EEEEEENS_16is_constructibleIS2_JS7_EEENS_13is_assignableIRS2_S7_EEEE5valueEiE4typeELi0EEERS3_OS7_ (in ArcCore) + 72
-    _ZNSt4__Cr8optionalIN10iamf_tools16SubblockScheduleEEaSB9sqn240000IS2_TnNS_9enable_ifIXsr4_AndINS_17integral_constantIbXntu9__is_sameu14__remove_cvrefIT_ES3_EEEENS_7_OrImplIXaantcvbsr10_IsNotSameIS8_S2_EE5valuenesZT1_Li0EEE7_ResultINS6_IbXntu9__is_sameS8_S2_EEEENS_4_NotINS_9is_scalarIS2_EEEEEENS_16is_constructibleIS2_JS7_EEENS_13is_assignableIRS2_S7_EEEE5valueEiE4typeELi0EEERS3_OS7_ (in ArcCore) + 364
-    AimEligibilityExtensionBridge::~AimEligibilityExtensionBridge() (in ArcCore) + 4
-    iamf_tools::ExtensionParameterData::CreateFromBuffer(iamf_tools::ReadBitBuffer&) (in ArcCore) + 160
-    iamf_tools::ParamDefinition::ReadAndValidate(iamf_tools::ReadBitBuffer&) (in ArcCore) + 764
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 228
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 4
-    extensions::EventRouter::IncrementInFlightEvents(content::BrowserContext*, content::RenderProcessHost*, extensions::Extension const*, int, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::TimeTicks, long long, int, extensions::EventDispatchSource, bool, extensions::events::HistogramValue) (in ArcCore) + 48
-    SkPictureShader::CachedImageInfo::Make(SkRect const&, SkMatrix const&, SkColorType, SkColorSpace*, int, SkSurfaceProps const&) (in ArcCore) + 596
-    extensions::EventRouter::DispatchEventToProcess(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, GURL const&, content::RenderProcessHost*, long long, int, std::__Cr::unique_ptr<extensions::Event, std::__Cr::default_delete<extensions::Event>>, bool) (in ArcCore) + 1452
-    neon::grayA_to_RGBA(unsigned int*, unsigned char const*, int) (in ArcCore) + 96
-    extensions::EventRouter::DispatchEventToProcess(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, GURL const&, content::RenderProcessHost*, long long, int, std::__Cr::unique_ptr<extensions::Event, std::__Cr::default_delete<extensions::Event>>, bool) (in ArcCore) + 420
-    CoreFoundation+0x7d3e4
-    CoreFoundation+0x7d378
-    CoreFoundation+0x7d0e4
-    CoreFoundation+0x7bd38
-    CoreFoundation+0x7b368
-    HIToolbox+0xc327c
-    HIToolbox+0xc64e8
-    HIToolbox+0x251484
-    AppKit+0x3aa34
-    AppKit+0x9d95cc
-    v8::internal::compiler::turboshaft::OpIndex v8::internal::compiler::turboshaft::GraphEmitter<v8::internal::compiler::turboshaft::StackBottom<v8::internal::compiler::turboshaft::Assembler<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer>, v8::base::tmp::list1<v8::internal::compiler::turboshaft::GraphVisitor, v8::internal::compiler::turboshaft::TypedOptimizationsReducer, v8::internal::compiler::turboshaft::TypeInferenceReducer, v8::internal::compiler::turboshaft::EmitProjectionReducer, v8::internal::compiler::turboshaft::AssemblerOpInterface, v8::internal::compiler::turboshaft::ReducerBase, v8::internal::compiler::turboshaft::GraphEmitter>>>::Emit<v8::internal::compiler::turboshaft::UnreachableOp>() (in ArcCore) + 208
-stall stack at 0.868 (age=0.254):
-    ChromeTracingDelegate::OnBrowserCreated(BrowserWindowInterface*) (in ArcCore) + 12
-    ChromeTracingDelegate::~ChromeTracingDelegate()::$_0::operator()() const (in ArcCore) + 0
-    blink::USB::OnGetPermission(blink::ScriptPromiseResolver<blink::USBDevice>*, mojo::StructPtr<device::mojom::blink::UsbDeviceInfo>) (in ArcCore) + 384
-    extensions::ShowExtensionMultipleUninstallDialog(Profile*, gfx::NativeWindow, std::__Cr::vector<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>, std::__Cr::allocator<std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>>>> const&, base::OnceCallback<void ()>, base::OnceCallback<void ()>) (in ArcCore) + 24
-    ExtensionInstalledWatcher::OnExtensionLoaded(content::BrowserContext*, extensions::Extension const*) (in ArcCore) + 236
-    AimEligibilityExtensionFramePageHandlerFactory::CreatePageHandler(mojo::PendingRemote<aim_eligibility::mojom::Page>, mojo::PendingReceiver<aim_eligibility::mojom::PageHandler>) (in ArcCore) + 68
-    controlled_frame::ControlledFrameMediaAccessHandler::HandleRequest(content::WebContents*, content::MediaStreamRequest const&, base::OnceCallback<void (blink::mojom::StreamDevicesSet const&, blink::mojom::MediaStreamRequestResult, std::__Cr::unique_ptr<content::MediaStreamUI, std::__Cr::default_delete<content::MediaStreamUI>>)>, extensions::Extension const*) (in ArcCore) + 1184
-    iamf_tools::MixGainParameterData::Write(iamf_tools::WriteBitBuffer&) const (in ArcCore) + 64
-    AimEligibilityExtensionBridge::AimEligibilityExtensionBridge(Profile*) (in ArcCore) + 44
-    iamf_tools::ExtensionParameterData::CreateFromBuffer(iamf_tools::ReadBitBuffer&) (in ArcCore) + 160
-    iamf_tools::ParamDefinition::ReadAndValidate(iamf_tools::ReadBitBuffer&) (in ArcCore) + 764
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 228
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 4
-    extensions::EventRouter::IncrementInFlightEvents(content::BrowserContext*, content::RenderProcessHost*, extensions::Extension const*, int, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::TimeTicks, long long, int, extensions::EventDispatchSource, bool, extensions::events::HistogramValue) (in ArcCore) + 48
-    SkPictureShader::CachedImageInfo::Make(SkRect const&, SkMatrix const&, SkColorType, SkColorSpace*, int, SkSurfaceProps const&) (in ArcCore) + 596
-    v8::internal::maglev::ProcessResult v8::internal::maglev::NodeMultiProcessor<v8::internal::maglev::(anonymous namespace)::SafepointingNodeProcessor, v8::internal::maglev::(anonymous namespace)::MaglevCodeGeneratingNodeProcessor>::Process<v8::internal::maglev::Float64SameValue, v8::internal::maglev::ProcessingState>(v8::internal::maglev::Float64SameValue*, v8::internal::maglev::ProcessingState const&) (in ArcCore) + 628
-    neon::grayA_to_RGBA(unsigned int*, unsigned char const*, int) (in ArcCore) + 96
-    extensions::EventRouter::DispatchEventToProcess(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, GURL const&, content::RenderProcessHost*, long long, int, std::__Cr::unique_ptr<extensions::Event, std::__Cr::default_delete<extensions::Event>>, bool) (in ArcCore) + 348
-    CoreFoundation+0x96520
-    CoreFoundation+0x961e0
-    CoreFoundation+0x95d1c
-    CoreFoundation+0x7c128
-    CoreFoundation+0x7b368
-    HIToolbox+0xc327c
-    HIToolbox+0xc64e8
-    HIToolbox+0x251484
-stall stack at 0.966 (age=0.353):
-    absl::strings_internal::ParsedFloat absl::strings_internal::ParseFloat<10>(char const*, char const*, absl::chars_format) (in ArcCore) + 704
-    absl::strings_internal::ParsedFloat absl::strings_internal::ParseFloat<10>(char const*, char const*, absl::chars_format) (in ArcCore) + 624
-    absl::strings_internal::BigUnsigned<84>::FiveToTheNth(int) (in ArcCore) + 404
-    blink::LookupCompressionFormat(blink::AtomicString const&, blink::ExceptionState&) (in ArcCore) + 512
-    std::__Cr::vector<std::__Cr::pair<GURL, std::__Cr::unique_ptr<safe_browsing::LoginReputationClientRequest_DebuggingMetadata, std::__Cr::default_delete<safe_browsing::LoginReputationClientRequest_DebuggingMetadata>>>, std::__Cr::allocator<std::__Cr::pair<GURL, std::__Cr::unique_ptr<safe_browsing::LoginReputationClientRequest_DebuggingMetadata, std::__Cr::default_delete<safe_browsing::LoginReputationClientRequest_DebuggingMetadata>>>>>::__destroy_vector::operator()[abi:sqn240000]() (in ArcCore) + 12
-    iamf_tools::ReconGainInfoParameterData::~ReconGainInfoParameterData() (in ArcCore) + 28
-    absl::internal_statusor::StatusOrData<iamf_tools::SubblockSchedule::ScheduleAndParameterData>::~StatusOrData() (in ArcCore) + 144
-    ui::ScopedUnownedUserData<ExtensionInstalledWatcher>::ScopedUnownedUserData(ui::UnownedUserDataHost&, ExtensionInstalledWatcher&) (in ArcCore) + 0
-    content::PrefetchResponseReader::CreateRequestHandler() (in ArcCore) + 320
-    content::PrefetchResponseReader::~PrefetchResponseReader() (in ArcCore) + 764
-    controlled_frame::ControlledFrameMediaAccessHandler::HandleRequest(content::WebContents*, content::MediaStreamRequest const&, base::OnceCallback<void (blink::mojom::StreamDevicesSet const&, blink::mojom::MediaStreamRequestResult, std::__Cr::unique_ptr<content::MediaStreamUI, std::__Cr::default_delete<content::MediaStreamUI>>)>, extensions::Extension const*)::$_2::operator()() const (in ArcCore) + 36
-    content::EmbeddedFrameSinkProviderImpl::SetParentFrameSinkId(viz::FrameSinkId const&, viz::FrameSinkId const&) (in ArcCore) + 240
-    iamf_tools::ExtensionParameterData::~ExtensionParameterData() (in ArcCore) + 44
-    AimEligibilityExtensionBridge::AimEligibilityExtensionBridge(Profile*) (in ArcCore) + 44
-    iamf_tools::ExtensionParameterData::CreateFromBuffer(iamf_tools::ReadBitBuffer&) (in ArcCore) + 160
-    iamf_tools::ParamDefinition::ReadAndValidate(iamf_tools::ReadBitBuffer&) (in ArcCore) + 764
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 228
-    blink::HTMLOptionElement::WalkAncestorsAndUpdate() (in ArcCore) + 4
-    extensions::EventRouter::IncrementInFlightEvents(content::BrowserContext*, content::RenderProcessHost*, extensions::Extension const*, int, std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, base::TimeTicks, long long, int, extensions::EventDispatchSource, bool, extensions::events::HistogramValue) (in ArcCore) + 48
-    SkPictureShader::CachedImageInfo::Make(SkRect const&, SkMatrix const&, SkColorType, SkColorSpace*, int, SkSurfaceProps const&) (in ArcCore) + 596
-    v8::internal::maglev::ProcessResult v8::internal::maglev::NodeMultiProcessor<v8::internal::maglev::(anonymous namespace)::SafepointingNodeProcessor, v8::internal::maglev::(anonymous namespace)::MaglevCodeGeneratingNodeProcessor>::Process<v8::internal::maglev::Float64SameValue, v8::internal::maglev::ProcessingState>(v8::internal::maglev::Float64SameValue*, v8::internal::maglev::ProcessingState const&) (in ArcCore) + 628
-    neon::grayA_to_RGBA(unsigned int*, unsigned char const*, int) (in ArcCore) + 96
-    extensions::EventRouter::DispatchEventToProcess(std::__Cr::basic_string<char, std::__Cr::char_traits<char>, std::__Cr::allocator<char>> const&, GURL const&, content::RenderProcessHost*, long long, int, std::__Cr::unique_ptr<extensions::Event, std::__Cr::default_delete<extensions::Event>>, bool) (in ArcCore) + 348
-    CoreFoundation+0x96520
-    CoreFoundation+0x961e0
-    CoreFoundation+0x95d1c
+    libdispatch.dylib+0x117a8
+    LaunchServices+0x4350
+    LaunchServices+0x5cd8
+    LaunchServices+0x5b48
+    LaunchServices+0x7d8c
+    LaunchServices+0xb5a8
+    AppKit+0x5fa20
+    AppKit+0x5f8cc
+    AppKit+0x5f5d4
+    AppKit+0x5f504
+    AppKit+0x5f4b8
+    AppKit+0x5ea48
+    AppKit+0x602a4
+    AppKit+0x5f728
+    AppKit+0x5f504
+    AppKit+0x5f4b8
+    AppKit+0x5ea48
+    AppKit+0x1b9d34
+    AppKit+0xad0a24
+    AppKit+0x4eac8
+    AppKit+0x4e8c8
+    AppKit+0x4c9a8
 ok    three profiles loaded (3)
 ok    downloadManagerInitializedWithItems: for every profile
-ok    Default: 19112 download items
-ok    Profile 2: 19143 download items
-ok    Profile 1: 19140 download items
-ok    every profile's downloads initialized after 1.0 s (max 10.0)
-ok    Profile 2: getSearchEngines non-empty once loaded (1)
-ok    Default: getSearchEngines non-empty once loaded (1)
+ok    Default: 2875 download items
+ok    Profile 2: 2874 download items
+ok    Profile 1: 2868 download items
+ok    every profile's downloads initialized after 2.1 s (max 10.0)
 ok    Profile 1: getSearchEngines non-empty once loaded (1)
-ok    Profile 2: getSearchEngines non-empty right after the lookup (1)
-ok    Default: getSearchEngines non-empty right after the lookup (1)
-ok    Profile 1: getSearchEngines non-empty right after the lookup (1)
-ok    didInitializeBrowserProcess after 0.34 s (max 3.0)
-ok    first web contents loaded after 1.04 s (max 5.0)
-ok    longest main-thread stall from didInitializeBrowserProcess to the last profile loaded 0.411 s (max 0.5)
+ok    Default: getSearchEngines non-empty once loaded (1)
+ok    Profile 2: getSearchEngines non-empty once loaded (1)
+ok    Profile 1: getSearchEngines non-empty right after the lookup, or updated once the keywords load (1)
+ok    Default: getSearchEngines non-empty right after the lookup, or updated once the keywords load (1)
+ok    Profile 2: getSearchEngines non-empty right after the lookup, or updated once the keywords load (1)
+ok    didInitializeBrowserProcess after 1.93 s (max 3.0)
+ok    first web contents loaded after 2.11 s (max 5.0)
+ok    longest main-thread stall from didInitializeBrowserProcess to the last profile loaded 0.102 s (max 0.5)
 ok    longest main-thread stall after startup 0.030 s (max 1.0)
