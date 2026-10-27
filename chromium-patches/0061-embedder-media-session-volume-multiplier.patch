@@ -1,8 +1,8 @@
 diff --git a/content/browser/media/session/media_session_impl.cc b/content/browser/media/session/media_session_impl.cc
-index 2ceba89ab9..063b7259cc 100644
+index 98a051632b..02fecedc60 100644
 --- a/content/browser/media/session/media_session_impl.cc
 +++ b/content/browser/media/session/media_session_impl.cc
-@@ -835,6 +835,18 @@ void MediaSessionImpl::SetDuckingVolumeMultiplier(double multiplier) {
+@@ -843,6 +843,18 @@ void MediaSessionImpl::SetDuckingVolumeMultiplier(double multiplier) {
    ducking_volume_multiplier_ = std::clamp(multiplier, 0.0, 1.0);
  }
  
@@ -21,7 +21,7 @@ index 2ceba89ab9..063b7259cc 100644
  void MediaSessionImpl::SetAudioFocusGroupId(
      const base::UnguessableToken& group_id) {
    audio_focus_group_id_ = group_id;
-@@ -897,7 +909,8 @@ void MediaSessionImpl::UpdateVolumeMultiplier() {
+@@ -905,7 +917,8 @@ void MediaSessionImpl::UpdateVolumeMultiplier() {
  }
  
  double MediaSessionImpl::GetVolumeMultiplier() const {

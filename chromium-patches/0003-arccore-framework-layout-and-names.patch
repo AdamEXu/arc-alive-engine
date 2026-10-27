@@ -1,9 +1,9 @@
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index d98c86e5da..ca41ba6135 100644
+index 06bfcf5a90..69983dc487 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -485,9 +485,13 @@ if (is_win) {
-     outputs = [ "$root_out_dir/First Run" ]
+@@ -490,9 +490,13 @@ if (is_win) {
+     outputs = [ "$root_out_dir/MINIBRANCH" ]
    }
  } else if (is_mac) {
 -  chrome_helper_name = chrome_product_full_name + " Helper"
@@ -19,7 +19,7 @@ index d98c86e5da..ca41ba6135 100644
  
    verify_dynamic_libraries = !is_component_build && !is_asan && !is_ubsan_any
    if (host_os == "mac") {
-@@ -786,8 +790,8 @@ if (is_win) {
+@@ -803,8 +807,8 @@ if (is_win) {
        }
  
        extra_substitutions = [
@@ -30,7 +30,7 @@ index d98c86e5da..ca41ba6135 100644
          "CHROMIUM_HELPER_SUFFIX=${invoker.helper_name_suffix}",
          "CHROMIUM_HELPER_BUNDLE_ID_SUFFIX=${invoker.helper_bundle_id_suffix}",
        ]
-@@ -860,7 +864,7 @@ if (is_win) {
+@@ -875,7 +879,7 @@ if (is_win) {
            "-Wl,-rpath,@loader_path/../../../../../../../../../..",
          ]
        } else if (_is_aperitif_helper) {
@@ -39,7 +39,7 @@ index d98c86e5da..ca41ba6135 100644
        }
  
        if (enable_stripping) {
-@@ -1323,6 +1327,7 @@ if (is_win) {
+@@ -1339,6 +1343,7 @@ if (is_win) {
  
      deps = [
        ":dependencies",
@@ -47,7 +47,7 @@ index d98c86e5da..ca41ba6135 100644
        "//build:chromeos_buildflags",
        "//chrome/app:command_ids",
        "//chrome/browser:chrome_browser_application_mac",
-@@ -1382,8 +1387,8 @@ if (is_win) {
+@@ -1394,8 +1399,8 @@ if (is_win) {
  
      info_plist_target = ":chrome_framework_plist"
      extra_substitutions = [
@@ -59,10 +59,10 @@ index d98c86e5da..ca41ba6135 100644
  
      public_deps = [ ":chrome_dll" ]
 diff --git a/chrome/app/chrome_exe_main_mac.cc b/chrome/app/chrome_exe_main_mac.cc
-index 1b47647161..745e9b21e9 100644
+index f812b05fd7..7e0730a899 100644
 --- a/chrome/app/chrome_exe_main_mac.cc
 +++ b/chrome/app/chrome_exe_main_mac.cc
-@@ -182,8 +182,7 @@ __attribute__((visibility("default"))) int main(int argc, char* argv[]) {
+@@ -183,8 +183,7 @@ __attribute__((visibility("default"))) int main(int argc, char* argv[]) {
    // The helper lives within the versioned framework directory, so simply
    // go up to find the main dylib.
    static constexpr char entry_symbol[] = "ChromeMain";
@@ -103,10 +103,10 @@ index 7e1bbe0582..fbdad31a27 100644
  	<string>${EXECUTABLE_NAME}</string>
  	<key>CFBundleIdentifier</key>
 diff --git a/chrome/app_shim/BUILD.gn b/chrome/app_shim/BUILD.gn
-index c5629cdbac..3d61fc46d4 100644
+index 56439cc88e..c9bc7c0224 100644
 --- a/chrome/app_shim/BUILD.gn
 +++ b/chrome/app_shim/BUILD.gn
-@@ -64,7 +64,7 @@ mac_info_plist("app_mode_loader_plist") {
+@@ -63,7 +63,7 @@ mac_info_plist("app_mode_loader_plist") {
    executable_name = "app_mode_loader"
  
    extra_substitutions = [
