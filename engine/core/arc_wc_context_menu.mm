@@ -292,7 +292,7 @@ class EngineContextMenu : public RenderViewContextMenuMac {
     }
     content::OpenURLParams params = GetOpenURLParamsWithExtraHeaders(
         params_.link_url, params_.frame_url, params_.frame_origin,
-        WindowOpenDisposition::NEW_SPLIT_VIEW, ui::PAGE_TRANSITION_LINK,
+        WindowOpenDisposition::kNewSplitView, ui::PAGE_TRANSITION_LINK,
         /*extra_headers=*/std::string(),
         /*started_from_context_menu=*/true);
     arc::OpenURLWithArcDisposition(

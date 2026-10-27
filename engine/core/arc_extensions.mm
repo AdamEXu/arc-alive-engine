@@ -660,7 +660,7 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
   args.Append(command);
   auto event = std::make_unique<extensions::Event>(
       extensions::events::COMMANDS_ON_COMMAND, "commands.onCommand",
-      std::move(args), profile);
+      base::MakeRefCounted<extensions::EventArgs>(std::move(args)), profile);
   event->user_gesture = extensions::EventRouter::UserGestureState::kEnabled;
   extensions::EventRouter::Get(profile)->DispatchEventToExtension(
       extension_id, std::move(event));
@@ -1349,7 +1349,7 @@ void OpenInNewTab(ArcBrowser* browser, const GURL& url) {
     return;
   }
   source->OpenURL(content::OpenURLParams(url, content::Referrer(),
-                                         WindowOpenDisposition::NEW_FOREGROUND_TAB,
+                                         WindowOpenDisposition::kNewForegroundTab,
                                          ui::PAGE_TRANSITION_LINK,
                                          /*is_renderer_initiated=*/false),
                   {});

@@ -8,6 +8,7 @@
 #include <string>
 
 #import "arc/core/arc_app_misc.h"
+#import "arc/core/arc_embedder_tab.h"
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_br_browser.h"
 #import "arc/core/arc_extensions.h"
@@ -19,6 +20,8 @@
 #import "arc/core/arc_web_contents_dialogs.h"
 #import "arc/core/arc_web_contents_internal.h"
 #import "arc/core/arc_wc_media.h"
+#include "arc/core/arc_url_alias.h"
+#import "arc/core/arc_wc_keys.h"
 #import "arc/core/arc_wc_misc.h"
 #import "arc/core/arc_wc_translate.h"
 #include "base/json/json_writer.h"
@@ -27,9 +30,7 @@
 #include "base/process/kill.h"
 #include "base/scoped_observation.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
-#include "chrome/browser/ui/tab_helpers.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
-#include "components/blocked_content/popup_blocker_tab_helper.h"
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_driver_observer.h"
 #include "components/find_in_page/find_result_observer.h"
@@ -213,10 +214,10 @@ NSMapTable<NSValue*, ArcWebContents*>* WrapperRegistry() {
 
 GURL GURLFromURLArgument(id url) {
   if ([url isKindOfClass:[NSURL class]]) {
-    return net::GURLWithNSURL(url);
+    return arc::AliasURLToChrome(net::GURLWithNSURL(url));
   }
   if ([url isKindOfClass:[NSString class]]) {
-    return GURL(base::SysNSStringToUTF8(url));
+    return arc::AliasURLToChrome(GURL(base::SysNSStringToUTF8(url)));
   }
   return GURL();
 }
@@ -321,14 +322,16 @@ NSUInteger ArcSecureContextState(
 // Adopts engine web contents as browser tabs (chromium-patches/0006).
 class ArcTabHelpersAdoption {
  public:
-  static void Adopt(content::WebContents* contents) {
-    TabHelpers::AttachTabHelpers(contents);
+  static std::unique_ptr<arc::EmbedderTab> Adopt(
+      content::WebContents* contents) {
+    std::unique_ptr<arc::EmbedderTab> tab = arc::EmbedderTab::Create(contents);
     arc::AttachWebContentsFeatures(contents);
     // Chrome records history only for tabs of a Browser
     // (chromium-patches/0007).
     if (HistoryTabHelper* history = HistoryTabHelper::FromWebContents(contents)) {
       history->SetIsEmbedderTab(true);
     }
+    return tab;
   }
 };
 
@@ -384,8 +387,10 @@ class PolicyThrottle : private PolicyThrottleRegistryHolder,
     }
     NSUInteger type = ArcNavigationTypeFromTransition(
         handle->GetPageTransition(), handle->IsFormSubmission());
+    NSURL* action_url =
+        net::NSURLWithGURL(arc::ChromeURLToAlias(handle->GetURL()));
     ArcNavigationAction* action = [[ArcNavigationAction alloc]
-        initArcWithURL:net::NSURLWithGURL(handle->GetURL())
+        initArcWithURL:action_url
               referrer:referrer.is_valid() ? net::NSURLWithGURL(referrer) : nil
         navigationType:type
            disposition:kArcDispositionCurrentTab];
@@ -649,7 +654,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (!owner) {
       return nullptr;
     }
-    if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
+    if (params.disposition == WindowOpenDisposition::kCurrentTab) {
       base::WeakPtr<content::NavigationHandle> handle =
           source->GetController().LoadURLWithParams(
               content::NavigationController::LoadURLParams(params));
@@ -706,7 +711,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   bool HandleKeyboardEvent(
       content::WebContents* source,
       const input::NativeWebKeyboardEvent& event) override {
-    return arc::ExtensionPopupHandleKeyboardEvent(source, event);
+    return arc::ExtensionPopupHandleKeyboardEvent(source, event) ||
+           arc::ForwardUnhandledKeyToMainMenu(event);
   }
   bool HandleContextMenu(content::RenderFrameHost& render_frame_host,
                          const content::ContextMenuParams& params) override {
@@ -732,18 +738,13 @@ class WebContentsBridge : public content::WebContentsObserver,
       const content::WebContents* contents) override {
     return owner_.arc_isFullscreen;
   }
-  void FindReply(content::WebContents* contents,
-                 int request_id,
-                 int number_of_matches,
-                 const gfx::Rect& selection_rect,
-                 int active_match_ordinal,
-                 bool final_update) override {
-    if (auto* find = find_in_page::FindTabHelper::FromWebContents(contents)) {
-      find->HandleFindReply(request_id, number_of_matches, selection_rect,
-                            active_match_ordinal, final_update);
-    }
+  void DidReceiveFindReply(int request_id,
+                           int number_of_matches,
+                           const gfx::Rect& selection_rect,
+                           int active_match_ordinal,
+                           bool final_update) override {
     if (final_update) {
-      arc::FetchPageEvents(contents);
+      arc::FetchPageEvents(web_contents());
     }
   }
   void RequestMediaAccessPermission(
@@ -873,7 +874,9 @@ class WebContentsBridge : public content::WebContentsObserver,
     (content::NavigationHandle*)handle {
   self = [self
       initArcWithNavigationId:handle->GetNavigationId()
-                           url:base::SysUTF8ToNSString(handle->GetURL().spec())];
+                           url:base::SysUTF8ToNSString(
+                                   arc::ChromeURLToAlias(handle->GetURL())
+                                       .spec())];
   if (self) {
     if (const net::HttpResponseHeaders* headers =
             handle->GetResponseHeaders()) {
@@ -980,7 +983,9 @@ class WebContentsBridge : public content::WebContentsObserver,
     navigation = [[ArcNavigation alloc]
         initArcWithNavigationId:-1
                             url:entry ? base::SysUTF8ToNSString(
-                                            entry->GetURL().spec())
+                                            arc::ChromeURLToAlias(
+                                                entry->GetURL())
+                                                .spec())
                                       : nil];
   }
   return navigation;
@@ -1102,6 +1107,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 #pragma clang diagnostic ignored "-Wincomplete-implementation"
 @implementation ArcWebContents {
   std::unique_ptr<content::WebContents> _ownedWebContents;
+  std::unique_ptr<arc::EmbedderTab> _embedderTab;
   raw_ptr<content::WebContents> _contents;
   std::unique_ptr<arc::WebContentsBridge> _bridge;
   __weak ArcBrowser* _browser;
@@ -1165,12 +1171,10 @@ class WebContentsBridge : public content::WebContentsObserver,
   content::WebContents* contents = webContents.get();
   if ((self = [self initArcWithContents:contents context:context browser:browser])) {
     _ownedWebContents = std::move(webContents);
-    ArcTabHelpersAdoption::Adopt(contents);
     // Integration report 003, finding 3: stock opens script popups without a
     // gesture and leaves the decision to the app's navigation policy, so
-    // Chrome's popup blocker (consulted only when this helper exists) is off.
-    contents->RemoveUserData(
-        blocked_content::PopupBlockerTabHelper::UserDataKey());
+    // Chrome's popup blocker (consulted only when it exists) is not created.
+    _embedderTab = ArcTabHelpersAdoption::Adopt(contents);
     arc::InstallPermissionPrompt(contents);
     _bridge->ObserveHelpers();
     if (auto* zoom = zoom::ZoomController::FromWebContents(contents)) {
@@ -1508,7 +1512,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!entry) {
     return;
   }
-  self.url = net::NSURLWithGURL(entry->GetURL());
+  self.url = net::NSURLWithGURL(arc::ChromeURLToAlias(entry->GetURL()));
   NSString* title = base::SysUTF16ToNSString(entry->GetTitleForDisplay());
   if (title.length) {
     self.title = title;
@@ -1570,6 +1574,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     [_contents->GetNativeView().GetNativeNSView() removeFromSuperview];
   }
   [_hostView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
+  _embedderTab.reset();
   _bridge.reset();
   _contents = nullptr;
   _ownedWebContents.reset();
@@ -1665,7 +1670,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!contents) {
     return;
   }
-  self.url = net::NSURLWithGURL(contents->GetLastCommittedURL());
+  self.url = net::NSURLWithGURL(
+      arc::ChromeURLToAlias(contents->GetLastCommittedURL()));
   // A page restored from the back/forward cache sets no new title.
   NSString* title = base::SysUTF16ToNSString(contents->GetTitle());
   if (![title isEqualToString:self.title ?: @""]) {
@@ -2675,8 +2681,10 @@ class WebContentsBridge : public content::WebContentsObserver,
                              referrer:(const GURL&)referrer
                        navigationType:(NSUInteger)type
                           disposition:(NSInteger)disposition {
+  NSURL* action_url =
+      url.is_valid() ? net::NSURLWithGURL(arc::ChromeURLToAlias(url)) : nil;
   return [[ArcNavigationAction alloc]
-      initArcWithURL:url.is_valid() ? net::NSURLWithGURL(url) : nil
+      initArcWithURL:action_url
             referrer:referrer.is_valid() ? net::NSURLWithGURL(referrer) : nil
       navigationType:type
          disposition:disposition];
@@ -2715,7 +2723,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!opener) {
     return nullptr;
   }
-  if (disposition == WindowOpenDisposition::NEW_PICTURE_IN_PICTURE) {
+  if (disposition == WindowOpenDisposition::kNewPictureInPicture) {
     return arc::MediaAddDocumentPictureInPicture(self, std::move(contents));
   }
   NSInteger requested = arc::ArcDispositionFromChromium(disposition);
@@ -2771,7 +2779,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   if (decision == arc::kArcDispositionCurrentTab) {
     content::OpenURLParams current(params);
-    current.disposition = WindowOpenDisposition::CURRENT_TAB;
+    current.disposition = WindowOpenDisposition::kCurrentTab;
     source->GetController().LoadURLWithParams(
         content::NavigationController::LoadURLParams(current));
     return source;
