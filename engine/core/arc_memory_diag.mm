@@ -16,10 +16,12 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/timer/timer.h"
+#include "partition_alloc/memory_reclaimer.h"
 #include "base/sampling_heap_profiler/poisson_allocation_sampler.h"
 #include "base/sampling_heap_profiler/sampling_heap_profiler.h"
 #include <dlfcn.h>
 #include <map>
+#include <set>
 #include "base/trace_event/memory_allocator_dump.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/memory_dump_request_args.h"
@@ -100,6 +102,7 @@ void LogHeapSites() {
   dladdr(reinterpret_cast<const void*>(&LogHeapSites), &self);
   uintptr_t base = reinterpret_cast<uintptr_t>(self.dli_fbase);
   std::map<std::string, size_t> sites;
+  std::map<uintptr_t, size_t> inclusive;
   size_t total = 0;
   for (const auto& sample :
        base::SamplingHeapProfiler::Get()->GetSamples(HeapSession())) {
@@ -115,13 +118,24 @@ void LogHeapSites() {
           reinterpret_cast<uintptr_t>(info.dli_fbase) != base) {
         continue;
       }
-      key += base::StringPrintf(" 0x%lx",
-                                reinterpret_cast<uintptr_t>(frame) - base);
+      uintptr_t offset = reinterpret_cast<uintptr_t>(frame) - base;
+      key += base::StringPrintf(" 0x%lx", offset);
       if (++kept == 16) {
         break;
       }
     }
     sites[key] += sample.total;
+    std::set<uintptr_t> seen;
+    for (const void* frame : sample.stack) {
+      Dl_info info{};
+      if (dladdr(frame, &info) &&
+          reinterpret_cast<uintptr_t>(info.dli_fbase) == base) {
+        uintptr_t offset = reinterpret_cast<uintptr_t>(frame) - base;
+        if (seen.insert(offset).second) {
+          inclusive[offset] += sample.total;
+        }
+      }
+    }
     total += sample.total;
   }
   std::vector<std::pair<size_t, std::string>> sorted;
@@ -130,6 +144,17 @@ void LogHeapSites() {
   }
   std::sort(sorted.rbegin(), sorted.rend());
   LOG(INFO) << "ArcCore: heap sampled " << total / (1024 * 1024) << "M";
+  std::vector<std::pair<size_t, uintptr_t>> frames;
+  for (auto& [offset, bytes] : inclusive) {
+    frames.emplace_back(bytes, offset);
+  }
+  std::sort(frames.rbegin(), frames.rend());
+  std::string line;
+  for (size_t i = 0; i < std::min<size_t>(frames.size(), 60); ++i) {
+    line += base::StringPrintf(" 0x%lx=%zuM", frames[i].second,
+                               frames[i].first / (1024 * 1024));
+  }
+  LOG(INFO) << "ArcCore: heap frames" << line;
   for (size_t i = 0; i < std::min<size_t>(sorted.size(), 8); ++i) {
     LOG(INFO) << "ArcCore: heap site " << sorted[i].first / (1024 * 1024)
               << "M" << sorted[i].second;
@@ -137,6 +162,10 @@ void LogHeapSites() {
 }
 
 void RequestDump() {
+  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+          "arc-alive-reclaim-all")) {
+    partition_alloc::MemoryReclaimer::Instance()->ReclaimAll();
+  }
   LogHeapSites();
   base::trace_event::MemoryDumpRequestArgs args{
       base::RandUint64(),
