@@ -2625,3 +2625,103 @@ One stock run.
   camera access in the VM). Revised suggestion: do not set 13 for
   data-channel-only peer connections. Confidence: high for data channels;
   the media case stays open.
+
+## 17. Stock on arc-alive's browse_idle memory workload (2026-10-27)
+
+Observed at runtime on 2026-10-27 by the Spec agent in the test VM
+(`arc-lab`, macOS 15.7.7, 6 CPUs, 12 GB), stock 1.170.0 keep-alive copy,
+synthetic profile `base-real`, only the UI driver injected (no call logger,
+no test extension). Question Q136 in open-questions.md. Scripts:
+`tools/integration/vm-browse-idle.sh`, `tools/integration/vm-site-frames.sh`.
+Only process memory (`ps`, `footprint`, `vmmap --summary`), process counts,
+process command lines and chrome:// page text were recorded; no engine code
+read.
+
+### 17.1 Workload
+
+The same site list and timing as arc-alive's `browse_idle` host group
+(`tests/host/scenario_browse_idle.m`, run by `tests/tools/hunt_memory.sh`
+with `--browse-idle-seconds=120`): 5 tabs, 20 loads of 10 public sites
+(Wikipedia "Web browser", Hacker News, MDN HTML, github.com/chromium/chromium,
+BBC News, Stack Overflow questions, OpenStreetMap, YouTube, duolingo.com,
+Reddit), each site twice in that order, one load about every 5.5 s, each tab
+loaded 4 times; then every site tab hidden (a local page selected) and
+120 s idle. The first 5 loads open the tabs, later loads navigate an existing
+tab from the command bar. arc-alive's tab for each load differs slightly
+(round robin there, sidebar order here); the site sequence and pace match
+arc-alive's logged loads phase (about 107 s for 20 loads). Main process
+sampled every 5 s: RSS, physical footprint, helper and renderer count.
+
+### 17.2 Result: stock shows the same step
+
+| Run | Before the step: footprint / renderers | Step at | Peak footprint | End of idle footprint / renderers | Main RSS before / peak |
+|---|---|---|---|---|---|
+| 1 | 208 MB / 23 | idle +10 s | 489 MB | 485 MB / 67 | 451 / 716 MB |
+| 2 | 206 MB / 23 | idle +10 s | 264 MB | 260 MB / 45 | 446 / 504 MB |
+| 3 | 208 MB / 22 | load 17 | 281 MB | 263 MB / 22 | 454 / 530 MB |
+| 4 | 208 MB / 13 (load 15) | load 16 to 17 | 558 MB | 553 MB / 63 | 456 / 813 MB |
+| 5 | 205 MB / 22 | load 17 | 674 MB | 646 MB / 66 | 445 / 916 MB |
+| 6 | 198 MB / 12 | load 17 | 454 MB | 375 MB / 21 | 444 / 699 MB |
+| 7 (extra) | 198 MB / 12 | load 17 | 714 MB | 697 MB / 69 | 451 / 970 MB |
+| 8 (extra) | 210 MB / 23 | idle +10 s | 409 MB | 405 MB / 59 | 464 / 664 MB |
+
+- Startup footprint 103 to 110 MB. Through the first 16 loads (0 to 15) every run
+  follows the same path (about 200 to 230 MB, at most 37 renderers).
+- Then, in 4 of the 6 planned runs (6 of 8 in all), the footprint jumps by
+  250 to 510 MB within one or two 5 s samples, at load 17 (the second
+  YouTube load) or about 10 s into the idle period, and the renderer count
+  rises at the same sample from 12 to 23 to between 62 and 75 (main RSS
+  "before" in the table is at load 15). The renderer
+  process limit shown by chrome://process-internals is 72, so the burst
+  reaches the limit. Runs 2 and 3 had a smaller step (+60 to +75 MB, 47 to
+  52 renderers).
+- After the step the footprint stays: within 3% for the rest of the 2 idle
+  minutes in runs 1, 4, 5 and 7, even where renderers exit. In run 6 it
+  falls from 441 to 375 MB when the renderers drop from 61 to 21, still
+  175 MB above the level before the step. It never returned to the pre-step
+  level in any run.
+- The growth is in the main process's `Memory Tag 253` region (the tag of
+  Chromium's own allocator): dirty 403 MB at the end of run 1, 566 MB at the
+  end of run 5, against 154 MB after the report 007 soak workload (16.5).
+  The system malloc zones stay at a few MB; shared memory 18 to 23 MB.
+- No single site reproduces it alone: each of duolingo.com, YouTube, Reddit,
+  OpenStreetMap and BBC News loaded in a fresh session gives 103 to 152 MB
+  footprint and 2 to 5 renderers 40 s later. The burst depends on the
+  sequence (5 tabs, second round of loads), not on one page.
+
+Compared with arc-alive's logged hunt (4 of 6 runs, peaks 420 to 500 MB
+footprint, then 340 to 370 MB): stock's step comes at the same point of the
+workload, as often, and is at least as large (peaks 454 to 714 MB), from a
+higher baseline (stock about 105 MB at startup, arc-alive's test host about
+75 MB). It is Chromium behavior on this workload, not arc-alive-specific.
+16.5's "not stock behavior" applies to an idle step after report 007's soak
+workload, not to this one.
+
+### 17.3 Process model and switches (stock)
+
+- chrome://process-internals, General Info: Renderer Process Limit 72
+  (soft limit, 12 GB VM), ProcessPerSite for main frames "on (limit 2)",
+  Over Process Limit "No" (69 of 72 after run 1). Site Isolation: mode
+  "Site Per Process"; isolated by default: `https://accounts.google.com`,
+  `https://chrome.google.com`, `https://chromewebstore.google.com`
+  (Built-in), nothing else.
+- Command line (chrome://version and `ps` of the main process and all
+  helpers): only the keep-alive's switches (`--disable-software-updater`,
+  `--host-resolver-rules=...` mapping vendor hosts to NOTFOUND) and the
+  harness's `--load-extension` / `--disable-features=DisableLoadExtensionCommandLineSwitch`
+  when the test extension is used; `--flag-switches-begin --flag-switches-end`
+  empty. No `--site-per-process`, `--disable-site-isolation-trials`,
+  `--isolate-origins`, `--renderer-process-limit`, `--process-per-*` or
+  `--single-process` in any stock process.
+- chrome://version "Command-line Variations" (`?show-variations-cmd`): the
+  engine's own feature overrides as forced field trials, with
+  `--disable-field-trial-config`; the same set as 10.2 (for example
+  `BackForwardCache` disabled through `ArcFeatureOverrideStudy_BackForwardCache/Disable`).
+  None of them is a process-model or site-isolation feature.
+- arc-alive's `LOG.md` names no site-isolation mode, process limit or
+  process-model switch, and its test host's launcher passes none (it adds
+  only keychain, scenario, extension, autoplay, host-resolver and the
+  `--arc-alive-*` diagnostic switches). So no difference in process model is
+  visible from the outside; the replacement should keep Chromium's default
+  (site per process, memory-based renderer limit). Not checked here:
+  arc-alive's own chrome://process-internals page.
