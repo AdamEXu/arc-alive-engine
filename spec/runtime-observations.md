@@ -2725,3 +2725,144 @@ workload, not to this one.
   visible from the outside; the replacement should keep Chromium's default
   (site per process, memory-based renderer limit). Not checked here:
   arc-alive's own chrome://process-internals page.
+
+## 18. Keyboard shortcut routing and the `arc://` scheme (2026-10-27)
+
+Observed at runtime on 2026-10-27 by the Spec agent in the test VM
+(`arc-lab`, macOS 15.7.7), stock 1.170.0 keep-alive copy against the
+arc-alive copy at `4e83a42` (integration report 008), synthetic profile
+`base-real`, local test pages and the local test extension (popup with a
+text field). Questions Q137 to Q141 in open-questions.md. Scripts:
+`tools/integration/vm-keys8.sh`, `vm-scheme8.sh`, `vm-schemehist8.sh`,
+`keyprobe.m` (test-only logger of AppKit key and menu routing through the
+Obj-C runtime: `sendEvent:`, `performKeyEquivalent:`, `keyDown:`,
+`interpretKeyEvents:`, `sendAction:to:from:`, menu validation, with the
+caller's image), `keys8-summary.py`, `scheme8-summary.py`. Keys were posted
+as `NSEvent`s into the app's queue. No engine code read or disassembled.
+
+### 18.1 How a key pressed in a page reaches Arc's menus (stock)
+
+1. `-[NSApplication sendEvent:]` (the app's subclass, then AppKit) offers a
+   Command key to the key window (`performKeyEquivalent:`). The app's window
+   content view takes its own shortcuts first and returns YES without the
+   page seeing the key: Cmd-L (`toggleOpenOmnibox:`), Cmd-T
+   (`newWindowForTab:`), Cmd-W, Cmd-[ / Cmd-] (`navigateTabBack:` /
+   `navigateTabForward:`), Cmd-Shift-T.
+2. Otherwise the view walk reaches the engine's web content view
+   (`RenderWidgetHostViewCocoa`), which, as first responder, returns YES to
+   `performKeyEquivalent:` for every Command key and forwards the event to
+   the renderer (`keyEvent:wasKeyEquivalent:`, `interpretKeyEvents:` yields
+   `noop:`). The page gets `keydown` with `metaKey` true.
+3. When the renderer reports the key as not consumed, the engine calls
+   `-[NSMenu performKeyEquivalent:]` on `NSApp.mainMenu` with the original
+   `NSEvent`, on the main thread, about 1 ms after the original
+   `sendEvent:` returned (the key-up has been delivered by then). The call
+   comes from ArcCore, not from AppKit, and is the only step between the
+   page and the menu: no `Arc*` delegate method precedes it, and
+   `didConsumeKey:...` is not sent for these keys (12.4: consumed keys only).
+4. AppKit validates and matches the item and sends its action with a nil
+   target (`sendAction:to:from:` from the menu item): Refresh the Page
+   `reloadPage:`, Stop Loading (Cmd-.), Find... `arc_performFindPanelAction:`,
+   Zoom In `zoomIn:` (Cmd-= and Cmd-+), Zoom Out `zoomOut:`, Zoom to Actual
+   Size `resetZoom:`, Developer Tools `toggleDevTools:` (Cmd-Opt-I),
+   JavaScript Console `javaScriptConsole:` (Cmd-Opt-J), View History
+   `showAllHistory:` (Cmd-Y), Go to Sidebar Item n `switchToTab:` (Cmd-1 to
+   Cmd-9), and the Edit items Select All `selectAll:`, Copy (the app's
+   `copyAction:`, then `copy:`), Cut `cut:`, Paste `paste:`, Undo `undo:`,
+   Redo `redo:`. The editing actions travel the responder chain to the web
+   content view, which performs them in the page (cut empties the field and
+   fills the pasteboard; paste inserts the pasteboard).
+5. The app then calls the engine through the documented API, e.g.
+   `-[ArcWebContentsNavigationController reload]` for Cmd-R (then
+   `didStartProvisionalNavigation:`, `didCommitNavigation:`,
+   `didFinishNavigation:`), `-[ArcWebContents setZoomFactor:]` (1.1, 1.25,
+   1.0) for zoom.
+
+Unconsumed keys without Command are passed to the main menu the same way
+(Shift-Space, Down arrow seen); nothing matches and they have no further
+effect beyond the page's default action (scrolling happened in the page).
+
+With focus in the sidebar (a sidebar collection view is first responder) or
+in the command bar (`NSTextView`), AppKit's own key-equivalent pass reaches
+the main menu directly; the engine is not involved and arc-alive matches
+stock.
+
+### 18.2 Extension popups (stock)
+
+The popup is its own key window (`BrowserExtensionWindow`) with a web
+content view as first responder; keys follow 18.1 steps 2 to 4 unchanged:
+
+- Cmd-A / Cmd-C / Cmd-X / Cmd-V / Cmd-Z in the popup's field: popup page
+  `keydown`, engine to `NSApp.mainMenu`, the Edit action performed in the
+  popup.
+- Cmd-W: popup `keydown` (meta), engine to the main menu, Archive Tab
+  (Cmd-W) sends `closeCurrentItem:`; with the popup window key the app
+  closes the popup and the tab behind stays. The engine then sends
+  `browser:didCloseExtensionPopup:` with the extension id, and the main
+  window becomes key with the page view as first responder.
+- Esc: handled by the popup contents (not via the menu); the popup closes
+  with the same `browser:didCloseExtensionPopup:`.
+- Cmd-R: the menu matches Refresh the Page and returns YES; the page behind
+  is not reloaded.
+
+### 18.3 arc-alive difference (integration report 008, finding 1)
+
+Steps 1 and 2 are identical (same views, same YES, the page sees the same
+`keydown`), step 3 never happens: no `performKeyEquivalent:` reaches the
+main menu from the engine, so no action is sent and no engine call follows.
+Affected: every menu shortcut while a page or popup has focus (Cmd-R, Cmd-.,
+Cmd-F, Cmd-G, zoom, Cmd-Opt-I/J, Cmd-Y, Cmd-1 to 9, Cmd-A/C/X/V/Z,
+Cmd-Shift-Z, popup Cmd-W). Choosing Edit > Paste from the menu works on
+arc-alive, so the commands themselves are intact.
+
+### 18.4 The `arc://` scheme (stock)
+
+- Autocomplete: typed `arc://<host>` is a URL. The first match is
+  url-what-you-typed with destination `arc://<host>/` (canonical, trailing
+  slash), relevance 1203, ahead of search-what-you-typed (850); typing
+  `arc://settings` also offers `arc://settings/autofill` and
+  `arc://settings/clearBrowserData` (the app asks `favicon:completion:` for
+  them).
+- The app passes the URL through unchanged: `load:initiatorOrigin:` with
+  `arc://<host>/` (or `chrome://<host>/` when that was typed; URL events pass
+  `arc://version` without the slash).
+- The engine loads the `chrome://<host>` WebUI page and reports the virtual
+  URL in the `arc` scheme: KVO `url` is `arc://<host>/` for `arc://` and for
+  `chrome://` input alike; path, query and fragment are kept
+  (`arc://settings/searchEngines`, `arc://version/?x=1#frag`, and the page's
+  own fragment change `arc://inspect/#devices`). The command bar therefore
+  shows `arc://` even for typed `chrome://`.
+- Title sequence: the first title delivered is the `chrome://` spec without a
+  trailing slash (`chrome://settings`, `chrome://version/?x=1#frag`), then
+  the page's title (Settings, Extensions, History, Download History, About
+  Version, Experiments, "Inspect with Chrome Developer Tools", "Chrome URLs"
+  for `arc://about`, "Settings - Manage search engines and site search").
+- Callbacks: the usual start, commit, finish; reload of an `arc://` page
+  reloads it with the same `url`.
+- `arc://newtab`, `arc://new-tab-page` and `chrome://newtab`: start, then
+  `didFailProvisionalNavigation:withError:`; titles "New Tab", then
+  `chrome://new-tab-page/`; no page. `arc://no-such-page`: provisional
+  failure, titles `chrome://no-such-page` and `chrome://no-such-page/`.
+- URL event (`GURL`) `arc://version` or `chrome://version`: opens a Little
+  Arc window with About Version, `url` `arc://version/`.
+- Renderer-initiated: a page link to `arc://version` or `chrome://version`
+  does nothing (no navigation callback). `window.open("arc://version")` from
+  a click returns a window; the app gets
+  `didCreateNewWebContent:targetURL:disposition:` with target
+  `about:blank#blocked`. `window.open("chrome://version")` returns null and
+  creates nothing.
+- History: neither scheme is recorded (the history page shows only web
+  visits).
+- Branding: the version page labels the product "Arc" with The Browser
+  Company's copyright line, and the sidebar shows Arc's icon for it.
+
+### 18.5 arc-alive difference (integration report 008, finding 2)
+
+`arc` is not a known scheme: autocomplete offers only search matches
+(search-what-you-typed 1300 and suggestions), the first typed
+`arc://settings` was loaded as `arc://settings` and failed provisionally,
+and every later typed `arc://...` became a Google search (also entering
+history). `chrome://<host>` loads with `url` `chrome://<host>/`;
+`chrome://newtab` loads a New Tab page; a page link to `arc://` starts a
+navigation that fails; `window.open("arc://version")` reaches the app with
+target `arc://version`, disposition 2. The version page says Chromium.
