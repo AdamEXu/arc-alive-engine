@@ -1,0 +1,40 @@
+diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
+index 13ce537fae..5ec27239a8 100644
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -11612,6 +11612,21 @@ void RenderFrameHostImpl::AllowPopupThroughCapabilityDelegation() {
+   popup_delegation_token_.Activate();
+ }
+ 
++// arc-alive: lets an embedder drop a renderer-initiated navigation whose URL
++// the renderer may not request, instead of navigating to about:blank#blocked
++// (declared by the embedder, not in a header). The handler gets the URL the
++// renderer asked for.
++using EmbedderBlockedNavigationFilter = bool (*)(const GURL&);
++namespace {
++EmbedderBlockedNavigationFilter g_embedder_blocked_navigation_filter = nullptr;
++}  // namespace
++CONTENT_EXPORT void SetEmbedderBlockedNavigationFilter(
++    EmbedderBlockedNavigationFilter filter);
++void SetEmbedderBlockedNavigationFilter(
++    EmbedderBlockedNavigationFilter filter) {
++  g_embedder_blocked_navigation_filter = filter;
++}
++
+ void RenderFrameHostImpl::BeginNavigation(
+     blink::mojom::CommonNavigationParamsPtr unvalidated_common_params,
+     blink::mojom::BeginNavigationParamsPtr begin_params,
+@@ -11715,6 +11730,13 @@ void RenderFrameHostImpl::BeginNavigation(
+     return;
+   }
+ 
++  if (g_embedder_blocked_navigation_filter &&
++      validated_common_params->url == GURL(kBlockedURL) &&
++      unvalidated_common_params->url != GURL(kBlockedURL) &&
++      g_embedder_blocked_navigation_filter(unvalidated_common_params->url)) {
++    return;
++  }
++
+   if (!VerifyNavigationHeaders(GetProcess(), begin_params->headers)) {
+     return;
+   }

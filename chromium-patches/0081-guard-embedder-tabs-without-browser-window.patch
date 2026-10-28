@@ -1,0 +1,164 @@
+diff --git a/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc b/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
+index c06b3e059f..a0e15a6ae4 100644
+--- a/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
++++ b/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
+@@ -553,7 +553,10 @@ AutofillBubbleHandler* IbanBubbleControllerImpl::GetAutofillBubbleHandler() {
+     return nullptr;
+   }
+   BrowserWindowInterface* browser = tab->GetBrowserWindowInterface();
+-  CHECK(browser);
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!browser) {
++    return nullptr;
++  }
+   return AutofillBubbleHandler::Get(browser->GetUnownedUserDataHost());
+ }
+ 
+diff --git a/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc b/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
+index 668600f97c..b9c9c114d7 100644
+--- a/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
++++ b/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
+@@ -900,7 +900,10 @@ SaveCardBubbleControllerImpl::GetAutofillBubbleHandler() {
+     return nullptr;
+   }
+   BrowserWindowInterface* browser = tab->GetBrowserWindowInterface();
+-  CHECK(browser);
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!browser) {
++    return nullptr;
++  }
+   return AutofillBubbleHandler::Get(browser->GetUnownedUserDataHost());
+ }
+ 
+diff --git a/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc b/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
+index d14ef36151..6ded16b3d9 100644
+--- a/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
++++ b/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
+@@ -79,6 +79,10 @@ PaymentHandlerModalDialogManagerDelegate::GetWebContentsModalDialogHost(
+   }
+ 
+   BrowserWindowInterface* browser = tab->GetBrowserWindowInterface();
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!browser) {
++    return nullptr;
++  }
+ 
+   // Borrow the browser's WebContentModalDialogHost to display modal dialogs
+   // triggered by the payment handler's web view (e.g. WebAuthn and Secure
+diff --git a/chrome/browser/ui/webid/identity_dialog_controller.cc b/chrome/browser/ui/webid/identity_dialog_controller.cc
+index 6226da09fe..e169c0c154 100644
+--- a/chrome/browser/ui/webid/identity_dialog_controller.cc
++++ b/chrome/browser/ui/webid/identity_dialog_controller.cc
+@@ -655,8 +655,10 @@ bool IdentityDialogController::TrySetAccountView() {
+   // FedCM is supported in general web content, but not in chrome UI. Of the
+   // BrowserWindow types, devtools show Chrome UI and the rest show general web
+   // content.
+-  if (!tab || tab->GetBrowserWindowInterface()->GetType() ==
+-                  BrowserWindowInterface::Type::TYPE_DEVTOOLS) {
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!tab || !tab->GetBrowserWindowInterface() ||
++      tab->GetBrowserWindowInterface()->GetType() ==
++          BrowserWindowInterface::Type::TYPE_DEVTOOLS) {
+     return false;
+   }
+   account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this, tab);
+diff --git a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
+index 049825d73c..58906000a5 100644
+--- a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
++++ b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
+@@ -269,8 +269,10 @@ void DownloadsDOMHandler::OpenFileRequiringGesture(const std::string& id) {
+   CountDownloadsDOMEvents(DOWNLOADS_DOM_EVENT_OPEN_FILE);
+   download::DownloadItem* file = GetDownloadByStringId(id);
+   if (file) {
+-    if (auto* tab_interface =
+-            tabs::TabInterface::MaybeGetFromContents(GetWebUIWebContents())) {
++    auto* tab_interface =
++        tabs::TabInterface::MaybeGetFromContents(GetWebUIWebContents());
++    // arc-alive: engine tabs have no BrowserWindowInterface.
++    if (tab_interface && tab_interface->GetBrowserWindowInterface()) {
+       if (auto* browser_view = BrowserView::GetBrowserViewForBrowser(
+               tab_interface->GetBrowserWindowInterface())) {
+         views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
+diff --git a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
+index f5050e25f9..e36812f93e 100644
+--- a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
++++ b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
+@@ -318,6 +318,12 @@ void HistoryClustersHandler::OpenHistoryUrl(
+   content::OpenURLParams params =
+       content::OpenURLParams::CreateBrowserInitiated(
+           url, open_location, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++  // arc-alive: engine tabs have no BrowserWindowInterface; their WebContents
++  // delegate opens the URL.
++  if (!GetBrowserWindowInterface(interface_)) {
++    web_contents_->OpenURL(params, /*navigation_handle_callback=*/{});
++    return;
++  }
+   GetBrowserWindowInterface(interface_)
+       ->OpenURL(params,
+                 /*navigation_handle_callback=*/{});
+@@ -480,6 +486,10 @@ void HistoryClustersHandler::OpenVisitUrlsInTabGroup(
+     visits.resize(kMaxVisitsToOpenInTabGroup);
+   }
+ 
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!GetBrowserWindowInterface(interface_)) {
++    return;
++  }
+   auto* model = GetBrowserWindowInterface(interface_)->GetTabStripModel();
+   std::vector<int> tab_indices;
+   tab_indices.reserve(visits.size());
+diff --git a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
+index c30225a50c..f50f4b0b23 100644
+--- a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
++++ b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
+@@ -80,7 +80,8 @@ const char* kCounterPrefs[] = {
+ 
+ void NotifyBrowserViewCustomEvent(tabs::TabInterface* tab,
+                                   ui::CustomElementEventType event_type) {
+-  if (!tab) {
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!tab || !tab->GetBrowserWindowInterface()) {
+     return;
+   }
+   ui::ElementContext context =
+@@ -322,8 +323,8 @@ void ClearBrowsingDataHandler::OnClearingTaskFinished(
+   tabs::TabInterface* const tab =
+       tabs::TabInterface::MaybeGetFromContents(web_ui()->GetWebContents());
+   if (toast_features::IsEnabled(toast_features::kClearBrowsingDataToast)) {
+-    if (tab && tab->IsActivated()) {
+-      CHECK(tab->GetBrowserWindowInterface());
++    // arc-alive: engine tabs have no BrowserWindowInterface.
++    if (tab && tab->IsActivated() && tab->GetBrowserWindowInterface()) {
+       ToastController* const toast_controller =
+           ToastController::From(tab->GetBrowserWindowInterface());
+       if (toast_controller) {
+diff --git a/chrome/browser/ui/webui/settings/settings_utils.cc b/chrome/browser/ui/webui/settings/settings_utils.cc
+index 352e5946c8..a54733947c 100644
+--- a/chrome/browser/ui/webui/settings/settings_utils.cc
++++ b/chrome/browser/ui/webui/settings/settings_utils.cc
+@@ -41,10 +41,10 @@ void MaybeNotifySettingsCustomEvent(content::WebUI* web_ui,
+   }
+   tabs::TabInterface* const tab =
+       tabs::TabInterface::MaybeGetFromContents(web_ui->GetWebContents());
+-  if (!tab) {
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!tab || !tab->GetBrowserWindowInterface()) {
+     return;
+   }
+-  CHECK(tab->GetBrowserWindowInterface());
+   ui::ElementContext context =
+       BrowserElements::From(tab->GetBrowserWindowInterface())->GetContext();
+   ui::TrackedElement* const browser_element =
+@@ -67,10 +67,10 @@ void MaybeNotifySettingsElementActivated(content::WebUI* web_ui,
+   }
+   tabs::TabInterface* const tab =
+       tabs::TabInterface::MaybeGetFromContents(web_ui->GetWebContents());
+-  if (!tab) {
++  // arc-alive: engine tabs have no BrowserWindowInterface.
++  if (!tab || !tab->GetBrowserWindowInterface()) {
+     return;
+   }
+-  CHECK(tab->GetBrowserWindowInterface());
+   ui::ElementContext context =
+       BrowserElements::From(tab->GetBrowserWindowInterface())->GetContext();
+   ui::TrackedElement* tracked_element =

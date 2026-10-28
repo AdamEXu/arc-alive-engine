@@ -1,14 +1,267 @@
-diff --git a/chrome/browser/ui/tab_helpers.h b/chrome/browser/ui/tab_helpers.h
-index c6e05eb620..5c2c3bdf0d 100644
---- a/chrome/browser/ui/tab_helpers.h
-+++ b/chrome/browser/ui/tab_helpers.h
-@@ -79,6 +79,9 @@ class TabHelpers {
-   // Link Preview shows a preview of a page, then promote it as a new tab.
-   friend class PreviewTab;
+diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/tabs/public/tab_features.h
+index b31769f5a6..21ba5801a6 100644
+--- a/chrome/browser/ui/tabs/public/tab_features.h
++++ b/chrome/browser/ui/tabs/public/tab_features.h
+@@ -533,6 +533,10 @@ class TabFeatures {
+   // Called exactly once to initialize features.
+   void Init(TabInterface& tab, Profile* profile);
  
-+  // ArcCore hosts tabs in windows the embedding app owns, without a Browser.
-+  friend class ArcTabHelpersAdoption;
++  // ArcCore: for tabs hosted in windows the embedding app owns. `tab` has no
++  // BrowserWindowInterface; creates only the WebContents-scoped helpers.
++  void InitForEmbedder(TabInterface& tab, Profile* profile);
 +
-   // FYI: Do NOT add any more friends here. The functions above are the ONLY
-   // ones that need to call AttachTabHelpers; if you think you do, re-read the
-   // design document linked above, especially the section "Reusing tab helpers".
+   static ui::UserDataFactoryWithOwner<TabInterface>&
+   GetUserDataFactoryForTesting();
+ 
+diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
+index 6939918285..ffb76d5ca7 100644
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -2216,4 +2216,247 @@ TabFeatures::GetUserDataFactoryForTesting() {
+   return GetUserDataFactory();
+ }
+ 
++// The desktop part of the former TabHelpers::AttachTabHelpers list. The popup
++// blocker is left out: embedders decide popups in their navigation policy.
++void TabFeatures::InitForEmbedder(TabInterface& tab, Profile* profile) {
++  CHECK(!initialized_);
++  initialized_ = true;
++  content::WebContents* const contents = tab.GetContents();
++
++  CreateSessionServiceTabHelper(contents);
++  zoom::ZoomController::CreateForWebContents(contents);
++  infobars::ContentInfoBarManager::CreateForWebContents(contents);
++
++  autofill::AutofillClientProvider& autofill_client_provider =
++      autofill::AutofillClientProviderFactory::GetForProfile(profile);
++  autofill_client_provider.CreateClientForWebContents(contents);
++
++  auto_picture_in_picture_tab_helper_ =
++      GetUserDataFactory().CreateInstance<AutoPictureInPictureTabHelper>(
++          tab, tab, contents);
++  if (breadcrumbs::IsEnabled(g_browser_process->local_state())) {
++    breadcrumb_manager_tab_helper_ =
++        GetUserDataFactory().CreateInstance<BreadcrumbManagerTabHelper>(
++            tab, tab, contents);
++  }
++  chained_back_navigation_tracker_ =
++      GetUserDataFactory().CreateInstance<ChainedBackNavigationTracker>(
++          tab, tab, contents);
++  net_error_tab_helper_ =
++      GetUserDataFactory()
++          .CreateInstance<chrome_browser_net::NetErrorTabHelper>(tab, tab,
++                                                                 contents);
++  if (!autofill_client_provider.uses_platform_autofill()) {
++    ChromePasswordManagerClient::CreateForWebContents(contents);
++  }
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
++  if (autofill::ContentAutofillClient::FromWebContents(contents)) {
++    ChromePasswordReuseDetectionManagerClient::CreateForWebContents(contents);
++  }
++#endif
++  CreateSubresourceFilterWebContentsHelper(contents);
++  ChromeTranslateClient::CreateForWebContents(contents);
++  client_hints_web_contents_observer_ =
++      std::make_unique<client_hints::ClientHintsWebContentsObserver>(contents);
++  commerce_tab_helper_ = std::make_unique<commerce::CommerceTabHelper>(
++      contents, profile->IsOffTheRecord(),
++      commerce::ShoppingServiceFactory::GetForBrowserContext(profile),
++      ISOLATED_WORLD_ID_CHROME_INTERNAL);
++  if (!content_settings::PageSpecificContentSettings::GetDelegateForWebContents(
++          contents)) {
++    content_settings::PageSpecificContentSettings::CreateForWebContents(
++        contents, std::make_unique<PageSpecificContentSettingsDelegate>(contents));
++  }
++  core_tab_helper_ =
++      GetUserDataFactory().CreateInstance<CoreTabHelper>(tab, tab, contents);
++  favicon::CreateContentFaviconDriverForWebContents(contents);
++  file_system_access_permission_request_manager_ =
++      GetUserDataFactory()
++          .CreateInstance<FileSystemAccessPermissionRequestManager>(tab, tab);
++  file_system_access_tab_helper_ =
++      std::make_unique<FileSystemAccessTabHelper>(contents);
++  FindBarState::ConfigureWebContents(contents);
++  web_contents_top_sites_observer_ =
++      std::make_unique<history::WebContentsTopSitesObserver>(
++          contents, TopSitesFactory::GetForProfile(profile).get());
++  if (!profile->IsOffTheRecord()) {
++    HistoryClustersTabHelper::CreateForWebContents(
++        contents, HistoryTabHelper::GetOrCreateForWebContents(contents));
++  }
++  HttpsOnlyModeTabHelper::CreateForWebContents(contents);
++  webapps::InstallableManager::CreateForWebContents(contents);
++  login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(contents);
++  if (MediaEngagementService::IsEnabled()) {
++    MediaEngagementService::CreateWebContentsObserver(contents);
++  }
++  if (auto* metrics_services_manager =
++          g_browser_process->GetMetricsServicesManager()) {
++    metrics_services_web_contents_observer_ =
++        std::make_unique<metrics::MetricsServicesWebContentsObserver>(
++            contents, metrics_services_manager->GetOnDidStartLoadingCb(),
++            metrics_services_manager->GetOnDidStopLoadingCb(),
++            metrics_services_manager->GetOnRendererUnresponsiveCb());
++  }
++  mixed_content_settings_tab_helper_ =
++      GetUserDataFactory().CreateInstance<MixedContentSettingsTabHelper>(
++          tab, tab, contents);
++  if (optimization_guide::features::IsOptimizationHintsEnabled()) {
++    OptimizationGuideWebContentsObserver::CreateForWebContents(contents);
++  }
++  if (auto* page_content_annotations_service =
++          PageContentAnnotationsServiceFactory::GetForProfile(profile)) {
++    page_content_annotations_web_contents_observer_ =
++        GetUserDataFactory()
++            .CreateInstance<page_content_annotations::
++                                PageContentAnnotationsWebContentsObserver>(
++                tab, tab, contents, *page_content_annotations_service);
++    if (auto* page_content_extraction_service = page_content_annotations::
++            PageContentExtractionServiceFactory::GetForProfile(profile)) {
++      annotated_page_content_request_ =
++          GetUserDataFactory().CreateInstance<AnnotatedPageContentRequest>(
++              tab, tab, contents, *page_content_extraction_service,
++              base::BindRepeating(&page_content_annotations::FetchPageContext),
++              base::BindRepeating(&GetPageContentAnnotationsTabId));
++    }
++  }
++  InitializePageLoadMetricsForWebContents(contents);
++  if (auto* pm_registry =
++          performance_manager::PerformanceManagerRegistry::GetInstance()) {
++    base::WeakPtr<performance_manager::PageNode> page_node =
++        performance_manager::PerformanceManager::
++            GetPrimaryPageNodeForWebContents(contents);
++    if (page_node &&
++        page_node->GetType() != performance_manager::PageType::kTab) {
++      pm_registry->SetPageType(contents, performance_manager::PageType::kTab);
++    }
++  }
++  permissions::PermissionRequestManager::CreateForWebContents(contents);
++  permissions::PermissionRecoverySuccessRateTracker::CreateForWebContents(
++      contents);
++  popup_opener_tab_helper_ =
++      GetUserDataFactory()
++          .CreateInstance<blocked_content::PopupOpenerTabHelper>(
++              tab, tab, contents, base::DefaultTickClock::GetInstance(),
++              HostContentSettingsMapFactory::GetForProfile(profile));
++  if (predictors::LoadingPredictorFactory::GetForProfile(profile)) {
++    loading_predictor_tab_helper_ =
++        GetUserDataFactory()
++            .CreateInstance<predictors::LoadingPredictorTabHelper>(tab, tab,
++                                                                   contents);
++  }
++  PrefsTabHelper::CreateForWebContents(contents);
++  recently_audible_helper_ =
++      GetUserDataFactory().CreateInstance<RecentlyAudibleHelper>(tab, tab,
++                                                                 contents);
++  resource_coordinator::ResourceCoordinatorTabHelper::CreateForWebContents(
++      contents);
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
++  safe_browsing::SafeBrowsingNavigationObserver::MaybeCreateForWebContents(
++      contents, HostContentSettingsMapFactory::GetForProfile(profile),
++      safe_browsing::SafeBrowsingNavigationObserverManagerFactory::
++          GetForBrowserContext(profile),
++      profile->GetPrefs(), g_browser_process->safe_browsing_service(),
++      enterprise_connectors::IsReferrerChainNeededForEnterprise(profile));
++  if (g_browser_process->safe_browsing_service()) {
++    safe_browsing::AsyncCheckTracker::CreateForWebContents(
++        contents, g_browser_process->safe_browsing_service()->ui_manager(),
++        safe_browsing::AsyncCheckTracker::
++            IsPlatformEligibleForSyncCheckerCheckAllowlist());
++  }
++  if (autofill::ContentAutofillClient::FromWebContents(contents)) {
++    safe_browsing_tab_observer_ =
++        GetUserDataFactory()
++            .CreateInstance<safe_browsing::SafeBrowsingTabObserver>(
++                tab, tab, contents,
++                std::make_unique<
++                    safe_browsing::ChromeSafeBrowsingTabObserverDelegate>());
++  }
++  trigger_creator_ =
++      std::make_unique<safe_browsing::TriggerCreator>(tab, profile, contents);
++#endif
++  SafetyTipWebContentsObserver::CreateForWebContents(contents);
++  search_engine_tab_helper_ =
++      GetUserDataFactory().CreateInstance<SearchEngineTabHelper>(tab, tab,
++                                                                 contents);
++  if (site_engagement::SiteEngagementService::IsEnabled()) {
++    site_engagement_helper_ =
++        std::make_unique<site_engagement::SiteEngagementService::Helper>(
++            contents,
++            prerender::NoStatePrefetchManagerFactory::GetForBrowserContext(
++                profile));
++  }
++  if (!profile->IsOffTheRecord()) {
++    supervised_user_navigation_observer_ =
++        GetUserDataFactory().CreateInstance<SupervisedUserNavigationObserver>(
++            tab, tab, contents);
++  }
++  TrustedVaultEncryptionKeysTabHelper::CreateForWebContents(contents);
++  ukm::InitializeSourceUrlRecorderForWebContents(contents);
++  vr_tab_helper_ =
++      GetUserDataFactory().CreateInstance<vr::VrTabHelper>(tab, tab);
++  one_time_permissions_tracker_helper_ =
++      std::make_unique<OneTimePermissionsTrackerHelper>(contents);
++
++  if (web_app::AreWebAppsUserInstallable(profile)) {
++    ml_installability_promoter_ =
++        GetUserDataFactory().CreateInstance<webapps::MLInstallabilityPromoter>(
++            tab, tab, contents);
++  }
++  BookmarkTabHelper::CreateForWebContents(contents);
++  javascript_dialogs::TabModalDialogManager::CreateForWebContents(
++      contents,
++      std::make_unique<JavaScriptTabModalDialogManagerDelegateDesktop>(
++          contents));
++  manage_passwords_ui_controller_ =
++      GetUserDataFactory().CreateInstance<ManagePasswordsUIController>(
++          tab, tab, contents);
++  if (search::IsInstantExtendedAPIEnabled()) {
++    search_tab_helper_ = GetUserDataFactory().CreateInstance<SearchTabHelper>(
++        tab, tab, contents);
++  }
++  tab_dialogs_ = TabDialogs::Create(tab, contents);
++  web_modal::WebContentsModalDialogManager::CreateForWebContents(contents);
++#if BUILDFLAG(ENABLE_COMPOSE)
++  if (!profile->IsOffTheRecord() &&
++      autofill::ContentAutofillClient::FromWebContents(contents)) {
++    compose_client_ = GetUserDataFactory().CreateInstance<ChromeComposeClient>(
++        tab, tab, contents);
++  }
++#endif
++  webapps::PreRedirectionURLObserver::CreateForWebContents(contents);
++
++#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
++  captive_portal::CaptivePortalTabHelper::CreateForWebContents(
++      contents, CaptivePortalServiceFactory::GetForProfile(profile),
++      base::BindRepeating(
++          &ChromeSecurityBlockingPageFactory::OpenLoginTabForWebContents,
++          contents, false));
++#endif
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++  if (extensions::GetViewType(contents) ==
++      extensions::mojom::ViewType::kInvalid) {
++    extensions::SetViewType(contents,
++                            extensions::mojom::ViewType::kTabContents);
++  }
++#endif
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  app_tab_helper_ = std::make_unique<extensions::AppTabHelper>(tab, contents);
++#endif
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++  extensions::WebNavigationTabObserver::CreateForWebContents(contents);
++  extensions::TabHelper::CreateForWebContents(contents);
++#endif
++#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
++  offline_page_tab_helper_ =
++      GetUserDataFactory().CreateInstance<offline_pages::OfflinePageTabHelper>(
++          tab, tab, contents);
++  recent_tab_helper_ =
++      GetUserDataFactory().CreateInstance<offline_pages::RecentTabHelper>(
++          tab, tab, contents);
++#endif
++#if BUILDFLAG(ENABLE_PRINTING)
++  printing::InitializePrintingForWebContents(contents);
++#endif
++}
++
+ }  // namespace tabs

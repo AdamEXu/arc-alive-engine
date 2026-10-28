@@ -248,7 +248,7 @@ struct SampledProcess {
 ProcessKind RendererKind(content::RenderProcessHost* host) {
   extensions::ProcessMap* map =
       extensions::ProcessMap::Get(host->GetBrowserContext());
-  if (!map || !map->Contains(host->GetDeprecatedID())) {
+  if (!map || !map->Contains(host->GetID())) {
     return ProcessKind::kRenderer;
   }
   const extensions::Extension* extension =

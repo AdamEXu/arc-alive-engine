@@ -108,8 +108,14 @@ for profile in stock.PROFILES:
     problems = stock.verify_protection(secure, args.password, dev_id)
     check(not problems, '%s: every Secure Preferences authenticator valid%s' %
           (profile, (' (' + ', '.join(problems[:5]) + ')') if problems else ''))
-    check(a['keyword_meta'] == b['keyword_meta'],
-          '%s: keyword metadata unchanged %s' % (profile, a['keyword_meta']))
+    # Web Data's schema version moves to the engine's Chromium; the keyword
+    # data itself must not be re-seeded.
+    schema = ('version', 'last_compatible_version')
+    check({k: v for k, v in a['keyword_meta'].items() if k not in schema} ==
+          {k: v for k, v in b['keyword_meta'].items() if k not in schema},
+          '%s: keyword metadata unchanged apart from the schema version %s -> %s' %
+          (profile, {k: b['keyword_meta'].get(k) for k in schema},
+           {k: a['keyword_meta'].get(k) for k in schema}))
     rows_before = {r[0]: r for r in b['keyword_rows']}
     rows_after = {r[0]: r for r in a['keyword_rows']}
     row_diffs = []

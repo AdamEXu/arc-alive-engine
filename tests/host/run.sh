@@ -42,7 +42,11 @@ EOF
 # with a stable identity. KEYCHAIN=mock: Chromium's mock key.
 keychain_mode="${KEYCHAIN:-create}"
 service="arc-alive Test Safe Storage"
+# The VM has no audio or camera pass-through, and tests must never reach the
+# host Mac's devices: capture uses Chromium's fake devices, and no test checks
+# the media prompt itself.
 args=(--enable-logging=stderr --v=0 --host-profile-path="$profile" --host-url="$url")
+args+=(--use-fake-device-for-media-stream --use-fake-ui-for-media-stream)
 case "$keychain_mode" in
   mock) args+=(--use-mock-keychain) ;;
   real)

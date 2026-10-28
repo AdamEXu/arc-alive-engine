@@ -660,7 +660,7 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
   args.Append(command);
   auto event = std::make_unique<extensions::Event>(
       extensions::events::COMMANDS_ON_COMMAND, "commands.onCommand",
-      std::move(args), profile);
+      base::MakeRefCounted<extensions::EventArgs>(std::move(args)), profile);
   event->user_gesture = extensions::EventRouter::UserGestureState::kEnabled;
   extensions::EventRouter::Get(profile)->DispatchEventToExtension(
       extension_id, std::move(event));
@@ -1243,6 +1243,7 @@ class PopupObserver : public content::WebContentsObserver {
 @property(nonatomic) CGSize lastReportedSize;
 - (void)didClose;
 - (void)didAutoResize:(CGSize)size;
+- (void)observeHostWindow;
 @end
 
 namespace {
@@ -1284,7 +1285,32 @@ void PopupObserver::WebContentsDestroyed() {
   }
 }
 
+// The app closes the popup's window itself for Cmd-W (closeCurrentItem:);
+// the engine then reports the close (runtime-observations.md 18.2).
+// TODO(arc-alive): spec-questions.md Q142 (which engine call, if any, the app
+// makes when it closes the popup).
+- (void)observeHostWindow {
+  [NSNotificationCenter.defaultCenter
+      addObserver:self
+         selector:@selector(windowWillClose:)
+             name:NSWindowWillCloseNotification
+           object:nil];
+}
+
+- (void)windowWillClose:(NSNotification*)notification {
+  ArcWebContents* contents = _webContents;
+  NSWindow* window = contents.nativeView.window;
+  if (!window || notification.object != window) {
+    return;
+  }
+  [NSNotificationCenter.defaultCenter removeObserver:self];
+  ArcPostToMain(^{
+    [contents close];
+  });
+}
+
 - (void)didClose {
+  [NSNotificationCenter.defaultCenter removeObserver:self];
   ArcBrowser* browser = _browser;
   if ([Popups() objectForKey:browser] == self) {
     [Popups() removeObjectForKey:browser];
@@ -1349,7 +1375,7 @@ void OpenInNewTab(ArcBrowser* browser, const GURL& url) {
     return;
   }
   source->OpenURL(content::OpenURLParams(url, content::Referrer(),
-                                         WindowOpenDisposition::NEW_FOREGROUND_TAB,
+                                         WindowOpenDisposition::kNewForegroundTab,
                                          ui::PAGE_TRANSITION_LINK,
                                          /*is_renderer_initiated=*/false),
                   {});
@@ -1765,6 +1791,7 @@ void BrowserExecuteExtensionAction(ArcBrowser* browser, id extensionId) {
   popup.extensionId = base::SysUTF8ToNSString(extension_id);
   popup.browser = browser;
   popup->observer = std::make_unique<PopupObserver>(popup_web_contents, popup);
+  [popup observeHostWindow];
   [Popups() setObject:popup forKey:browser];
   [popup_contents.navigationController load:net::NSURLWithGURL(popup_url)
                             initiatorOrigin:nil];

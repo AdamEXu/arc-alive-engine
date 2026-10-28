@@ -267,8 +267,9 @@ void Broadcast(Profile* profile,
   if (!router || !router->HasEventListener(name)) {
     return;
   }
-  auto event = std::make_unique<extensions::Event>(histogram, name,
-                                                   std::move(args), profile);
+  auto event = std::make_unique<extensions::Event>(
+      histogram, name,
+      base::MakeRefCounted<extensions::EventArgs>(std::move(args)), profile);
   event->will_dispatch_callback = std::move(will_dispatch);
   router->BroadcastEvent(std::move(event));
 }

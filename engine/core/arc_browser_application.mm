@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "arc/core/arc_url_alias.h"
 #import "arc/core/arc_app_misc.h"
 #include "arc/core/arc_memory_diag.h"
 #import "arc/core/arc_br_profiles.h"
@@ -470,6 +471,7 @@ bool ReadOrCreateSafeStorageKey() {
   arc::StartAllocatorDumpLogging();
   arc::InstallWebLoginHandlerFactory();
   arc::InstallContextDevToolsHooks();
+  arc::InstallArcSchemeNavigationFilter();
   WatchBrowserStartupCompletion();
   if (_configuration.shouldLoadAllProfilesAtStartup) {
     for (ArcBrowserContextAttributes* attributes in

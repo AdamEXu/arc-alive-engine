@@ -2,15 +2,19 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_internal.h"
 #import "arc/core/arc_stub_support.h"
+#include "arc/core/arc_url_alias.h"
 #include "base/auto_reset.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
+#include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
+#include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/autocomplete/chrome_autocomplete_provider_client.h"
 #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/profiles/profile.h"
@@ -22,6 +26,7 @@
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "components/omnibox/browser/autocomplete_provider.h"
 #include "components/omnibox/browser/autocomplete_result.h"
+#include "content/public/common/url_constants.h"
 #include "net/base/apple/url_conversions.h"
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "ui/base/page_transition_types.h"
@@ -45,6 +50,32 @@
 @end
 
 namespace {
+
+// Builtin pages are offered as arc:// (spec-questions.md Q140).
+class EngineAutocompleteProviderClient
+    : public ChromeAutocompleteProviderClient {
+ public:
+  using ChromeAutocompleteProviderClient::ChromeAutocompleteProviderClient;
+
+  std::string GetEmbedderRepresentationOfAboutScheme() const override {
+    return arc::kArcAliasScheme;
+  }
+
+  std::vector<std::u16string> GetBuiltinsToProvideAsUserTypes() override {
+    std::vector<std::u16string> builtins =
+        ChromeAutocompleteProviderClient::GetBuiltinsToProvideAsUserTypes();
+    const std::u16string chrome_prefix =
+        base::ASCIIToUTF16(std::string(content::kChromeUIScheme) + "://");
+    const std::u16string alias_prefix =
+        base::ASCIIToUTF16(std::string(arc::kArcAliasScheme) + "://");
+    for (std::u16string& url : builtins) {
+      if (base::StartsWith(url, chrome_prefix)) {
+        url.replace(0, chrome_prefix.size(), alias_prefix);
+      }
+    }
+    return builtins;
+  }
+};
 
 ArcAutocompleteResult* ConvertResult(AutocompleteController* controller) {
   NSMutableArray<ArcAutocompleteMatch*>* combined = [NSMutableArray array];
@@ -75,7 +106,7 @@ class AutocompleteSession : public AutocompleteController::Observer,
   AutocompleteSession(Profile* profile, int providers) : profile_(profile) {
     AutocompleteControllerConfig config{.provider_types = providers};
     controller_ = std::make_unique<AutocompleteController>(
-        std::make_unique<ChromeAutocompleteProviderClient>(profile), config);
+        std::make_unique<EngineAutocompleteProviderClient>(profile), config);
     controller_->AddObserver(this);
     profile_observation_.Observe(profile);
   }

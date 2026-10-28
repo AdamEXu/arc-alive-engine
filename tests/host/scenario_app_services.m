@@ -485,10 +485,10 @@ static void CheckContextDevTools(HostDelegate* host, AppServicesProbe* probe,
   WaitFor(
       15,
       ^BOOL {
-        return [page.url.absoluteString hasPrefix:@"chrome://inspect"] &&
+        return [page.url.absoluteString hasPrefix:@"arc://inspect"] &&
                !page.isLoading;
       },
-      @"chrome://inspect loaded", ^{
+      @"chrome://inspect loaded (reported as arc://inspect)", ^{
         DevToolsTargetLookup(page, ^(NSString* targetId) {
           HostExpect(targetId.length > 0, @"inspected page target id (%@)",
                      targetId);
@@ -502,7 +502,8 @@ static void CheckContextDevTools(HostDelegate* host, AppServicesProbe* probe,
                                targetId];
           [page executeJavascript:send
                            reason:@"test"
-                       completion:^(NSString* result, BOOL success){
+                       completion:^(NSString* result, BOOL success) {
+                         HostLog(@"chrome.send inspect -> %@ %d", result, success);
                        }];
           NSString* shown = [@"showDevTools:" stringByAppendingString:targetId];
           WaitFor(

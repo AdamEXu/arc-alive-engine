@@ -6,6 +6,7 @@
 #import "arc/core/arc_stub_support.h"
 #import "arc/core/arc_web_contents_internal.h"
 #include "arc/core/arc_navigation_values.h"
+#include "arc/core/arc_url_alias.h"
 #include "base/strings/sys_string_conversions.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/browser/navigation_controller.h"
@@ -26,7 +27,8 @@ ArcBackForwardListItem* ItemForEntry(content::NavigationEntry* entry) {
   }
   return [[ArcBackForwardListItem alloc]
       initArcWithTitle:base::SysUTF16ToNSString(entry->GetTitleForDisplay())
-                   url:NSURLOrNil(entry->GetVirtualURL())
+                   url:NSURLOrNil(
+                           arc::ChromeURLToAlias(entry->GetVirtualURL()))
               uniqueID:entry->GetUniqueID()];
 }
 

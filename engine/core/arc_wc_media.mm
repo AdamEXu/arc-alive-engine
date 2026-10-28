@@ -375,10 +375,13 @@ class EngineMediaSessionObserver
       indicator_->RemoveObserver(this);
       indicator_ = nullptr;
     }
-    if (vr_helper_) {
+    // The helper belongs to the engine tab (arc_embedder_tab.mm), which is
+    // destroyed before the contents.
+    if (vr_helper_ &&
+        vr_helper_ == vr::VrTabHelper::FromWebContents(web_contents())) {
       vr_helper_->RemoveObserver(this);
-      vr_helper_ = nullptr;
     }
+    vr_helper_ = nullptr;
     audible_subscription_ = {};
   }
 

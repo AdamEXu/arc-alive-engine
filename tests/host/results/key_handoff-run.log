@@ -1,0 +1,89 @@
+[host 201.978] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 202.048] initialize: -> 0
+[host 202.061] isEncryptionAvailable -> 1
+[host 202.061] run: enter, version 158.0.8127.2
+[1033:8875:1028/023628.836354:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 202.247] getNonDefaultFlags: completion with 0 flags
+[host 202.252] <- didInitializeBrowserProcess
+[host 202.252] availableBrowserContextAttributes: 1 entries
+[host 202.252] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01111a80> (Default, "Your Chromium")
+[host 202.296] createWebContents: -> <ArcWebContents: 0x11c01cbe340> session 1050572420
+[host 202.296] KVO title = <null>
+[host 202.296] KVO url = <null>
+[host 202.296] KVO isLoading = 0
+[host 202.296] KVO loadProgress = 0
+[host 202.296] KVO canGoBack = 0
+[host 202.296] KVO navigationID = 0
+[host 202.296] KVO visibility = 0
+[host 202.297] KVO isReadyToDisplay = 0
+[host 202.297] KVO visibility = 2
+[host 202.297] KVO visibility = 0
+[host 202.301] KVO visibility = 2
+[host 202.310] KVO isLoading = 1
+[host 202.310] KVO loadProgress = 0.1
+[host 202.310] KVO loadProgress = 0.1
+[host 202.311] load https://example.com -> https://example.com/
+[host 202.311] <- didReceiveGPUInfoUpdate: 0
+[host 202.311] <- didStartProvisionalNavigation: https://example.com/
+[host 202.332] <- didConnectToNetworkProcess
+[host 202.369] availableBrowserContextAttributes: 1 entries
+[host 202.369] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01111a80> (Default, "Your Chromium")
+[host 202.373] KVO url = https://example.com/
+[host 202.376] KVO title = example.com
+[host 202.379] KVO canGoBack = 0
+[host 202.379] KVO navigationID = 1
+[host 202.379] <- didCommitNavigation: https://example.com/ (200)
+[host 202.382] KVO title = Example Domain
+[host 202.386] KVO canGoBack = 0
+[host 202.416] KVO loadProgress = 1
+[host 202.416] KVO loadProgress = 1
+[host 202.416] KVO loadProgress = 1
+[host 202.416] KVO isLoading = 0
+[host 202.416] <- didFinishNavigation: https://example.com/
+[host 202.460] KVO isReadyToDisplay = 1
+[host 203.459] scenario key_handoff: start
+[host 203.464] KVO isLoading = 1
+[host 203.464] KVO loadProgress = 0.1
+[host 203.464] KVO loadProgress = 0.1
+[host 203.465] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
+[host 203.472] KVO url = data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E ... /body%3E
+[host 203.472] KVO title = data:text/html,<title>Keys</title><body style='height:2000px'><input id=f value=hello autofocus><script>window.keys=%5B%5D;addEventListener('keydown',e=>%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);</script></body>
+[host 203.475] KVO canGoBack = 1
+[host 203.475] KVO navigationID = 2
+[host 203.475] <- didCommitNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E (200)
+[host 203.476] KVO title = Keys
+[host 203.477] KVO canGoBack = 1
+[host 203.479] KVO canGoBack = 1
+[host 203.480] KVO loadProgress = 1
+[host 203.480] KVO loadProgress = 1
+[host 203.480] KVO loadProgress = 1
+[host 203.480] KVO isLoading = 0
+[host 203.480] <- didFinishNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
+[host 203.493] KVO isReadyToDisplay = 1
+[host 203.590] menu sent hostReload: to RenderWidgetHostViewCocoa
+[host 204.192] page keys ["r+meta","k+meta"], reloads 1, consumed 0
+[host 204.192] CHECK ok   the page saw Cmd-R first (["r+meta","k+meta"])
+[host 204.192] CHECK ok   unconsumed Cmd-R reached the main menu once (1)
+[host 204.192] CHECK ok   Cmd-K the page consumed did not reach the menu
+[host 204.198] menu sent selectAll: to RenderWidgetHostViewCocoa
+[host 204.258] menu sent copy: to RenderWidgetHostViewCocoa
+[host 204.301] CHECK ok   Cmd-A, Cmd-C through the menu copied the field (hello)
+[host 204.337] menu sent cut: to RenderWidgetHostViewCocoa
+[host 204.442] CHECK ok   Cmd-X cut the field (field '', clipboard hello)
+[host 204.444] menu sent paste: to RenderWidgetHostViewCocoa
+[host 204.548] CHECK ok   Cmd-V pasted into the field (world)
+[host 204.550] menu sent undo: to RenderWidgetHostViewCocoa
+[host 204.656] CHECK ok   Cmd-Z undid the paste ()
+[host 204.656] page keys at the end ["r+meta","k+meta","a+meta","c+meta","x+meta","v+meta","z+meta"]
+[host 204.657] scenario key_handoff: done
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif).app/Contents/MacOS/Browser Helper (Aperitif) --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,8993461522486118895,7151469456129977248,262144 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif).app/Contents/MacOS/Browser Helper (Aperitif) --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,13721078723723208157,15241483030956329481,524288 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif).app/Contents/MacOS/Browser Helper (Aperitif) --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,18104291563886584090,1051882767834274337,524288 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif Renderer).app/Contents/MacOS/Browser Helper (Aperitif Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=202305634 --shared-files --metrics-shmem-handle=1752395122,r,402635453266698713,6109640889472230075,1572864 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif Renderer).app/Contents/MacOS/Browser Helper (Aperitif Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=202330898 --shared-files --metrics-shmem-handle=1752395122,r,13156873150279995259,13827096935037205808,1572864 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=102
+[host 204.681] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Aperitif Renderer).app/Contents/MacOS/Browser Helper (Aperitif Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=203462627 --shared-files --metrics-shmem-handle=1752395122,r,6052346246278321560,3439414970592162856,1572864 --field-trial-handle=1718379636,r,15413362669797621405,15713181855266236236,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8120130723716072567,18388218542906491981,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=101
+[host 204.681] child: /bin/ps -axo ppid=,command=
+[host 204.681] scenarios finished, 0 check(s) failed
+[1033:8875:1028/023631.706085:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 2834.25 ms after didInitializeBrowserProcess
+[host 205.206] tryToTerminate: -> 2
+[host 205.258] tryToTerminate: deferred decision 1

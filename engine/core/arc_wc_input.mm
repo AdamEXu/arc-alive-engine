@@ -162,7 +162,8 @@ void DispatchTabActivated(content::WebContents* contents) {
   args.Append(std::move(info));
   router->BroadcastEvent(std::make_unique<extensions::Event>(
       extensions::events::TABS_ON_ACTIVATED, "tabs.onActivated",
-      std::move(args), contents->GetBrowserContext()));
+      base::MakeRefCounted<extensions::EventArgs>(std::move(args)),
+      contents->GetBrowserContext()));
 }
 
 }  // namespace

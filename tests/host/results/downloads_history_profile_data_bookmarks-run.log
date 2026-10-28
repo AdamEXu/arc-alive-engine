@@ -1,160 +1,165 @@
-[host 7899.329] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 7899.341] initialize: -> 0
-[host 7899.348] isEncryptionAvailable -> 1
-[host 7899.348] run: enter, version 156.0.8078.48
-[17802:122597:1026/131011.540200:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 7899.409] getNonDefaultFlags: completion with 0 flags
-[host 7899.412] <- didInitializeBrowserProcess
-[host 7899.412] availableBrowserContextAttributes: 1 entries
-[host 7899.412] getBrowserContext:Default -> <ArcBrowserContext: 0x13c0136fa80> (Default, "Your Chromium")
-[host 7899.440] createWebContents: -> <ArcWebContents: 0x13c002c6a00> session 1050568775
-[host 7899.440] KVO title = <null>
-[host 7899.440] KVO url = <null>
-[host 7899.440] KVO isLoading = 0
-[host 7899.440] KVO loadProgress = 0
-[host 7899.440] KVO canGoBack = 0
-[host 7899.440] KVO navigationID = 0
-[host 7899.440] KVO visibility = 0
-[host 7899.440] KVO isReadyToDisplay = 0
-[host 7899.440] KVO visibility = 2
-[host 7899.440] KVO visibility = 0
-[host 7899.443] KVO visibility = 2
-[host 7899.451] KVO isLoading = 1
-[host 7899.451] KVO loadProgress = 0.1
-[host 7899.451] KVO loadProgress = 0.1
-[host 7899.452] load https://example.com -> https://example.com/
-[host 7899.452] <- didReceiveGPUInfoUpdate: 0
-[host 7899.452] <- didStartProvisionalNavigation: https://example.com/
-[host 7899.459] <- didConnectToNetworkProcess
-[host 7899.498] availableBrowserContextAttributes: 1 entries
-[host 7899.498] getBrowserContext:Default -> <ArcBrowserContext: 0x13c0136fa80> (Default, "Your Chromium")
-[host 7899.500] KVO url = https://example.com/
-[host 7899.500] KVO title = example.com
-[host 7899.502] KVO canGoBack = 0
-[host 7899.502] KVO navigationID = 1
-[host 7899.502] <- didCommitNavigation: https://example.com/ (200)
-[host 7899.503] KVO title = Example Domain
-[host 7899.504] KVO canGoBack = 0
-[host 7899.506] KVO loadProgress = 1
-[host 7899.506] KVO loadProgress = 1
-[host 7899.506] KVO loadProgress = 1
-[host 7899.506] KVO isLoading = 0
-[host 7899.506] <- didFinishNavigation: https://example.com/
-[host 7899.544] KVO isReadyToDisplay = 1
-[host 7900.530] scenario downloads: start
-[host 7900.536] <- downloadManagerInitializedWithItems: 4
-[host 7900.536] CHECK ok   downloadManagerInitializedWithItems: once, ArcDownloadItem elements
-[host 7900.639] CHECK ok   downloadManagerInitializedWithItems: arrives
-[host 7900.639] initial download items: 4 (more than 0 after a previous run)
-[host 7900.639] CHECK ok   persisted item a7fd298f-a7ce-42c0-9817-3bc7b6a6484e has stock values
-[host 7900.639] CHECK ok   persisted item 8598f4d2-a319-46ef-94fc-346bd13e4504 has stock values
-[host 7900.639] CHECK ok   persisted item d253ff0d-2925-49a2-9565-4b5c33de9648 has stock values
-[host 7900.640] CHECK ok   persisted item 140aa610-34e6-4609-a218-67e033ba94ec has stock values
-[host 7900.640] CHECK ok   startDownload:error: accepts a file URL ((null))
-[host 7900.670] <- onDownloadCreated: 3f4a16b4-cc58-4a42-8b4f-5f94b837e7be state 1
-[host 7900.671] <- onDeterminingFilename: file.bin timeout 15.0 targetPath ""
-[host 7900.699] <- onDownloadUpdated: complete, /Volumes/Work/arc-alive/out/host/downloads/0798E014-F3CE-4A80-9E46-57FA12CBF591-file.bin
-[host 7900.753] CHECK ok   download reaches currentState 2
-[host 7900.753] CHECK ok   onDownloadCreated: sent
-[host 7900.753] CHECK ok   onDeterminingFilename: file.bin, 15.0 (got file.bin, 15.0)
-[host 7900.753] CHECK ok   targetPath is the app's choice (/Volumes/Work/arc-alive/out/host/downloads/0798E014-F3CE-4A80-9E46-57FA12CBF591-file.bin)
-[host 7900.753] CHECK ok   file written, completedBytes 300000
-[host 7900.753] CHECK ok   id is a UUID string (3f4a16b4-cc58-4a42-8b4f-5f94b837e7be)
-[host 7900.753] CHECK ok   sourceURL is an NSString (file:///Volumes/Work/arc-alive/out/host/testsite/file.bin)
-[host 7900.753] CHECK ok   startTime is an NSDate
-[host 7900.753] CHECK ok   isDone, not paused
-[host 7900.753] CHECK ok   updated with state 2
-[host 7900.753] CHECK ok   completed item: speed 0, remaining -1, total = completed, no web contents
-[host 7900.753] CHECK ok   onDownloadCreated: currentState 1, not paused (got 1)
-[host 7900.757] <- onDownloadCreated: 2942aaf0-52a4-4f71-b8c6-94adaad98cf7 state 1
-[host 7900.757] <- onDeterminingFilename: file.bin timeout 15.0 targetPath ""
-[host 7900.771] <- onDownloadUpdated: complete, /Volumes/Work/arc-alive/out/host/downloads/9EF49397-735D-4C9A-875C-BF2204E5BCEC-removed.bin
-[host 7900.859] CHECK ok   second download completes
-[host 7900.859] <- onDownloadRemoved: 2942aaf0-52a4-4f71-b8c6-94adaad98cf7
-[host 7900.859] CHECK ok   onDownloadRemoved: for the removed item
-[host 7900.859] scenario downloads: done
-[host 7900.859] scenario history: start
-[17802:122597:1026/131013.683542:INFO:arc/core/arc_browser_application.mm:96] ArcCore: browser startup complete 2122.45 ms after didInitializeBrowserProcess
-[host 7901.876] CHECK ok   search results are ArcHistoryItem
-[host 7901.876] CHECK ok   added URL found by searchHistory: (1 results)
-[host 7901.881] searchHistory: all -> 132 items (the loaded page is recorded only once tab helpers are attached)
-[host 7901.881] CHECK ok   a page loaded with load:initiatorOrigin: counts as typed (https://example.com/, typed 29)
-[host 7901.882] CHECK ok   getTopSitesFromHistory: gives ArcMostVisitedURL (20)
-[host 7901.882] CHECK ok   top sites include the added URL, unless the list is full of earlier (typed) visits from other groups (listed 0, 20 sites)
-[host 7901.883] CHECK ok   getAllSiteEngagementDetails: ArcSiteEngagementDetails with NSURL (73)
-[host 7901.883] CHECK ok   deleteUrlsFromHistory: status 0
-[host 7901.885] <- didDeleteHistory: 1 items, all 0, expiration 0
-[host 7901.987] CHECK ok   didDeleteHistory: lists the deleted URL
-[host 7901.988] CHECK ok   deleted URL no longer found
-[host 7902.514] <- didDeleteHistory: 1 items, all 1, expiration 0
-[host 7902.519] CHECK ok   expireHistory: with one URL, status 0
-[host 7902.520] CHECK ok   expireHistory: with a URL set removes only that URL (1 left)
-[host 7902.552] <- didDeleteHistory: 0 items, all 1, expiration 0
-[host 7902.552] CHECK ok   expireHistory: empty set, status 0
-[host 7902.552] CHECK ok   expireHistory: empty set expires all history (0 left)
-[host 7902.552] scenario history: done
-[host 7902.552] scenario profile_data: start
-[host 7902.552] CHECK ok   types 0-36 each report their own type and no rule
-[host 7902.552] CHECK ok   type 37 is outside ArcContentSettingsType
-[host 7902.553] type 6 -> contentSettingsType 6 siteSetting 2 permissionType 6
-[host 7902.553] type 9 -> contentSettingsType 9 siteSetting 2 permissionType 9
-[host 7902.553] type 29 -> contentSettingsType 29 siteSetting 2 permissionType 29
-[host 7902.553] CHECK ok   notifications (6), popups (9), auto-PiP (29) block -> siteSetting 2
-[host 7902.553] CHECK ok   JavaScript (7) and images (8) untouched
-[host 7902.553] CHECK ok   getChangedContentSettingsForOrigin: lists exactly 6, 9, 29 (6,9,29)
-[host 7902.553] CHECK ok   popups allow -> siteSetting 1
-[host 7902.553] CHECK ok   siteSetting 0 removes the rules
-[host 7902.553] CHECK ok   out-of-range siteSetting is ignored
-[host 7902.553] CHECK ok   type 1 aliases geolocation, listed once as 0 (1 entries)
-[host 7902.553] CHECK ok   setPermissionsForOrigin: request type 16 (notifications) -> content type 6
-[host 7902.553] CHECK ok   permission rule removed
-[host 7903.082] CHECK ok   cookie lax sameSite 2 (expected 2)
-[host 7903.082] CHECK ok   cookie none sameSite 1 (expected 1)
-[host 7903.082] CHECK ok   cookie outOfRange sameSite 0 (expected 0)
-[host 7903.082] CHECK ok   cookie strict sameSite 3 (expected 3)
-[host 7903.082] CHECK ok   cookie unspecified sameSite 0 (expected 0)
-[host 7903.082] CHECK ok   expirationDate is seconds since 1970 (1793106614.000000 vs 1793106614.000000)
-[host 7903.082] CHECK ok   session cookie reports expirationDate 0
-[host 7903.082] CHECK ok   search engines loaded
-[host 7903.082] CHECK ok   addSearchEngine: with %s ((null))
-[host 7903.083] CHECK ok   app-added engine reports status 1 (1)
-[host 7903.083] CHECK ok   returned URL has %7BsearchTerms%7D (https://search.arc-alive.test/find?q=%7BsearchTerms%7D&src=arc)
-[host 7903.083] CHECK ok   prepopulated engines report status 0-2
-[host 7903.083] default engine google.com status 0 prepopulated 1: https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8
-[host 7903.083] CHECK ok   default engine URL is expanded except the search terms
-[host 7903.083] CHECK ok   removeSearchEngine:
-[host 7903.084] CHECK ok   setLocalStorage:key:value:completion: YES for https://example.com/
-[host 7903.085] CHECK ok   page sees the value set through the API ("arc-alive café €")
-[host 7903.594] CHECK ok   getLocalStorage: reads a value the page set (from page)
-[host 7903.594] CHECK ok   missing key -> nil
-[host 7903.595] CHECK ok   nil value removes the key
-[host 7903.595] scenario profile_data: done
-[host 7903.595] scenario bookmarks: start
-[host 7903.595] CHECK ok   getBookmarksTree: root with permanent folders (4)
-[host 7903.595] CHECK ok   bookmark bar folder under the root
-[host 7903.596] CHECK ok   addBookmarkFolder: under the bar
-[host 7903.596] CHECK ok   addBookmarkFolder: rejects a UUID in use
-[host 7903.596] CHECK ok   addBookmark: into the folder by UUID
-[host 7903.596] CHECK ok   addBookmark: at index 0 with a string URL
-[host 7903.596] CHECK ok   folder holds both bookmarks in index order
-[host 7903.596] CHECK ok   bookmark node properties
-[host 7903.596] CHECK ok   isBookmarked: YES for the URL
-[host 7903.596] CHECK ok   renameBookmark: and the live wrapper follows
-[host 7903.596] CHECK ok   editBookmark:withNewURL:
-[host 7903.596] CHECK ok   permanent folders cannot be renamed
-[host 7903.596] CHECK ok   moveBookmark:newParent:atIndex:
-[host 7903.596] CHECK ok   a folder cannot move into itself
-[host 7903.596] CHECK ok   removeBookmark:withParent: invalidates the wrapper
-[host 7903.596] CHECK ok   removing a removed bookmark fails
-[host 7903.915] CHECK ok   observer gets bookmarkNodeAdded/Removed with node arguments (3 added, 1 removed); unimplemented callbacks are skipped
-[host 7903.917] CHECK ok   clearBookmarks removes user bookmarks
-[host 7903.917] scenario bookmarks: done
-[host 7904.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,16794992183688765724,9500448500841490066,262144 --field-trial-handle=1718379636,r,17660634085566942388,10370393627603928877,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17854876732770571548,8880865914833024425,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=25
-[host 7904.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,11036389165406735556,6387865366660427032,524288 --field-trial-handle=1718379636,r,17660634085566942388,10370393627603928877,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17854876732770571548,8880865914833024425,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=25
-[host 7904.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,14626750225947381667,1061468443506208297,524288 --field-trial-handle=1718379636,r,17660634085566942388,10370393627603928877,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17854876732770571548,8880865914833024425,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=46
-[host 7904.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=7899447690 --shared-files --metrics-shmem-handle=1752395122,r,8448025872771925091,5364768632190599238,1572864 --field-trial-handle=1718379636,r,17660634085566942388,10370393627603928877,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17854876732770571548,8880865914833024425,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=87
-[host 7904.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=7899454529 --shared-files --metrics-shmem-handle=1752395122,r,13781738960962567333,4352892680029907790,1572864 --field-trial-handle=1718379636,r,17660634085566942388,10370393627603928877,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17854876732770571548,8880865914833024425,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
-[host 7904.018] child: /bin/ps -axo ppid=,command=
-[host 7904.018] scenarios finished, 0 check(s) failed
-[host 7904.529] tryToTerminate: -> 2
-[host 7904.563] tryToTerminate: deferred decision 1
+[host 842.232] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 842.244] initialize: -> 0
+[host 842.251] isEncryptionAvailable -> 1
+[host 842.251] run: enter, version 158.0.8127.2
+[2767:20370:1028/031536.746545:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 842.328] getNonDefaultFlags: completion with 0 flags
+[host 842.334] <- didInitializeBrowserProcess
+[host 842.334] availableBrowserContextAttributes: 1 entries
+[host 842.334] getBrowserContext:Default -> <ArcBrowserContext: 0x13401d36980> (Default, "Your Chromium")
+[host 842.361] createWebContents: -> <ArcWebContents: 0x13401c20500> session 1050575941
+[host 842.364] KVO title = <null>
+[host 842.364] KVO url = <null>
+[host 842.364] KVO isLoading = 0
+[host 842.364] KVO loadProgress = 0
+[host 842.364] KVO canGoBack = 0
+[host 842.364] KVO navigationID = 0
+[host 842.364] KVO visibility = 0
+[host 842.364] KVO isReadyToDisplay = 0
+[host 842.364] KVO visibility = 2
+[host 842.364] KVO visibility = 0
+[host 842.367] KVO visibility = 2
+[host 842.375] KVO isLoading = 1
+[host 842.375] KVO loadProgress = 0.1
+[host 842.375] KVO loadProgress = 0.1
+[host 842.376] load https://example.com -> https://example.com/
+[host 842.376] <- didReceiveGPUInfoUpdate: 0
+[host 842.376] <- didStartProvisionalNavigation: https://example.com/
+[host 842.385] <- didConnectToNetworkProcess
+[host 842.418] availableBrowserContextAttributes: 1 entries
+[host 842.420] getBrowserContext:Default -> <ArcBrowserContext: 0x13401d36980> (Default, "Your Chromium")
+[host 842.423] KVO url = https://example.com/
+[host 842.423] KVO title = example.com
+[host 842.425] KVO canGoBack = 0
+[host 842.425] KVO navigationID = 1
+[host 842.425] <- didCommitNavigation: https://example.com/ (200)
+[host 842.427] KVO title = Example Domain
+[host 842.428] KVO canGoBack = 0
+[host 842.434] KVO loadProgress = 1
+[host 842.434] KVO loadProgress = 1
+[host 842.434] KVO loadProgress = 1
+[host 842.434] KVO isLoading = 0
+[host 842.434] <- didFinishNavigation: https://example.com/
+[host 842.478] KVO isReadyToDisplay = 1
+[host 843.460] scenario downloads: start
+[host 843.468] <- downloadManagerInitializedWithItems: 8
+[host 843.469] CHECK ok   downloadManagerInitializedWithItems: once, ArcDownloadItem elements
+[host 843.577] CHECK ok   downloadManagerInitializedWithItems: arrives
+[host 843.577] initial download items: 8 (more than 0 after a previous run)
+[host 843.577] CHECK ok   persisted item ed5fb4c7-1cbb-4b45-845b-c3bf7f3b3a4d has stock values
+[host 843.577] CHECK ok   persisted item 9ecb697c-899c-479d-8c20-28c99dfa0c91 has stock values
+[host 843.577] CHECK ok   persisted item 431eee85-2b27-4307-911b-30e89208f358 has stock values
+[host 843.577] CHECK ok   persisted item 3f4a16b4-cc58-4a42-8b4f-5f94b837e7be has stock values
+[host 843.577] CHECK ok   persisted item a7fd298f-a7ce-42c0-9817-3bc7b6a6484e has stock values
+[host 843.577] CHECK ok   persisted item 8598f4d2-a319-46ef-94fc-346bd13e4504 has stock values
+[host 843.577] CHECK ok   persisted item d253ff0d-2925-49a2-9565-4b5c33de9648 has stock values
+[host 843.577] CHECK ok   persisted item 140aa610-34e6-4609-a218-67e033ba94ec has stock values
+[host 843.578] CHECK ok   startDownload:error: accepts a file URL ((null))
+[host 843.607] <- onDownloadCreated: 9f8b0dd0-72c2-428a-8c65-f2ab3e041f24 state 1
+[host 843.607] <- onDeterminingFilename: file.bin timeout 15.0 targetPath ""
+[host 843.632] <- onDownloadUpdated: complete, /Volumes/Work/arc-alive/out/host/downloads/1635134C-A679-42BF-A103-8A91A1122175-file.bin
+[host 843.687] CHECK ok   download reaches currentState 2
+[host 843.687] CHECK ok   onDownloadCreated: sent
+[host 843.687] CHECK ok   onDeterminingFilename: file.bin, 15.0 (got file.bin, 15.0)
+[host 843.687] CHECK ok   targetPath is the app's choice (/Volumes/Work/arc-alive/out/host/downloads/1635134C-A679-42BF-A103-8A91A1122175-file.bin)
+[host 843.688] CHECK ok   file written, completedBytes 300000
+[host 843.688] CHECK ok   id is a UUID string (9f8b0dd0-72c2-428a-8c65-f2ab3e041f24)
+[host 843.688] CHECK ok   sourceURL is an NSString (file:///Volumes/Work/arc-alive/out/host/testsite/file.bin)
+[host 843.688] CHECK ok   startTime is an NSDate
+[host 843.688] CHECK ok   isDone, not paused
+[host 843.688] CHECK ok   updated with state 2
+[host 843.688] CHECK ok   completed item: speed 0, remaining -1, total = completed, no web contents
+[host 843.688] CHECK ok   onDownloadCreated: currentState 1, not paused (got 1)
+[host 843.691] <- onDownloadCreated: dd534b95-90d0-4bd0-80ef-bbf9feda5d18 state 1
+[host 843.691] <- onDeterminingFilename: file.bin timeout 15.0 targetPath ""
+[host 843.735] <- onDownloadUpdated: complete, /Volumes/Work/arc-alive/out/host/downloads/981217F6-D900-410F-BB91-AE774347643F-removed.bin
+[host 843.793] CHECK ok   second download completes
+[host 843.793] <- onDownloadRemoved: dd534b95-90d0-4bd0-80ef-bbf9feda5d18
+[host 843.793] CHECK ok   onDownloadRemoved: for the removed item
+[host 843.793] scenario downloads: done
+[host 843.793] scenario history: start
+[2767:20370:1028/031538.901128:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 2117.77 ms after didInitializeBrowserProcess
+[host 844.806] CHECK ok   search results are ArcHistoryItem
+[host 844.806] CHECK ok   added URL found by searchHistory: (1 results)
+[host 844.810] searchHistory: all -> 95 items (the loaded page is recorded only once tab helpers are attached)
+[host 844.810] CHECK ok   a page loaded with load:initiatorOrigin: counts as typed (https://example.com/, typed 17)
+[host 844.812] CHECK ok   getTopSitesFromHistory: gives ArcMostVisitedURL (20)
+[host 844.812] CHECK ok   top sites include the added URL, unless the list is full of earlier (typed) visits from other groups (listed 0, 20 sites)
+[host 844.813] CHECK ok   getAllSiteEngagementDetails: ArcSiteEngagementDetails with NSURL (114)
+[host 844.814] CHECK ok   deleteUrlsFromHistory: status 0
+[host 844.815] <- didDeleteHistory: 1 items, all 0, expiration 0
+[host 844.919] CHECK ok   didDeleteHistory: lists the deleted URL
+[host 844.921] CHECK ok   deleted URL no longer found
+[host 845.445] <- didDeleteHistory: 1 items, all 1, expiration 0
+[host 845.448] CHECK ok   expireHistory: with one URL, status 0
+[host 845.451] CHECK ok   expireHistory: with a URL set removes only that URL (1 left)
+[host 845.509] <- didDeleteHistory: 0 items, all 1, expiration 0
+[host 845.509] CHECK ok   expireHistory: empty set, status 0
+[host 845.509] CHECK ok   expireHistory: empty set expires all history (0 left)
+[host 845.509] scenario history: done
+[host 845.509] scenario profile_data: start
+[host 845.509] CHECK ok   types 0-36 each report their own type and no rule
+[host 845.510] CHECK ok   type 37 is outside ArcContentSettingsType
+[host 845.510] type 6 -> contentSettingsType 6 siteSetting 2 permissionType 6
+[host 845.510] type 9 -> contentSettingsType 9 siteSetting 2 permissionType 9
+[host 845.510] type 29 -> contentSettingsType 29 siteSetting 2 permissionType 29
+[host 845.510] CHECK ok   notifications (6), popups (9), auto-PiP (29) block -> siteSetting 2
+[host 845.510] CHECK ok   JavaScript (7) and images (8) untouched
+[host 845.510] CHECK ok   getChangedContentSettingsForOrigin: lists exactly 6, 9, 29 (6,9,29)
+[host 845.510] CHECK ok   popups allow -> siteSetting 1
+[host 845.510] CHECK ok   siteSetting 0 removes the rules
+[host 845.510] CHECK ok   out-of-range siteSetting is ignored
+[host 845.510] CHECK ok   type 1 aliases geolocation, listed once as 0 (1 entries)
+[host 845.510] CHECK ok   setPermissionsForOrigin: request type 16 (notifications) -> content type 6
+[host 845.510] CHECK ok   permission rule removed
+[host 846.030] CHECK ok   cookie lax sameSite 2 (expected 2)
+[host 846.030] CHECK ok   cookie none sameSite 1 (expected 1)
+[host 846.030] CHECK ok   cookie outOfRange sameSite 0 (expected 0)
+[host 846.030] CHECK ok   cookie strict sameSite 3 (expected 3)
+[host 846.030] CHECK ok   cookie unspecified sameSite 0 (expected 0)
+[host 846.030] CHECK ok   expirationDate is seconds since 1970 (1793243739.000000 vs 1793243739.000000)
+[host 846.030] CHECK ok   session cookie reports expirationDate 0
+[host 846.031] CHECK ok   search engines loaded
+[host 846.031] CHECK ok   addSearchEngine: with %s ((null))
+[host 846.031] CHECK ok   app-added engine reports status 1 (1)
+[host 846.031] CHECK ok   returned URL has %7BsearchTerms%7D (https://search.arc-alive.test/find?q=%7BsearchTerms%7D&src=arc)
+[host 846.031] CHECK ok   prepopulated engines report status 0-2
+[host 846.031] default engine google.com status 0 prepopulated 1: https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8
+[host 846.031] CHECK ok   default engine URL is expanded except the search terms
+[host 846.032] CHECK ok   removeSearchEngine:
+[host 846.035] CHECK ok   setLocalStorage:key:value:completion: YES for https://example.com/
+[host 846.038] CHECK ok   page sees the value set through the API ("arc-alive café €")
+[host 846.545] CHECK ok   getLocalStorage: reads a value the page set (from page)
+[host 846.545] CHECK ok   missing key -> nil
+[host 846.546] CHECK ok   nil value removes the key
+[host 846.546] scenario profile_data: done
+[host 846.546] scenario bookmarks: start
+[host 846.546] CHECK ok   getBookmarksTree: root with permanent folders (4)
+[host 846.547] CHECK ok   bookmark bar folder under the root
+[host 846.547] CHECK ok   addBookmarkFolder: under the bar
+[host 846.547] CHECK ok   addBookmarkFolder: rejects a UUID in use
+[host 846.547] CHECK ok   addBookmark: into the folder by UUID
+[host 846.548] CHECK ok   addBookmark: at index 0 with a string URL
+[host 846.548] CHECK ok   folder holds both bookmarks in index order
+[host 846.548] CHECK ok   bookmark node properties
+[host 846.548] CHECK ok   isBookmarked: YES for the URL
+[host 846.548] CHECK ok   renameBookmark: and the live wrapper follows
+[host 846.548] CHECK ok   editBookmark:withNewURL:
+[host 846.548] CHECK ok   permanent folders cannot be renamed
+[host 846.548] CHECK ok   moveBookmark:newParent:atIndex:
+[host 846.548] CHECK ok   a folder cannot move into itself
+[host 846.548] CHECK ok   removeBookmark:withParent: invalidates the wrapper
+[host 846.548] CHECK ok   removing a removed bookmark fails
+[host 846.868] CHECK ok   observer gets bookmarkNodeAdded/Removed with node arguments (3 added, 1 removed); unimplemented callbacks are skipped
+[host 846.870] CHECK ok   clearBookmarks removes user bookmarks
+[host 846.871] scenario bookmarks: done
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,9920760018790644132,12239019638265842606,262144 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,18177099361251900117,2484284423951654859,524288 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13292189539069644722,15123428157761386956,524288 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=842332683 --shared-files --metrics-shmem-handle=1752395122,r,15790034523123101539,15473058874140595209,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=842371894 --shared-files --metrics-shmem-handle=1752395122,r,2274444700643982689,7238876459889080887,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=76
+[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=842373268 --shared-files --metrics-shmem-handle=1752395122,r,3709439778265647185,6818681606883135651,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=76
+[host 846.988] child: /bin/ps -axo ppid=,command=
+[host 846.988] scenarios finished, 0 check(s) failed
+[host 847.497] tryToTerminate: -> 2
+[host 847.541] tryToTerminate: deferred decision 1
