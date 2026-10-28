@@ -242,7 +242,12 @@ HOST_SCENARIO(key_handoff) {
           return;
         }
         HostClickView(window, contents.nativeView);
-        HostEval(contents, @"document.getElementById('f').focus();'ok'", ^(NSString* focused) {
+        HostAfter(0.5, ^{
+        HostWaitForScript(contents,
+                          @"document.getElementById('f').focus();"
+                          @"document.activeElement.id",
+                          @"f", 5, ^(NSString* focused) {
+          HostExpect([focused isEqualToString:@"f"], @"the page field has focus");
           HostPostKey(window, @"r", 15, NSEventModifierFlagCommand);
           HostPostKey(window, @"k", 40, NSEventModifierFlagCommand);
           HostWaitUntil(
@@ -263,6 +268,7 @@ HOST_SCENARIO(key_handoff) {
                   });
                 });
               });
+        });
         });
       });
 }
@@ -414,6 +420,7 @@ static void CheckRendererInitiated(ArcWebContents* contents, SchemeProbe* probe,
                              ^(BOOL created) {
                                HostExpect(
                                    created && [probe.popupTarget.absoluteString
+                                                      .stringByRemovingPercentEncoding
                                                   isEqualToString:@"about:blank#blocked"],
                                    @"window.open(arc://version) targets "
                                    @"about:blank#blocked (%@)",
