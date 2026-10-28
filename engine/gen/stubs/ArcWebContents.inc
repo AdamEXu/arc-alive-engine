@@ -32,22 +32,6 @@
 @synthesize isBlockingJavascriptPopups = _isBlockingJavascriptPopups;
 @synthesize disallowDownloads = _disallowDownloads;
 
-- (BOOL)activateTab:(NSError * *)activateTab {
-  ArcStubLog(self, _cmd);
-  if (activateTab) {
-    *activateTab = ArcStubError(self, _cmd);
-  }
-  return NO;
-}
-
-- (void)applyColorFilter:(ArcHSLAMatrix *)colorFilter {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)applyColorScheme:(NSInteger)colorScheme {
-  ArcStubLog(self, _cmd);
-}
-
 - (void)bootstrapRendering {
   ArcStubLog(self, _cmd);
 }
@@ -61,14 +45,6 @@
 }
 
 - (void)hasUnloadHandler:(id)unloadHandler {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)removeColorFilter {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)removeColorScheme {
   ArcStubLog(self, _cmd);
 }
 

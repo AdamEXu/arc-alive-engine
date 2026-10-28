@@ -21,6 +21,7 @@
 #import "arc/core/arc_web_contents_internal.h"
 #import "arc/core/arc_wc_media.h"
 #include "arc/core/arc_url_alias.h"
+#import "arc/core/arc_effects.h"
 #import "arc/core/arc_wc_keys.h"
 #import "arc/core/arc_wc_misc.h"
 #import "arc/core/arc_wc_translate.h"
@@ -91,6 +92,7 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "content/public/common/url_constants.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_response_headers.h"
@@ -327,6 +329,7 @@ class ArcTabHelpersAdoption {
       content::WebContents* contents) {
     std::unique_ptr<arc::EmbedderTab> tab = arc::EmbedderTab::Create(contents);
     arc::AttachWebContentsFeatures(contents);
+    arc::AttachEffects(contents);
     // Chrome records history only for tabs of a Browser
     // (chromium-patches/0007).
     if (HistoryTabHelper* history = HistoryTabHelper::FromWebContents(contents)) {
@@ -790,6 +793,10 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (notification_icon_type != NON_TOUCH_16_DIP) {
       return;
     }
+    if (arc::UsesProductFavicon(web_contents()->GetLastCommittedURL())) {
+      [Owner() arc_faviconChanged:NSApp.applicationIconImage];
+      return;
+    }
     [Owner() arc_faviconChanged:image.IsEmpty() ? nil : image.ToNSImage()];
   }
 
@@ -1136,6 +1143,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   __weak id<ArcWebContentsTopBandColorDelegate> _topBandColorDelegate;
   WebContentsHostView* _hostView;
   ArcNavigation* _pendingNavigation;
+  GURL _builtinPageVirtualURL;
   BOOL _closed;
   BOOL _fullscreen;
   BOOL _contextMenusDisallowed;
@@ -1362,7 +1370,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (ArcWebContentsBoostIDE*)boostIDE {
   if (!_boostIDE) {
-    _boostIDE = [[ArcWebContentsBoostIDE alloc] init];
+    _boostIDE = [[ArcWebContentsBoostIDE alloc] initArcWithOwner:self];
   }
   return _boostIDE;
 }
@@ -1796,6 +1804,14 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (handle->IsFormSubmission()) {
     [self arc_setHasDirtyTextField:NO];
   }
+  _builtinPageVirtualURL = GURL();
+  content::WebContents* contents = self.arc_webContents;
+  content::NavigationEntry* pending =
+      contents ? contents->GetController().GetPendingEntry() : nullptr;
+  if (handle->IsInPrimaryMainFrame() &&
+      handle->GetURL().SchemeIs(content::kChromeUIScheme) && pending) {
+    _builtinPageVirtualURL = pending->GetVirtualURL();
+  }
   [self arc_statusTextChanged:@""];
   [self arc_notifyObservers:@selector(webContents:didStartProvisionalNavigation:)
                  navigation:navigation];
@@ -1829,26 +1845,25 @@ class WebContentsBridge : public content::WebContentsObserver,
       return;
     }
     if (handle->GetNetErrorCode() != net::OK) {
-      NSError* error = [NSError
-          errorWithDomain:ArcErrorDomain
-                     code:handle->GetNetErrorCode()
-                 userInfo:@{
-                   NSURLErrorFailingURLStringErrorKey : navigation.url ?: @""
-                 }];
-      [self arc_emit:^{
-        for (id observer in [self->_navigationController arc_observers]) {
-          if ([observer respondsToSelector:@selector
-                        (webContents:didFailProvisionalNavigation:withError:)]) {
-            [observer webContents:self
-                didFailProvisionalNavigation:navigation
-                                   withError:error];
-          }
-        }
-      }];
+      [self arc_reportBuiltinPageFailure:handle];
+      [self arc_failProvisionalNavigation:navigation
+                                    error:handle->GetNetErrorCode()];
     }
     return;
   }
   [self arc_updateNavigationState];
+  // runtime-observations.md 18.4: an unknown arc:// host shows the error
+  // page but is reported as a provisional failure.
+  if (handle->IsErrorPage() && !handle->IsSameDocument() &&
+      handle->IsInPrimaryMainFrame() &&
+      handle->GetURL().SchemeIs(content::kChromeUIScheme)) {
+    self.navigationID = self.navigationID + 1;
+    [self arc_resetPerDocumentState];
+    [self arc_reportBuiltinPageFailure:handle];
+    [self arc_failProvisionalNavigation:navigation
+                                  error:handle->GetNetErrorCode()];
+    return;
+  }
   if (handle->IsSameDocument()) {
     [self arc_notifyObservers:@selector(webContents:didFinishInPageNavigation:)
                    navigation:navigation];
@@ -1881,11 +1896,52 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
 }
 
+- (void)arc_failProvisionalNavigation:(ArcNavigation*)navigation
+                                error:(int)netError {
+  NSError* error = [NSError
+      errorWithDomain:ArcErrorDomain
+                 code:netError
+             userInfo:@{
+               NSURLErrorFailingURLStringErrorKey : navigation.url ?: @""
+             }];
+  [self arc_emit:^{
+    for (id observer in [self->_navigationController arc_observers]) {
+      if ([observer respondsToSelector:@selector
+                    (webContents:didFailProvisionalNavigation:withError:)]) {
+        [observer webContents:self
+            didFailProvisionalNavigation:navigation
+                               withError:error];
+      }
+    }
+  }];
+}
+
+// runtime-observations.md 18.4: after a failed builtin page stock reports the
+// typed page as arc://<host>/ and then the loaded chrome:// URL as the title
+// (`chrome://new-tab-page/` for arc://newtab).
+- (void)arc_reportBuiltinPageFailure:(content::NavigationHandle*)handle {
+  GURL virtualURL = _builtinPageVirtualURL;
+  _builtinPageVirtualURL = GURL();
+  if (!handle->IsInPrimaryMainFrame() || handle->IsRendererInitiated() ||
+      !handle->GetURL().SchemeIs(content::kChromeUIScheme)) {
+    return;
+  }
+  if (!virtualURL.is_valid()) {
+    virtualURL = handle->GetURL();
+  }
+  self.url = net::NSURLWithGURL(arc::ChromeURLToAlias(virtualURL));
+  self.title = base::SysUTF8ToNSString(handle->GetURL().spec());
+}
+
 // Stock's engine sets these through their setters for every committed
 // document (integration report 002, finding 8; runtime-observations.md 7.4):
 // the favicon driver then delivers the new page's icon.
 - (void)arc_resetPerDocumentState {
-  self.favicon = nil;
+  content::WebContents* contents = self.arc_webContents;
+  self.favicon =
+      contents && arc::UsesProductFavicon(contents->GetLastCommittedURL())
+          ? NSApp.applicationIconImage
+          : nil;
   self.tabTraits = [NSMutableIndexSet indexSet];
   self.hasFocus = self.hasFocus;
   if (self.state != 2) {

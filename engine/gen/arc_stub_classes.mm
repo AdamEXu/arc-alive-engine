@@ -246,52 +246,6 @@
 
 @end
 
-@implementation ArcBrowserContextEffects
-
-@synthesize owner = _owner;
-
-- (void)registerColorFilter:(float *)registerColorFilter forHostPattern:(id)hostPattern {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)registerColorScheme:(NSInteger)registerColorScheme forHostPattern:(id)hostPattern {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)registerScript:(id)registerScript withIdentifier:(id)identifier forHostPattern:(id)hostPattern {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)registerStylesheet:(id)registerStylesheet withIdentifier:(id)identifier forHostPattern:(id)hostPattern {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)registerZoomFactor:(float)registerZoomFactor forHostPattern:(id)hostPattern {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unregisterColorFilter:(id)unregisterColorFilter {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unregisterColorScheme:(id)unregisterColorScheme {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unregisterScript:(id)unregisterScript {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unregisterStylesheet:(id)unregisterStylesheet {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)unregisterZoomFactor:(id)unregisterZoomFactor {
-  ArcStubLog(self, _cmd);
-}
-
-@end
-
 @implementation ArcReference
 
 @synthesize referenceText = _referenceText;
@@ -1028,26 +982,6 @@
     _value = value;
   }
   return self;
-}
-
-@end
-
-@implementation ArcWebContentsBoostIDE
-
-- (void)sendErrorResponse:(id)errorResponse jsonString:(id)jsonString {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)sendEvent:(id)event jsonString:(id)jsonString {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)sendResponse:(id)response jsonString:(id)jsonString {
-  ArcStubLog(self, _cmd);
-}
-
-- (void)setDelegate:(id<ArcWebContentsBoostIDEDelegate>)delegate {
-  ArcStubLog(self, _cmd);
 }
 
 @end

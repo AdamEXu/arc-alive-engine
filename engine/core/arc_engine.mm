@@ -1,13 +1,16 @@
 #import "arc/core/arc_engine.h"
 
 #include <algorithm>
+#include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
 #import "arc/core/arc_internal.h"
 #include "base/check.h"
+#include "base/command_line.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
@@ -48,6 +51,45 @@ constexpr char kEmbeddedSwitch[] = "--arc-embedded";
 constexpr char kNetworkServiceInterface[] = "network.mojom.NetworkService";
 constexpr char kAppIdSwitch[] = "bcny-app-id";
 
+constexpr const char* kFeatureSwitches[] = {"enable-features",
+                                            "disable-features",
+                                            "force-fieldtrials"};
+
+// The app's own values of kFeatureSwitches, nullopt when it gave none.
+std::map<std::string, std::optional<std::string>>& AppFeatureSwitches() {
+  static base::NoDestructor<std::map<std::string, std::optional<std::string>>>
+      values;
+  return *values;
+}
+
+void RememberAppFeatureSwitches(const std::vector<std::string>& args) {
+  for (const char* name : kFeatureSwitches) {
+    const std::string prefix = std::string("--") + name + "=";
+    std::optional<std::string> value;
+    for (const std::string& arg : args) {
+      if (base::StartsWith(arg, prefix)) {
+        value = arg.substr(prefix.size());
+      }
+    }
+    AppFeatureSwitches()[name] = value;
+  }
+}
+
+// chrome://version shows the browser command line, where stock has only the
+// app's switches (runtime-observations.md 17.3, integration report 009
+// finding 4). The FeatureList and field trials are built by now, and child
+// processes get their state from them, not from this command line.
+void RestoreAppFeatureSwitches() {
+  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
+  for (const auto& [name, value] : AppFeatureSwitches()) {
+    command_line->RemoveSwitch(name);
+    if (value) {
+      command_line->AppendSwitchASCII(name, *value);
+    }
+  }
+}
+
+
 bool g_engine_initialized = false;
 bool g_browser_started = false;
 bool g_shutting_down = false;
@@ -75,6 +117,7 @@ class ArcBrowserMainExtraParts : public ChromeBrowserMainExtraParts,
 
   void PostBrowserStart() override {
     g_browser_started = true;
+    RestoreAppFeatureSwitches();
     auto runner = base::SequencedTaskRunner::GetCurrentDefault();
     runner->PostTask(FROM_HERE, base::BindOnce([] {
                        [[ArcBrowserApplication arc_current]
@@ -408,6 +451,7 @@ int InitializeEngine(const EngineOptions& options) {
     args.push_back("--no-first-run");
   }
   AppUserDefaultsSuite() = [options.user_defaults_suite copy];
+  RememberAppFeatureSwitches(args);
   ApplyFeatureState(options.user_defaults_suite, args);
   args.push_back(kEmbeddedSwitch);
 

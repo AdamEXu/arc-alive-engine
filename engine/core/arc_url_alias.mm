@@ -39,6 +39,12 @@ bool IsUnavailableBuiltinPage(const GURL& url) {
          (url.GetHost() == "newtab" || url.GetHost() == "new-tab-page");
 }
 
+bool UsesProductFavicon(const GURL& url) {
+  GURL chrome_url = AliasURLToChrome(url);
+  return chrome_url.SchemeIs(content::kChromeUIScheme) &&
+         chrome_url.GetHost() == "version";
+}
+
 void InstallArcSchemeNavigationFilter() {
   content::SetEmbedderBlockedNavigationFilter(&DropsBlockedNavigation);
 }

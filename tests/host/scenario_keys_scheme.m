@@ -9,9 +9,29 @@
 
 #import "host.h"
 
+#import <objc/runtime.h>
+
 @interface KeyMenuTarget : NSObject
 @property(nonatomic) NSInteger reloads;
 @property(nonatomic) NSInteger consumedKeyActions;
+@end
+
+static BOOL g_postingKey;
+static NSInteger g_lateUnmodifiedMenuCalls;
+
+// Counts unmodified key events offered to the main menu after AppKit's own
+// dispatch of the posted event returned, i.e. by the engine.
+@interface KeyProbeMenu : NSMenu
+@end
+
+@implementation KeyProbeMenu
+- (BOOL)performKeyEquivalent:(NSEvent*)event {
+  if (!g_postingKey &&
+      !(event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask)) {
+    g_lateUnmodifiedMenuCalls++;
+  }
+  return [super performKeyEquivalent:event];
+}
 @end
 
 @implementation KeyMenuTarget
@@ -186,6 +206,42 @@ static void CheckEditKeys(ArcWebContents* contents, NSWindow* window,
       });
 }
 
+// Integration report 009, finding 2: typed characters and Esc stay in the
+// page and never reach a plain-key menu item.
+static void CheckPlainKeys(ArcWebContents* contents, NSWindow* window,
+                           KeyMenuTarget* target, dispatch_block_t next) {
+  NSMenu* menu = NSApp.mainMenu;
+  Class menuClass = object_getClass(menu);
+  object_setClass(menu, [KeyProbeMenu class]);
+  g_lateUnmodifiedMenuCalls = 0;
+  HostEval(contents,
+           @"(()=>{const f=document.getElementById('f');f.focus();"
+           @"f.value='';return document.activeElement.id})()",
+           ^(NSString* focused) {
+    g_postingKey = YES;
+    HostPostKey(window, @"h", 4, 0);
+    HostPostKey(window, @"\x1b", 53, 0);
+    g_postingKey = NO;
+    HostWaitForScript(contents, kFieldValue, @"h", 5, ^(NSString* value) {
+      HostAfter(0.5, ^{
+        object_setClass(menu, menuClass);
+        HostExpect([value isEqualToString:@"h"],
+                   @"typing h reached the page field (%@)", value);
+        HostExpect(g_lateUnmodifiedMenuCalls == 0,
+                   @"the engine did not offer plain h and Esc to the main "
+                   @"menu (%ld)",
+                   (long)g_lateUnmodifiedMenuCalls);
+        HostEval(contents,
+                 @"(()=>{const f=document.getElementById('f');"
+                 @"f.value='hello';f.focus();return 'ok'})()",
+                 ^(NSString* reset) {
+                   next();
+                 });
+      });
+    });
+  });
+}
+
 HOST_SCENARIO(key_handoff) {
   ArcWebContents* contents = host.webContents;
   NSWindow* window = host.window;
@@ -264,7 +320,9 @@ HOST_SCENARIO(key_handoff) {
                                (long)target.reloads);
                     HostExpect(target.consumedKeyActions == 0,
                                @"Cmd-K the page consumed did not reach the menu");
-                    CheckEditKeys(contents, window, finish);
+                    CheckPlainKeys(contents, window, target, ^{
+                      CheckEditKeys(contents, window, finish);
+                    });
                   });
                 });
               });
@@ -276,6 +334,8 @@ HOST_SCENARIO(key_handoff) {
 @interface SchemeProbe : NSObject <ArcWebContentsNavigationObserver>
 @property(nonatomic, strong) NSMutableArray<NSString*>* started;
 @property(nonatomic, strong) NSMutableArray<NSString*>* failed;
+@property(nonatomic, strong) NSMutableArray<NSString*>* committed;
+@property(nonatomic, strong) NSMutableArray<NSString*>* urls;
 @property(nonatomic, strong) NSMutableArray<NSString*>* titles;
 @property(nonatomic, strong) NSURL* popupTarget;
 @property(nonatomic, strong) ArcWebContents* popup;
@@ -287,6 +347,8 @@ HOST_SCENARIO(key_handoff) {
     _started = [NSMutableArray array];
     _failed = [NSMutableArray array];
     _titles = [NSMutableArray array];
+    _committed = [NSMutableArray array];
+    _urls = [NSMutableArray array];
   }
   return self;
 }
@@ -301,6 +363,7 @@ HOST_SCENARIO(key_handoff) {
 }
 - (void)webContents:(ArcWebContents*)webContents
     didCommitNavigation:(ArcNavigation*)navigation {
+  [_committed addObject:navigation.url ?: @"(nil)"];
 }
 - (void)webContents:(ArcWebContents*)webContents
     didFinishNavigation:(ArcNavigation*)navigation {
@@ -328,6 +391,13 @@ HOST_SCENARIO(key_handoff) {
                       ofObject:(id)object
                         change:(NSDictionary*)change
                        context:(void*)context {
+  if ([keyPath isEqualToString:@"url"]) {
+    NSString* url = [[object url] absoluteString] ?: @"(nil)";
+    if (![_urls.lastObject isEqualToString:url]) {
+      [_urls addObject:url];
+    }
+    return;
+  }
   NSString* title = [object title];
   if (title.length && ![_titles.lastObject isEqualToString:title]) {
     [_titles addObject:title];
@@ -437,16 +507,96 @@ static void CheckRendererInitiated(ArcWebContents* contents, SchemeProbe* probe,
              });
 }
 
-static void CheckNewTabAndHistory(ArcWebContents* contents, SchemeProbe* probe,
-                                  dispatch_block_t next) {
+// runtime-observations.md 18.4 and integration report 009, finding 3.
+static void CheckFailedBuiltinPage(ArcWebContents* contents, SchemeProbe* probe,
+                                   NSString* load, NSString* expectedURL,
+                                   NSString* expectedTitlePrefix,
+                                   dispatch_block_t next) {
   [probe.failed removeAllObjects];
-  [contents.navigationController load:[NSURL URLWithString:@"chrome://newtab"]
+  [probe.committed removeAllObjects];
+  [probe.urls removeAllObjects];
+  [probe.titles removeAllObjects];
+  [contents.navigationController load:[NSURL URLWithString:load]
                       initiatorOrigin:nil];
   HostWaitUntil(
       10, ^BOOL { return probe.failed.count > 0 && !contents.isLoading; },
       ^(BOOL failed) {
-        HostExpect(failed, @"chrome://newtab fails provisionally (%@)",
-                   probe.failed);
+        HostAfter(1, ^{
+          HostLog(@"%@: urls %@ titles %@ committed %@", load, probe.urls,
+                  probe.titles, probe.committed);
+          HostExpect(failed && probe.committed.count == 0,
+                     @"%@ fails provisionally without a commit (failed %@, "
+                     @"committed %@)",
+                     load, probe.failed, probe.committed);
+          HostExpect([contents.url.absoluteString isEqualToString:expectedURL],
+                     @"%@ is reported as %@ (%@)", load, expectedURL,
+                     contents.url);
+          HostExpect([probe.titles.lastObject hasPrefix:expectedTitlePrefix],
+                     @"%@ ends with the title %@... (%@)", load,
+                     expectedTitlePrefix, probe.titles);
+          next();
+        });
+      });
+}
+
+// Report 009, finding 5 (seen once): back from a page loaded after History
+// returns to History.
+static void CheckBackToHistory(ArcWebContents* contents, dispatch_block_t next) {
+  NSString* page = @"data:text/html,<title>After History</title>x";
+  SchemeLoad(contents, @"arc://history", @"History", ^(BOOL history) {
+    SchemeLoad(contents, page, @"After History", ^(BOOL after) {
+      HostExpect(contents.canGoBack, @"can go back after History");
+      [contents.navigationController goBack];
+      HostWaitUntil(
+          10,
+          ^BOOL {
+            return [contents.title isEqualToString:@"History"] &&
+                   !contents.isLoading;
+          },
+          ^(BOOL back) {
+            HostExpect(back, @"back returns to the History page (%@ %@)",
+                       contents.title, contents.url);
+            next();
+          });
+    });
+  });
+}
+
+static void CheckVersionPageDetails(ArcWebContents* contents,
+                                    dispatch_block_t next) {
+  SchemeLoad(contents, @"arc://version", @"About Version", ^(BOOL loaded) {
+    HostWaitUntil(
+        5, ^BOOL { return contents.favicon != nil; },
+        ^(BOOL hasIcon) {
+          HostExpect(contents.favicon == NSApp.applicationIconImage,
+                     @"the version page's favicon is the application icon (%@)",
+                     contents.favicon);
+          HostEval(contents, @"document.getElementById('command_line').innerText",
+                   ^(NSString* commandLine) {
+            HostLog(@"version page command line: %@", commandLine);
+            HostExpect(commandLine.length &&
+                           ![commandLine containsString:@"ArcDefault"] &&
+                           ![commandLine containsString:@"BrowsingTopics"] &&
+                           ![commandLine containsString:@"force-fieldtrials"],
+                       @"the command line shows no engine feature overrides");
+            next();
+          });
+        });
+  });
+}
+
+static void CheckNewTabAndHistory(ArcWebContents* contents, SchemeProbe* probe,
+                                  dispatch_block_t next) {
+  [contents addObserver:probe forKeyPath:@"url" options:0 context:nil];
+  CheckFailedBuiltinPage(contents, probe, @"arc://newtab", @"arc://newtab/",
+                         @"chrome://new", ^{
+  CheckFailedBuiltinPage(contents, probe, @"chrome://newtab", @"arc://newtab/",
+                         @"chrome://new", ^{
+  CheckFailedBuiltinPage(contents, probe, @"arc://no-such-page",
+                         @"arc://no-such-page/", @"chrome://no-such-page/", ^{
+  [contents removeObserver:probe forKeyPath:@"url"];
+  CheckVersionPageDetails(contents, ^{
+  CheckBackToHistory(contents, ^{
         SchemeLoad(contents, @"arc://history", @"History", ^(BOOL history) {
           HostExpect(history, @"arc://history loads (title %@)", contents.title);
           HostWaitForScript(
@@ -464,12 +614,29 @@ static void CheckNewTabAndHistory(ArcWebContents* contents, SchemeProbe* probe,
                                         @"history page shows no By date / By "
                                         @"group tabs (%@)",
                                         tabs);
-                             next();
+                             HostEval(
+                                 contents,
+                                 @"(()=>{const a=document.querySelector("
+                                 @"'history-app');const r=a&&a.shadowRoot;"
+                                 @"const p=r&&r.querySelector("
+                                 @"'history-sync-promo');return String(!!p&&"
+                                 @"p.getBoundingClientRect().height>0)})()",
+                                 ^(NSString* promo) {
+                                   HostExpect([promo isEqualToString:@"false"],
+                                              @"history page shows no sync "
+                                              @"promo card (%@)",
+                                              promo);
+                                   next();
+                                 });
                            });
                 });
               });
         });
-      });
+  });
+  });
+  });
+  });
+  });
 }
 
 HOST_SCENARIO(arc_scheme) {
