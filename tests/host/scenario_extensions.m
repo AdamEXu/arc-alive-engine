@@ -14,6 +14,8 @@
 @property(nonatomic, strong) NSMutableArray<NSString*>* popupEvents;
 @property(nonatomic, strong) ArcWebContents* popupContents;
 @property(nonatomic, strong) NSView* hostView;
+// When set, the next popup is hosted in its own key window, as the app does.
+@property(nonatomic, strong) NSWindow* popupWindow;
 @property(nonatomic, strong) NSMutableArray<ArcWebContents*>* createdTabs;
 @property(nonatomic) BOOL createdActive;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* createdActiveFlags;
@@ -98,7 +100,23 @@
   _popupContents = webContents;
   NSView* view = webContents.nativeView;
   view.frame = NSMakeRect(0, 0, 100, 100);
+  if (_popupWindow) {
+    view.frame = _popupWindow.contentView.bounds;
+    view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [_popupWindow.contentView addSubview:view];
+    [_popupWindow makeKeyAndOrderFront:nil];
+    return;
+  }
   [_hostView addSubview:view];
+}
+// The app's Archive Tab item closes a key popup window instead
+// (runtime-observations.md 18.2).
+- (void)closeCurrentItem:(id)sender {
+  HostLog(@"closeCurrentItem: (key window is the popup: %d)",
+          NSApp.keyWindow == _popupWindow);
+  if (_popupWindow && NSApp.keyWindow == _popupWindow) {
+    [_popupWindow close];
+  }
 }
 - (void)browser:(ArcBrowser*)browser
     didResizeExtensionPopup:(NSString*)resizeExtensionPopup
@@ -246,6 +264,8 @@ static NSString* WriteTestExtension(void) {
   // The popup grows once after it is shown, so it is resized twice.
   [@"<!doctype html><html><body style=\"margin:0\">"
    @"<div id=\"box\" style=\"width:320px;height:180px\"></div>"
+   @"<input id=\"f\" value=\"popup\" "
+   @"style=\"position:absolute;left:0;top:0;width:100px\">"
    @"<script src=\"popup.js\"></script></body></html>\n"
       writeToFile:[dir stringByAppendingPathComponent:@"popup.html"]
        atomically:YES
@@ -479,6 +499,89 @@ static void CheckEnableDisable(ArcBrowserContextExtensions* extensions,
       });
 }
 
+// runtime-observations.md 18.2 (Q139): keys in a key popup window go to the
+// main menu when the popup does not consume them; Cmd-C copies the popup's
+// field and Cmd-W (Archive Tab) closes the popup window, after which the
+// engine sends didCloseExtensionPopup:.
+static void CheckPopupKeys(NSString* extensionId, dispatch_block_t next) {
+  NSWindow* window = [[NSWindow alloc]
+      initWithContentRect:NSMakeRect(200, 200, 400, 300)
+                styleMask:NSWindowStyleMaskTitled
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  window.releasedWhenClosed = NO;
+  g_recorder.popupWindow = window;
+  NSMutableArray<NSMenuItem*>* items =
+      [NSMutableArray arrayWithArray:HostEditMenuItems()];
+  [items addObject:HostKeyMenuItem(@"w", @selector(closeCurrentItem:),
+                                   g_recorder)];
+  NSMenu* oldMenu = HostInstallKeyMenu(items);
+  dispatch_block_t finish = ^{
+    NSApp.mainMenu = oldMenu;
+    g_recorder.popupWindow = nil;
+    [window orderOut:nil];
+    next();
+  };
+  [g_recorder.popupEvents removeAllObjects];
+  [g_browser executeExtensionAction:extensionId];
+  HostWaitUntil(
+      10,
+      ^BOOL {
+        return [g_recorder.popupEvents containsObject:@"resize 400x250"] &&
+               window.isKeyWindow;
+      },
+      ^(BOOL shown) {
+        ArcWebContents* popup = g_recorder.popupContents;
+        if (!shown || !popup) {
+          HostExpect(NO, @"popup keys: popup shown in a key window (key %d)",
+                     window.isKeyWindow);
+          finish();
+          return;
+        }
+        HostClickView(window, popup.nativeView);
+        HostEval(popup,
+                 @"document.getElementById('f').focus();"
+                 @"String(document.activeElement.id)",
+                 ^(NSString* focused) {
+          [NSPasteboard.generalPasteboard clearContents];
+          HostPostKey(window, @"a", 0, NSEventModifierFlagCommand);
+          HostPostKey(window, @"c", 8, NSEventModifierFlagCommand);
+          HostWaitUntil(
+              5,
+              ^BOOL {
+                return [[NSPasteboard.generalPasteboard
+                    stringForType:NSPasteboardTypeString]
+                    isEqualToString:@"popup"];
+              },
+              ^(BOOL copied) {
+                HostExpect(copied, @"popup keys: Cmd-A, Cmd-C copy the popup's "
+                                   @"field (focus %@)",
+                           focused);
+                NSUInteger before = g_recorder.popupEvents.count;
+                HostPostKey(window, @"w", 13, NSEventModifierFlagCommand);
+                HostWaitUntil(
+                    5,
+                    ^BOOL {
+                      return [g_recorder.popupEvents.lastObject
+                          isEqualToString:@"close"];
+                    },
+                    ^(BOOL closed) {
+                      HostExpect(closed && !window.isVisible,
+                                 @"popup keys: Cmd-W closes the popup window, "
+                                 @"then didCloseExtensionPopup: (events %@)",
+                                 [g_recorder.popupEvents
+                                     subarrayWithRange:NSMakeRange(
+                                                           before,
+                                                           g_recorder.popupEvents
+                                                                   .count -
+                                                               before)]);
+                      finish();
+                    });
+              });
+        });
+      });
+}
+
 // runtime-observations.md 10.19: didOpenExtensionPopup:, then
 // didResizeExtensionPopup:size: with the auto-sized content size in points
 // (again when it changes), then didCloseExtensionPopup:.
@@ -545,7 +648,7 @@ static void CheckPopup(NSString* extensionId, dispatch_block_t next) {
                           HostExpect(opened && escClosed,
                                      @"popup: Esc in the popup closes it with "
                                      @"didCloseExtensionPopup:");
-                          next();
+                          CheckPopupKeys(extensionId, next);
                         });
                   });
             });

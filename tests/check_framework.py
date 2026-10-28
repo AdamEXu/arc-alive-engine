@@ -82,7 +82,7 @@ def main(fw):
         info = plistlib.load(f)
     for key, value in [('CFBundleIdentifier', 'company.thebrowser.browser.framework'),
                        ('CFBundleExecutable', 'ArcCore'), ('CFBundlePackageType', 'FMWK'),
-                       ('CFBundleShortVersionString', '156.0.8078.48'), ('CFBundleVersion', '8078.48')]:
+                       ('CFBundleShortVersionString', '158.0.8127.2'), ('CFBundleVersion', '8127.2')]:
         check(info.get(key) == value, 'framework %s = %s (%s)' % (key, value, info.get(key)))
 
     helpers = os.path.join(fw, 'Versions', 'A', 'Helpers')

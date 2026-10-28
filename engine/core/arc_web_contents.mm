@@ -92,6 +92,7 @@
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "net/base/apple/url_conversions.h"
+#include "net/base/net_errors.h"
 #include "net/http/http_response_headers.h"
 #include "skia/ext/skia_utils_mac.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -416,6 +417,21 @@ class PolicyThrottle : private PolicyThrottleRegistryHolder,
   __weak ArcWebContents* owner_;
 };
 
+class UnavailableBuiltinPageThrottle : private PolicyThrottleRegistryHolder,
+                                       public content::NavigationThrottle {
+ public:
+  explicit UnavailableBuiltinPageThrottle(content::NavigationHandle& handle)
+      : PolicyThrottleRegistryHolder(handle),
+        content::NavigationThrottle(policy_registry_) {}
+
+  ThrottleCheckResult WillStartRequest() override {
+    return ThrottleCheckResult(BLOCK_REQUEST, net::ERR_INVALID_URL);
+  }
+  const char* GetNameForLogging() override {
+    return "ArcUnavailableBuiltinPageThrottle";
+  }
+};
+
 // Only navigations the page starts (links, forms, scripts, a popup's first
 // load) are offered to the app. Stock sends none for reload (integration
 // report 002, finding 4) and none for the engine's own loads and history
@@ -559,6 +575,10 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (owner && NeedsPolicyDecision(handle)) {
       handle->RegisterThrottleForTesting(
           std::make_unique<PolicyThrottle>(*handle, owner));
+    }
+    if (arc::IsUnavailableBuiltinPage(handle->GetURL())) {
+      handle->RegisterThrottleForTesting(
+          std::make_unique<UnavailableBuiltinPageThrottle>(*handle));
     }
     [owner arc_didStartNavigation:handle];
   }
@@ -2705,7 +2725,8 @@ class WebContentsBridge : public content::WebContentsObserver,
     [ui webContents:self
         didCreateNewWebContent:wrapper
                      targetURL:targetURL.is_valid()
-                                   ? net::NSURLWithGURL(targetURL)
+                                   ? net::NSURLWithGURL(
+                                         arc::ChromeURLToAlias(targetURL))
                                    : nil
                    disposition:arc::ClampArcDisposition(disposition)];
   } else {

@@ -981,3 +981,15 @@ Report 007, finding 6: after a relaunch, typing `127.0.0.1:8765/pa` makes arc-al
 Current behavior: Chromium's controller with the app's `preventInlineAutocomplete`; typed visits count since Q111.
 
 **Answered (v9, 16.3):** matches; report 007's stock result was a test artifact.
+
+## Q142. Closing an extension popup with Cmd-W
+
+Report 008 and runtime-observations.md 18.2: with the popup window key, Cmd-W reaches Archive Tab (`closeCurrentItem:`), the app closes the popup, and the engine then sends `browser:didCloseExtensionPopup:`. Which engine call, if any, does the app make to close it (`-[ArcWebContents close]`, releasing the popup's `ArcWebContents`, only closing or ordering out its `BrowserExtensionWindow`, or something else), and does stock also close the popup when its window resigns key (a click into the main window)?
+
+Current behavior: the engine closes the popup's contents when the window that hosts its `nativeView` closes (`NSWindowWillCloseNotification`), then sends `browser:didCloseExtensionPopup:`; `close` from the app works as before. Losing key does not close it.
+
+## Q143. Page links to `arc://`
+
+Runtime-observations.md 18.4: a page link to `arc://version` does nothing and sends no navigation callback, while `window.open("arc://version")` creates contents whose target is `about:blank#blocked`. Is the link dropped before the engine reports a start for every frame (main frame and subframes, with and without a user gesture), and does the same hold for other URLs a web page may not request (for example `chrome-extension://<id>/` without web-accessible resources, `file://`)?
+
+Current behavior: renderer-initiated navigations to `arc://` in any frame are dropped silently (no start); other blocked URLs keep Chromium's `about:blank#blocked` navigation.

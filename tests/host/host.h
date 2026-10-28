@@ -41,3 +41,20 @@ NSString* HostTestsDir(void);
 // Polls `condition` every 100 ms until it holds or `timeout` passes.
 void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
                    void (^done)(BOOL satisfied));
+
+// Key and menu helpers (scenario_keys_scheme.m).
+NSMenuItem* HostKeyMenuItem(NSString* key, SEL action, id target);
+// Replaces the main menu with one holding `items`; returns the old menu.
+NSMenu* HostInstallKeyMenu(NSArray<NSMenuItem*>* items);
+// Select All, Copy, Cut, Paste, Undo with nil targets.
+NSArray<NSMenuItem*>* HostEditMenuItems(void);
+void HostPostKey(NSWindow* window, NSString* key, unsigned short keyCode,
+                 NSEventModifierFlags flags);
+void HostClickView(NSWindow* window, NSView* view);
+void HostEval(ArcWebContents* contents, NSString* script,
+              void (^done)(NSString* result));
+// Evaluates `script` every 100 ms until it returns `expected` or `timeout`
+// passes; `done` gets the last value.
+void HostWaitForScript(ArcWebContents* contents, NSString* script,
+                       NSString* expected, NSTimeInterval timeout,
+                       void (^done)(NSString* last));

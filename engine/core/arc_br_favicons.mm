@@ -12,6 +12,7 @@
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/favicon/core/favicon_service.h"
+#include "arc/core/arc_url_alias.h"
 #include "components/favicon_base/favicon_types.h"
 #include "net/base/apple/url_conversions.h"
 #include "ui/gfx/image/image.h"
@@ -22,10 +23,10 @@ namespace {
 
 GURL URLFromArgument(id url) {
   if ([url isKindOfClass:[NSURL class]]) {
-    return net::GURLWithNSURL(url);
+    return AliasURLToChrome(net::GURLWithNSURL(url));
   }
   if ([url isKindOfClass:[NSString class]]) {
-    return GURL(base::SysNSStringToUTF8(url));
+    return AliasURLToChrome(GURL(base::SysNSStringToUTF8(url)));
   }
   return GURL();
 }
