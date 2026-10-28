@@ -71,7 +71,8 @@ python3 "$root/tools/make_stock_profile.py" snapshot "$user_data" "$out/before.j
 [[ -e "$out/profile-before" ]] && /usr/bin/trash "$out/profile-before"
 cp -R "$out/profile" "$out/profile-before"
 
-args=(--enable-logging=stderr --v=0 --host-profile-path="$out/profile"
+args=(--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
+      --enable-logging=stderr --v=0 --host-profile-path="$out/profile"
       --host-url=about:blank "${keychain_args[@]}")
 if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")

@@ -46,7 +46,7 @@ trash_if_exists "$out/run"
 ditto "$out/base" "$out/run"
 run_with_timeout 300 "$app" --lp-profile-path="$out/run" --use-mock-keychain \
   --lp-settle="${LP_SETTLE:-75}" \
-  --enable-logging=stderr --v=0 > "$out/run.log" 2>&1
+  --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --enable-logging=stderr --v=0 > "$out/run.log" 2>&1
 echo "host exit $?"
 rmdir "$lock" 2>/dev/null
 trap - EXIT
