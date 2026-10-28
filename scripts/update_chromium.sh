@@ -376,6 +376,9 @@ cur_sha="$(src_head)"
 say "current: CHROMIUM_TAG $cur_tag, chrome/VERSION $cur_version, src $cur_sha"
 if [[ -n "$target_arg" ]]; then
   target="$target_arg"
+elif [[ $restart -eq 0 && -n "$(state_get steps)" && -z "$(state_get complete)" && -n "$(state_get target)" ]]; then
+  target="$(state_get target)"
+  say "resuming the unfinished update to $target (pass a tag or --restart to change it)"
 else
   target="$(newest_tag "$cur_version")"
   [[ -n "$target" ]] || die "could not list tags from origin"
