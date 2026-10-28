@@ -102,7 +102,15 @@ void HostEval(ArcWebContents* contents, NSString* script,
   [contents executeJavascript:script
                        reason:@"host"
                    completion:^(NSString* result, BOOL success) {
-                     done(success ? result : nil);
+                     if (!success) {
+                       done(nil);
+                       return;
+                     }
+                     id value = [NSJSONSerialization
+                         JSONObjectWithData:[result dataUsingEncoding:NSUTF8StringEncoding]
+                                    options:NSJSONReadingFragmentsAllowed
+                                      error:nil];
+                     done([value isKindOfClass:[NSString class]] ? value : result);
                    }];
 }
 
@@ -189,9 +197,22 @@ HOST_SCENARIO(key_handoff) {
   ]];
   [items addObjectsFromArray:HostEditMenuItems()];
   NSMenu* oldMenu = HostInstallKeyMenu(items);
+  id menuObserver = [NSNotificationCenter.defaultCenter
+      addObserverForName:NSMenuDidSendActionNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification* note) {
+                NSMenuItem* item = note.userInfo[@"MenuItem"];
+                HostLog(@"menu sent %@ to %@", item.title,
+                        NSApp.keyWindow.firstResponder.className);
+              }];
   void (^finish)(void) = ^{
-    NSApp.mainMenu = oldMenu;
-    done();
+    [NSNotificationCenter.defaultCenter removeObserver:menuObserver];
+    HostEval(contents, @"JSON.stringify(window.keys)", ^(NSString* keys) {
+      HostLog(@"page keys at the end %@", keys);
+      NSApp.mainMenu = oldMenu;
+      done();
+    });
   };
 
   NSString* page =

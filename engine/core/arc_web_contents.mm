@@ -93,6 +93,7 @@
 #include "content/public/browser/web_contents_observer.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/net_errors.h"
+#include "url/url_constants.h"
 #include "net/http/http_response_headers.h"
 #include "skia/ext/skia_utils_mac.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -211,6 +212,20 @@ NSMapTable<NSValue*, ArcWebContents*>* WrapperRegistry() {
   static NSMapTable<NSValue*, ArcWebContents*>* registry =
       [NSMapTable strongToWeakObjectsMapTable];
   return registry;
+}
+
+// net::NSURLWithGURL escapes the "#" of about:blank#blocked; stock reports
+// the spec unchanged (runtime-observations.md 18.4).
+NSURL* TargetNSURL(const GURL& url) {
+  if (!url.is_valid()) {
+    return nil;
+  }
+  if (url.SchemeIs(url::kAboutScheme)) {
+    if (NSURL* plain = [NSURL URLWithString:base::SysUTF8ToNSString(url.spec())]) {
+      return plain;
+    }
+  }
+  return net::NSURLWithGURL(arc::ChromeURLToAlias(url));
 }
 
 GURL GURLFromURLArgument(id url) {
@@ -425,7 +440,7 @@ class UnavailableBuiltinPageThrottle : private PolicyThrottleRegistryHolder,
         content::NavigationThrottle(policy_registry_) {}
 
   ThrottleCheckResult WillStartRequest() override {
-    return ThrottleCheckResult(BLOCK_REQUEST, net::ERR_INVALID_URL);
+    return ThrottleCheckResult(CANCEL, net::ERR_INVALID_URL);
   }
   const char* GetNameForLogging() override {
     return "ArcUnavailableBuiltinPageThrottle";
@@ -2724,10 +2739,7 @@ class WebContentsBridge : public content::WebContentsObserver,
           (webContents:didCreateNewWebContent:targetURL:disposition:)]) {
     [ui webContents:self
         didCreateNewWebContent:wrapper
-                     targetURL:targetURL.is_valid()
-                                   ? net::NSURLWithGURL(
-                                         arc::ChromeURLToAlias(targetURL))
-                                   : nil
+                     targetURL:TargetNSURL(targetURL)
                    disposition:arc::ClampArcDisposition(disposition)];
   } else {
     [wrapper arc_closeNotifyingDelegate];

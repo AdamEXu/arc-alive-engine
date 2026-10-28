@@ -12,7 +12,7 @@ inline constexpr char kArcAliasScheme[] = "arc";
 GURL AliasURLToChrome(const GURL& url);
 GURL ChromeURLToAlias(const GURL& url);
 
-// chrome://newtab and chrome://new-tab-page fail like an unknown host
+// chrome://newtab and chrome://new-tab-page fail provisionally
 // (runtime-observations.md 18.4).
 bool IsUnavailableBuiltinPage(const GURL& url);
 
