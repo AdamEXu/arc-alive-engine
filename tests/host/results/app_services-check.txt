@@ -1,63 +1,63 @@
-[host 240.499] CHECK ok   PDF page text (Hello arc-alive PDF)
-[host 240.500] CHECK ok   tracingController is the same object off the main thread
-[host 240.501] CHECK ok   start: begins tracing
-[host 240.501] CHECK ok   second start: is refused
-[host 240.554] CHECK ok   tracing start callback on main
-[host 240.554] <- traceStarted
-[host 240.610] CHECK ok   tracingControllerDidStartTracing:
-[host 241.643] CHECK ok   stop accepted
-[host 241.664] <- traceCompleted
-[host 241.749] CHECK ok   tracingController:didCompleteTracing:
-[host 241.750] CHECK ok   trace written gzip-compressed to the path (56735 bytes)
-[host 241.750] CHECK ok   not tracing after stop
-[host 241.750] CHECK ok   second trace starts
-[host 241.755] CHECK ok   tracing start callback on main
-[host 241.755] <- traceStarted
-[host 242.068] CHECK ok   abort accepted
-[host 242.074] <- traceAborted
-[host 242.176] CHECK ok   tracingControllerDidAbortTracing:
-[host 242.176] CHECK ok   idle after abort
-[host 242.296] CHECK ok   chrome://inspect loaded
-[host 242.296] Target.getTargetInfo -> {"targetInfo":{"attached":true,"browserContextId":"FFFD5CF0273AEADDB67941BAC86DDA84","canAccessOpener":false,"targetId":"B5EC2A3B60A68E5C7B49347B558993F7","title":"Inspect with Chrome Developer Tools","type":"page","url":"chrome://inspect/#pages"}} (null)
-[host 242.296] CHECK ok   inspected page target id (B5EC2A3B60A68E5C7B49347B558993F7)
-[host 242.299] <- showDevTools:B5EC2A3B60A68E5C7B49347B558993F7
-[host 242.401] CHECK ok   inspect of a tab without UI delegate sends showDevTools:for:
-[host 242.401] CHECK ok   context DevTools webContents is the front end
-[host 242.401] CHECK ok   context front end loads devtools://
-[host 242.402] <- didCloseDevTools:B5EC2A3B60A68E5C7B49347B558993F7
-[host 242.402] CHECK ok   close sends didCloseDevTools: with the same id
-[host 242.402] CHECK ok   no front end after close
-[host 242.447] CHECK ok   showTaskManager shows a window
-[host 242.447] showTaskManager window: Task Manager
-[host 242.990] CHECK ok   showCookiesDialog shows a window
-[host 242.990] showCookiesDialog window: On-device site data
-[host 242.993] showCookiesDialog window: 
-[host 243.857] CHECK ok   showCertificateDialog shows a window
-[host 243.857] showCertificateDialog window: View Certificate
-[host 244.647] <- batterySaverOn
-[host 244.647] CHECK ok   simulateLowBatteryStateForDuration: turns battery saver on
-[host 246.654] <- batterySaverOff
-[host 246.682] CHECK ok   battery saver ends after the duration
-[host 246.682] CHECK ok   crash keys are sent only when their value changes (197 calls, 128 keys)
-[host 249.164] CHECK ok   CPU samples: integers (percent x 100), every process kind set, no memory (total 1004, browser 1004, renderer 0, wakeups 0, 2 deliveries)
-[host 249.165] CHECK ok   at most one usage-scenario total per CPU delivery
-[host 249.165] CHECK ok   memory samples: per-process deliveries, then the totals, no CPU, audio, AI service or swap (4 deliveries, total 451 MB)
-[host 249.165] CHECK ok   memory totals follow the first per-process delivery after about 5 s, renderer values per process (5.0 s)
-[host 249.165] crash keys set to an empty value: bug342351452-last-committed-url,Bug1454273-parent_origin,Bug1400009-current_rfh_url,VerifyDidCommit-last_document_url,VerifyDidCommit-last_committed_url
-[host 249.179] scenario app_services: done
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,12608436636579499113,1973409170728003900,262144 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=24
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,10102419124896607591,13447771401473845866,524288 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=24
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13096570057685374881,7987220913521171299,524288 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=46
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=236021469 --shared-files --metrics-shmem-handle=1752395122,r,7244939112656059209,2898978912019043364,1572864 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=87
-[host 249.209] child: (Browser Helper ()
-[host 249.209] child: <defunct>
-[host 249.209] child: <defunct>
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=tracing.mojom.TracingService --lang=en-US --service-sandbox-type=service --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16650277127028621258,10758417559772916795,524288 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=109
-[host 249.209] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=16 --launch-time-ticks=242296851 --shared-files --metrics-shmem-handle=1752395122,r,3394593714506235590,3635828913406195997,1572864 --field-trial-handle=1718379636,r,3910841659095165969,5513043618851777501,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13221839050206229751,9127059821876376995,4 --trace-process-track-uuid=3190709001304541078 --enable-logging=stderr --v=0 --seatbelt-client=112
-[host 249.209] child: /bin/ps -axo ppid=,command=
-[host 249.209] scenarios finished, 0 check(s) failed
-[host 249.740] tryToTerminate: -> 2
-[host 249.771] tryToTerminate: deferred decision 1
+[host 929.827] CHECK ok   start: begins tracing
+[host 929.827] CHECK ok   second start: is refused
+[host 929.879] CHECK ok   tracing start callback on main
+[host 929.879] <- traceStarted
+[host 929.928] CHECK ok   tracingControllerDidStartTracing:
+[host 930.930] CHECK ok   stop accepted
+[host 930.949] <- traceCompleted
+[host 931.043] CHECK ok   tracingController:didCompleteTracing:
+[host 931.043] CHECK ok   trace written gzip-compressed to the path (63299 bytes)
+[host 931.043] CHECK ok   not tracing after stop
+[host 931.043] CHECK ok   second trace starts
+[host 931.048] CHECK ok   tracing start callback on main
+[host 931.048] <- traceStarted
+[host 931.353] CHECK ok   abort accepted
+[host 931.357] <- traceAborted
+[host 931.465] CHECK ok   tracingControllerDidAbortTracing:
+[host 931.465] CHECK ok   idle after abort
+[host 931.594] CHECK ok   chrome://inspect loaded (reported as arc://inspect)
+[host 931.594] Target.getTargetInfo -> {"targetInfo":{"attached":true,"browserContextId":"BE53CC6133E9CA154F046F15D635C85A","canAccessOpener":false,"targetId":"F88D4D1F5A289435E2781B7CA9706DA6","title":"Inspect with Chrome Developer Tools","type":"page","url":"chrome://inspect/#pages"}} (null)
+[host 931.594] CHECK ok   inspected page target id (F88D4D1F5A289435E2781B7CA9706DA6)
+[host 931.597] <- showDevTools:F88D4D1F5A289435E2781B7CA9706DA6
+[host 931.598] chrome.send inspect -> 1 1
+[host 931.700] CHECK ok   inspect of a tab without UI delegate sends showDevTools:for:
+[host 931.701] CHECK ok   context DevTools webContents is the front end
+[host 931.701] CHECK ok   context front end loads devtools://
+[host 931.702] <- didCloseDevTools:F88D4D1F5A289435E2781B7CA9706DA6
+[host 931.702] CHECK ok   close sends didCloseDevTools: with the same id
+[host 931.702] CHECK ok   no front end after close
+[host 931.725] CHECK ok   showTaskManager shows a window
+[host 931.725] showTaskManager window: Task Manager
+[host 932.251] CHECK ok   showCookiesDialog shows a window
+[host 932.251] showCookiesDialog window: On-device site data
+[host 932.254] showCookiesDialog window: 
+[host 933.122] CHECK ok   showCertificateDialog shows a window
+[host 933.122] showCertificateDialog window: View Certificate
+[host 933.913] <- batterySaverOn
+[host 933.913] CHECK ok   simulateLowBatteryStateForDuration: turns battery saver on
+[host 935.927] <- batterySaverOff
+[host 935.992] CHECK ok   battery saver ends after the duration
+[host 935.993] CHECK ok   crash keys are sent only when their value changes (207 calls, 128 keys)
+[host 938.520] CHECK ok   CPU samples: integers (percent x 100), every process kind set, no memory (total 970, browser 970, renderer 0, wakeups 0, 2 deliveries)
+[host 938.520] CHECK ok   at most one usage-scenario total per CPU delivery
+[host 938.520] CHECK ok   memory samples: per-process deliveries, then the totals, no CPU, audio, AI service or swap (4 deliveries, total 460 MB)
+[host 938.520] CHECK ok   memory totals follow the first per-process delivery after about 5 s, renderer values per process (5.0 s)
+[host 938.520] crash keys set to an empty value: bug342351452-last-committed-url,Bug1454273-parent_origin,Bug1400009-current_rfh_url,VerifyDidCommit-last_document_url,VerifyDidCommit-last_committed_url
+[host 938.536] scenario app_services: done
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,13609979488310636688,532866856690750004,262144 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,5045621346399629395,6015725174161387787,524288 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,5493546021873515082,9483695829719094976,524288 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=925309691 --shared-files --metrics-shmem-handle=1752395122,r,6741806591628519931,14542247842183932711,1572864 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=925354529 --shared-files --metrics-shmem-handle=1752395122,r,8835579585264403258,7422176519752051861,1572864 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=78
+[host 938.571] child: (Browser Helper ()
+[host 938.571] child: (Browser Helper ()
+[host 938.571] child: (Browser Helper ()
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=tracing.mojom.TracingService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,17798705099440557888,212546142059935893,524288 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190709000367499229 --enable-logging=stderr --v=0 --seatbelt-client=118
+[host 938.571] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=17 --launch-time-ticks=931595235 --shared-files --metrics-shmem-handle=1752395122,r,6204507061636879520,1561819506595286422,1572864 --field-trial-handle=1718379636,r,5026123173497102487,15359077204234741830,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,550970640079170387,17952720296844176334,4 --trace-process-track-uuid=3190709002241582927 --enable-logging=stderr --v=0 --seatbelt-client=124
+[host 938.571] child: /bin/ps -axo ppid=,command=
+[host 938.571] scenarios finished, 0 check(s) failed
+[host 939.101] tryToTerminate: -> 2
+[host 939.129] tryToTerminate: deferred decision 1
 57 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1793025869" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1793157419" / Arc exists
