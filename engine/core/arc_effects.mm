@@ -47,10 +47,12 @@
 namespace arc {
 namespace {
 
-// Boost scripts run like extension content scripts: in an isolated world of
-// their own, once the main document has been parsed.
+// Boost scripts run like extension content scripts: in an isolated world,
+// once the main document has been parsed. Content caps embedder world ids at
+// ISOLATED_WORLD_ID_MAX and extensions take the ids above Chrome's, so the
+// engine's internal world is the only one free of collisions.
 // TODO(arc-alive): spec-questions.md Q145 (world and timing).
-constexpr int32_t kBoostScriptWorldId = 1 << 20;
+constexpr int32_t kBoostScriptWorldId = ISOLATED_WORLD_ID_CHROME_INTERNAL;
 
 using Matrix = std::array<float, 20>;
 

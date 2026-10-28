@@ -221,17 +221,26 @@ HOST_SCENARIO(boosts) {
             HostExpect(baseLoaded && [baseline[@"filter"] isEqualToString:@"none"],
                        @"baseline page loads unfiltered");
             float m[20];
+            NSString* only = HostOption(@"host-boost-only", @"");
+            BOOL (^want)(NSString*) = ^BOOL(NSString* name) {
+              return !only.length || [only isEqualToString:name];
+            };
+            if (want(@"css"))
             [effects registerStylesheet:@"#t { color: rgb(1, 2, 3) !important }"
                          withIdentifier:@"boost-css"
                          forHostPattern:@"127.0.0.1"];
+            if (want(@"js"))
             [effects registerScript:@"document.documentElement.dataset.boost ="
                                     @" 'ran'; window.boostIsolated = 1;"
                      withIdentifier:@"boost-js"
                      forHostPattern:@"127.0.0.1"];
+            if (want(@"filter"))
             [effects registerColorFilter:HueMatrix(0.5f, m)
                           forHostPattern:@"127.0.0.1"];
+            if (want(@"scheme"))
             [effects registerColorScheme:[baseline[@"dark"] boolValue] ? 1 : 2
                           forHostPattern:@"127.0.0.1"];
+            if (want(@"zoom"))
             [effects registerZoomFactor:1.5f forHostPattern:@"127.0.0.1"];
             BoostState(contents, ^(NSDictionary* unmatched) {
               HostExpect(![unmatched[@"color"] isEqualToString:@"rgb(1, 2, 3)"] &&
