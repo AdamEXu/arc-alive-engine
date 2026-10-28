@@ -176,7 +176,13 @@ revert_patches() {
 $leftover"
 }
 
+# A tag or branch revision makes gclient fetch every ref of the shallow src
+# repository, which can stall for hours; fetching the one commit first and
+# syncing to its sha does not.
 sync_to() {
+  say "fetching src $1 (log: $logfile)"
+  $(command -v timeout >/dev/null && echo timeout 3600) git -C "$CHROMIUM_SRC" fetch --depth=1 --no-tags origin "$1" >> "$logfile" 2>&1 ||
+    die "git fetch of $1 failed, see $logfile"
   say "gclient sync to src@$1 (log: $logfile)"
   (cd "$gclient_root" && gclient sync --nohooks --no-history -D -j "$SYNC_JOBS" --revision "src@$1") >> "$logfile" 2>&1 ||
     die "gclient sync failed, see $logfile"
@@ -438,7 +444,7 @@ if ! step_done sync; then
     say "src already at $target"
   else
     revert_patches
-    sync_to "refs/tags/$target"
+    sync_to "$target_sha"
   fi
   [[ "$(tree_version)" == "$target" ]] || die "after sync chrome/VERSION is $(tree_version), expected $target"
   mark_done sync
