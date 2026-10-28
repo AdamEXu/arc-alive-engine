@@ -91,6 +91,11 @@ class WebContents;
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner;
 @end
 
+@interface ArcWebContentsBoostIDE ()
+// Implemented in arc_boost_ide.mm.
+- (instancetype)initArcWithOwner:(ArcWebContents*)owner;
+@end
+
 @interface ArcWebContentsNavigationController ()
 - (instancetype)initArcWithOwner:(ArcWebContents*)owner;
 - (NSArray*)arc_observers;

@@ -16,6 +16,10 @@ GURL ChromeURLToAlias(const GURL& url);
 // (runtime-observations.md 18.4).
 bool IsUnavailableBuiltinPage(const GURL& url);
 
+// Pages whose favicon is Chromium's product icon (only chrome://version); the
+// engine shows the host application's icon instead (Q141).
+bool UsesProductFavicon(const GURL& url);
+
 // Renderer-initiated navigations to arc:// are dropped instead of committing
 // about:blank#blocked (chromium-patches/0082, Q141).
 // TODO(arc-alive): spec-questions.md Q143 (other blocked URLs).

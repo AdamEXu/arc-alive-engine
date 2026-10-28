@@ -291,7 +291,17 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
   _frontend = [ArcWebContents
       arc_wrapperForUnownedWebContents:_frontendContents.get()];
   _frontendLoaded = NO;
-  [self arc_frontendDocked:YES];
+  // Stock reports the display after the open call returned; reported from
+  // inside it, the app's JavaScript Console toggle closed the pane again
+  // (integration report 009, finding 1).
+  __weak ArcWebContentsDevTools* weakSelf = self;
+  content::WebContents* opened = _frontendContents.get();
+  ArcPostToMain(^{
+    ArcWebContentsDevTools* strongSelf = weakSelf;
+    if (strongSelf && strongSelf->_frontendContents.get() == opened) {
+      [strongSelf arc_frontendDocked:YES];
+    }
+  });
   return YES;
 }
 

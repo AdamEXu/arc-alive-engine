@@ -8,13 +8,30 @@
 
 namespace arc {
 
+namespace {
+
+// Stock hands over Shift-Space and arrows but not typed characters or Esc
+// (integration report 009, finding 2). AppKit marks arrows, function keys,
+// Home/End and Page Up/Down with NSEventModifierFlagFunction.
+// TODO(arc-alive): spec-questions.md Q144 (exact rule).
+bool MayBeKeyEquivalent(NSEvent* event) {
+  constexpr NSEventModifierFlags kFlags =
+      NSEventModifierFlagCommand | NSEventModifierFlagControl |
+      NSEventModifierFlagOption | NSEventModifierFlagShift |
+      NSEventModifierFlagFunction;
+  return (event.modifierFlags & kFlags) != 0;
+}
+
+}  // namespace
+
 bool ForwardUnhandledKeyToMainMenu(const input::NativeWebKeyboardEvent& event) {
   if (event.skip_if_unhandled ||
       event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) {
     return false;
   }
   NSEvent* ns_event = event.os_event.Get();
-  if (!ns_event || ns_event.type != NSEventTypeKeyDown) {
+  if (!ns_event || ns_event.type != NSEventTypeKeyDown ||
+      !MayBeKeyEquivalent(ns_event)) {
     return false;
   }
   ArcPostToMain(^{

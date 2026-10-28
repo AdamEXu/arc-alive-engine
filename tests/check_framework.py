@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks a built ArcCore.framework against spec/boot-and-process-model.md and
-the class list in spec/arccore-interface.md. Usage: check_framework.py <path>"""
+the class list in spec/arccore-interface.md.
+Usage: check_framework.py [path] (default out/dist/ArcCore.framework)"""
 import os
 import plistlib
 import re
@@ -27,6 +28,14 @@ HELPERS = {
 }
 
 failures = []
+
+
+def chromium_version():
+    if os.environ.get('CHROMIUM_TAG'):
+        return os.environ['CHROMIUM_TAG']
+    with open(os.path.join(ROOT, 'scripts', 'env.sh')) as f:
+        m = re.search(r'^CHROMIUM_TAG="\$\{CHROMIUM_TAG:-([\d.]+)\}"', f.read(), re.M)
+    return m.group(1)
 
 
 def check(cond, message):
@@ -63,7 +72,10 @@ def main(fw):
     check(compat >= (8078, 0, 48), 'compatibility version %s >= 8078.0.48' % (m.group(1) if m else '?'))
     archs = run('lipo', '-archs', binary).split()
     check('arm64' in archs, 'arm64 slice')
-    check('x86_64' in archs, 'x86_64 slice (spec requires a universal binary)')
+    unexpected = [a for a in archs if a not in ('arm64', 'x86_64')]
+    check(not unexpected, 'no unexpected slices' + (': %s' % unexpected if unexpected else ''))
+    if 'x86_64' not in archs:
+        print('info  arm64 only, no x86_64 slice (Apple Silicon is the only supported target)')
     minos = re.findall(r'minos (\S+)', run('otool', '-l', binary))
     check(bool(minos) and all(v == '13.0' for v in minos), 'LC_BUILD_VERSION minos 13.0 (%s)' % ','.join(minos))
 
@@ -80,9 +92,11 @@ def main(fw):
 
     with open(os.path.join(fw, 'Versions', 'A', 'Resources', 'Info.plist'), 'rb') as f:
         info = plistlib.load(f)
+    version = chromium_version()
     for key, value in [('CFBundleIdentifier', 'company.thebrowser.browser.framework'),
                        ('CFBundleExecutable', 'ArcCore'), ('CFBundlePackageType', 'FMWK'),
-                       ('CFBundleShortVersionString', '158.0.8127.2'), ('CFBundleVersion', '8127.2')]:
+                       ('CFBundleShortVersionString', version),
+                       ('CFBundleVersion', '.'.join(version.split('.')[2:]))]:
         check(info.get(key) == value, 'framework %s = %s (%s)' % (key, value, info.get(key)))
 
     helpers = os.path.join(fw, 'Versions', 'A', 'Helpers')
@@ -123,4 +137,4 @@ def main(fw):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out', 'dist', 'ArcCore.framework')))

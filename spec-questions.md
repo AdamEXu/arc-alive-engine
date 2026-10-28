@@ -993,3 +993,28 @@ Current behavior: the engine closes the popup's contents when the window that ho
 Runtime-observations.md 18.4: a page link to `arc://version` does nothing and sends no navigation callback, while `window.open("arc://version")` creates contents whose target is `about:blank#blocked`. Is the link dropped before the engine reports a start for every frame (main frame and subframes, with and without a user gesture), and does the same hold for other URLs a web page may not request (for example `chrome-extension://<id>/` without web-accessible resources, `file://`)?
 
 Current behavior: renderer-initiated navigations to `arc://` in any frame are dropped silently (no start); other blocked URLs keep Chromium's `about:blank#blocked` navigation.
+
+## Q144. Which unconsumed keys does the engine hand to the main menu?
+
+Integration report 009, finding 2: stock hands Shift-Space and the arrow keys a page did not consume to `-[NSMenu performKeyEquivalent:]`, but not characters typed into a text field or Esc while a page loads. What is the rule: a modifier (Command, Control, Option, Shift) or a function key, the absence of inserted text, the key-down's edit commands, or something else? Is a Shift-letter typed into a field handed over?
+
+Current behavior: a key-down the page did not consume is handed over when it carries Command, Control, Option or Shift, or AppKit's function-key flag (arrows, F-keys, Home/End, Page Up/Down); typed characters without a modifier and Esc are not.
+
+## Q145. `ArcBrowserContextEffects` host patterns, values and timing
+
+The spec gives only the selectors. Open points:
+
+1. The form of `hostPattern` (a host, `*.host`, a match pattern such as `https://*.example.com/*`, a registrable domain), whether a plain host also matches its subdomains, and which schemes are covered. Is the argument of `unregisterColorFilter:`, `unregisterColorScheme:` and `unregisterZoomFactor:` the host pattern, and that of `unregisterScript:` / `unregisterStylesheet:` the identifier?
+2. Scripts: main world or an isolated world, run at document start, DOMContentLoaded or load, main frame only or all frames, and does registering run the script in pages that are already open?
+3. The 20 floats of `registerColorFilter:` and `ArcHSLAMatrix`: a row-major 4x5 matrix in HSLA space as in Skia's `SkColorFilters::HSLAMatrix` (H, S, L, A in 0..1), applied by the compositor to the whole page?
+4. `registerColorScheme:` / `applyColorScheme:` values (0 system, 1 light, 2 dark?) and whether they set `prefers-color-scheme`, force a dark rendering, or both.
+5. `registerZoomFactor:`: a per-tab zoom that never reaches Chromium's per-host zoom preferences, or the per-host zoom itself? Does a later user zoom on a boosted page replace it?
+6. When a tab has its own `applyColorFilter:` / `applyColorScheme:` and its host also has a registered one, which wins?
+
+Current behavior: patterns `*` (http and https), a host matching itself and its subdomains, `*.host`, or `scheme://host/path` with `*` wildcards; unregister by pattern or identifier as above. Stylesheets are adopted sheets applied to the main document of every matching page and removed live; scripts run once per matching main document at DOMContentLoaded in their own isolated world and are not run in already open pages. The colour filter is applied in the page as an SVG filter on the root element: hue offset (m4) as a hue rotation, saturation (m6, m9) as a saturation factor, lightness (m12, m14) and alpha (m18, m19) as linear transfers; the other terms are ignored. Colour scheme 1 forces light and 2 dark through the contents' colour mode (`prefers-color-scheme`), other values follow the system. Zoom is a temporary zoom on the page's frame, not stored per host. The tab's own filter and scheme win over registered ones.
+
+## Q146. The Boost IDE page protocol
+
+`ArcWebContentsBoostIDE` and `ArcWebContentsBoostIDEDelegate` carry JSON strings between a Boost editor page and the app, but the page side is not in the spec. Which page is the editor (a page in Arc's bundle, a remote URL, and what does `--custom-boost-ide` take), how does the page send a command (a global function, `postMessage`, a custom scheme) and how does it receive `sendResponse:` / `sendErrorResponse:` / `sendEvent:` (callback, event name, payload shape)? When exactly does stock send `boostIDEDidOpen:` and `boostIDEWillClose:`?
+
+Current behavior: only pages whose URL starts with the `--custom-boost-ide` value get the bridge (none without the switch). The page calls `arcBoostIDEExecuteCommand(JSON.stringify({command, json}))`, which reaches `boostIDE:didRequestExecuteCommand:jsonString:`; the three send methods dispatch an `arcboostide` event on `window` with `detail` `{type: "response" | "error" | "event", name, json}`. `boostIDEDidOpen:` follows the commit of such a page, `boostIDEWillClose:` comes when the tab leaves it or closes.

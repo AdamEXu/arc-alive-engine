@@ -106,6 +106,13 @@ void GetFavicon(Profile* profile, id pageURL, void (^completion)(NSImage*)) {
   void (^callback)(NSImage*) = [completion copy];
   favicon::FaviconService* service = Service(profile);
   GURL url = URLFromArgument(pageURL);
+  if (UsesProductFavicon(url)) {
+    NSImage* icon = NSApp.applicationIconImage;
+    ArcPostCompletion(callback, ^{
+      callback(icon);
+    });
+    return;
+  }
   if (!service || !url.is_valid()) {
     ArcPostCompletion(callback, ^{
       callback(nil);

@@ -29,6 +29,21 @@ index 95b473c495..d323508424 100644
    const bool journeys_is_managed =
        prefs->IsManagedPreference(history_clusters::prefs::kVisible);
    // History clusters are always visible unless the visibility prefs is
+diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
+index a13fbd2e2a..688b214c09 100644
+--- a/chrome/browser/ui/webui/history/history_ui.cc
++++ b/chrome/browser/ui/webui/history/history_ui.cc
+@@ -65,8 +65,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
+                      syncer::IsReplaceSyncPromosWithSignInPromosEnabled());
+ 
+ #if !BUILDFLAG(IS_CHROMEOS)
+-  source->AddBoolean("unoPhase2FollowUp",
+-                     base::FeatureList::IsEnabled(syncer::kUnoPhase2FollowUp));
++  // arc-alive: ArcCore's history page shows no history sync promo.
++  source->AddBoolean("unoPhase2FollowUp", false);
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+ 
+   HistoryUtil::PopulateCommonSourceForHistory(source, profile);
 diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
 index 7a9234630b..c4b1b34ec9 100644
 --- a/chrome/browser/ui/webui/version/version_ui.cc

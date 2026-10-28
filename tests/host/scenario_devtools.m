@@ -320,6 +320,41 @@ static void CheckBlankTab(HostDelegate* host, NSURL* url,
   });
 }
 
+// Integration report 009, finding 1: the app's JavaScript Console item toggles
+// on the displayed state, so the display must be reported after
+// openConsoleView returns, and the pane must stay open.
+static void CheckConsoleToggle(HostDelegate* host, dispatch_block_t next) {
+  ArcWebContentsDevTools* devTools = host.webContents.devTools;
+  g_devToolsDelegate.displayStyle = -1;
+  g_devToolsDelegate.closed = NO;
+  [devTools openConsoleView];
+  HostExpect(g_devToolsDelegate.displayStyle == -1,
+             @"displayAs: is not sent from inside openConsoleView");
+  NSView* view = ((ArcWebContents*)devTools.webContents).nativeView;
+  view.frame = NSMakeRect(0, 0, host.window.contentView.bounds.size.width, 300);
+  [host.window.contentView addSubview:view];
+  HostWaitUntil(
+      5, ^BOOL { return g_devToolsDelegate.displayStyle == 3; },
+      ^(BOOL shown) {
+        HostExpect(shown, @"openConsoleView reports displayAs: 3 afterwards");
+        HostAfter(2.0, ^{
+          HostExpect(!g_devToolsDelegate.closed && devTools.webContents != nil,
+                     @"the console stays open (no webContentsDevToolsDidClose:)");
+          [devTools currentPanel:^(NSString* panel, NSError* error) {
+            HostExpect([panel isEqualToString:@"console"],
+                       @"currentPanel after the console toggle is console (%@)",
+                       panel ?: error);
+            [view removeFromSuperview];
+            [devTools close];
+            HostExpect(g_devToolsDelegate.closed,
+                       @"a second toggle closes the console");
+            next();
+          }
+                           error:nil];
+        });
+      });
+}
+
 HOST_SCENARIO(devtools) {
   ArcWebContentsDevTools* devTools = host.webContents.devTools;
   HostExpect(devTools == host.webContents.devTools,
@@ -327,8 +362,8 @@ HOST_SCENARIO(devtools) {
   g_devToolsDelegate = [[DevToolsScenarioDelegate alloc] init];
   [devTools setDelegate:g_devToolsDelegate];
   [devTools open];
-  HostExpect(g_devToolsDelegate.displayStyle == 3,
-             @"open reports displayAs: 3 (docked right)");
+  HostExpect(g_devToolsDelegate.displayStyle == -1,
+             @"displayAs: is not sent from inside open (report 009-1)");
   ArcWebContents* frontend = devTools.webContents;
   HostExpect([frontend isKindOfClass:[ArcWebContents class]] &&
                  frontend != host.webContents,
@@ -346,6 +381,8 @@ HOST_SCENARIO(devtools) {
       },
       ^(BOOL loaded) {
         HostExpect(loaded, @"front end loaded %@", frontend.url);
+        HostExpect(g_devToolsDelegate.displayStyle == 3,
+                   @"open reports displayAs: 3 (docked right)");
         CheckProtocol(host, ^{
           CheckCurrentPanel(host, ^{
            CheckLayout(host, ^{
@@ -355,8 +392,10 @@ HOST_SCENARIO(devtools) {
                        @"close sends webContentsDevToolsDidClose:");
             HostExpect(devTools.webContents == nil,
                        @"no front end after close");
-            CheckBlankTab(host, nil, ^{
-              CheckBlankTab(host, [NSURL URLWithString:@"about:blank"], done);
+            CheckConsoleToggle(host, ^{
+              CheckBlankTab(host, nil, ^{
+                CheckBlankTab(host, [NSURL URLWithString:@"about:blank"], done);
+              });
             });
            });
           });
