@@ -1977,6 +1977,30 @@ ArcBrowser* BrowserForNewExtensionTab(Profile* profile,
   return best;
 }
 
+content::WebContents* OpenTabInBrowser(ArcBrowser* browser,
+                                       const GURL& url,
+                                       bool active) {
+  ArcWebContents* contents =
+      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  if (!contents.arc_webContents) {
+    return nullptr;
+  }
+  arc::SetExtensionWindowForTab(contents.arc_webContents, browser);
+  [contents.navigationController load:net::NSURLWithGURL(url)
+                      initiatorOrigin:nil];
+  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
+  if ([delegate respondsToSelector:@selector(browser:
+                                       extensionGroupIdForTabWithSessionId:)]) {
+    [delegate browser:browser
+        extensionGroupIdForTabWithSessionId:contents.sessionId.identifier];
+  }
+  if ([delegate respondsToSelector:@selector(browser:
+                                       didCreateNewWebContents:isActive:)]) {
+    [delegate browser:browser didCreateNewWebContents:contents isActive:active];
+  }
+  return contents.arc_webContents;
+}
+
 ArcBrowser* BrowserWithWindowId(Profile* profile, int window_id) {
   for (ArcBrowser* browser in [ArcBrowserApplication arc_current]
            .arc_openBrowsers) {
@@ -2007,28 +2031,29 @@ CreateExtensionTab(content::BrowserContext* context,
                                   base::NumberToString(*window_id), "."})
                   : std::string("No current window"));
   }
-  ArcWebContents* contents =
-      [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
-  if (!contents.arc_webContents) {
+  content::WebContents* contents = OpenTabInBrowser(browser, url, active);
+  if (!contents) {
     return base::unexpected(std::string("No current window"));
   }
-  arc::SetExtensionWindowForTab(contents.arc_webContents, browser);
-  [contents.navigationController load:net::NSURLWithGURL(url)
-                      initiatorOrigin:nil];
-  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
-  if ([delegate respondsToSelector:@selector(browser:
-                                       extensionGroupIdForTabWithSessionId:)]) {
-    [delegate browser:browser
-        extensionGroupIdForTabWithSessionId:contents.sessionId.identifier];
-  }
-  if ([delegate respondsToSelector:@selector(browser:
-                                       didCreateNewWebContents:isActive:)]) {
-    [delegate browser:browser didCreateNewWebContents:contents isActive:active];
-  }
-  return contents.arc_webContents;
+  return contents;
 }
 
 }  // namespace
+
+namespace arc {
+
+content::WebContents* OpenTabInAppWindow(Profile* profile,
+                                         const GURL& url,
+                                         bool active,
+                                         content::WebContents* opener) {
+  if (arc::IsShuttingDown()) {
+    return nullptr;
+  }
+  ArcBrowser* browser = BrowserForNewExtensionTab(profile, opener);
+  return browser ? OpenTabInBrowser(browser, url, active) : nullptr;
+}
+
+}  // namespace arc
 
 @interface EngineTabsCreateHookInstaller : NSObject
 @end

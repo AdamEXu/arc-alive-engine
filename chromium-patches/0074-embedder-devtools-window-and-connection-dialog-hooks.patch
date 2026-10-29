@@ -35,10 +35,10 @@ index 27faabfdf9..f08935d6bf 100644
  }
  
 diff --git a/chrome/browser/devtools/devtools_window.cc b/chrome/browser/devtools/devtools_window.cc
-index cf994792b4..692eae8a48 100644
+index b51dbe6966..a8b32407ec 100644
 --- a/chrome/browser/devtools/devtools_window.cc
 +++ b/chrome/browser/devtools/devtools_window.cc
-@@ -140,6 +140,21 @@ using content::DevToolsAgentHost;
+@@ -142,6 +142,21 @@ using content::DevToolsAgentHost;
  using content::GlobalRenderFrameHostId;
  using content::WebContents;
  
@@ -60,7 +60,7 @@ index cf994792b4..692eae8a48 100644
  namespace {
  
  typedef std::vector<DevToolsWindow*> DevToolsWindows;
-@@ -737,6 +752,11 @@ void DevToolsWindow::OpenDevToolsWindow(
+@@ -739,6 +754,11 @@ void DevToolsWindow::OpenDevToolsWindow(
      return;
    }
  
@@ -72,7 +72,7 @@ index cf994792b4..692eae8a48 100644
    std::string type = agent_host->GetType();
  
    bool is_worker = type == DevToolsAgentHost::kTypeServiceWorker ||
-@@ -885,6 +905,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
+@@ -887,6 +907,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
      if (!profile) {
        profile = GetProfileForDevToolsWindow(inspected_web_contents);
      }

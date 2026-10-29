@@ -26,6 +26,13 @@ Steps, each recorded in `out/update/state` and skipped when already done for the
 
 Logs go to `out/logs/update-<tag>-<time>.log`. `--status` prints the state file. The script holds `/tmp/arc-alive-build.lock` like `scripts/locked_cycle.sh`. If the target is already checked out, patched and packaged it says "already current"; `--force` reruns every step.
 
+To keep the tested package in `out/dist` until the new one passes the VM tests, package elsewhere and promote afterwards:
+
+```sh
+DIST_DIR=$PWD/out/candidate scripts/update_chromium.sh --vm 159.0.8128.3
+rm -rf out/dist && ditto out/candidate out/dist
+```
+
 ## Resume after a patch conflict
 
 The script stops with exit code 3 and lists each failing patch, its conflicted files and the conflict marker lines. Patches that applied cleanly stay applied.

@@ -70,6 +70,7 @@ if [[ -n "$scenarios" ]]; then
     args+=(--arc-alive-import-root="$out/import-fixture"
            --arc-alive-import-keychain-prefix="arc-alive-import-test-$(date +%s)-")
   fi
+  [[ ",$scenarios," == *,native_windows,* ]] && args+=(--arc-alive-native-window-probes)
   [[ ",$scenarios," == *,boosts,* ]] &&
     args+=(--custom-boost-ide=http://127.0.0.1:19791/boost_ide --host-boost-port=19791)
   [[ ",$scenarios," == *,soak* ]] && args+=("--host-resolver-rules=MAP *.test 127.0.0.1")

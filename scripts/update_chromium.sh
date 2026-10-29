@@ -26,7 +26,8 @@ Options:
   -h, --help  show this help
 
 Environment: JOBS (build parallelism, default 6), SYNC_JOBS (gclient sync
-parallelism, default 4), ARC_TEST_VM (default alive-lab).
+parallelism, default 4), ARC_TEST_VM (default alive-lab), DIST_DIR (absolute
+package directory, default out/dist).
 Exit codes: 0 done, 1 error, 3 patch conflict, 4 framework check or VM tests failed.
 Only Apple Silicon (arm64) builds are produced.
 EOF
@@ -55,8 +56,9 @@ state_dir="$root/out/update"
 state="$state_dir/state"
 env_file="$root/scripts/env.sh"
 official_out=out/OfficialPGO
-dist_fw="$root/out/dist/ArcCore.framework"
-notes="$root/out/dist/RELEASE-NOTES.md"
+export DIST_DIR
+dist_fw="$DIST_DIR/ArcCore.framework"
+notes="$DIST_DIR/RELEASE-NOTES.md"
 vm_host="${ARC_TEST_VM:-alive-lab}"
 lock=/tmp/arc-alive-build.lock
 logfile=/dev/null

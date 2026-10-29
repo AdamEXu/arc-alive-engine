@@ -1,12 +1,13 @@
 #!/bin/bash
-# Copies the built ArcCore.framework to out/dist and code-signs it inside out.
+# Copies the built ArcCore.framework to DIST_DIR (default out/dist) and
+# code-signs it inside out.
 # Signs ad-hoc without the hardened runtime unless ARC_SIGN_IDENTITY is set
 # (ad-hoc code has no Team ID, so library validation would reject it).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
 src="$CHROMIUM_SRC/$OUT_DIR/ArcCore.framework"
-dist="$ARC_ALIVE_ROOT/out/dist"
+dist="$DIST_DIR"
 fw="$dist/ArcCore.framework"
 identity="${ARC_SIGN_IDENTITY:--}"
 sign_opts=(--force --sign "$identity")

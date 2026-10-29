@@ -8,7 +8,8 @@
 #   scripts/remote_test.sh tests/large_profile/run.sh
 #   WRONG_KEY=1 scripts/remote_test.sh tests/stock_profile/run.sh
 # Environment: ARC_TEST_VM (ssh host, default alive-lab), ARC_TEST_VM_ROOT
-# (default /Volumes/Work/arc-alive); WRONG_KEY, KEYCHAIN, SCENARIOS,
+# (default /Volumes/Work/arc-alive), DIST_DIR (the framework to test, default
+# out/dist; it is out/dist inside the VM); WRONG_KEY, KEYCHAIN, SCENARIOS,
 # HOST_TIMEOUT and LP_* are passed through.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,7 +25,7 @@ rsync -a --delete -e "$rsync_ssh" \
   --exclude 'results/' --exclude '__pycache__/' \
   "$root/tests" "$root/tools" "$root/scripts" "$root/build" "$vm:$remote/" || exit 1
 rsync -a --delete -e "$rsync_ssh" "$root/engine/api" "$vm:$remote/engine/" || exit 1
-rsync -a --delete -e "$rsync_ssh" "$root/out/dist" "$vm:$remote/out/" || exit 1
+rsync -a --delete -e "$rsync_ssh" "${DIST_DIR:-$root/out/dist}/" "$vm:$remote/out/dist/" || exit 1
 rsync -a --delete -e "$rsync_ssh" \
   "$root/out/host/ArcAliveTestHost.app" "$vm:$remote/out/host/" || exit 1
 

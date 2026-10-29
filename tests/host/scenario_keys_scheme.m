@@ -662,9 +662,10 @@ HOST_SCENARIO(arc_scheme) {
     HostExpect([probe.titles.firstObject isEqualToString:@"chrome://version"],
                @"first title is chrome://version (%@)", probe.titles);
     HostEval(contents, @"document.body.innerText", ^(NSString* text) {
-      HostExpect([text containsString:@"Arc"] &&
-                     [text containsString:@"The Browser Company"],
-                 @"version page names Arc and The Browser Company");
+      NSString* name = NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"];
+      HostExpect(name.length && [text containsString:name] &&
+                     [text containsString:@"Juniper Works"],
+                 @"version page names the host app %@ and its maker", name);
       SchemeLoad(contents, @"chrome://settings", @"Settings", ^(BOOL settings) {
         HostExpect(settings, @"chrome://settings loads (title %@)", contents.title);
         HostExpect([contents.url.absoluteString isEqualToString:@"arc://settings/"],

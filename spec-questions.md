@@ -1018,3 +1018,19 @@ Current behavior: patterns `*` (http and https), a host matching itself and its 
 `ArcWebContentsBoostIDE` and `ArcWebContentsBoostIDEDelegate` carry JSON strings between a Boost editor page and the app, but the page side is not in the spec. Which page is the editor (a page in Arc's bundle, a remote URL, and what does `--custom-boost-ide` take), how does the page send a command (a global function, `postMessage`, a custom scheme) and how does it receive `sendResponse:` / `sendErrorResponse:` / `sendEvent:` (callback, event name, payload shape)? When exactly does stock send `boostIDEDidOpen:` and `boostIDEWillClose:`?
 
 Current behavior: only pages whose URL starts with the `--custom-boost-ide` value get the bridge (none without the switch). The page calls `arcBoostIDEExecuteCommand(JSON.stringify({command, json}))`, which reaches `boostIDE:didRequestExecuteCommand:jsonString:`; the three send methods dispatch an `arcboostide` event on `window` with `detail` `{type: "response" | "error" | "event", name, json}`. `boostIDEDidOpen:` follows the commit of such a page, `boostIDEWillClose:` comes when the tab leaves it or closes.
+
+## Q147. Chromium session files, native windows and sign-in
+
+Owner report on the 159 base: Settings > "You and Google" offered "Sign in to Chromium", which opened a Chromium-native browser window and made Chromium write its own `Sessions/` files. Runtime-observations.md 10.12 says stock profiles keep `Sessions/Tabs_*` (tab entries only). Open points:
+
+1. Does stock's engine ever write `Sessions/Session_*` or `Sessions/Apps_*` (Chromium's window and tab state for its own browsers), or only `Tabs_*`?
+2. Is Chromium account sign-in (and with it DICE web sign-in interception, the sign-in WebUI pages, the profile picker) off in stock? The owner sees only a "Your <product>" row under "You and Google" and no sign-in card, no Sync or Google services row and no import row.
+3. When Chromium's own code would open a browser window (session or tab-restore window entries, a settings link from a page without a browser, app windows), does stock open the pages in the app's window, drop them, or do nothing?
+
+Current behavior: Chromium's `SessionService` and `AppSessionService` are not created, so no `Session_*` or `Apps_*` files are written; `Tabs_*` is unchanged. Sign-in is off (`signin.allowed` false at every start, so no DICE and no sign-in promos), the sign-in messages of Settings do nothing, the sign-in, sync and profile picker pages fail like an unknown host, and Settings' "You and Google" lists only the profile row. A Chromium browser that Chromium code creates anyway is never shown; once the creating task is done its pages open as new tabs of the app's frontmost window (as `chrome.tabs.create` does) and it is closed. Navigations that would need a Chromium browser go to the source tab's delegate, or to the frontmost app window when there is no source tab.
+
+## Q148. Product name and logo in Chromium's pages
+
+Owner report: internal pages said "Chromium" ("Make Chromium your own", "About Chromium") and showed Chromium's logo. What does stock show in Settings, About and the version page: the app's name (`CFBundleDisplayName`/`CFBundleName`) everywhere Chromium names the product, and the app's icon as the logo? Does the version page's company and copyright come from the app (its `NSHumanReadableCopyright`)?
+
+Current behavior: every localized string that names Chromium as the product names the host app instead (read from the main bundle at runtime; "Chromium" stays where it names the open source project or its authors); `chrome://theme/current-channel-logo` is the host app's icon at the requested scale, and toolbars no longer switch to Chromium's dark logo; the version page takes its company and copyright from the host app's `NSHumanReadableCopyright` when it has one.
