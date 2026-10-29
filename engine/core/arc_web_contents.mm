@@ -40,6 +40,7 @@
 #include "components/security_state/content/content_utils.h"
 #include "components/security_state/core/security_state.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/file_select_helper.h"
 #include "chrome/browser/translate/chrome_translate_client.h"
 #include "components/translate/core/browser/language_state.h"
 #include "components/translate/core/browser/translate_download_manager.h"
@@ -730,6 +731,18 @@ class WebContentsBridge : public content::WebContentsObserver,
   void UpdateTargetURL(content::WebContents* source, const GURL& url) override {
     [Owner() arc_statusTextChanged:base::SysUTF8ToNSString(
                                        url.is_valid() ? url.spec() : "")];
+  }
+  void RunFileChooser(content::RenderFrameHost* render_frame_host,
+                      scoped_refptr<content::FileSelectListener> listener,
+                      const blink::mojom::FileChooserParams& params) override {
+    FileSelectHelper::RunFileChooser(render_frame_host, std::move(listener),
+                                     params);
+  }
+  void EnumerateDirectory(content::WebContents* web_contents,
+                          scoped_refptr<content::FileSelectListener> listener,
+                          const base::FilePath& path) override {
+    FileSelectHelper::EnumerateDirectory(web_contents, std::move(listener),
+                                         path);
   }
   bool HandleKeyboardEvent(
       content::WebContents* source,
