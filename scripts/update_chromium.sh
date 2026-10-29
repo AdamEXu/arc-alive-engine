@@ -430,8 +430,8 @@ fi
 vm_pending=0
 if [[ $vm -eq 1 ]] && { [[ "$(state_get target)" != "$target" ]] || ! step_done "vm_$config"; }; then vm_pending=1; fi
 if [[ $force -eq 0 && $vm_pending -eq 0 && "$target" == "$cur_version" && "$target" == "$cur_tag" &&
-      "$(package_version)" == "$target" ]] && tree_patched; then
-  say "already current: Chromium $target, patches applied, out/dist packaged ($(state_get complete))"
+      "$(package_version)" == "$target" ]] && step_done "check_$config" && tree_patched; then
+  say "already current: Chromium $target ($config), patches applied, $DIST_DIR packaged ($(state_get complete))"
   exit 0
 fi
 
