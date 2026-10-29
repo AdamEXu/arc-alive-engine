@@ -91,7 +91,8 @@ class FrontendDelegate : public DevToolsUIBindings::Delegate {
   void SetIsDocked(bool is_docked) override {
     [Owner() arc_frontendDocked:is_docked];
   }
-  void OpenInNewTab(const std::string& url) override {}
+  void OpenInNewTab(const std::string& url,
+                    const std::optional<std::string>& initiator_id) override {}
   void OpenSearchResultsInNewTab(const std::string& query) override {}
   void SetWhitelistedShortcuts(const std::string& message) override {}
   void SetEyeDropperActive(bool active) override {}
