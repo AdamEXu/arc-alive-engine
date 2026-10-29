@@ -260,7 +260,7 @@ index 99041fad5c..f263ed3b4f 100644
  }
  
 diff --git a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
-index 3b394efe9f..d1f7c9e90b 100644
+index 3b394efe9f..a3c3a7c5ea 100644
 --- a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 +++ b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 @@ -5,6 +5,7 @@
@@ -271,7 +271,7 @@ index 3b394efe9f..d1f7c9e90b 100644
  #include "base/task/single_thread_task_runner.h"
  #include "chrome/browser/browser_process.h"
  #include "chrome/browser/devtools/devtools_window.h"
-@@ -19,6 +20,40 @@
+@@ -19,6 +20,31 @@
  #include "components/user_manager/user_manager.h"
  #endif
  
@@ -283,8 +283,7 @@ index 3b394efe9f..d1f7c9e90b 100644
 +
 +// ArcCore (//arc) owns every browser window. With a handler installed, a
 +// Chromium Browser is still created for callers that need one, but its window
-+// is never shown and the handler takes it over (and closes it) once the
-+// caller's task is done.
++// is never shown; the handler is told of it as soon as it exists.
 +void SetRefusedBrowserHandler(void (*handler)(Browser*)) {
 +  g_refused_browser_handler = handler;
 +}
@@ -296,15 +295,7 @@ index 3b394efe9f..d1f7c9e90b 100644
 +void DidCreateRefusedBrowser(Browser* browser) {
 +  LOG(ERROR) << "ArcCore: refused a Chromium browser window (type "
 +             << static_cast<int>(browser->GetType()) << ")";
-+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-+      FROM_HERE, base::BindOnce(
-+                     [](base::WeakPtr<BrowserWindowInterface> weak) {
-+                       if (weak && g_refused_browser_handler) {
-+                         g_refused_browser_handler(
-+                             static_cast<Browser*>(weak.get()));
-+                       }
-+                     },
-+                     browser->GetWeakPtr()));
++  g_refused_browser_handler(browser);
 +}
 +
 +}  // namespace arc

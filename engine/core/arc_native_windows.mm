@@ -1,11 +1,18 @@
 #import <AppKit/AppKit.h>
 
+#include <map>
+#include <memory>
+
 #include "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #include "arc/core/arc_url_alias.h"
 #include "base/command_line.h"
 #include "base/logging.h"
+#include "base/no_destructor.h"
+#include "base/task/single_thread_task_runner.h"
 #include "base/strings/sys_string_conversions.h"
+#include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
+#include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_restore.h"
 #include "chrome/browser/sessions/session_service_factory.h"
@@ -50,7 +57,6 @@ bool OpensInApp(const GURL& url) {
 
 // TODO(arc-alive): spec-questions.md Q147 (what stock does with these pages).
 void TakeOverRefusedBrowser(Browser* browser) {
-  ++g_refused_browsers;
   Profile* profile = browser->GetProfile();
   TabStripModel* tabs = browser->tab_strip_model();
   std::vector<GURL> urls;
@@ -73,6 +79,35 @@ void TakeOverRefusedBrowser(Browser* browser) {
                  << " from a refused Chromium browser window";
     }
   }
+}
+
+// A Chromium Browser holds a keep-alive on its profile; when the last one is
+// released Chromium destroys the profile, which engine contexts still use.
+// The engine keeps every profile that ever had such a browser alive itself.
+void KeepProfileAlive(Profile* profile) {
+  static base::NoDestructor<
+      std::map<Profile*, std::unique_ptr<ScopedProfileKeepAlive>>>
+      keep_alives;
+  Profile* original = profile->GetOriginalProfile();
+  auto& entry = (*keep_alives)[original];
+  if (!entry) {
+    entry = std::make_unique<ScopedProfileKeepAlive>(
+        original, ProfileKeepAliveOrigin::kAppWindow);
+  }
+}
+
+void DidCreateRefusedBrowser(Browser* browser) {
+  ++g_refused_browsers;
+  KeepProfileAlive(browser->GetProfile());
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(
+                     [](base::WeakPtr<BrowserWindowInterface> weak) {
+                       if (weak) {
+                         TakeOverRefusedBrowser(
+                             static_cast<Browser*>(weak.get()));
+                       }
+                     },
+                     browser->GetWeakPtr()));
 }
 
 WindowOpenDisposition AppDisposition(WindowOpenDisposition disposition) {
@@ -237,7 +272,7 @@ NSString* RunProbe(NSString* name, Profile* profile) {
 @implementation EngineNativeWindowGuardInstaller
 
 + (void)load {
-  arc::SetRefusedBrowserHandler(&TakeOverRefusedBrowser);
+  arc::SetRefusedBrowserHandler(&DidCreateRefusedBrowser);
   arc::SetNavigateHook(&RouteNavigationToApp);
 }
 

@@ -10,6 +10,9 @@ void InstallWebLoginHandlerFactory();
 // to the app; engine tabs are DevTools "page" targets.
 void InstallContextDevToolsHooks();
 
+// arc_branding.mm: profiles named with Chromium's placeholder take the host's.
+void RenameChromiumDefaultProfileNames();
+
 }  // namespace arc
 
 #endif  // ARC_CORE_ARC_ENGINE_HOOKS_H_

@@ -3,10 +3,15 @@
 #include <string>
 #include <string_view>
 
+#include "arc/core/arc_engine_hooks.h"
 #include "base/apple/foundation_util.h"
 #include "base/memory/ref_counted_memory.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
+#include "chrome/browser/browser_process.h"
+#include "chrome/browser/profiles/profile_attributes_entry.h"
+#include "chrome/browser/profiles/profile_attributes_storage.h"
+#include "chrome/browser/profiles/profile_manager.h"
 #include "url/gurl.h"
 
 namespace ui {
@@ -160,6 +165,27 @@ bool HostVendor(std::u16string* company, std::u16string* copyright) {
 }
 
 }  // namespace
+
+namespace arc {
+
+// A profile that still carries Chromium's placeholder name from before the
+// engine named the product after the host gets the host's placeholder.
+void RenameChromiumDefaultProfileNames() {
+  if (!g_product_name || !g_browser_process->profile_manager()) {
+    return;
+  }
+  for (ProfileAttributesEntry* entry : g_browser_process->profile_manager()
+                                           ->GetProfileAttributesStorage()
+                                           .GetAllProfilesAttributes()) {
+    std::u16string name = entry->GetLocalProfileName();
+    std::u16string renamed = RewriteProductName(name);
+    if (entry->IsUsingDefaultName() && renamed != name) {
+      entry->SetLocalProfileName(renamed, /*is_default_name=*/true);
+    }
+  }
+}
+
+}  // namespace arc
 
 @interface EngineBrandingInstaller : NSObject
 @end

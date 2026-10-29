@@ -472,6 +472,7 @@ bool ReadOrCreateSafeStorageKey() {
   arc::InstallWebLoginHandlerFactory();
   arc::InstallContextDevToolsHooks();
   arc::InstallArcSchemeNavigationFilter();
+  arc::RenameChromiumDefaultProfileNames();
   WatchBrowserStartupCompletion();
   if (_configuration.shouldLoadAllProfilesAtStartup) {
     for (ArcBrowserContextAttributes* attributes in
