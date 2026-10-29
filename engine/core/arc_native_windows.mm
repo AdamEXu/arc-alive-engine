@@ -77,14 +77,14 @@ void TakeOverRefusedBrowser(Browser* browser) {
 
 WindowOpenDisposition AppDisposition(WindowOpenDisposition disposition) {
   switch (disposition) {
-    case WindowOpenDisposition::kCurrentTab:
-    case WindowOpenDisposition::kNewForegroundTab:
-    case WindowOpenDisposition::kNewBackgroundTab:
-    case WindowOpenDisposition::kNewWindow:
-    case WindowOpenDisposition::kNewPopup:
+    case WindowOpenDisposition::CURRENT_TAB:
+    case WindowOpenDisposition::NEW_FOREGROUND_TAB:
+    case WindowOpenDisposition::NEW_BACKGROUND_TAB:
+    case WindowOpenDisposition::NEW_WINDOW:
+    case WindowOpenDisposition::NEW_POPUP:
       return disposition;
     default:
-      return WindowOpenDisposition::kNewForegroundTab;
+      return WindowOpenDisposition::NEW_FOREGROUND_TAB;
   }
 }
 
@@ -108,8 +108,8 @@ bool RouteNavigationToApp(NavigateParams* params) {
     }
     return true;
   }
-  if (params->disposition == WindowOpenDisposition::kOffTheRecord ||
-      params->disposition == WindowOpenDisposition::kNewPictureInPicture ||
+  if (params->disposition == WindowOpenDisposition::OFF_THE_RECORD ||
+      params->disposition == WindowOpenDisposition::NEW_PICTURE_IN_PICTURE ||
       !OpensInApp(params->url)) {
     LOG(ERROR) << "ArcCore: refused " << params->url.possibly_invalid_spec()
                << " (disposition " << static_cast<int>(params->disposition)
@@ -133,7 +133,7 @@ bool RouteNavigationToApp(NavigateParams* params) {
   Profile* profile = params->initiating_profile;
   params->navigated_or_inserted_contents = arc::OpenTabInAppWindow(
       profile, params->url,
-      params->disposition != WindowOpenDisposition::kNewBackgroundTab,
+      params->disposition != WindowOpenDisposition::NEW_BACKGROUND_TAB,
       nullptr);
   if (!params->navigated_or_inserted_contents) {
     LOG(ERROR) << "ArcCore: no app window for " << params->url.spec();
@@ -155,11 +155,11 @@ NSString* RunProbe(NSString* name, Profile* profile) {
     chrome::NewEmptyWindow(profile, /*should_trigger_session_restore=*/true);
   } else if ([name isEqualToString:@"open_url_new_window"]) {
     NavigateParams params(profile, ProbeURL(), ui::PAGE_TRANSITION_LINK);
-    params.disposition = WindowOpenDisposition::kNewWindow;
+    params.disposition = WindowOpenDisposition::NEW_WINDOW;
     Navigate(&params);
   } else if ([name isEqualToString:@"open_url_new_popup"]) {
     NavigateParams params(profile, ProbeURL(), ui::PAGE_TRANSITION_LINK);
-    params.disposition = WindowOpenDisposition::kNewPopup;
+    params.disposition = WindowOpenDisposition::NEW_POPUP;
     Navigate(&params);
   } else if ([name isEqualToString:@"singleton_tab"]) {
     ShowSingletonTab(profile, ProbeURL());
@@ -195,7 +195,7 @@ NSString* RunProbe(NSString* name, Profile* profile) {
         CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
     NavigateParams params(static_cast<Browser*>(browser), ProbeURL(),
                           ui::PAGE_TRANSITION_LINK);
-    params.disposition = WindowOpenDisposition::kNewForegroundTab;
+    params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
     Navigate(&params);
     browser->GetWindow()->Show();
     browser->GetWindow()->Activate();

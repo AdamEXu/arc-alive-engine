@@ -1375,7 +1375,7 @@ void OpenInNewTab(ArcBrowser* browser, const GURL& url) {
     return;
   }
   source->OpenURL(content::OpenURLParams(url, content::Referrer(),
-                                         WindowOpenDisposition::kNewForegroundTab,
+                                         WindowOpenDisposition::NEW_FOREGROUND_TAB,
                                          ui::PAGE_TRANSITION_LINK,
                                          /*is_renderer_initiated=*/false),
                   {});

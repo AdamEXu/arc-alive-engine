@@ -509,7 +509,7 @@ class EngineNotificationPlatformBridge : public NotificationPlatformBridge {
       if (content::WebContents* contents = tab.arc_webContents) {
         contents->OpenURL(
             content::OpenURLParams(settings, content::Referrer(),
-                                   WindowOpenDisposition::kNewForegroundTab,
+                                   WindowOpenDisposition::NEW_FOREGROUND_TAB,
                                    ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
                                    /*is_renderer_initiated=*/false),
             {});
