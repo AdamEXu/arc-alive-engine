@@ -1,91 +1,91 @@
-[host 902.242] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 902.253] initialize: -> 0
-[host 902.261] isEncryptionAvailable -> 1
-[host 902.261] run: enter, version 158.0.8127.2
-[3157:23339:1028/031636.764510:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 902.341] getNonDefaultFlags: completion with 0 flags
-[host 902.347] <- didInitializeBrowserProcess
-[host 902.347] availableBrowserContextAttributes: 1 entries
-[host 902.347] getBrowserContext:Default -> <ArcBrowserContext: 0x1240a793e00> (Default, "Your Chromium")
-[host 902.378] createWebContents: -> <ArcWebContents: 0x1240a6a02c0> session 1050576349
-[host 902.378] KVO title = <null>
-[host 902.378] KVO url = <null>
-[host 902.378] KVO isLoading = 0
-[host 902.378] KVO loadProgress = 0
-[host 902.378] KVO canGoBack = 0
-[host 902.378] KVO navigationID = 0
-[host 902.378] KVO visibility = 0
-[host 902.378] KVO isReadyToDisplay = 0
-[host 902.378] KVO visibility = 2
-[host 902.378] KVO visibility = 0
-[host 902.381] KVO visibility = 2
-[host 902.389] KVO isLoading = 1
-[host 902.389] KVO loadProgress = 0.1
-[host 902.389] KVO loadProgress = 0.1
-[host 902.390] load https://example.com -> https://example.com/
-[host 902.390] <- didReceiveGPUInfoUpdate: 0
-[host 902.391] <- didStartProvisionalNavigation: https://example.com/
-[host 902.399] <- didConnectToNetworkProcess
-[host 902.428] availableBrowserContextAttributes: 1 entries
-[host 902.428] getBrowserContext:Default -> <ArcBrowserContext: 0x1240a793e00> (Default, "Your Chromium")
-[host 902.433] KVO url = https://example.com/
-[host 902.433] KVO title = example.com
-[host 902.434] KVO canGoBack = 0
-[host 902.434] KVO navigationID = 1
-[host 902.434] <- didCommitNavigation: https://example.com/ (200)
-[host 902.435] KVO title = Example Domain
-[host 902.437] KVO canGoBack = 0
-[host 902.454] KVO loadProgress = 1
-[host 902.454] KVO loadProgress = 1
-[host 902.454] KVO loadProgress = 1
-[host 902.454] KVO isLoading = 0
-[host 902.454] <- didFinishNavigation: https://example.com/
-[host 902.477] KVO isReadyToDisplay = 1
-[host 903.472] scenario external_protocol: start
-[host 903.610] CHECK ok   local test server answers
-[host 903.612] KVO isLoading = 1
-[host 903.612] KVO loadProgress = 0.1
-[host 903.612] KVO loadProgress = 0.1
-[host 903.613] <- didStartProvisionalNavigation: http://127.0.0.1:19357/wcf_external.html
-[host 903.618] KVO url = http://127.0.0.1:19357/wcf_external.html
-[host 903.618] KVO title = 127.0.0.1:19357/wcf_external.html
-[host 903.620] KVO canGoBack = 1
-[host 903.620] KVO navigationID = 2
-[host 903.620] <- didCommitNavigation: http://127.0.0.1:19357/wcf_external.html (200)
-[host 903.621] KVO canGoBack = 1
-[host 903.622] KVO title = External
-[host 903.624] KVO canGoBack = 1
-[host 903.626] KVO loadProgress = 1
-[host 903.626] KVO loadProgress = 1
-[host 903.626] KVO loadProgress = 1
-[host 903.626] KVO isLoading = 0
-[host 903.626] <- didFinishNavigation: http://127.0.0.1:19357/wcf_external.html
-[host 903.644] KVO isReadyToDisplay = 1
-[host 903.721] CHECK ok   page loads
-[host 903.725] KVO isLoading = 1
-[host 903.725] KVO loadProgress = 0.1
-[host 903.725] KVO loadProgress = 0.1
-[host 903.726] <- didStartProvisionalNavigation: x-apple.systempreferences:com.apple.preference.general
-[host 903.727] <- didFailProvisionalNavigation: x-apple.systempreferences:com.apple.preference.general Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=x-apple.systempreferences:com.apple.preference.general}
-[host 903.727] KVO loadProgress = 1
-[host 903.727] KVO isLoading = 0
-[host 903.728] KVO loadProgress = 1
-[3157:23339:1028/031638.179023:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 1381.78 ms after didInitializeBrowserProcess
-[host 903.730] <- showExternalProtocolDialog: program System Settings origin http://127.0.0.1:19357
-[host 903.730] CHECK ok   external protocol dialog on the main thread
-[host 903.828] CHECK ok   showExternalProtocolDialog: delivered
-[host 903.829] CHECK ok   programName names the handler (System Settings)
-[host 903.830] CHECK ok   origin is the initiating page (http://127.0.0.1:19357)
-[host 903.830] CHECK ok   the page's launch used the shared anti-flood permission
-[host 904.840] CHECK ok   one dialog, page stays after cancel
-[host 904.840] scenario external_protocol: done
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,11848455822092483006,287443342258823098,262144 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,4723643448396989833,15572410125509193641,524288 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,1007246462486025123,9582436630671036779,524288 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=902346493 --shared-files --metrics-shmem-handle=1752395122,r,4651470300766886477,2861549090536264675,1572864 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=902386281 --shared-files --metrics-shmem-handle=1752395122,r,1701175441712808125,10432326430540288396,1572864 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=78
-[host 904.953] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=903723725 --shared-files --metrics-shmem-handle=1752395122,r,17122805852442016321,5568512822181692587,1572864 --field-trial-handle=1718379636,r,14965988044788838251,9143731116988795544,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13568036915512468357,4711087093102758714,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=116
-[host 904.953] child: /bin/ps -axo ppid=,command=
-[host 904.953] scenarios finished, 0 check(s) failed
-[host 905.486] tryToTerminate: -> 2
-[host 905.541] tryToTerminate: deferred decision 1
+[host 547.467] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 547.480] initialize: -> 0
+[host 547.489] isEncryptionAvailable -> 1
+[host 547.489] run: enter, version 158.0.8127.2
+[2839:23177:1028/093152.662270:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 547.557] getNonDefaultFlags: completion with 0 flags
+[host 547.561] <- didInitializeBrowserProcess
+[host 547.561] availableBrowserContextAttributes: 1 entries
+[host 547.561] getBrowserContext:Default -> <ArcBrowserContext: 0x12c0a766e00> (Default, "Your Chromium")
+[host 547.593] createWebContents: -> <ArcWebContents: 0x12c0a846180> session 1050582652
+[host 547.593] KVO title = <null>
+[host 547.593] KVO url = <null>
+[host 547.593] KVO isLoading = 0
+[host 547.593] KVO loadProgress = 0
+[host 547.593] KVO canGoBack = 0
+[host 547.593] KVO navigationID = 0
+[host 547.593] KVO visibility = 0
+[host 547.593] KVO isReadyToDisplay = 0
+[host 547.594] KVO visibility = 2
+[host 547.594] KVO visibility = 0
+[host 547.597] KVO visibility = 2
+[host 547.605] KVO isLoading = 1
+[host 547.605] KVO loadProgress = 0.1
+[host 547.606] KVO loadProgress = 0.1
+[host 547.606] load https://example.com -> https://example.com/
+[host 547.606] <- didReceiveGPUInfoUpdate: 0
+[host 547.607] <- didStartProvisionalNavigation: https://example.com/
+[host 547.615] <- didConnectToNetworkProcess
+[host 547.650] KVO url = https://example.com/
+[host 547.650] KVO title = example.com
+[host 547.651] KVO canGoBack = 0
+[host 547.651] KVO navigationID = 1
+[host 547.651] <- didCommitNavigation: https://example.com/ (200)
+[host 547.652] KVO title = Example Domain
+[host 547.653] KVO canGoBack = 0
+[host 547.662] availableBrowserContextAttributes: 1 entries
+[host 547.662] getBrowserContext:Default -> <ArcBrowserContext: 0x12c0a766e00> (Default, "Your Chromium")
+[host 547.662] KVO loadProgress = 1
+[host 547.662] KVO loadProgress = 1
+[host 547.662] KVO loadProgress = 1
+[host 547.662] KVO isLoading = 0
+[host 547.662] <- didFinishNavigation: https://example.com/
+[host 547.696] KVO isReadyToDisplay = 1
+[host 548.688] scenario external_protocol: start
+[host 548.837] CHECK ok   local test server answers
+[host 548.839] KVO isLoading = 1
+[host 548.839] KVO loadProgress = 0.1
+[host 548.839] KVO loadProgress = 0.1
+[host 548.840] <- didStartProvisionalNavigation: http://127.0.0.1:20039/wcf_external.html
+[host 548.845] KVO url = http://127.0.0.1:20039/wcf_external.html
+[host 548.845] KVO title = 127.0.0.1:20039/wcf_external.html
+[host 548.847] KVO canGoBack = 1
+[host 548.847] KVO navigationID = 2
+[host 548.847] <- didCommitNavigation: http://127.0.0.1:20039/wcf_external.html (200)
+[host 548.849] KVO title = External
+[host 548.850] KVO canGoBack = 1
+[host 548.851] KVO loadProgress = 1
+[host 548.851] KVO loadProgress = 1
+[host 548.851] KVO loadProgress = 1
+[host 548.851] KVO isLoading = 0
+[host 548.851] <- didFinishNavigation: http://127.0.0.1:20039/wcf_external.html
+[host 548.859] KVO isReadyToDisplay = 1
+[host 548.863] KVO canGoBack = 1
+[host 548.950] CHECK ok   page loads
+[host 548.953] KVO isLoading = 1
+[host 548.953] KVO loadProgress = 0.1
+[host 548.953] KVO loadProgress = 0.1
+[host 548.954] <- didStartProvisionalNavigation: x-apple.systempreferences:com.apple.preference.general
+[host 548.954] <- didFailProvisionalNavigation: x-apple.systempreferences:com.apple.preference.general Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=x-apple.systempreferences:com.apple.preference.general}
+[host 548.955] KVO loadProgress = 1
+[host 548.955] KVO isLoading = 0
+[host 548.955] KVO loadProgress = 1
+[2839:23177:1028/093154.081662:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 1394.22 ms after didInitializeBrowserProcess
+[host 548.957] <- showExternalProtocolDialog: program System Settings origin http://127.0.0.1:20039
+[host 548.957] CHECK ok   external protocol dialog on the main thread
+[host 549.059] CHECK ok   showExternalProtocolDialog: delivered
+[host 549.059] CHECK ok   programName names the handler (System Settings)
+[host 549.061] CHECK ok   origin is the initiating page (http://127.0.0.1:20039)
+[host 549.061] CHECK ok   the page's launch used the shared anti-flood permission
+[host 550.068] CHECK ok   one dialog, page stays after cancel
+[host 550.069] scenario external_protocol: done
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7398076274154333528,10300942371444189161,262144 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,14898621151837066560,11107794974909100979,524288 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,10286024802620469157,3450235346636896005,524288 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=547560814 --shared-files --metrics-shmem-handle=1752395122,r,3511237837100255491,12146549944655388611,1572864 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=547602339 --shared-files --metrics-shmem-handle=1752395122,r,4445003730659209293,2868871630830101806,1572864 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=78
+[host 550.180] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=548952175 --shared-files --metrics-shmem-handle=1752395122,r,9414441569173274084,14458956407156580048,1572864 --field-trial-handle=1718379636,r,8290915231479075706,12398054920224228238,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,8334474465068962347,11473621246917292385,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=116
+[host 550.180] child: /bin/ps -axo ppid=,command=
+[host 550.180] scenarios finished, 0 check(s) failed
+[host 550.710] tryToTerminate: -> 2
+[host 550.743] tryToTerminate: deferred decision 1

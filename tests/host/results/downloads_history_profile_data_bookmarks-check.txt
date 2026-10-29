@@ -1,64 +1,64 @@
-[host 845.510] CHECK ok   notifications (6), popups (9), auto-PiP (29) block -> siteSetting 2
-[host 845.510] CHECK ok   JavaScript (7) and images (8) untouched
-[host 845.510] CHECK ok   getChangedContentSettingsForOrigin: lists exactly 6, 9, 29 (6,9,29)
-[host 845.510] CHECK ok   popups allow -> siteSetting 1
-[host 845.510] CHECK ok   siteSetting 0 removes the rules
-[host 845.510] CHECK ok   out-of-range siteSetting is ignored
-[host 845.510] CHECK ok   type 1 aliases geolocation, listed once as 0 (1 entries)
-[host 845.510] CHECK ok   setPermissionsForOrigin: request type 16 (notifications) -> content type 6
-[host 845.510] CHECK ok   permission rule removed
-[host 846.030] CHECK ok   cookie lax sameSite 2 (expected 2)
-[host 846.030] CHECK ok   cookie none sameSite 1 (expected 1)
-[host 846.030] CHECK ok   cookie outOfRange sameSite 0 (expected 0)
-[host 846.030] CHECK ok   cookie strict sameSite 3 (expected 3)
-[host 846.030] CHECK ok   cookie unspecified sameSite 0 (expected 0)
-[host 846.030] CHECK ok   expirationDate is seconds since 1970 (1793243739.000000 vs 1793243739.000000)
-[host 846.030] CHECK ok   session cookie reports expirationDate 0
-[host 846.031] CHECK ok   search engines loaded
-[host 846.031] CHECK ok   addSearchEngine: with %s ((null))
-[host 846.031] CHECK ok   app-added engine reports status 1 (1)
-[host 846.031] CHECK ok   returned URL has %7BsearchTerms%7D (https://search.arc-alive.test/find?q=%7BsearchTerms%7D&src=arc)
-[host 846.031] CHECK ok   prepopulated engines report status 0-2
-[host 846.031] default engine google.com status 0 prepopulated 1: https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8
-[host 846.031] CHECK ok   default engine URL is expanded except the search terms
-[host 846.032] CHECK ok   removeSearchEngine:
-[host 846.035] CHECK ok   setLocalStorage:key:value:completion: YES for https://example.com/
-[host 846.038] CHECK ok   page sees the value set through the API ("arc-alive café €")
-[host 846.545] CHECK ok   getLocalStorage: reads a value the page set (from page)
-[host 846.545] CHECK ok   missing key -> nil
-[host 846.546] CHECK ok   nil value removes the key
-[host 846.546] scenario profile_data: done
-[host 846.546] scenario bookmarks: start
-[host 846.546] CHECK ok   getBookmarksTree: root with permanent folders (4)
-[host 846.547] CHECK ok   bookmark bar folder under the root
-[host 846.547] CHECK ok   addBookmarkFolder: under the bar
-[host 846.547] CHECK ok   addBookmarkFolder: rejects a UUID in use
-[host 846.547] CHECK ok   addBookmark: into the folder by UUID
-[host 846.548] CHECK ok   addBookmark: at index 0 with a string URL
-[host 846.548] CHECK ok   folder holds both bookmarks in index order
-[host 846.548] CHECK ok   bookmark node properties
-[host 846.548] CHECK ok   isBookmarked: YES for the URL
-[host 846.548] CHECK ok   renameBookmark: and the live wrapper follows
-[host 846.548] CHECK ok   editBookmark:withNewURL:
-[host 846.548] CHECK ok   permanent folders cannot be renamed
-[host 846.548] CHECK ok   moveBookmark:newParent:atIndex:
-[host 846.548] CHECK ok   a folder cannot move into itself
-[host 846.548] CHECK ok   removeBookmark:withParent: invalidates the wrapper
-[host 846.548] CHECK ok   removing a removed bookmark fails
-[host 846.868] CHECK ok   observer gets bookmarkNodeAdded/Removed with node arguments (3 added, 1 removed); unimplemented callbacks are skipped
-[host 846.870] CHECK ok   clearBookmarks removes user bookmarks
-[host 846.871] scenario bookmarks: done
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,9920760018790644132,12239019638265842606,262144 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,18177099361251900117,2484284423951654859,524288 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13292189539069644722,15123428157761386956,524288 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=842332683 --shared-files --metrics-shmem-handle=1752395122,r,15790034523123101539,15473058874140595209,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=99
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=842371894 --shared-files --metrics-shmem-handle=1752395122,r,2274444700643982689,7238876459889080887,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=76
-[host 846.987] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=842373268 --shared-files --metrics-shmem-handle=1752395122,r,3709439778265647185,6818681606883135651,1572864 --field-trial-handle=1718379636,r,7499606343041179965,1808519476128435566,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11954076143095481947,7295377246417984102,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=76
-[host 846.988] child: /bin/ps -axo ppid=,command=
-[host 846.988] scenarios finished, 0 check(s) failed
-[host 847.497] tryToTerminate: -> 2
-[host 847.541] tryToTerminate: deferred decision 1
-86 host checks, 0 failed
+[host 490.829] CHECK ok   notifications (6), popups (9), auto-PiP (29) block -> siteSetting 2
+[host 490.829] CHECK ok   JavaScript (7) and images (8) untouched
+[host 490.829] CHECK ok   getChangedContentSettingsForOrigin: lists exactly 6, 9, 29 (6,9,29)
+[host 490.829] CHECK ok   popups allow -> siteSetting 1
+[host 490.830] CHECK ok   siteSetting 0 removes the rules
+[host 490.830] CHECK ok   out-of-range siteSetting is ignored
+[host 490.830] CHECK ok   type 1 aliases geolocation, listed once as 0 (1 entries)
+[host 490.830] CHECK ok   setPermissionsForOrigin: request type 16 (notifications) -> content type 6
+[host 490.830] CHECK ok   permission rule removed
+[host 491.358] CHECK ok   cookie lax sameSite 2 (expected 2)
+[host 491.358] CHECK ok   cookie none sameSite 1 (expected 1)
+[host 491.358] CHECK ok   cookie outOfRange sameSite 0 (expected 0)
+[host 491.358] CHECK ok   cookie strict sameSite 3 (expected 3)
+[host 491.358] CHECK ok   cookie unspecified sameSite 0 (expected 0)
+[host 491.358] CHECK ok   expirationDate is seconds since 1970 (1793266255.000000 vs 1793266255.000000)
+[host 491.358] CHECK ok   session cookie reports expirationDate 0
+[host 491.359] CHECK ok   search engines loaded
+[host 491.359] CHECK ok   addSearchEngine: with %s ((null))
+[host 491.359] CHECK ok   app-added engine reports status 1 (1)
+[host 491.359] CHECK ok   returned URL has %7BsearchTerms%7D (https://search.arc-alive.test/find?q=%7BsearchTerms%7D&src=arc)
+[host 491.359] CHECK ok   prepopulated engines report status 0-2
+[host 491.359] default engine google.com status 0 prepopulated 1: https://www.google.com/search?q=%7BsearchTerms%7D&sourceid=chrome&ie=UTF-8
+[host 491.359] CHECK ok   default engine URL is expanded except the search terms
+[host 491.359] CHECK ok   removeSearchEngine:
+[host 491.366] CHECK ok   setLocalStorage:key:value:completion: YES for https://example.com/
+[host 491.368] CHECK ok   page sees the value set through the API ("arc-alive café €")
+[host 491.879] CHECK ok   getLocalStorage: reads a value the page set (from page)
+[host 491.879] CHECK ok   missing key -> nil
+[host 491.880] CHECK ok   nil value removes the key
+[host 491.880] scenario profile_data: done
+[host 491.880] scenario bookmarks: start
+[host 491.881] CHECK ok   getBookmarksTree: root with permanent folders (4)
+[host 491.881] CHECK ok   bookmark bar folder under the root
+[host 491.881] CHECK ok   addBookmarkFolder: under the bar
+[host 491.881] CHECK ok   addBookmarkFolder: rejects a UUID in use
+[host 491.881] CHECK ok   addBookmark: into the folder by UUID
+[host 491.881] CHECK ok   addBookmark: at index 0 with a string URL
+[host 491.882] CHECK ok   folder holds both bookmarks in index order
+[host 491.882] CHECK ok   bookmark node properties
+[host 491.882] CHECK ok   isBookmarked: YES for the URL
+[host 491.882] CHECK ok   renameBookmark: and the live wrapper follows
+[host 491.882] CHECK ok   editBookmark:withNewURL:
+[host 491.882] CHECK ok   permanent folders cannot be renamed
+[host 491.882] CHECK ok   moveBookmark:newParent:atIndex:
+[host 491.882] CHECK ok   a folder cannot move into itself
+[host 491.882] CHECK ok   removeBookmark:withParent: invalidates the wrapper
+[host 491.882] CHECK ok   removing a removed bookmark fails
+[host 492.204] CHECK ok   observer gets bookmarkNodeAdded/Removed with node arguments (3 added, 1 removed); unimplemented callbacks are skipped
+[host 492.206] CHECK ok   clearBookmarks removes user bookmarks
+[host 492.206] scenario bookmarks: done
+[host 492.322] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7473421530743595952,1329429474884400013,262144 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=25
+[host 492.322] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,11577381829130236634,7915406983576955003,524288 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=25
+[host 492.322] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,10999391725512467048,14174136338089525165,524288 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 492.322] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=487681526 --shared-files --metrics-shmem-handle=1752395122,r,4174403220853606660,6848477956446496715,1572864 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 492.323] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=487688102 --shared-files --metrics-shmem-handle=1752395122,r,4566350932485006743,9605584468636544672,1572864 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 492.323] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=487692398 --shared-files --metrics-shmem-handle=1752395122,r,3794200903654645487,3797171058819055452,1572864 --field-trial-handle=1718379636,r,8405321804832237628,6163963935213215546,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14733071528892919285,12365409327195571161,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 492.323] child: /bin/ps -axo ppid=,command=
+[host 492.323] scenarios finished, 0 check(s) failed
+[host 492.860] tryToTerminate: -> 2
+[host 492.897] tryToTerminate: deferred decision 1
+87 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
 ok    no Aperitif helper launched
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1793157336" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1793179852" / Arc exists

@@ -123,8 +123,9 @@ tree_version() {
 }
 src_head() { git -C "$CHROMIUM_SRC" rev-parse HEAD; }
 package_version() {
-  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
-    "$dist_fw/Versions/A/Resources/Info.plist" 2>/dev/null || echo none
+  local plist="$dist_fw/Versions/A/Resources/Info.plist"
+  [[ -f "$plist" ]] || { echo none; return; }
+  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || echo none
 }
 # Asks per major version from the current one upward: a prefix lets the server
 # send a few hundred refs instead of every tag.
