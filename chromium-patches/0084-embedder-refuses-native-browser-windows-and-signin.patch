@@ -138,10 +138,10 @@ index 9b442d1475..d294e2c8f6 100644
        std::make_unique<SessionService>(static_cast<Profile*>(profile));
    service->ResetFromCurrentBrowsers();
 diff --git a/chrome/browser/signin/account_consistency_mode_manager.cc b/chrome/browser/signin/account_consistency_mode_manager.cc
-index 04b273a20e..cf0d4ed81e 100644
+index 7d4c893cbc..2a67e85038 100644
 --- a/chrome/browser/signin/account_consistency_mode_manager.cc
 +++ b/chrome/browser/signin/account_consistency_mode_manager.cc
-@@ -110,6 +110,10 @@ signin::AccountConsistencyMethod ComputeAccountConsistencyMethod(
+@@ -109,6 +109,10 @@ signin::AccountConsistencyMethod ComputeAccountConsistencyMethod(
  
  }  // namespace
  
@@ -151,8 +151,8 @@ index 04b273a20e..cf0d4ed81e 100644
 +
  AccountConsistencyModeManager::AccountConsistencyModeManager(Profile* profile)
      : profile_(profile) {
-   CHECK(profile_, base::NotFatalUntil::M162);
-@@ -131,6 +135,10 @@ AccountConsistencyModeManager::AccountConsistencyModeManager(Profile* profile)
+   DCHECK(profile_);
+@@ -130,6 +134,10 @@ AccountConsistencyModeManager::AccountConsistencyModeManager(Profile* profile)
    if (command_line->HasSwitch(::switches::kExperimentalAiStableChannel)) {
      signin_allowed = false;
    }
@@ -164,10 +164,10 @@ index 04b273a20e..cf0d4ed81e 100644
    prefs->SetBoolean(prefs::kSigninAllowed, signin_allowed);
  
 diff --git a/chrome/browser/signin/signin_ui_delegate.cc b/chrome/browser/signin/signin_ui_delegate.cc
-index 5de39025c5..3bbb103113 100644
+index f73579ef55..38fa3c54c0 100644
 --- a/chrome/browser/signin/signin_ui_delegate.cc
 +++ b/chrome/browser/signin/signin_ui_delegate.cc
-@@ -12,12 +12,19 @@
+@@ -12,6 +12,10 @@
  #include "components/signin/public/identity_manager/identity_manager.h"
  #include "components/sync/base/features.h"
  
@@ -177,7 +177,8 @@ index 5de39025c5..3bbb103113 100644
 +
  namespace signin_ui_util {
  
- void SigninUiDelegate::ShowHistorySyncOptinUI(
+ void SigninUiDelegate::ShowTurnSyncOnUI(
+@@ -36,6 +40,9 @@ void SigninUiDelegate::ShowHistorySyncOptinUI(
      Profile* profile,
      const CoreAccountId& account_id,
      signin_metrics::AccessPoint access_point) {
@@ -188,7 +189,7 @@ index 5de39025c5..3bbb103113 100644
    HistorySyncOptinService* history_sync_optin_service =
        HistorySyncOptinServiceFactory::GetForProfile(profile);
 diff --git a/chrome/browser/signin/signin_ui_delegate_impl_dice.cc b/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
-index 14be2ca2a3..ae6d896c9c 100644
+index c6ca88f5bc..fb01d0555d 100644
 --- a/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
 +++ b/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
 @@ -4,6 +4,7 @@
@@ -199,8 +200,8 @@ index 14be2ca2a3..ae6d896c9c 100644
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-@@ -11,6 +12,10 @@
- #include "chrome/browser/ui/signin/signin_view_controller.h"
+@@ -13,6 +14,10 @@
+ #include "google_apis/gaia/core_account_id.h"
  #include "url/gurl.h"
  
 +namespace arc {
@@ -210,7 +211,7 @@ index 14be2ca2a3..ae6d896c9c 100644
  namespace signin_ui_util {
  
  namespace {
-@@ -41,6 +46,10 @@ void SigninUiDelegateImplDice::ShowSigninUI(
+@@ -43,6 +48,10 @@ void SigninUiDelegateImplDice::ShowSigninUI(
      signin_metrics::AccessPoint access_point,
      signin_metrics::PromoAction promo_action,
      const std::string& extension_name) {
@@ -218,25 +219,25 @@ index 14be2ca2a3..ae6d896c9c 100644
 +    LOG(ERROR) << "ArcCore: Chromium sign-in is not available";
 +    return;
 +  }
-   ShowDiceTab(EnsureBrowser(profile), /*email=*/std::string(),
-               enable_history_sync, access_point, promo_action);
+   ShowDiceTab(EnsureBrowser(profile), /*email=*/std::string(), enable_sync,
+               access_point, promo_action);
  }
-@@ -52,6 +61,10 @@ void SigninUiDelegateImplDice::ShowReauthUI(
+@@ -54,6 +63,10 @@ void SigninUiDelegateImplDice::ShowReauthUI(
      signin_metrics::AccessPoint access_point,
      signin_metrics::PromoAction promo_action) {
-   CHECK(profile, base::NotFatalUntil::M162);
+   DCHECK(profile);
 +  if (arc::RefusesNativeBrowserWindows()) {
 +    LOG(ERROR) << "ArcCore: Chromium sign-in is not available";
 +    return;
 +  }
  
-   ShowDiceTab(EnsureBrowser(profile), email, enable_history_sync, access_point,
+   ShowDiceTab(EnsureBrowser(profile), email, enable_sync, access_point,
                promo_action);
 diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
-index 4e9be10d04..a7c3b8b65e 100644
+index 99041fad5c..f263ed3b4f 100644
 --- a/chrome/browser/ui/browser.cc
 +++ b/chrome/browser/ui/browser.cc
-@@ -224,6 +224,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
+@@ -225,6 +225,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
    return found;
  }
  
@@ -248,7 +249,7 @@ index 4e9be10d04..a7c3b8b65e 100644
  ///////////////////////////////////////////////////////////////////////////////
  // Browser, Constructors, Creation, Showing:
  
-@@ -241,6 +246,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
+@@ -242,6 +247,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
    Browser* const browser_ptr = browser.get();
    BrowserManagerServiceFactory::GetForProfile(profile_ptr)
        ->AddBrowser(std::move(browser));
@@ -259,7 +260,7 @@ index 4e9be10d04..a7c3b8b65e 100644
  }
  
 diff --git a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
-index f10f9855db..6251ec0d1c 100644
+index 3b394efe9f..d1f7c9e90b 100644
 --- a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 +++ b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 @@ -5,6 +5,7 @@
@@ -312,10 +313,10 @@ index f10f9855db..6251ec0d1c 100644
    BrowserWindowCreateParams clone(type, *profile, from_user_gesture);
    clone.initial_bounds = initial_bounds;
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
-index d5d5691f0b..7e4318531e 100644
+index 1e98a3d7cb..0324fa623a 100644
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -663,6 +663,23 @@ class ScopedBrowserShower {
+@@ -591,6 +591,23 @@ class ScopedBrowserShower {
    const raw_ptr<content::WebContents> modal_anchor_;
  };
  
@@ -339,7 +340,7 @@ index d5d5691f0b..7e4318531e 100644
  base::WeakPtr<content::NavigationHandle> NavigateImpl(
      NavigateParams* params,
      AdditionalParams& additional_params) {
-@@ -728,6 +745,11 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+@@ -656,6 +673,11 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
      return nullptr;
    }
  
@@ -352,10 +353,10 @@ index d5d5691f0b..7e4318531e 100644
      return nullptr;
    }
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index fc49ce75fb..bafadba28e 100644
+index d441b8a76b..0f8d12095b 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1631,12 +1631,16 @@ void BrowserView::OnVerticalTabStripModeChanged(
+@@ -1614,12 +1614,16 @@ void BrowserView::OnVerticalTabStripModeChanged(
    InvalidateLayout();
  }
  
@@ -373,7 +374,7 @@ index fc49ce75fb..bafadba28e 100644
      return;
    }
  
-@@ -1700,6 +1704,9 @@ void BrowserView::Show() {
+@@ -1683,6 +1687,9 @@ void BrowserView::Show() {
  }
  
  void BrowserView::ShowInactive() {
@@ -383,7 +384,7 @@ index fc49ce75fb..bafadba28e 100644
    if (!browser_widget_->IsVisible()) {
      browser_widget_->ShowInactive();
    }
-@@ -1743,7 +1750,7 @@ void BrowserView::Close() {
+@@ -1721,7 +1728,7 @@ void BrowserView::Close() {
  }
  
  void BrowserView::Activate() {
@@ -392,7 +393,7 @@ index fc49ce75fb..bafadba28e 100644
      // Since the activation is asynchronous, it's possible that the browser has
      // been closed before the activation is ready, in this case, we don't have
      // to continue.
-@@ -2248,6 +2255,9 @@ bool BrowserView::IsMinimized() const {
+@@ -2226,6 +2233,9 @@ bool BrowserView::IsMinimized() const {
  }
  
  void BrowserView::Maximize() {
@@ -402,7 +403,7 @@ index fc49ce75fb..bafadba28e 100644
    browser_widget_->Maximize();
  }
  
-@@ -2256,6 +2266,9 @@ void BrowserView::Minimize() {
+@@ -2234,6 +2244,9 @@ void BrowserView::Minimize() {
  }
  
  void BrowserView::Restore() {
@@ -413,7 +414,7 @@ index fc49ce75fb..bafadba28e 100644
  }
  
 diff --git a/chrome/browser/ui/views/profiles/profile_picker_view.cc b/chrome/browser/ui/views/profiles/profile_picker_view.cc
-index 9380cb042a..6e563418fa 100644
+index bce0ed42f9..7d4f3bac81 100644
 --- a/chrome/browser/ui/views/profiles/profile_picker_view.cc
 +++ b/chrome/browser/ui/views/profiles/profile_picker_view.cc
 @@ -159,8 +159,16 @@ void ClearLockedProfilesFirstBrowserKeepAlive() {
@@ -434,10 +435,10 @@ index 9380cb042a..6e563418fa 100644
    if (g_profile_picker_view && g_profile_picker_view->MaybeReopen(params)) {
      return;
 diff --git a/chrome/browser/ui/webui/settings/people_handler.cc b/chrome/browser/ui/webui/settings/people_handler.cc
-index 954fdc451e..fac38a8edc 100644
+index 92a7cbc097..ba31c00552 100644
 --- a/chrome/browser/ui/webui/settings/people_handler.cc
 +++ b/chrome/browser/ui/webui/settings/people_handler.cc
-@@ -493,6 +493,9 @@ void PeopleHandler::DisplayGaiaLogin(signin_metrics::AccessPoint access_point) {
+@@ -496,6 +496,9 @@ void PeopleHandler::DisplayGaiaLogin(signin_metrics::AccessPoint access_point) {
  
  void PeopleHandler::DisplayGaiaLoginInNewTabOrWindow(
      signin_metrics::AccessPoint access_point) {
@@ -447,13 +448,13 @@ index 954fdc451e..fac38a8edc 100644
    auto* identity_manager = IdentityManagerFactory::GetForProfile(profile_);
  
    syncer::SyncService* service = GetSyncService();
-@@ -694,6 +697,9 @@ base::ListValue PeopleHandler::GetStoredAccountsList() {
+@@ -696,6 +699,9 @@ base::ListValue PeopleHandler::GetStoredAccountsList() {
  // TODO(crbug.com/457426419): Rename this method once syncing is removed.
  void PeopleHandler::HandleStartSyncingWithEmail(const base::ListValue& args) {
  #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 +  if (!profile_->GetPrefs()->GetBoolean(prefs::kSigninAllowed)) {
 +    return;
 +  }
-   CHECK(AccountConsistencyModeManager::IsDiceEnabledForProfile(profile_) ||
-             AccountConsistencyModeManager::IsMirrorEnabledForProfile(profile_),
-         base::NotFatalUntil::M162);
+   DCHECK(AccountConsistencyModeManager::IsDiceEnabledForProfile(profile_) ||
+          AccountConsistencyModeManager::IsMirrorEnabledForProfile(profile_));
+   const base::Value& email = args[0];

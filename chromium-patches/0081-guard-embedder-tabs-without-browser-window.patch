@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc b/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
-index c06b3e059f..a0e15a6ae4 100644
+index 4b5b2fda9c..57b02fa13f 100644
 --- a/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
 +++ b/chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.cc
 @@ -553,7 +553,10 @@ AutofillBubbleHandler* IbanBubbleControllerImpl::GetAutofillBubbleHandler() {
@@ -15,10 +15,10 @@ index c06b3e059f..a0e15a6ae4 100644
  }
  
 diff --git a/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc b/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
-index 668600f97c..b9c9c114d7 100644
+index 8f485344db..be2afbea76 100644
 --- a/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
 +++ b/chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.cc
-@@ -900,7 +900,10 @@ SaveCardBubbleControllerImpl::GetAutofillBubbleHandler() {
+@@ -883,7 +883,10 @@ SaveCardBubbleControllerImpl::GetAutofillBubbleHandler() {
      return nullptr;
    }
    BrowserWindowInterface* browser = tab->GetBrowserWindowInterface();
@@ -31,7 +31,7 @@ index 668600f97c..b9c9c114d7 100644
  }
  
 diff --git a/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc b/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
-index d14ef36151..6ded16b3d9 100644
+index 9e4d959c49..2d16d9b88f 100644
 --- a/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
 +++ b/chrome/browser/ui/views/payments/payment_handler_modal_dialog_manager_delegate.cc
 @@ -79,6 +79,10 @@ PaymentHandlerModalDialogManagerDelegate::GetWebContentsModalDialogHost(
@@ -46,7 +46,7 @@ index d14ef36151..6ded16b3d9 100644
    // Borrow the browser's WebContentModalDialogHost to display modal dialogs
    // triggered by the payment handler's web view (e.g. WebAuthn and Secure
 diff --git a/chrome/browser/ui/webid/identity_dialog_controller.cc b/chrome/browser/ui/webid/identity_dialog_controller.cc
-index 6226da09fe..e169c0c154 100644
+index baf052ccc0..830eab6867 100644
 --- a/chrome/browser/ui/webid/identity_dialog_controller.cc
 +++ b/chrome/browser/ui/webid/identity_dialog_controller.cc
 @@ -655,8 +655,10 @@ bool IdentityDialogController::TrySetAccountView() {
@@ -80,10 +80,10 @@ index 049825d73c..58906000a5 100644
                tab_interface->GetBrowserWindowInterface())) {
          views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
 diff --git a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
-index 7440cbf59a..2a76f37852 100644
+index 9ce622a6b8..1ba4b6589d 100644
 --- a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
 +++ b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
-@@ -318,6 +318,12 @@ void HistoryClustersHandler::OpenHistoryUrl(
+@@ -315,6 +315,12 @@ void HistoryClustersHandler::OpenHistoryUrl(
    content::OpenURLParams params =
        content::OpenURLParams::CreateBrowserInitiated(
            url, open_location, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
@@ -96,7 +96,7 @@ index 7440cbf59a..2a76f37852 100644
    GetBrowserWindowInterface(interface_)
        ->OpenURL(params,
                  /*navigation_handle_callback=*/{});
-@@ -482,6 +488,10 @@ void HistoryClustersHandler::OpenVisitUrlsInTabGroup(
+@@ -477,6 +483,10 @@ void HistoryClustersHandler::OpenVisitUrlsInTabGroup(
      visits.resize(kMaxVisitsToOpenInTabGroup);
    }
  
@@ -108,7 +108,7 @@ index 7440cbf59a..2a76f37852 100644
    std::vector<int> tab_indices;
    tab_indices.reserve(visits.size());
 diff --git a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
-index c30225a50c..f50f4b0b23 100644
+index f0414c9c3a..804a19283e 100644
 --- a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
 +++ b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
 @@ -80,7 +80,8 @@ const char* kCounterPrefs[] = {
