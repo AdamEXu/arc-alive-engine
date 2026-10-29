@@ -5,12 +5,21 @@
 ## Update
 
 ```sh
-scripts/update_chromium.sh --dry-run      # current tag, newest tag, plan; changes nothing
-scripts/update_chromium.sh                # newest tag on origin
-scripts/update_chromium.sh 159.0.8128.1   # a specific tag
+scripts/update_chromium.sh --dry-run          # current tag, target, plan; changes nothing
+scripts/update_chromium.sh                    # current Chrome stable for Mac, fast build
+scripts/update_chromium.sh --official         # the same, official build for the installed package
+scripts/update_chromium.sh 157.0.8103.26      # a specific tag
+scripts/update_chromium.sh --newest           # the newest tag on origin (canary or dev)
 ```
 
-The newest tag can be a canary or dev build. To track stable, pick the tag from the Chrome Releases blog and pass it explicitly.
+arc-alive tracks Chrome stable for Mac. The default target is the version from `https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Mac&num=1`; that version is also the Chromium tag. A tag on the command line overrides it.
+
+## Build configurations
+
+- Fast (default): `build/args.gn` into `out/Release`. Not official, no PGO or LTO, `symbol_level = 0`, incremental. Used for development and for the VM test cycles.
+- Official (`--official`): `build/args.official.gn` into `out/OfficialPGO`, ThinLTO with Chromium's mac-arm PGO profile. Used only for the final package that gets installed, after the fast build has passed the VM tests.
+
+Neither build directory is ever cleaned, so moving to a point release within the same milestone (for example 157.0.8103.26 to .27) rebuilds only what changed. Each step is recorded per configuration (`build_fast`, `check_official`, ...), so a fast and an official run of the same target do not skip each other's steps.
 
 Steps, each recorded in `out/update/state` and skipped when already done for the same target:
 
@@ -18,13 +27,20 @@ Steps, each recorded in `out/update/state` and skipped when already done for the
 2. `gclient sync --nohooks --no-history -D --revision src@refs/tags/<tag>`, then `gclient runhooks`
 3. set `CHROMIUM_TAG` in `scripts/env.sh`
 4. apply every patch, falling back to `git apply --3way`
-5. refresh the mac-arm PGO profile (`build/args.official.gn`)
-6. official build into `out/OfficialPGO` (`JOBS`, default 6) and `scripts/package.sh` into `out/dist/`
+5. with `--official`, refresh the mac-arm PGO profile (`build/args.official.gn`)
+6. fast build into `out/Release` or official build into `out/OfficialPGO` (`JOBS`, default 6), and `scripts/package.sh` into `DIST_DIR` (default `out/dist/`)
 7. `tests/check_framework.py` (expects the bundle version from `CHROMIUM_TAG`)
 8. VM tests with `--vm`
 9. `out/dist/RELEASE-NOTES.md`
 
 Logs go to `out/logs/update-<tag>-<time>.log`. `--status` prints the state file. The script holds `/tmp/arc-alive-build.lock` like `scripts/locked_cycle.sh`. If the target is already checked out, patched and packaged it says "already current"; `--force` reruns every step.
+
+To keep the tested package in `out/dist` until the new one passes the VM tests, package elsewhere and promote afterwards:
+
+```sh
+DIST_DIR=$PWD/out/candidate scripts/update_chromium.sh --vm
+rm -rf out/dist && ditto out/candidate out/dist
+```
 
 ## Resume after a patch conflict
 

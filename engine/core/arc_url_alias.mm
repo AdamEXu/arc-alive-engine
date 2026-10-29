@@ -1,5 +1,9 @@
 #include "arc/core/arc_url_alias.h"
 
+#include <algorithm>
+#include <string_view>
+
+#include "chrome/common/webui_url_constants.h"
 #include "content/public/common/url_constants.h"
 
 namespace content {
@@ -35,8 +39,25 @@ GURL ChromeURLToAlias(const GURL& url) {
 }
 
 bool IsUnavailableBuiltinPage(const GURL& url) {
+  static constexpr std::string_view kHosts[] = {
+      "newtab",
+      "new-tab-page",
+      chrome::kChromeUIBatchUploadHost,
+      chrome::kChromeUIChromeSigninHost,
+      chrome::kChromeUICrossDeviceSigninQrBubbleHost,
+      chrome::kChromeUIDiceWebSigninInterceptHost,
+      chrome::kChromeUIHistorySyncOptinHost,
+      chrome::kChromeUIIntroHost,
+      chrome::kChromeUIManagedUserProfileNoticeHost,
+      chrome::kChromeUIProfileCustomizationHost,
+      chrome::kChromeUIProfilePickerHost,
+      chrome::kChromeUISigninEmailConfirmationHost,
+      chrome::kChromeUISigninErrorHost,
+      chrome::kChromeUISignoutConfirmationHost,
+      chrome::kChromeUISyncConfirmationHost,
+  };
   return url.SchemeIs(content::kChromeUIScheme) &&
-         (url.GetHost() == "newtab" || url.GetHost() == "new-tab-page");
+         std::ranges::contains(kHosts, url.host());
 }
 
 bool UsesProductFavicon(const GURL& url) {

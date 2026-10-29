@@ -54,7 +54,7 @@ favicon_base::IconTypeSet IconTypesFromMask(NSInteger mask) {
         favicon_base::IconType::kTouchPrecomposedIcon,
         favicon_base::IconType::kWebManifestIcon}) {
     if (!mask || (mask & (1 << bit))) {
-      types.Put(type);
+      types.insert(type);
     }
     ++bit;
   }

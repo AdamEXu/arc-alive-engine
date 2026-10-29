@@ -1,10 +1,11 @@
 #!/bin/bash
-# Builds out/host/ArcAliveTestHost.app against out/dist/ArcCore.framework
+# Builds out/host/ArcAliveTestHost.app against $DIST_DIR/ArcCore.framework
+# (default out/dist)
 # (run scripts/package.sh first).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-dist="$root/out/dist"
+dist="${DIST_DIR:-$root/out/dist}"
 app="$root/out/host/ArcAliveTestHost.app"
 
 rm -rf "$app"

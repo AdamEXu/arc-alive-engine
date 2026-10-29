@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/tabs/public/tab_features.h
-index b31769f5a6..21ba5801a6 100644
+index a22dcb9e94..4d2311a3d1 100644
 --- a/chrome/browser/ui/tabs/public/tab_features.h
 +++ b/chrome/browser/ui/tabs/public/tab_features.h
-@@ -533,6 +533,10 @@ class TabFeatures {
+@@ -549,6 +549,10 @@ class TabFeatures {
    // Called exactly once to initialize features.
    void Init(TabInterface& tab, Profile* profile);
  
@@ -14,10 +14,21 @@ index b31769f5a6..21ba5801a6 100644
    GetUserDataFactoryForTesting();
  
 diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
-index 6939918285..ffb76d5ca7 100644
+index b8826e9cb6..b8ec87bd11 100644
 --- a/chrome/browser/ui/tabs/tab_features.cc
 +++ b/chrome/browser/ui/tabs/tab_features.cc
-@@ -2216,4 +2216,247 @@ TabFeatures::GetUserDataFactoryForTesting() {
+@@ -4,6 +4,10 @@
+ 
+ #include "chrome/browser/ui/tabs/public/tab_features.h"
+ 
++#include "chrome/browser/sessions/session_tab_helper_factory.h"
++#include "components/infobars/content/content_infobar_manager.h"
++#include "components/zoom/zoom_controller.h"
++
+ #include <memory>
+ #include <optional>
+ 
+@@ -2156,4 +2160,243 @@ TabFeatures::GetUserDataFactoryForTesting() {
    return GetUserDataFactory();
  }
  
@@ -75,9 +86,7 @@ index 6939918285..ffb76d5ca7 100644
 +  core_tab_helper_ =
 +      GetUserDataFactory().CreateInstance<CoreTabHelper>(tab, tab, contents);
 +  favicon::CreateContentFaviconDriverForWebContents(contents);
-+  file_system_access_permission_request_manager_ =
-+      GetUserDataFactory()
-+          .CreateInstance<FileSystemAccessPermissionRequestManager>(tab, tab);
++  FileSystemAccessPermissionRequestManager::CreateForWebContents(contents);
 +  file_system_access_tab_helper_ =
 +      std::make_unique<FileSystemAccessTabHelper>(contents);
 +  FindBarState::ConfigureWebContents(contents);
@@ -117,11 +126,10 @@ index 6939918285..ffb76d5ca7 100644
 +                tab, tab, contents, *page_content_annotations_service);
 +    if (auto* page_content_extraction_service = page_content_annotations::
 +            PageContentExtractionServiceFactory::GetForProfile(profile)) {
-+      annotated_page_content_request_ =
-+          GetUserDataFactory().CreateInstance<AnnotatedPageContentRequest>(
-+              tab, tab, contents, *page_content_extraction_service,
-+              base::BindRepeating(&page_content_annotations::FetchPageContext),
-+              base::BindRepeating(&GetPageContentAnnotationsTabId));
++      AnnotatedPageContentRequest::CreateForWebContents(
++          contents, *page_content_extraction_service,
++          base::BindRepeating(&page_content_annotations::FetchPageContext),
++          base::BindRepeating(&GetPageContentAnnotationsTabId));
 +    }
 +  }
 +  InitializePageLoadMetricsForWebContents(contents);
@@ -184,11 +192,10 @@ index 6939918285..ffb76d5ca7 100644
 +      GetUserDataFactory().CreateInstance<SearchEngineTabHelper>(tab, tab,
 +                                                                 contents);
 +  if (site_engagement::SiteEngagementService::IsEnabled()) {
-+    site_engagement_helper_ =
-+        std::make_unique<site_engagement::SiteEngagementService::Helper>(
-+            contents,
-+            prerender::NoStatePrefetchManagerFactory::GetForBrowserContext(
-+                profile));
++    site_engagement::SiteEngagementService::Helper::CreateForWebContents(
++        contents,
++        prerender::NoStatePrefetchManagerFactory::GetForBrowserContext(
++            profile));
 +  }
 +  if (!profile->IsOffTheRecord()) {
 +    supervised_user_navigation_observer_ =

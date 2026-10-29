@@ -11,6 +11,9 @@ namespace gfx {
 class Size;
 }  // namespace gfx
 
+class GURL;
+class Profile;
+
 namespace input {
 struct NativeWebKeyboardEvent;
 }  // namespace input
@@ -43,6 +46,13 @@ bool ExtensionPopupHandleKeyboardEvent(content::WebContents* contents,
 // id (runtime-observations.md 12.5). Call whenever a tab joins a browser.
 void SetExtensionWindowForTab(content::WebContents* contents,
                               ArcBrowser* browser);
+
+// Opens `url` as a new tab of the profile's frontmost app window (the
+// opener's window first), as chrome.tabs.create does. Null without a window.
+content::WebContents* OpenTabInAppWindow(Profile* profile,
+                                         const GURL& url,
+                                         bool active,
+                                         content::WebContents* opener);
 
 void BrowserTriggerExtensionOmniboxInput(ArcBrowser* browser,
                                          id extensionId,

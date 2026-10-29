@@ -1,7 +1,7 @@
 #!/bin/bash
-# Moves the Chromium checkout to a new tag, reapplies chromium-patches/,
-# builds and packages the official configuration, checks the framework and
-# writes out/dist/RELEASE-NOTES.md. Resumable: progress is kept in
+# Moves the Chromium checkout to a new tag (default: the current Chrome stable
+# for Mac), reapplies chromium-patches/, builds and packages the fast or the
+# official configuration, checks the framework and writes RELEASE-NOTES.md. Resumable: progress is kept in
 # out/update/state and finished steps are skipped on the next run.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -10,15 +10,21 @@ usage() {
   cat <<'EOF'
 Usage: scripts/update_chromium.sh [options] [tag]
 
-Updates Chromium to <tag> (default: the newest tag on origin), reapplies
-chromium-patches/, refreshes the PGO profile, builds and packages the official
-build (out/OfficialPGO -> out/dist), runs tests/check_framework.py and writes
-out/dist/RELEASE-NOTES.md. Rerun the same command to resume after a failure or
-a patch conflict.
+Updates Chromium to <tag> (default: the current Chrome stable for Mac from
+chromiumdash), reapplies chromium-patches/, builds and packages the fast
+configuration (build/args.gn, out/Release) or with --official the release
+configuration (build/args.official.gn with the PGO profile, out/OfficialPGO),
+runs tests/check_framework.py and writes RELEASE-NOTES.md next to the package.
+Build directories are never cleaned, so a point release within a milestone is
+an incremental build. Rerun the same command to resume after a failure or a
+patch conflict.
 
 Options:
   --dry-run   show the current and target versions and the plan, change nothing
   --status    print the update state file
+  --official  build the official configuration (for the package that gets
+              installed); the default is the fast development configuration
+  --newest    target the newest tag on origin instead of Mac stable
   --vm        also run the VM test cycle (alive-lab) if the VM answers
   --force     run every step even if already done or already current
   --restart   discard the state of an unfinished update to another tag
@@ -26,13 +32,14 @@ Options:
   -h, --help  show this help
 
 Environment: JOBS (build parallelism, default 6), SYNC_JOBS (gclient sync
-parallelism, default 4), ARC_TEST_VM (default alive-lab).
+parallelism, default 4), ARC_TEST_VM (default alive-lab), DIST_DIR (absolute
+package directory, default out/dist).
 Exit codes: 0 done, 1 error, 3 patch conflict, 4 framework check or VM tests failed.
 Only Apple Silicon (arm64) builds are produced.
 EOF
 }
 
-mode=update force=0 restart=0 vm=0 target_arg=""
+mode=update force=0 restart=0 vm=0 target_arg="" config=fast newest=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
@@ -42,6 +49,8 @@ while [[ $# -gt 0 ]]; do
     --force) force=1 ;;
     --restart) restart=1 ;;
     --vm) vm=1 ;;
+    --official) config=official ;;
+    --newest) newest=1 ;;
     -*) echo "unknown option: $1" >&2; usage >&2; exit 1 ;;
     *) target_arg="$1" ;;
   esac
@@ -54,9 +63,16 @@ root="$ARC_ALIVE_ROOT"
 state_dir="$root/out/update"
 state="$state_dir/state"
 env_file="$root/scripts/env.sh"
-official_out=out/OfficialPGO
-dist_fw="$root/out/dist/ArcCore.framework"
-notes="$root/out/dist/RELEASE-NOTES.md"
+if [[ "$config" == official ]]; then
+  build_out=out/OfficialPGO
+  build_args="$root/build/args.official.gn"
+else
+  build_out=out/Release
+  build_args="$root/build/args.gn"
+fi
+export DIST_DIR
+dist_fw="$DIST_DIR/ArcCore.framework"
+notes="$DIST_DIR/RELEASE-NOTES.md"
 vm_host="${ARC_TEST_VM:-alive-lab}"
 lock=/tmp/arc-alive-build.lock
 logfile=/dev/null
@@ -107,8 +123,9 @@ tree_version() {
 }
 src_head() { git -C "$CHROMIUM_SRC" rev-parse HEAD; }
 package_version() {
-  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
-    "$dist_fw/Versions/A/Resources/Info.plist" 2>/dev/null || echo none
+  local plist="$dist_fw/Versions/A/Resources/Info.plist"
+  [[ -f "$plist" ]] || { echo none; return; }
+  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || echo none
 }
 # Asks per major version from the current one upward: a prefix lets the server
 # send a few hundred refs instead of every tag.
@@ -123,6 +140,12 @@ newest_tag() {
     major=$((major + 1))
   done
   echo "$newest"
+}
+# The Chrome stable release for Mac; its version is also the Chromium tag.
+stable_url='https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Mac&num=1'
+stable_version() {
+  curl -fsS --max-time 30 "$stable_url" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["version"])'
 }
 tag_sha() {
   local refs
@@ -366,7 +389,7 @@ if [[ "$mode" == rollback ]]; then
   state_set complete "rolled back $(date '+%Y-%m-%d %H:%M')"
   state_set steps ""
   say "rolled back to Chromium $from_tag. Rebuild needed:"
-  say "  ARC_ARGS=$root/build/args.official.gn OUT_DIR=$official_out scripts/build.sh && OUT_DIR=$official_out scripts/package.sh"
+  say "  ARC_ARGS=$build_args OUT_DIR=$build_out scripts/build.sh && OUT_DIR=$build_out scripts/package.sh"
   exit 0
 fi
 
@@ -379,9 +402,12 @@ if [[ -n "$target_arg" ]]; then
 elif [[ $restart -eq 0 && -n "$(state_get steps)" && -z "$(state_get complete)" && -n "$(state_get target)" ]]; then
   target="$(state_get target)"
   say "resuming the unfinished update to $target (pass a tag or --restart to change it)"
-else
+elif [[ $newest -eq 1 ]]; then
   target="$(newest_tag "$cur_version")"
   [[ -n "$target" ]] || die "could not list tags from origin"
+else
+  target="$(stable_version)" || die "could not read the Mac stable version from $stable_url"
+  say "Chrome stable for Mac: $target"
 fi
 target_sha="$(tag_sha "$target")"
 [[ -n "$target_sha" ]] || die "tag $target not found on origin"
@@ -395,17 +421,17 @@ if [[ "$mode" == dry-run ]]; then
     echo "plan:    already on $target; would rebuild only if patches are missing or out/dist is not $target"
   else
     echo "plan:    revert patches, gclient sync to $target, runhooks, set CHROMIUM_TAG, apply patches (--3way fallback),"
-    echo "         refresh PGO profile, official build (JOBS=$JOBS), package, check_framework,$([[ $vm -eq 1 ]] && echo ' VM tests,') release notes"
+    echo "         $([[ $config == official ]] && echo 'refresh PGO profile, ')$config build (JOBS=$JOBS, $build_out), package, check_framework,$([[ $vm -eq 1 ]] && echo ' VM tests,') release notes"
     echo "         (whether the patches apply to $target cannot be known without syncing)"
   fi
   exit 0
 fi
 
 vm_pending=0
-if [[ $vm -eq 1 ]] && { [[ "$(state_get target)" != "$target" ]] || ! step_done vm; }; then vm_pending=1; fi
+if [[ $vm -eq 1 ]] && { [[ "$(state_get target)" != "$target" ]] || ! step_done "vm_$config"; }; then vm_pending=1; fi
 if [[ $force -eq 0 && $vm_pending -eq 0 && "$target" == "$cur_version" && "$target" == "$cur_tag" &&
-      "$(package_version)" == "$target" ]] && tree_patched; then
-  say "already current: Chromium $target, patches applied, out/dist packaged ($(state_get complete))"
+      "$(package_version)" == "$target" ]] && step_done "check_$config" && tree_patched; then
+  say "already current: Chromium $target ($config), patches applied, $DIST_DIR packaged ($(state_get complete))"
   exit 0
 fi
 
@@ -421,8 +447,8 @@ if [[ -f "$state" ]]; then
     state_set complete ""
   elif [[ -n "$(state_get complete)" ]]; then
     state_set complete ""
-    tree_patched || unmark patches build package check
-    [[ "$(package_version)" == "$target" ]] || unmark build package check
+    tree_patched || unmark patches build_fast build_official package_fast package_official check_fast check_official
+    [[ "$(package_version)" == "$target" ]] || unmark package_fast package_official check_fast check_official
   fi
 fi
 if [[ ! -f "$state" ]]; then
@@ -460,24 +486,25 @@ if ! step_done patches; then
   apply_patches "$target"
   mark_done patches
 fi
-if ! step_done pgo; then
+if [[ "$config" == official ]] && ! step_done pgo; then
   refresh_pgo
   mark_done pgo
 fi
-if ! step_done build; then
-  say "official build (JOBS=$JOBS), log: $logfile"
-  ARC_ARGS="$root/build/args.official.gn" OUT_DIR="$official_out" JOBS="$JOBS" \
+if ! step_done "build_$config"; then
+  say "$config build (JOBS=$JOBS, $build_out), log: $logfile"
+  ARC_ARGS="$build_args" OUT_DIR="$build_out" JOBS="$JOBS" \
     "$root/scripts/build.sh" >> "$logfile" 2>&1 || {
       grep -E 'error:|FAILED|ld:' "$logfile" | head -30 >&2 || true
       die "build failed, see $logfile; fix and rerun to resume"
     }
-  mark_done build
+  mark_done "build_$config"
+  unmark package_fast package_official check_fast check_official "vm_$config"
 fi
-if ! step_done package; then
-  OUT_DIR="$official_out" "$root/scripts/package.sh" >> "$logfile" 2>&1 || die "package failed, see $logfile"
-  mark_done package
+if ! step_done "package_$config"; then
+  OUT_DIR="$build_out" "$root/scripts/package.sh" >> "$logfile" 2>&1 || die "package failed, see $logfile"
+  mark_done "package_$config"
 fi
-if ! step_done check; then
+if ! step_done "check_$config"; then
   check_status=0
   python3 -B "$root/tests/check_framework.py" "$dist_fw" > "$state_dir/check.txt" 2>&1 || check_status=$?
   cat "$state_dir/check.txt" >> "$logfile"
@@ -486,14 +513,14 @@ if ! step_done check; then
     say "framework check failed ($(tail -n 1 "$state_dir/check.txt")); fix and rerun to resume"
     exit 4
   fi
-  mark_done check
+  mark_done "check_$config"
 fi
 tests_failed=0
-if [[ $vm -eq 1 ]] && ! step_done vm; then
+if [[ $vm -eq 1 ]] && ! step_done "vm_$config"; then
   if vm_answers; then
     if run_vm_tests; then
       state_set tests "passed"
-      mark_done vm
+      mark_done "vm_$config"
     else
       state_set tests "failed"
       tests_failed=1
@@ -503,7 +530,7 @@ if [[ $vm -eq 1 ]] && ! step_done vm; then
     state_set tests "VM tests skipped (VM not running)"
     say "VM tests skipped (VM $vm_host not running)"
   fi
-elif [[ $vm -eq 0 ]] && ! step_done vm; then
+elif [[ $vm -eq 0 ]] && ! step_done "vm_$config"; then
   : > "$state_dir/tests.txt"
   state_set tests "VM tests not run (run with --vm)"
 fi

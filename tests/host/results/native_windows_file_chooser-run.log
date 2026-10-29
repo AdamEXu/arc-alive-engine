@@ -1,0 +1,428 @@
+[host 1008.083] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 1008.095] initialize: -> 0
+[host 1008.103] isEncryptionAvailable -> 1
+[host 1008.103] run: enter, version 157.0.8103.26
+[3433:30661:1029/111619.538339:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 1008.173] getNonDefaultFlags: completion with 0 flags
+[host 1008.178] <- didInitializeBrowserProcess
+[host 1008.178] availableBrowserContextAttributes: 1 entries
+[host 1008.178] getBrowserContext:Default -> <ArcBrowserContext: 0x11c0a016c00> (Default, "Your Larkspur")
+[host 1008.213] createWebContents: -> <ArcWebContents: 0x11c0a116180> session 1050585253
+[host 1008.213] KVO title = <null>
+[host 1008.213] KVO url = <null>
+[host 1008.213] KVO isLoading = 0
+[host 1008.213] KVO loadProgress = 0
+[host 1008.213] KVO canGoBack = 0
+[host 1008.213] KVO navigationID = 0
+[host 1008.213] KVO visibility = 0
+[host 1008.213] KVO isReadyToDisplay = 0
+[host 1008.214] KVO visibility = 2
+[host 1008.214] KVO visibility = 0
+[host 1008.216] KVO visibility = 2
+[host 1008.225] KVO isLoading = 1
+[host 1008.225] KVO loadProgress = 0.1
+[host 1008.225] KVO loadProgress = 0.1
+[host 1008.227] load https://example.com -> https://example.com/
+[host 1008.227] <- didReceiveGPUInfoUpdate: 0
+[host 1008.227] <- didStartProvisionalNavigation: https://example.com/
+[host 1008.237] <- didConnectToNetworkProcess
+[host 1008.272] availableBrowserContextAttributes: 1 entries
+[host 1008.272] getBrowserContext:Default -> <ArcBrowserContext: 0x11c0a016c00> (Default, "Your Larkspur")
+[host 1008.277] KVO url = https://example.com/
+[host 1008.278] KVO title = example.com
+[host 1008.279] KVO canGoBack = 0
+[host 1008.279] KVO navigationID = 1
+[host 1008.279] <- didCommitNavigation: https://example.com/ (200)
+[host 1008.282] KVO title = Example Domain
+[host 1008.283] KVO canGoBack = 0
+[host 1008.294] KVO loadProgress = 1
+[host 1008.294] KVO loadProgress = 1
+[host 1008.294] KVO loadProgress = 1
+[host 1008.294] KVO isLoading = 0
+[host 1008.294] <- didFinishNavigation: https://example.com/
+[host 1008.328] KVO isReadyToDisplay = 1
+[host 1009.332] scenario native_windows: start
+[host 1009.344] host app name Larkspur
+[host 1009.344] CHECK ok   the test host is not named Arc (Larkspur)
+[host 1009.357] KVO isLoading = 1
+[host 1009.357] KVO loadProgress = 0.1
+[host 1009.357] KVO loadProgress = 0.1
+[host 1009.358] <- didStartProvisionalNavigation: arc://settings/people
+[host 1009.365] KVO url = arc://settings/people
+[host 1009.365] KVO title = chrome://settings/people
+[host 1009.367] KVO canGoBack = 1
+[host 1009.367] KVO navigationID = 2
+[host 1009.367] <- didCommitNavigation: arc://settings/people (200)
+[host 1009.368] KVO canGoBack = 1
+[host 1009.369] KVO title = Settings
+[host 1009.371] KVO canGoBack = 1
+[host 1009.407] KVO title = Settings - You and Google
+[host 1009.409] KVO canGoBack = 1
+[host 1009.439] KVO loadProgress = 1
+[host 1009.439] KVO loadProgress = 1
+[host 1009.439] KVO loadProgress = 1
+[host 1009.439] KVO isLoading = 0
+[host 1009.439] <- didFinishNavigation: arc://settings/people
+[host 1009.467] CHECK ok   chrome://settings/people loads (title Settings - You and Google)
+[host 1009.488] KVO isReadyToDisplay = 1
+[host 1011.058] people page: {"promo":false,"profile":true,"name":"Your Larkspur","setup":false,"google":false,"importRow":false,"manage":false}
+[host 1011.058] CHECK ok   You and Google has no sign-in card
+[host 1011.058] CHECK ok   You and Google shows the profile row
+[host 1011.058] CHECK ok   You and Google shows only the profile row ({"promo":false,"profile":true,"name":"Your Larkspur","setup":false,"google":false,"importRow":false,"manage":false})
+[host 1011.058] CHECK ok   the profile row does not name Chromium (Your Larkspur)
+[host 1011.065] Settings strings: {"length":76666,"textBad":[],"hasHost":true}
+[host 1011.065] CHECK ok   Settings names no Chromium product ({"length":76666,"textBad":[],"hasHost":true})
+[host 1011.065] sign-in messages: sent
+[3433:30661:1029/111622.763043:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 3197.51 ms after didInitializeBrowserProcess
+[3433:30687:1029/111622.791885:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 1014.747] CHECK ok   Settings' sign-in message shows no window ((
+))
+[host 1014.747] CHECK ok   Settings' sign-in message leaves no Chromium browser ({
+    browsers = 0;
+    refused = 0;
+    sessionService = 0;
+})
+[host 1014.748] CHECK ok   the settings tab stays on Settings (chrome://settings/people)
+[host 1014.761] KVO isLoading = 1
+[host 1014.761] KVO loadProgress = 0.1
+[host 1014.761] KVO loadProgress = 0.1
+[host 1014.762] <- didStartProvisionalNavigation: arc://settings/help
+[host 1014.768] KVO canGoBack = 1
+[host 1014.772] KVO url = arc://settings/help
+[host 1014.772] KVO title = chrome://settings/help
+[host 1014.774] KVO canGoBack = 1
+[host 1014.774] KVO navigationID = 3
+[host 1014.774] <- didCommitNavigation: arc://settings/help (200)
+[host 1014.775] KVO title = Settings
+[host 1014.777] KVO canGoBack = 1
+[host 1014.804] KVO title = Settings - About Larkspur
+[host 1014.806] KVO canGoBack = 1
+[host 1014.827] KVO loadProgress = 1
+[host 1014.827] KVO loadProgress = 1
+[host 1014.827] KVO loadProgress = 1
+[host 1014.827] KVO isLoading = 0
+[host 1014.827] <- didFinishNavigation: arc://settings/help
+[host 1014.843] KVO isReadyToDisplay = 1
+[host 1014.869] CHECK ok   chrome://settings/help loads (title Settings - About Larkspur)
+[host 1016.452] about page: {"title":"Larkspur","logo":"chrome://theme/current-channel-logo@2x","toolbarLogo":"chrome://theme/current-channel-logo@2x","darkSources":0,"heading":"Settings - About Larkspur"}
+[host 1016.452] CHECK ok   About names the host app (Larkspur)
+[host 1016.452] CHECK ok   About and the toolbar draw the product logo only from chrome://theme ({"title":"Larkspur","logo":"chrome://theme/current-channel-logo@2x","toolbarLogo":"chrome://theme/current-channel-logo@2x","darkSources":0,"heading":"Settings - About Larkspur"})
+[host 1016.454] About strings: {"length":10892,"textBad":[],"hasHost":true}
+[host 1016.454] CHECK ok   About names no Chromium product ({"length":10892,"textBad":[],"hasHost":true})
+[host 1016.454] CHECK ok   About names the host app Larkspur
+[host 1016.457] KVO isLoading = 1
+[host 1016.457] KVO loadProgress = 0.1
+[host 1016.457] KVO loadProgress = 0.1
+[host 1016.458] <- didStartProvisionalNavigation: arc://theme/current-channel-logo@2x
+[host 1016.463] KVO url = arc://theme/current-channel-logo@2x
+[host 1016.463] KVO title = chrome://theme/current-channel-logo@2x
+[host 1016.466] KVO canGoBack = 1
+[host 1016.466] KVO navigationID = 4
+[host 1016.466] <- didCommitNavigation: arc://theme/current-channel-logo@2x (200)
+[host 1016.467] KVO title = current-channel-logo@2x (64×64)
+[host 1016.468] KVO canGoBack = 1
+[host 1016.468] KVO loadProgress = 1
+[host 1016.468] KVO loadProgress = 1
+[host 1016.468] KVO loadProgress = 1
+[host 1016.469] KVO isLoading = 0
+[host 1016.469] <- didFinishNavigation: arc://theme/current-channel-logo@2x
+[host 1016.469] KVO canGoBack = 1
+[host 1016.493] KVO isReadyToDisplay = 1
+[host 1016.567] CHECK ok   chrome://theme/current-channel-logo@2x loads (title current-channel-logo@2x (64×64))
+[host 1018.154] logo pixels: 64,64,30,160,220
+[host 1018.154] CHECK ok   current-channel-logo@2x is 64 px (64,64,30,160,220)
+[host 1018.154] CHECK ok   the product logo is the host app's icon (64,64,30,160,220)
+[host 1018.158] KVO isLoading = 1
+[host 1018.158] KVO loadProgress = 0.1
+[host 1018.158] KVO loadProgress = 0.1
+[host 1018.158] <- didStartProvisionalNavigation: arc://version/
+[host 1018.167] KVO url = arc://version/
+[host 1018.167] KVO title = chrome://version
+[host 1018.168] KVO canGoBack = 1
+[host 1018.171] KVO navigationID = 5
+[host 1018.171] <- didCommitNavigation: arc://version/ (200)
+[host 1018.173] KVO title = About Version
+[host 1018.174] KVO canGoBack = 1
+[host 1018.175] KVO canGoBack = 1
+[host 1018.185] KVO loadProgress = 1
+[host 1018.186] KVO loadProgress = 1
+[host 1018.186] KVO loadProgress = 1
+[host 1018.186] KVO isLoading = 0
+[host 1018.186] <- didFinishNavigation: arc://version/
+[host 1018.196] KVO isReadyToDisplay = 1
+[host 1018.268] CHECK ok   chrome://version loads (title About Version)
+[host 1019.785] CHECK ok   the version page names the host app Larkspur
+[host 1019.785] CHECK ok   the version page names the host app's maker and copyright
+[host 1019.785] CHECK ok   the version page names no other maker
+[host 1019.788] Version strings: {"length":2156,"textBad":[],"hasHost":true}
+[host 1019.788] CHECK ok   Version names no Chromium product ({"length":2156,"textBad":[],"hasHost":true})
+[host 1019.793] KVO isLoading = 1
+[host 1019.793] KVO loadProgress = 0.1
+[host 1019.793] KVO loadProgress = 0.1
+[host 1019.793] <- didStartProvisionalNavigation: arc://profile-picker/
+[host 1019.794] KVO url = arc://profile-picker/
+[host 1019.794] KVO title = chrome://profile-picker/
+[host 1019.797] <- didFailProvisionalNavigation: arc://profile-picker/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://profile-picker/}
+[host 1019.797] KVO loadProgress = 1
+[host 1019.797] KVO isLoading = 0
+[host 1019.904] KVO loadProgress = 1
+[host 1024.676] CHECK ok   chrome://profile-picker/ fails without a commit (failed (
+    "arc://profile-picker/"
+), committed (
+))
+[host 1024.676] CHECK ok   chrome://profile-picker/ shows no window ((
+))
+[host 1024.682] KVO isLoading = 1
+[host 1024.682] KVO loadProgress = 0.1
+[host 1024.683] <- didStartProvisionalNavigation: arc://intro/
+[host 1024.684] KVO url = arc://intro/
+[host 1024.684] KVO title = chrome://intro/
+[host 1024.687] <- didFailProvisionalNavigation: arc://intro/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://intro/}
+[host 1024.687] KVO loadProgress = 0.1
+[host 1024.687] KVO loadProgress = 1
+[host 1024.687] KVO isLoading = 0
+[host 1029.568] CHECK ok   chrome://intro/ fails without a commit (failed (
+    "arc://intro/"
+), committed (
+))
+[host 1029.568] CHECK ok   chrome://intro/ shows no window ((
+))
+[host 1029.574] KVO isLoading = 1
+[host 1029.574] KVO loadProgress = 0.1
+[host 1029.575] <- didStartProvisionalNavigation: arc://signin-dice-web-intercept.top-chrome/
+[host 1029.576] KVO url = arc://signin-dice-web-intercept.top-chrome/
+[host 1029.576] KVO title = chrome://signin-dice-web-intercept.top-chrome/
+[host 1029.579] <- didFailProvisionalNavigation: arc://signin-dice-web-intercept.top-chrome/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://signin-dice-web-intercept.top-chrome/}
+[host 1029.579] KVO loadProgress = 0.1
+[host 1029.579] KVO loadProgress = 1
+[host 1029.579] KVO isLoading = 0
+[host 1034.450] CHECK ok   chrome://signin-dice-web-intercept.top-chrome/ fails without a commit (failed (
+    "arc://signin-dice-web-intercept.top-chrome/"
+), committed (
+))
+[host 1034.450] CHECK ok   chrome://signin-dice-web-intercept.top-chrome/ shows no window ((
+))
+[host 1034.457] KVO isLoading = 1
+[host 1034.457] KVO loadProgress = 0.1
+[host 1034.457] <- didStartProvisionalNavigation: arc://sync-confirmation/
+[host 1034.458] KVO url = arc://sync-confirmation/
+[host 1034.458] KVO title = chrome://sync-confirmation/
+[host 1034.461] <- didFailProvisionalNavigation: arc://sync-confirmation/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://sync-confirmation/}
+[host 1034.461] KVO loadProgress = 0.1
+[host 1034.461] KVO loadProgress = 1
+[host 1034.461] KVO isLoading = 0
+[host 1039.363] CHECK ok   chrome://sync-confirmation/ fails without a commit (failed (
+    "arc://sync-confirmation/"
+), committed (
+))
+[host 1039.363] CHECK ok   chrome://sync-confirmation/ shows no window ((
+))
+[host 1039.370] KVO isLoading = 1
+[host 1039.370] KVO loadProgress = 0.1
+[host 1039.370] <- didStartProvisionalNavigation: arc://history-sync-optin/
+[host 1039.372] KVO url = arc://history-sync-optin/
+[host 1039.372] KVO title = chrome://history-sync-optin/
+[host 1039.374] <- didFailProvisionalNavigation: arc://history-sync-optin/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://history-sync-optin/}
+[host 1039.374] KVO loadProgress = 0.1
+[host 1039.374] KVO loadProgress = 1
+[host 1039.374] KVO isLoading = 0
+[host 1044.360] CHECK ok   chrome://history-sync-optin/ fails without a commit (failed (
+    "arc://history-sync-optin/"
+), committed (
+))
+[host 1044.360] CHECK ok   chrome://history-sync-optin/ shows no window ((
+))
+[host 1044.367] KVO isLoading = 1
+[host 1044.367] KVO loadProgress = 0.1
+[host 1044.367] <- didStartProvisionalNavigation: arc://signin-error/
+[host 1044.369] KVO url = arc://signin-error/
+[host 1044.369] KVO title = chrome://signin-error/
+[host 1044.371] <- didFailProvisionalNavigation: arc://signin-error/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://signin-error/}
+[host 1044.371] KVO loadProgress = 0.1
+[host 1044.371] KVO loadProgress = 1
+[host 1044.371] KVO isLoading = 0
+[host 1049.357] CHECK ok   chrome://signin-error/ fails without a commit (failed (
+    "arc://signin-error/"
+), committed (
+))
+[host 1049.357] CHECK ok   chrome://signin-error/ shows no window ((
+))
+[3433:30661:1029/111700.777022:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 2)
+[host 1049.389] CHECK ok   probe app_window ran (ran)
+[host 1053.099] CHECK ok   app_window shows no window ((
+))
+[host 1053.099] CHECK ok   app_window leaves no Chromium browser ({
+    browsers = 0;
+    refused = 1;
+    sessionService = 0;
+})
+[3433:30661:1029/111704.529756:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1053.142] CHECK ok   probe live_tab_context ran (ran)
+[host 1056.863] CHECK ok   live_tab_context shows no window ((
+))
+[host 1056.864] CHECK ok   live_tab_context leaves no Chromium browser ({
+    browsers = 0;
+    refused = 2;
+    sessionService = 0;
+})
+[3433:30661:1029/111708.290152:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1056.917] CHECK ok   probe new_window ran (ran)
+[3433:30661:1029/111708.317414:ERROR:arc/core/arc_native_windows.mm:72] ArcCore: dropped chrome://newtab/ from a refused Chromium browser window
+[host 1060.647] CHECK ok   new_window shows no window ((
+))
+[host 1060.647] CHECK ok   new_window leaves no Chromium browser ({
+    browsers = 0;
+    refused = 3;
+    sessionService = 0;
+})
+[3433:30661:1029/111712.074745:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1060.699] CHECK ok   probe new_window_session_restore ran (ran)
+[3433:30661:1029/111712.094840:ERROR:arc/core/arc_native_windows.mm:72] ArcCore: dropped chrome://newtab/ from a refused Chromium browser window
+[host 1064.350] CHECK ok   new_window_session_restore shows no window ((
+))
+[host 1064.350] CHECK ok   new_window_session_restore leaves no Chromium browser ({
+    browsers = 0;
+    refused = 4;
+    sessionService = 0;
+})
+[host 1064.362] <- browser:didCreateNewWebContents:isActive: 1
+[host 1064.362] CHECK ok   probe open_url_new_popup ran (ran)
+[host 1068.005] CHECK ok   open_url_new_popup shows no window ((
+))
+[host 1068.005] CHECK ok   open_url_new_popup leaves no Chromium browser ({
+    browsers = 0;
+    refused = 4;
+    sessionService = 0;
+})
+[host 1068.005] CHECK ok   open_url_new_popup opens its page as an app tab (1 new)
+[host 1068.005] open_url_new_popup opened app tab https://example.com/?native-window-probe
+[host 1068.021] <- browser:didCreateNewWebContents:isActive: 1
+[host 1068.021] CHECK ok   probe open_url_new_window ran (ran)
+[host 1071.678] CHECK ok   open_url_new_window shows no window ((
+))
+[host 1071.678] CHECK ok   open_url_new_window leaves no Chromium browser ({
+    browsers = 0;
+    refused = 4;
+    sessionService = 0;
+})
+[host 1071.678] CHECK ok   open_url_new_window opens its page as an app tab (1 new)
+[host 1071.678] open_url_new_window opened app tab https://example.com/?native-window-probe
+[3433:30661:1029/111723.069827:ERROR:chrome/browser/ui/views/profiles/profile_picker_view.cc:169] ArcCore: refused Chromium's profile picker window
+[host 1071.682] CHECK ok   probe profile_picker ran (ran)
+[host 1075.472] CHECK ok   profile_picker shows no window ((
+))
+[host 1075.472] CHECK ok   profile_picker leaves no Chromium browser ({
+    browsers = 0;
+    refused = 4;
+    sessionService = 0;
+})
+[3433:30661:1029/111726.890042:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1075.511] CHECK ok   probe raw_browser ran (ran)
+[host 1075.530] <- browser:didCreateNewWebContents:isActive: 1
+[host 1079.121] CHECK ok   raw_browser shows no window ((
+))
+[host 1079.121] CHECK ok   raw_browser leaves no Chromium browser ({
+    browsers = 0;
+    refused = 5;
+    sessionService = 0;
+})
+[host 1079.121] CHECK ok   raw_browser opens its page as an app tab (1 new)
+[host 1079.121] raw_browser opened app tab https://example.com/?native-window-probe
+[host 1079.125] CHECK ok   probe session_restore ran (ran)
+[host 1082.787] CHECK ok   session_restore shows no window ((
+))
+[host 1082.787] CHECK ok   session_restore leaves no Chromium browser ({
+    browsers = 0;
+    refused = 5;
+    sessionService = 0;
+})
+[3433:30661:1029/111734.211129:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1082.839] CHECK ok   probe settings_link ran (ran)
+[host 1082.859] <- browser:didCreateNewWebContents:isActive: 1
+[host 1086.509] CHECK ok   settings_link shows no window ((
+))
+[host 1086.509] CHECK ok   settings_link leaves no Chromium browser ({
+    browsers = 0;
+    refused = 6;
+    sessionService = 0;
+})
+[host 1086.509] settings_link opened app tab arc://settings/people
+[3433:30661:1029/111737.902719:ERROR:chrome/browser/signin/signin_ui_delegate_impl_dice.cc:52] ArcCore: Chromium sign-in is not available
+[host 1086.515] CHECK ok   probe signin_promo ran (ran)
+[host 1090.192] CHECK ok   signin_promo shows no window ((
+))
+[host 1090.193] CHECK ok   signin_promo leaves no Chromium browser ({
+    browsers = 0;
+    refused = 6;
+    sessionService = 0;
+})
+[3433:30661:1029/111741.618398:ERROR:chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc:41] ArcCore: refused a Chromium browser window (type 0)
+[host 1090.240] CHECK ok   probe singleton_tab ran (ran)
+[host 1090.255] <- browser:didCreateNewWebContents:isActive: 1
+[host 1093.871] CHECK ok   singleton_tab shows no window ((
+))
+[host 1093.872] CHECK ok   singleton_tab leaves no Chromium browser ({
+    browsers = 0;
+    refused = 7;
+    sessionService = 0;
+})
+[host 1093.872] CHECK ok   singleton_tab opens its page as an app tab (1 new)
+[host 1093.872] singleton_tab opened app tab https://example.com/?native-window-probe
+[host 1093.877] CHECK ok   probe tab_restore_window ran (ran)
+[host 1097.614] CHECK ok   tab_restore_window shows no window ((
+))
+[host 1097.614] CHECK ok   tab_restore_window leaves no Chromium browser ({
+    browsers = 0;
+    refused = 7;
+    sessionService = 0;
+})
+[host 1097.614] native window state {
+    browsers = 0;
+    refused = 7;
+    sessionService = 0;
+}
+[host 1097.614] CHECK ok   the engine took over the probes' Chromium browsers ({
+    browsers = 0;
+    refused = 7;
+    sessionService = 0;
+})
+[host 1097.614] CHECK ok   Chromium's session service is not running
+[host 1097.705] CHECK ok   Chromium wrote no Session_/Apps_ files during the run ((
+))
+[host 1097.707] scenario native_windows: done
+[host 1097.707] scenario file_chooser: start
+[host 1097.708] KVO isLoading = 1
+[host 1097.708] KVO loadProgress = 0.1
+[host 1097.721] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
+[host 1097.727] KVO url = data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0; ... cript%3E
+[host 1097.727] KVO title = data:text/html,<title>Upload</title><input id=f type=file multiple style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'><script>window.events=%5B%5D;f.addEventListener('cancel',()=>events.push('cancel'));f.addEventListener('change',()=>events.push('change'));</script>
+[host 1097.728] KVO canGoBack = 1
+[host 1097.728] KVO navigationID = 6
+[host 1097.728] <- didCommitNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E (200)
+[host 1097.730] KVO loadProgress = 0.2001258850097656
+[host 1097.730] KVO title = Upload
+[host 1097.732] KVO canGoBack = 1
+[host 1097.732] KVO canGoBack = 1
+[host 1097.734] KVO loadProgress = 1
+[host 1097.734] KVO loadProgress = 1
+[host 1097.734] KVO loadProgress = 1
+[host 1097.734] KVO isLoading = 0
+[host 1097.734] <- didFinishNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
+[host 1097.744] KVO isReadyToDisplay = 1
+[host 1097.820] CHECK ok   upload page loads
+[host 1098.739] KVO canGoBack = 1
+[host 1099.446] CHECK ok   clicking the file input shows an open panel as a sheet of the tab's window (sheet <NSOpenPanel: 0x11c0ad56e00>)
+[host 1099.446] CHECK ok   no open panel appears on another window
+[host 1099.446] CHECK ok   the panel allows several files for <input multiple>
+[host 1099.835] CHECK ok   cancelling the panel reaches the page as a cancel event (cancel)
+[host 1099.835] CHECK ok   the panel is gone after cancelling
+[host 1099.835] scenario file_chooser: done
+[host 1099.927] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAAACAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,9837066004106187685,2630749214003502783,262144 --field-trial-handle=1718379636,r,16512785768632643475,5662584932774227970,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7964519021087866851,15918671955523356678,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 1099.927] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,13457714447199227699,9187391118168122837,524288 --field-trial-handle=1718379636,r,16512785768632643475,5662584932774227970,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7964519021087866851,15918671955523356678,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 1099.927] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,15058437380422175899,17122612158607083458,524288 --field-trial-handle=1718379636,r,16512785768632643475,5662584932774227970,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7964519021087866851,15918671955523356678,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=47
+[host 1099.927] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Volumes/Work/arc-alive/out/host/gen --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=32 --launch-time-ticks=1090249385 --shared-files --metrics-shmem-handle=1752395122,r,2264999360149463106,3093523213910847247,1572864 --field-trial-handle=1718379636,r,16512785768632643475,5662584932774227970,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7964519021087866851,15918671955523356678,4 --trace-process-track-uuid=3190709016297210662 --enable-logging=stderr --v=0 --seatbelt-client=122
+[host 1099.927] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --file-url-path-alias=/gen=/Volumes/Work/arc-alive/out/host/gen --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=33 --launch-time-ticks=1097707190 --shared-files --metrics-shmem-handle=1752395122,r,6499811273779810579,4102074491121005345,1572864 --field-trial-handle=1718379636,r,16512785768632643475,5662584932774227970,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7964519021087866851,15918671955523356678,4 --trace-process-track-uuid=3190709017234252511 --enable-logging=stderr --v=0 --seatbelt-client=123
+[host 1099.927] child: /bin/ps -axo ppid=,command=
+[host 1099.928] scenarios finished, 0 check(s) failed
+[host 1100.463] tryToTerminate: -> 2
+[host 1100.492] tryToTerminate: deferred decision 1

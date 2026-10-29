@@ -1,0 +1,96 @@
+diff --git a/chrome/browser/ui/webui/theme_source.cc b/chrome/browser/ui/webui/theme_source.cc
+index 886bfda878..4219d9e0fa 100644
+--- a/chrome/browser/ui/webui/theme_source.cc
++++ b/chrome/browser/ui/webui/theme_source.cc
+@@ -73,6 +73,19 @@
+ #include "ui/chromeos/styles/cros_tokens_color_mappings.h"
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++namespace arc {
++
++// ArcCore (//arc) shows the embedding app's icon as the product logo; the
++// provider returns PNG data for a 32 pt logo at `scale`, or null.
++using ProductLogoProvider = scoped_refptr<base::RefCountedMemory> (*)(float);
++ProductLogoProvider g_product_logo_provider = nullptr;
++
++void SetProductLogoProvider(ProductLogoProvider provider) {
++  g_product_logo_provider = provider;
++}
++
++}  // namespace arc
++
+ namespace {
+ 
+ GURL GetThemeUrl(const std::string& path) {
+@@ -147,6 +160,14 @@ void ThemeSource::StartDataRequest(
+   }
+ #endif
+ 
++  if (parsed_path == "current-channel-logo" && arc::g_product_logo_provider) {
++    if (scoped_refptr<base::RefCountedMemory> png =
++            arc::g_product_logo_provider(scale)) {
++      std::move(callback).Run(std::move(png));
++      return;
++    }
++  }
++
+   int resource_id = -1;
+   if (parsed_path == "current-channel-logo") {
+     resource_id = webui::CurrentChannelLogoResourceId();
+diff --git a/ui/base/resource/resource_bundle.cc b/ui/base/resource/resource_bundle.cc
+index 1c25647fde..2a22463c4b 100644
+--- a/ui/base/resource/resource_bundle.cc
++++ b/ui/base/resource/resource_bundle.cc
+@@ -616,10 +616,24 @@ const base::FilePath& ResourceBundle::GetOverriddenPakPath() const {
+   return overridden_pak_path_;
+ }
+ 
++namespace {
++std::u16string (*g_localized_string_rewriter)(const std::u16string&) =
++    nullptr;
++}  // namespace
++
++// ArcCore (//arc) shows the embedding app's name where Chromium's strings name
++// the product.
++void SetLocalizedStringRewriter(
++    std::u16string (*rewriter)(const std::u16string&)) {
++  g_localized_string_rewriter = rewriter;
++}
++
+ std::u16string ResourceBundle::MaybeMangleLocalizedString(
+     const std::u16string& str) const {
+-  if (!mangle_localized_strings_)
+-    return str;
++  if (!mangle_localized_strings_) {
++    return g_localized_string_rewriter ? g_localized_string_rewriter(str)
++                                       : str;
++  }
+ 
+   // IDS_MINIMUM_FONT_SIZE and friends are localization "strings" that are
+   // actually integral constants. These should not be mangled or they become
+diff --git a/ui/webui/resources/cr_elements/cr_drawer/cr_drawer.html.ts b/ui/webui/resources/cr_elements/cr_drawer/cr_drawer.html.ts
+index 735615a4ba..c46dc8acd7 100644
+--- a/ui/webui/resources/cr_elements/cr_drawer/cr_drawer.html.ts
++++ b/ui/webui/resources/cr_elements/cr_drawer/cr_drawer.html.ts
+@@ -14,8 +14,6 @@ export function getHtml(this: CrDrawerElement) {
+     <div class="drawer-header">
+       <slot name="header-icon">
+         <picture>
+-          <source media="(prefers-color-scheme: dark)"
+-              srcset="//resources/images/chrome_logo_dark.svg">
+           <img id="product-logo"
+               srcset="chrome://theme/current-channel-logo@1x 1x,
+                       chrome://theme/current-channel-logo@2x 2x"
+diff --git a/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar.html.ts b/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar.html.ts
+index b2004a0e69..32eb4adbdb 100644
+--- a/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar.html.ts
++++ b/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar.html.ts
+@@ -19,8 +19,6 @@ export function getHtml(this: CrToolbarElement) {
+     ` : ''}
+     <slot name="product-logo">
+       <picture>
+-        <source media="(prefers-color-scheme: dark)"
+-            srcset="//resources/images/chrome_logo_dark.svg">
+         <img id="product-logo"
+             srcset="chrome://theme/current-channel-logo@1x 1x,
+                     chrome://theme/current-channel-logo@2x 2x"

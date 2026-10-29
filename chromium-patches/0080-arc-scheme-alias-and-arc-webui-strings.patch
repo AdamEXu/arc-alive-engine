@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/profiles/profile_io_data.cc b/chrome/browser/profiles/profile_io_data.cc
-index 803c106e13..146cb68aef 100644
+index 080e9b0e43..234778385e 100644
 --- a/chrome/browser/profiles/profile_io_data.cc
 +++ b/chrome/browser/profiles/profile_io_data.cc
 @@ -45,6 +45,7 @@ bool ProfileIOData::IsHandledProtocol(std::string_view scheme) {
@@ -30,7 +30,7 @@ index 95b473c495..d323508424 100644
        prefs->IsManagedPreference(history_clusters::prefs::kVisible);
    // History clusters are always visible unless the visibility prefs is
 diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
-index a13fbd2e2a..688b214c09 100644
+index 7c21a8d33d..c92da7b3cf 100644
 --- a/chrome/browser/ui/webui/history/history_ui.cc
 +++ b/chrome/browser/ui/webui/history/history_ui.cc
 @@ -65,8 +65,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
@@ -45,21 +45,40 @@ index a13fbd2e2a..688b214c09 100644
  
    HistoryUtil::PopulateCommonSourceForHistory(source, profile);
 diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
-index 7a9234630b..c4b1b34ec9 100644
+index 7a9234630b..41bf903f7e 100644
 --- a/chrome/browser/ui/webui/version/version_ui.cc
 +++ b/chrome/browser/ui/webui/version/version_ui.cc
-@@ -261,6 +261,14 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
+@@ -237,6 +237,18 @@ scoped_refptr<base::RefCountedMemory> VersionUI::GetFaviconResourceBytes(
+       IDR_PRODUCT_FAVICON, scale_factor);
+ }
+ 
++namespace arc {
++
++using HostVendorProvider = bool (*)(std::u16string* company,
++                                    std::u16string* copyright);
++HostVendorProvider g_host_vendor_provider = nullptr;
++
++void SetHostVendorProvider(HostVendorProvider provider) {
++  g_host_vendor_provider = provider;
++}
++
++}  // namespace arc
++
+ // static
+ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
+   html_source->AddLocalizedString(version_ui::kOfficial,
+@@ -261,6 +273,14 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
        base::i18n::MessageFormatter::FormatWithNumberedArgs(
            l10n_util::GetStringUTF16(IDS_ABOUT_VERSION_COPYRIGHT),
            base::Time::Now()));
-+  // arc-alive: ArcCore's version page names the app and its maker.
-+  html_source->AddString(version_ui::kApplicationLabel, "Arc");
-+  html_source->AddString(version_ui::kCompany, "The Browser Company");
-+  html_source->AddString(
-+      version_ui::kCopyright,
-+      base::i18n::MessageFormatter::FormatWithNumberedArgs(
-+          u"Copyright {0,date,y} The Browser Company. All rights reserved.",
-+          base::Time::Now()));
++  // arc-alive: ArcCore's version page names the embedding app's maker.
++  std::u16string host_company;
++  std::u16string host_copyright;
++  if (arc::g_host_vendor_provider &&
++      arc::g_host_vendor_provider(&host_company, &host_copyright)) {
++    html_source->AddString(version_ui::kCompany, host_company);
++    html_source->AddString(version_ui::kCopyright, host_copyright);
++  }
    html_source->AddString(version_ui::kCL, version_info::GetLastChange());
    html_source->AddString(version_ui::kUserAgent,
                           embedder_support::GetUserAgent());

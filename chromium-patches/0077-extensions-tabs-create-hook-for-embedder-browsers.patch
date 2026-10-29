@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index a63c3270bf..f081aeebca 100644
+index e9ffa4e9b6..a8c780fa11 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
-@@ -100,6 +100,27 @@
+@@ -98,6 +98,27 @@
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
  
@@ -30,7 +30,7 @@ index a63c3270bf..f081aeebca 100644
  namespace extensions {
  
  namespace tabs = api::tabs;
-@@ -906,6 +927,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+@@ -902,6 +923,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
      }
    }
  
@@ -67,7 +67,7 @@ index a63c3270bf..f081aeebca 100644
    // TODO(https://crbug.com/468223125): This is a wild set of tangle
    // conditions, most of which are inconsistent.
 diff --git a/chrome/browser/extensions/api/tabs/windows_api.cc b/chrome/browser/extensions/api/tabs/windows_api.cc
-index d836a36900..1fea9c650e 100644
+index 1163682436..fbcc61cfb6 100644
 --- a/chrome/browser/extensions/api/tabs/windows_api.cc
 +++ b/chrome/browser/extensions/api/tabs/windows_api.cc
 @@ -462,16 +462,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
