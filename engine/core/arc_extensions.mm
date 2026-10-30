@@ -336,7 +336,31 @@ class ExtensionsBridge : public extensions::ExtensionRegistryObserver,
     return arc::IsShuttingDown() ? nil : owner_;
   }
 
-  void OnSystemReady() { [Owner() arc_extensionSystemReady]; }
+  void OnSystemReady() {
+    KeepDeveloperModeForUnpackedExtensions();
+    [Owner() arc_extensionSystemReady];
+  }
+
+  // Developer mode is on where an unpacked extension is installed (see
+  // installExtensionFromUnpackedPath:). Chromium 158 keeps that pref in
+  // Secure Preferences and older versions in Preferences, so a profile that a
+  // newer engine has opened can come back with it off and its unpacked
+  // extensions disabled.
+  void KeepDeveloperModeForUnpackedExtensions() {
+    Profile* original = profile_->GetOriginalProfile();
+    if (original->GetPrefs()->GetBoolean(prefs::kExtensionsUIDeveloperMode)) {
+      return;
+    }
+    for (const auto& extension :
+         extensions::ExtensionRegistry::Get(original)
+             ->GenerateInstalledExtensionsSet()) {
+      if (extension->location() ==
+          extensions::mojom::ManifestLocation::kUnpacked) {
+        extensions::util::SetDeveloperModeForProfile(original, true);
+        return;
+      }
+    }
+  }
 
   raw_ptr<Profile> profile_;
   __weak ArcBrowserContextExtensions* owner_;
