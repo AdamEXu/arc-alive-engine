@@ -1,8 +1,8 @@
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index f1d133b6cd..d358ae6c40 100644
+index 4117190380..57e95e554c 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -490,9 +490,13 @@ if (is_win) {
+@@ -496,9 +496,13 @@ if (is_win) {
      outputs = [ "$root_out_dir/MINIBRANCH" ]
    }
  } else if (is_mac) {
@@ -19,7 +19,7 @@ index f1d133b6cd..d358ae6c40 100644
  
    verify_dynamic_libraries = !is_component_build && !is_asan && !is_ubsan_any
    if (host_os == "mac") {
-@@ -789,8 +793,8 @@ if (is_win) {
+@@ -809,8 +813,8 @@ if (is_win) {
        }
  
        extra_substitutions = [
@@ -30,7 +30,7 @@ index f1d133b6cd..d358ae6c40 100644
          "CHROMIUM_HELPER_SUFFIX=${invoker.helper_name_suffix}",
          "CHROMIUM_HELPER_BUNDLE_ID_SUFFIX=${invoker.helper_bundle_id_suffix}",
        ]
-@@ -861,7 +865,7 @@ if (is_win) {
+@@ -881,7 +885,7 @@ if (is_win) {
            "-Wl,-rpath,@loader_path/../../../../../../../../../..",
          ]
        } else if (_is_aperitif_helper) {
@@ -39,7 +39,7 @@ index f1d133b6cd..d358ae6c40 100644
        }
  
        if (enable_stripping) {
-@@ -1324,6 +1328,7 @@ if (is_win) {
+@@ -1345,6 +1349,7 @@ if (is_win) {
  
      deps = [
        ":dependencies",
@@ -47,7 +47,7 @@ index f1d133b6cd..d358ae6c40 100644
        "//build:chromeos_buildflags",
        "//chrome/app:command_ids",
        "//chrome/browser:chrome_browser_application_mac",
-@@ -1379,8 +1384,8 @@ if (is_win) {
+@@ -1400,8 +1405,8 @@ if (is_win) {
  
      info_plist_target = ":chrome_framework_plist"
      extra_substitutions = [

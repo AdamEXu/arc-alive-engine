@@ -1,8 +1,8 @@
 diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
-index 2124095d3f..934acba091 100644
+index f8610e9525..b0e6c5d990 100644
 --- a/content/browser/renderer_host/render_frame_host_impl.cc
 +++ b/content/browser/renderer_host/render_frame_host_impl.cc
-@@ -11304,6 +11304,21 @@ void RenderFrameHostImpl::AllowPopupThroughCapabilityDelegation() {
+@@ -11730,6 +11730,21 @@ void RenderFrameHostImpl::AllowPopupThroughCapabilityDelegation() {
    popup_delegation_token_.Activate();
  }
  
@@ -24,7 +24,7 @@ index 2124095d3f..934acba091 100644
  void RenderFrameHostImpl::BeginNavigation(
      blink::mojom::CommonNavigationParamsPtr unvalidated_common_params,
      blink::mojom::BeginNavigationParamsPtr begin_params,
-@@ -11407,6 +11422,13 @@ void RenderFrameHostImpl::BeginNavigation(
+@@ -11857,6 +11872,13 @@ void RenderFrameHostImpl::BeginNavigation(
      return;
    }
  
