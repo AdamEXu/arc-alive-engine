@@ -186,6 +186,11 @@ take_lock() {
 
 revert_patches() {
   local p name dirty=() leftover discardable=" ${1:-} "
+  leftover="$(git -C "$CHROMIUM_SRC" status --porcelain --untracked-files=no --ignore-submodules=all)"
+  if [[ -z "$leftover" ]]; then
+    "$root/scripts/reset_chromium.sh" >> "$logfile" 2>&1 || die "scripts/reset_chromium.sh failed, see $logfile"
+    return 0
+  fi
   for p in $(patches); do
     name="$(basename "$p")"
     [[ "$(patch_state "$p")" == dirty && "$discardable" != *" $name "* ]] && dirty+=("$name")
