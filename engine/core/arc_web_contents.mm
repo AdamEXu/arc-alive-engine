@@ -679,7 +679,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     if (!owner) {
       return nullptr;
     }
-    if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
+    if (params.disposition == WindowOpenDisposition::kCurrentTab) {
       base::WeakPtr<content::NavigationHandle> handle =
           source->GetController().LoadURLWithParams(
               content::NavigationController::LoadURLParams(params));
@@ -2814,7 +2814,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (!opener) {
     return nullptr;
   }
-  if (disposition == WindowOpenDisposition::NEW_PICTURE_IN_PICTURE) {
+  if (disposition == WindowOpenDisposition::kNewPictureInPicture) {
     return arc::MediaAddDocumentPictureInPicture(self, std::move(contents));
   }
   NSInteger requested = arc::ArcDispositionFromChromium(disposition);
@@ -2870,7 +2870,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   if (decision == arc::kArcDispositionCurrentTab) {
     content::OpenURLParams current(params);
-    current.disposition = WindowOpenDisposition::CURRENT_TAB;
+    current.disposition = WindowOpenDisposition::kCurrentTab;
     source->GetController().LoadURLWithParams(
         content::NavigationController::LoadURLParams(current));
     return source;

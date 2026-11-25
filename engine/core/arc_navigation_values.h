@@ -39,27 +39,27 @@ enum ArcNavigationType : NSUInteger {
 
 inline NSInteger ArcDispositionFromChromium(WindowOpenDisposition d) {
   switch (d) {
-    case WindowOpenDisposition::IGNORE_ACTION:
+    case WindowOpenDisposition::kIgnoreAction:
       return kArcDispositionIgnore;
-    case WindowOpenDisposition::NEW_FOREGROUND_TAB:
-    case WindowOpenDisposition::SINGLETON_TAB:
+    case WindowOpenDisposition::kNewForegroundTab:
+    case WindowOpenDisposition::kSingletonTab:
       return kArcDispositionNewForegroundTab;
-    case WindowOpenDisposition::NEW_BACKGROUND_TAB:
+    case WindowOpenDisposition::kNewBackgroundTab:
       return kArcDispositionNewBackgroundTab;
-    case WindowOpenDisposition::NEW_PICTURE_IN_PICTURE:
+    case WindowOpenDisposition::kNewPictureInPicture:
       return kArcDispositionPictureInPicture;
-    case WindowOpenDisposition::NEW_WINDOW:
+    case WindowOpenDisposition::kNewWindow:
       return kArcDispositionNewWindow;
-    case WindowOpenDisposition::NEW_POPUP:
+    case WindowOpenDisposition::kNewPopup:
       return kArcDispositionPopup;
-    case WindowOpenDisposition::OFF_THE_RECORD:
+    case WindowOpenDisposition::kOffTheRecord:
       return kArcDispositionIncognito;
-    case WindowOpenDisposition::NEW_SPLIT_VIEW:
+    case WindowOpenDisposition::kNewSplitView:
       return kArcDispositionSplitView;
-    case WindowOpenDisposition::UNKNOWN:
-    case WindowOpenDisposition::CURRENT_TAB:
-    case WindowOpenDisposition::SWITCH_TO_TAB:
-    case WindowOpenDisposition::SAVE_TO_DISK:
+    case WindowOpenDisposition::kUnknown:
+    case WindowOpenDisposition::kCurrentTab:
+    case WindowOpenDisposition::kSwitchToTab:
+    case WindowOpenDisposition::kSaveToDisk:
       return kArcDispositionCurrentTab;
   }
   return kArcDispositionCurrentTab;
@@ -71,24 +71,24 @@ inline NSInteger ArcDispositionFromChromium(WindowOpenDisposition d) {
 inline WindowOpenDisposition ChromiumDispositionFromArc(NSInteger d) {
   switch (d) {
     case kArcDispositionIgnore:
-      return WindowOpenDisposition::IGNORE_ACTION;
+      return WindowOpenDisposition::kIgnoreAction;
     case kArcDispositionNewForegroundTab:
     case kArcDispositionSplitView:
-      return WindowOpenDisposition::NEW_FOREGROUND_TAB;
+      return WindowOpenDisposition::kNewForegroundTab;
     case kArcDispositionNewBackgroundTab:
     case kArcDispositionLikeBackgroundTab7:
     case kArcDispositionLikeBackgroundTab11:
-      return WindowOpenDisposition::NEW_BACKGROUND_TAB;
+      return WindowOpenDisposition::kNewBackgroundTab;
     case kArcDispositionPictureInPicture:
-      return WindowOpenDisposition::NEW_PICTURE_IN_PICTURE;
+      return WindowOpenDisposition::kNewPictureInPicture;
     case kArcDispositionNewWindow:
-      return WindowOpenDisposition::NEW_WINDOW;
+      return WindowOpenDisposition::kNewWindow;
     case kArcDispositionPopup:
-      return WindowOpenDisposition::NEW_POPUP;
+      return WindowOpenDisposition::kNewPopup;
     case kArcDispositionIncognito:
-      return WindowOpenDisposition::OFF_THE_RECORD;
+      return WindowOpenDisposition::kOffTheRecord;
     default:
-      return WindowOpenDisposition::CURRENT_TAB;
+      return WindowOpenDisposition::kCurrentTab;
   }
 }
 
