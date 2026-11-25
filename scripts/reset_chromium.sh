@@ -13,4 +13,4 @@ done
 if [[ -L arc ]]; then
   rm arc
 fi
-git status --short
+git status --short --untracked-files=no --ignore-submodules=all
