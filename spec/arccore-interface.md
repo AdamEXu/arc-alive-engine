@@ -1,6 +1,6 @@
-# ArcCore.framework interface specification (Arc 1.170.0)
+# ArcCore.framework interface specification (Arc 1.170.0; additions through 1.174.3)
 
-Target: `Arc.app` 1.170.0 (build 89123), `ArcCore.framework` 156.0.8078.48 (Chromium branch 8078), universal x86_64 + arm64. This document describes the contract between the Swift app binary `Contents/MacOS/Arc` and `ArcCore.framework`, as needed to build a drop-in replacement framework on upstream Chromium. It contains interface declarations and behavior observed from the app side only. It intentionally contains nothing about how ArcCore implements anything.
+Target: `Arc.app` 1.170.0 (build 89123), `ArcCore.framework` 156.0.8078.48 (Chromium branch 8078), universal x86_64 + arm64. Releases 1.171.0 to 1.174.3 (up to `ArcCore.framework` 158.0.8127.89) add a few members, marked `/*since ...*/` and collected in "Releases after 1.170.0" below; a replacement must serve 1.174.3 and should serve every release from 1.170.0 on. This document describes the contract between the Swift app binary `Contents/MacOS/Arc` and `ArcCore.framework`, as needed to build a drop-in replacement framework on upstream Chromium. It contains interface declarations and behavior observed from the app side only. It intentionally contains nothing about how ArcCore implements anything.
 
 ## Summary
 
@@ -77,6 +77,134 @@ All classes are plain `NSObject` subclasses with no adopted protocols (as compil
 - KVO: see the web contents area. Properties marked `// KVO-observed by app` must be KVO compliant. Observed at runtime 2026-10-24 (runtime-observations.md §7.4): the app registers 26 key paths per `ArcWebContents` with `.new | .initial`; the engine updates them through the public setters (automatic KVO), on the main thread, also when the value is unchanged.
 - Delegate and observer lifetime, observed at runtime 2026-10-24 (runtime-observations.md §7.8, §7.12): ArcCore holds all observed delegates and observers unretained (no retain, no Obj-C weak reference); `ArcWebContents` wrappers are unique per tab and stay valid after `webContents:didCloseWithSessionID:` (the app still calls `navigationController`/`thumbnailsGenerator` on them); `ArcSessionID` and `ArcDownloadItem` wrappers are fresh objects per crossing.
 - Threading exception, observed at runtime 2026-10-24 (runtime-observations.md §7.2): `-[ArcBrowserApplication tracingController]` and `-[ArcTracingController setDelegate:]` are called from a Swift concurrency thread.
+
+## Releases after 1.170.0 (1.171.0 to 1.174.3)
+
+Added in spec handoff v12 (2026-11-25). The Browser Company shipped nine more releases after 1.170.0; testers run 1.174.x, so a drop-in engine has to work under 1.174.3 (build 91540) and should work under every release from 1.170.0 on. Everything in this section comes from static analysis of the official release archives (Obj-C metadata of the app and the framework, the app's call sites into ArcCore, the app's delegate implementations, framework strings and the public C headers ArcCore ships in `Resources/arc/services/`). No engine code was read. Evidence: runtime-observations.md section 19. Open points: open-questions.md, "Spec-side questions (handoff v12)".
+
+### Releases and bundled engine
+
+| Arc | Build | ArcCore `CFBundleShortVersionString` (Chromium) | Compatibility version the app requires | Symbols the app binds from ArcCore |
+|---|---:|---|---|---:|
+| 1.170.0 | 89123 | 156.0.8078.48 | 8078.0.48 | 67 |
+| 1.171.0 | 89666 | 156.0.8078.74 | 8078.0.74 | 67 |
+| 1.172.0 | 90280 | 157.0.8103.39 | 8103.0.39 | 67 |
+| 1.172.1 | 90370 | 157.0.8103.39 | 8103.0.39 | 67 |
+| 1.172.2 | 90755 | 157.0.8103.51 | 8103.0.51 | 67 |
+| 1.173.1 | 90936 | 157.0.8103.79 | 8103.0.79 | 67 |
+| 1.174.0 | 91305 | 158.0.8127.37 | 8127.0.37 | 59 |
+| 1.174.1 | 91404 | 158.0.8127.37 | 8127.0.37 | 59 |
+| 1.174.2 | 91442 | 158.0.8127.37 | 8127.0.37 | 59 |
+| 1.174.3 | 91540 | 158.0.8127.89 | 8127.0.89 | 59 |
+
+`CFBundleVersion` is the last two components (for example `8127.89`). The framework's install name, bundle identifier, minimum macOS (13.0), bundle layout and `Libraries/` file list are unchanged across all ten. Linking consequences are in boot-and-process-model.md section 1.
+
+### Interface changes
+
+"Must" means a drop-in engine has to provide it under the listed releases: the app either binds the symbol at launch or sends the selector from its ADK wrapper without a `respondsToSelector:` check, so a missing method is an unrecognized-selector crash when that path runs. "Optional" means no release's app references it. Version tags in the class blocks below use `/*since 1.171.0*/` and so on.
+
+| # | Since | Change | Mark |
+|---|---|---|---|
+| 1 | 1.171.0 | `-[ArcAIService loadCompactBertClassifier:configFilePath:maximumTokenCount:completion:]` | Must |
+| 2 | 1.171.0 | `-[ArcAIService isCompactBertClassifierLoaded:]` | Must |
+| 3 | 1.171.0 | `-[ArcAIService getCompactBertClassificationFor:completion:]` | Must |
+| 4 | 1.171.0 | `-[ArcBrowserApplication stringFeatureValue:]` | Must |
+| 5 | 1.171.0 | `-[ArcBrowserContextExtensions installExtensionFromWebstoreWithDetails:unattended:completion:]` (the older `installExtensionFromWebstore:unattended:completion:` is still used too) | Must |
+| 6 | 1.171.0 | `ArcImportDelegate` lock-dialog callback replaced: the app implements `didImportLockDialogShow:completion:` and no longer implements `didImportLockDialogShow:withDialogBody:completion:` | Must (engine side: never send the old selector to a 1.171.0+ app) |
+| 7 | 1.171.0 | New class `ArcImportLockDialogData` (`dialogTitle`, `dialogBody`, `confirmButtonCaption`) | Must only if the engine sends the callback of row 6; the app does not link the class or call its getters |
+| 8 | 1.171.0 | `-[ArcLocalState addBrowserPolicyChangeCallback:error:]`, `-[ArcLocalState removeBrowserPolicyChangeCallback:error:]` | Optional (no release's app references them) |
+| 9 | 1.173.1 | `-[ArcWebContents claimForBrowserUse:]` | Must |
+| 10 | 1.173.1 | `-[ArcWebContents releaseFromBrowserUse:]` | Must |
+| 11 | 1.174.0 | `-[ArcWebContents pasteText:completion:]` | Optional (exported by ArcCore 1.174.x, not referenced by the app) |
+| 12 | 1.174.0 | The app stops binding 8 classes and sending 26 selectors of the command-bar ranking and nomic-embed APIs | Keep them: still bound by 1.170.0 to 1.173.1 (launch fails without them); unused by 1.174.x |
+
+No method or property that existed in 1.170.0 changed its selector, arity or type encoding, no exported symbol was removed, and no other callback protocol the app implements changed. 1.172.0, 1.172.1, 1.172.2, 1.174.1, 1.174.2 and 1.174.3 have the same ArcCore interface as the release before them.
+
+### Behavior of the additions
+
+Threading and completion rules are the cross-cutting ones above: calls arrive on the main thread, deliver every completion exactly once, asynchronously, on the main thread.
+
+**Compact-Bert classifier (rows 1 to 3).** A second on-device text classifier next to the DistilBert one, in the `ArcAIService (Extensions)` category, used through three Swift `async` wrappers (`loadCompactBertClassifier(_:)`, `isCompactBertClassifierLoaded()`, `classifyCompactBert(input:)`; the Swift type is `LocalCompactBertClassifier`).
+
+```objc
+@interface ArcAIService (Extensions) /*since 1.171.0*/
+[U]    - (void)loadCompactBertClassifier:(NSString *)modelFilePath configFilePath:(NSString *)configFilePath maximumTokenCount:(int)maximumTokenCount completion:(void (^)(NSInteger status))completion;
+[U]    - (void)isCompactBertClassifierLoaded:(void (^)(BOOL loaded, NSInteger status))completion;
+[U]    - (void)getCompactBertClassificationFor:(NSString *)input completion:(void (^)(NSArray *classification, NSInteger status))completion;
+@end
+```
+
+- Argument and block types are from the app's call sites; parameter names come from the C API header ArcCore ships (`ai_service.mojom-c_api.h` gains `AIService_LoadCompactBertClassifier(handle, model_file_path, config_file_path, maximum_token_count, callback)`, `AIService_IsCompactBertClassifierLoaded` and `AIService_GetCompactBertClassificationFor(handle, input, callback)`, with the same result types as the DistilBert calls: `AIServiceError`, `AIErrorOrLoaded`, `AIErrorOrClassification`).
+- Both paths are file-system paths the app takes from `URL.path`; the app bundle ships no model files, so they point at downloaded files. `status` is an `AIServiceError` value, `classification` has the element type of `getClassificationFor:classifier:completion:`. The status values and the stub policy are those of the DistilBert methods (`loadClassifier:completion:`, `isClassifierLoaded:completion:`, `getClassificationFor:classifier:completion:`): a replacement without the ML service can answer `isCompactBertClassifierLoaded:` with NO and fail the other two with an error status. Whether the app tolerates that is open question Q145.
+
+**`stringFeatureValue:` (row 4).**
+
+```objc
+[U]    - (NSString *)stringFeatureValue:(NSUInteger /*ArcFeature*/)feature; /*since 1.171.0*/
+```
+
+- The getter that pairs with `setStringFeatureValue:value:`. Synchronous. The app bridges the result with `String`'s unconditional bridge, so nil reaches Swift as `""` and is safe.
+- Return the value most recently passed to `setStringFeatureValue:value:` for that raw value in this process (string flags 27 `chromium-enabled-features` and 28 `chromium-disabled-features`, runtime-observations.md 9.2), and nil for a value never set. The flag table that drives the setter did not change shape in 1.171.0 to 1.174.3.
+- The only code that sends it is the `ADKApplication` method that wraps it; no call to that method was found statically, so which raw values the app asks for, and when, is open (Q143).
+
+**Web Store install with details (row 5).**
+
+```objc
+[U]    - (void)installExtensionFromWebstoreWithDetails:(NSString * /*extension id, inf*/)extensionId unattended:(BOOL)unattended completion:(void (^)(NSString *extensionId, NSUInteger result, NSInteger detail1, NSInteger detail2, NSInteger detail3, NSInteger detail4))completion; /*since 1.171.0*/
+```
+
+- Same contract as `installExtensionFromWebstore:unattended:completion:` (first argument a Swift `String`, `result` an `ArcExtensionInstallResult`), with four extra integers in the completion. Both app call paths pass `unattended` YES, as all four call paths of the older method do. The block bridges a nil string to `""`.
+- 1.171.0 also added five analytics attribute names next to each other in the app: `extensions.sandboxUnpackFailureReason`, `extensions.crxCopyInitialFailure`, `extensions.crxCopyInitialWin32Error`, `extensions.crxCopyFallbackResult`, `extensions.crxCopyFallbackWin32Error`. The four integers are most likely these install diagnostics (Chromium's sandboxed-unpacker failure reason and CRX file-copy results; the Win32 values cannot occur on macOS). Until Q144 is settled, pass 0 for each detail when the install succeeds or the value does not apply, and Chromium's unpacker failure reason in the first detail when unpacking fails. Confidence: low for the mapping.
+- Both selectors are sent from the app's `BrowserContext` abstraction (one requirement each), so implement both.
+
+**Import lock dialog (rows 6 and 7).**
+
+```objc
+@interface ArcImportLockDialogData : NSObject /*since 1.171.0; exported, not linked by the app*/
+[-]            @property (nonatomic, readonly) NSString *dialogTitle;
+[-]            @property (nonatomic, readonly) NSString *dialogBody;
+[-]            @property (nonatomic, readonly) NSString *confirmButtonCaption;
+@end
+// ArcCore-internal: initWithImportLockDialogData: (takes a C++ struct of three UTF-16 strings), not part of the contract
+
+@protocol ArcImportDelegate
+- (void)didImportLockDialogShow:(ArcImportLockDialogData *)data completion:(void (^)(BOOL proceed))completion; // since 1.171.0; replaces the method below
+- (void)didImportLockDialogShow:(NSString *)title withDialogBody:(NSString *)body completion:(void (^)(BOOL))completion; // 1.170.0 only
+@end
+```
+
+- `ADK.ImportDelegate` in 1.171.0 to 1.174.3 implements only the new method. Like the 1.170.0 method (runtime-observations.md 12.6), it logs, ignores the data object and calls the completion with NO synchronously, inside the call. Sending the old selector to these apps raises an unrecognized-selector exception.
+- Rule for an engine that serves 1.170.0 and later: when the import needs the source browser to quit, send `didImportLockDialogShow:completion:` if the delegate responds to it, otherwise `didImportLockDialogShow:withDialogBody:completion:` if it responds to that, otherwise behave as if the answer was NO. Treat NO as cancel for that profile, as before. Fill the data object with the title, body and confirm-button caption of Chromium's own import lock dialog (the old callback carried the first two); the app does not read them, so their wording is not checked.
+
+**Browser-policy change callbacks (row 8).**
+
+```objc
+[-]    - (id)addBrowserPolicyChangeCallback:(id /*block, signature not in metadata*/)callback error:(NSError **)error; /*since 1.171.0*/
+[-]    - (BOOL)removeBrowserPolicyChangeCallback:(id /*token returned above*/)token error:(NSError **)error; /*since 1.171.0*/
+```
+
+- Same shape as `addPrefChangeCallback:callback:error:` / `removePrefChangeCallback:error:`: register a block to run when the managed browser policies change (the values `getBrowserPolicy:error:` reports), get back a token, remove by token. No release's app sends either selector, and the framework's metadata does not record the block's parameters. Implement only if cheap; a stub can return a fresh token object and YES.
+
+**Claim and release for browser use (rows 9 and 10).**
+
+```objc
+[U]    - (BOOL)claimForBrowserUse:(NSError **)error;   /*since 1.173.1*/
+[U]    - (BOOL)releaseFromBrowserUse:(NSError **)error; /*since 1.173.1*/
+```
+
+- Each is wrapped by a Swift `throws` method of the app's `WebContentChromium` type (two requirements of its `WebContent` protocol). NO becomes a thrown Swift error (a nil error is tolerated and becomes a generic one); YES returns normally. Nothing else in the wrappers touches the contents.
+- The stock framework holds three messages for this feature: "already claimed for browser use", "not claimed for browser use" and "browser use helper is not found". Read together with the BOOL-and-error shape, the contract is most likely a per-contents exclusive claim (confidence: medium): claim succeeds once, a second claim fails until a release, release fails when there is no claim, and either fails when the contents cannot be driven. "Browser use" is the agentic browsing feature (the app gained a `browserUseSafetyReport` analytics field in 1.174.x and has had `browse-for-me-enabled` / `browse-for-me-pip-enabled` flags since 1.170.0).
+- What a claim changes in the contents (visibility and occlusion, throttling, freezing votes, input routing, lifetime while hidden or archived) is not visible statically, and no call site of the two protocol requirements was resolved, so when the app claims is open too (Q142). Minimum implementation: track a per-contents flag, return YES on claim when unclaimed and on release when claimed, otherwise NO with an `ArcErrorDomain` error, and drop the claim when the contents closes. Keep the contents' visibility and lifetime under the app's normal control.
+
+**`pasteText:completion:` (row 11).**
+
+```objc
+[-]    - (void)pasteText:(NSString * /*inf*/)text completion:(id /*block, signature not in metadata*/)completion; /*since 1.174.0*/
+```
+
+- Exported, not referenced by 1.174.0 to 1.174.3. Optional.
+
+**Ranking and nomic-embed APIs (row 12).** 1.174.0 and later bind 59 symbols from ArcCore (55 classes plus the four C symbols) instead of 67; the eight classes no longer bound are `ArcCommandBarRankingCandidate`, `ArcCommandBarRankingExample`, `ArcCommandBarRankingInput`, `ArcCommandBarRankingModel`, `ArcCommandBarRankingResult`, `ArcCommandBarRankingTensor`, `ArcNomicEmbedTextItem` and `ArcNomicEmbedTextModel`, and the app stops sending `loadCommandBarRanking:completion:`, `rankCommandBar:candidates:completion:`, `trainCommandBarRanking:completion:`, `evaluateCommandBarRanking:completion:`, `loadNomicEmbedText:completion:`, `nomicEmbed:completion:` and the property getters and initializers of those classes (26 selectors). ArcCore 1.174.x still exports all of them. An engine that also serves 1.170.0 to 1.173.1 must keep exporting the eight classes with their initializers.
 
 ## C-level symbols
 
@@ -237,6 +365,7 @@ Classes: 7 (7 used by the app, 0 exported only). Callback protocols: 2.
 [U]    - (void)setOnWebContentsCloseDebugLogCallback:(void (^)(NSString *, NSInteger) /*site*/)webContentsCloseDebugLogCallback;
 [U]    - (void)setStringFeatureValue:(NSUInteger /*ArcFeature*/ /*inf*/)stringFeatureValue value:(NSString * /*inf*/)value;
 [U]    - (void)showTaskManager;
+[U]    - (NSString *)stringFeatureValue:(NSUInteger /*ArcFeature*/)feature; /*since 1.171.0; see "Releases after 1.170.0"*/
 [U]    - (NSUInteger /*ArcTerminateDecision*/)tryToTerminate:(void (^)(NSUInteger) /*site*/)terminate; // observed at runtime 2026-10-24: returned 2 (later), block then called asynchronously with 1 (now); values match NSApplicationTerminateReply
 @end
 ```
@@ -284,6 +413,8 @@ Classes: 7 (7 used by the app, 0 exported only). Callback protocols: 2.
 
 ```objc
 @interface ArcLocalState : NSObject
+[-]    - (id)addBrowserPolicyChangeCallback:(id /*block, signature not in metadata*/)callback error:(NSError **)error; /*since 1.171.0*/
+[-]    - (BOOL)removeBrowserPolicyChangeCallback:(id)token error:(NSError **)error; /*since 1.171.0*/
 [-]    - (id)addPrefChangeCallback:(id)prefChangeCallback callback:(id /*block: signature unknown*/)callback error:(NSError ** /*inf*/)error;
 [-]    - (id)getBoolean:(id)boolean error:(NSError ** /*inf*/)error;
 [U]    - (id)getBrowserPolicy:(NSUInteger)browserPolicy error:(NSError ** /*inf*/)error;
@@ -708,6 +839,9 @@ Classes: 18 (12 used by the app, 6 exported only). Callback protocols: 3.
 
 ```objc
 @interface ArcWebContents : NSObject
+[U]    - (BOOL)claimForBrowserUse:(NSError **)error; /*since 1.173.1*/
+[U]    - (BOOL)releaseFromBrowserUse:(NSError **)error; /*since 1.173.1*/
+[-]    - (void)pasteText:(NSString * /*inf*/)text completion:(id /*block, signature not in metadata*/)completion; /*since 1.174.0*/
 [-]            @property (nonatomic, weak) id<ArcWebContentsUserActivityDelegate> userActivityDelegate;
 [U: get]       @property (nonatomic, strong) ArcWebContentsPDFController *pdfController;
 [U: get?]      @property (nonatomic, strong) ArcBackForwardList *backForwardList; // KVO-observed by app
@@ -2420,6 +2554,7 @@ Classes: 6 (5 used by the app, 1 exported only). Callback protocols: 1.
 [U?]   - (NSUInteger)hash;
 [U]    - (void)installExtensionFromUnpackedPath:(id)unpackedPath completion:(void (^)(NSString *, NSUInteger) /*site*/)completion;
 [U]    - (void)installExtensionFromWebstore:(id)webstore unattended:(BOOL)unattended completion:(void (^)(NSString *, NSUInteger) /*site*/)completion;
+[U]    - (void)installExtensionFromWebstoreWithDetails:(NSString * /*inf*/)extensionId unattended:(BOOL)unattended completion:(void (^)(NSString *, NSUInteger, NSInteger, NSInteger, NSInteger, NSInteger) /*site*/)completion; /*since 1.171.0*/
 [U?]   - (BOOL)isEqual:(id)equal;
 [U]    - (BOOL)isExtensionSystemReady;
 [U]    - (NSArray<ArcExtensionInfo *> * /*inf*/)listExtensions;
@@ -2620,6 +2755,20 @@ Classes: 4 (3 used by the app, 1 exported only). Callback protocols: 1.
 ```
 - ArcCore-internal members (C++ typed, not callable from Swift, not part of the contract): `profile`, `initWithImportSourceProfile:`
 
+#### `ArcImportLockDialogData`
+
+- Superclass: `NSObject`
+- Status: **since 1.171.0; exported, not linked by the app; passed to `didImportLockDialogShow:completion:`**
+
+```objc
+@interface ArcImportLockDialogData : NSObject
+[-]            @property (nonatomic, readonly) NSString *dialogTitle;
+[-]            @property (nonatomic, readonly) NSString *dialogBody;
+[-]            @property (nonatomic, readonly) NSString *confirmButtonCaption;
+@end
+```
+- ArcCore-internal members (C++ typed, not callable from Swift, not part of the contract): `initWithImportLockDialogData:`
+
 #### `ArcBookmarkImportTargets`
 
 - Superclass: `NSObject`
@@ -2647,7 +2796,8 @@ Classes: 4 (3 used by the app, 1 exported only). Callback protocols: 1.
 - (void)didImportCategoryStart:(ArcImportSourceProfile *)importCategoryStart withCategory:(NSInteger)category; // ArcCore sends; app implements
 - (void)didImportCategoryEnd:(ArcImportSourceProfile *)importCategoryEnd withCategory:(NSInteger)category withError:(NSError *)error; // ArcCore sends; app implements
 - (void)didImportEnd:(ArcImportSourceProfile *)importEnd withError:(NSError *)error; // ArcCore sends; app implements
-- (void)didImportLockDialogShow:(NSString *)importLockDialogShow withDialogBody:(NSString *)dialogBody completion:(void (^)(BOOL))completion; // ArcCore sends; app implements
+- (void)didImportLockDialogShow:(NSString *)importLockDialogShow withDialogBody:(NSString *)dialogBody completion:(void (^)(BOOL))completion; // ArcCore sends; app implements; 1.170.0 only
+- (void)didImportLockDialogShow:(ArcImportLockDialogData *)data completion:(void (^)(BOOL))completion; // ArcCore sends; app implements; since 1.171.0, replaces the method above (see "Releases after 1.170.0")
 - (void)didImportSessionWindows:(NSArray *)importSessionWindows; // ArcCore sends; app implements
 @end
 ```
@@ -2752,6 +2902,9 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 [U]    - (void)evaluateCommandBarRanking:(NSArray<ArcCommandBarRankingExample *> * /*inf*/)evaluateCommandBarRanking completion:(void (^)(ArcCommandBarRankingEvaluation *, NSInteger) /*site*/)completion;
 [U]    - (void)getClassificationFor:(id)classificationFor classifier:(id)classifier completion:(void (^)(NSArray *, NSInteger) /*site*/)completion;
 [U]    - (void)initialize:(ArcAIServiceConfiguration * /*inf*/)initialize callback:(void (^)(NSInteger) /*site*/)callback;
+[U]    - (void)loadCompactBertClassifier:(NSString *)modelFilePath configFilePath:(NSString *)configFilePath maximumTokenCount:(int)maximumTokenCount completion:(void (^)(NSInteger) /*site*/)completion; /*since 1.171.0*/
+[U]    - (void)isCompactBertClassifierLoaded:(void (^)(BOOL, NSInteger) /*site*/)completion; /*since 1.171.0*/
+[U]    - (void)getCompactBertClassificationFor:(NSString *)input completion:(void (^)(NSArray *, NSInteger) /*site*/)completion; /*since 1.171.0*/
 [U?]   - (BOOL)isAvailable;
 [U]    - (void)isClassifierLoaded:(id)classifierLoaded completion:(void (^)(BOOL, NSInteger) /*site*/)completion;
 [U]    - (void)loadClassifier:(ArcAIDistilBertClassifier * /*inf*/)classifier completion:(void (^)(NSInteger) /*site*/)completion;
@@ -2840,7 +2993,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcNomicEmbedTextModel`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:version:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:version:`
 
 ```objc
 @interface ArcNomicEmbedTextModel : NSObject
@@ -2855,7 +3008,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcNomicEmbedTextItem`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:task:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:task:`
 
 ```objc
 @interface ArcNomicEmbedTextItem : NSObject
@@ -2870,7 +3023,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingModel`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:version:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:version:`
 
 ```objc
 @interface ArcCommandBarRankingModel : NSObject
@@ -2885,7 +3038,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingInput`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:`
 
 ```objc
 @interface ArcCommandBarRankingInput : NSObject
@@ -2899,7 +3052,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingCandidate`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:archetype:destination:title:url:lastNavSeconds:freqEver:typedCount:siteEngagement:isExactURLMatch:isBaseDomainMatch:isTitlePrefix:titleEmbedding:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:archetype:destination:title:url:lastNavSeconds:freqEver:typedCount:siteEngagement:isExactURLMatch:isBaseDomainMatch:isTitlePrefix:titleEmbedding:`
 
 ```objc
 @interface ArcCommandBarRankingCandidate : NSObject
@@ -2925,7 +3078,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingExample`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**; app instantiates it with `init:candidates:selectedIndex:`
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases); app instantiates it with `init:candidates:selectedIndex:`
 - Some members come from ArcCore categories: `(Extensions)`
 
 ```objc
@@ -2942,7 +3095,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingResult`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases)
 
 ```objc
 @interface ArcCommandBarRankingResult : NSObject
@@ -2957,7 +3110,7 @@ Classes: 21 (19 used by the app, 2 exported only). Callback protocols: 0.
 #### `ArcCommandBarRankingTensor`
 
 - Superclass: `NSObject`
-- Status: **used, class symbol linked by the app**
+- Status: **used, class symbol linked by the app** (1.170.0 to 1.173.1; not bound or used by 1.174.0 and later, still required for the earlier releases)
 
 ```objc
 @interface ArcCommandBarRankingTensor : NSObject

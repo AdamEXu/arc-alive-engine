@@ -2866,3 +2866,31 @@ history). `chrome://<host>` loads with `url` `chrome://<host>/`;
 `chrome://newtab` loads a New Tab page; a page link to `arc://` starts a
 navigation that fails; `window.open("arc://version")` reaches the app with
 target `arc://version`, disposition 2. The version page says Chromium.
+
+## 19. Arc 1.171.0 to 1.174.3, static (2026-11-25)
+
+Sources: the ten official release archives 1.170.0 to 1.174.3 (hashes in the research repository's release manifest), extracted to scratch copies and never launched. Read: Obj-C metadata of the app and of ArcCore (arm64 slices), the app's call sites into ArcCore and the app's own delegate implementations, Swift conformance records, framework strings (names and messages only) and the C headers ArcCore ships under `Resources/arc/services/`. No engine code was read or disassembled. Interface results are in arccore-interface.md, "Releases after 1.170.0"; this section holds the evidence. Scripts: `tools/re/q-handoff12/`.
+
+### 19.1 Versions and linking
+
+- ArcCore `CFBundleShortVersionString` per release: 156.0.8078.48 (1.170.0), 156.0.8078.74 (1.171.0), 157.0.8103.39 (1.172.0, 1.172.1), 157.0.8103.51 (1.172.2), 157.0.8103.79 (1.173.1), 158.0.8127.37 (1.174.0 to 1.174.2), 158.0.8127.89 (1.174.3). The framework's `LC_ID_DYLIB` current version is `<build>.0.<patch>` and the app's `LC_LOAD_DYLIB` records the same value as compatibility version.
+- Imports: the app binds 67 ArcCore symbols in 1.170.0 to 1.173.1 and 59 in 1.174.0 to 1.174.3 (the eight ranking and nomic-embed classes dropped; same four C symbols). ArcCore exports 259 symbols in 1.170.0 and 260 from 1.171.0 on (`_OBJC_CLASS_$_ArcImportLockDialogData` added); none removed.
+- Unchanged in all ten: install name, strong load command, framework bundle identifier and executable name, minimum macOS 13.0, the framework's top-level layout, the helper app set and the file list of `Libraries/`.
+
+### 19.2 Interface diff method and result
+
+Class, category, method and property lists of every `Arc*` class in ArcCore, and every `Arc*` protocol in both binaries (with the app's extended type encodings), compared release to release, plus the set of ArcCore selectors in the app's selector references. Differences are exactly the twelve rows of the table in arccore-interface.md; 1.172.0, 1.172.1, 1.172.2, 1.174.1, 1.174.2 and 1.174.3 show no interface difference to their predecessor. The ArcCore metadata of 1.172.1, 1.172.2, 1.174.1 and 1.174.2 was not dumped (their app binaries show no change in what they use, and their engine versions repeat or are patch builds of a dumped one).
+
+### 19.3 App-side use of the additions
+
+- Every new selector the app references is sent from a thin ADK wrapper with no `respondsToSelector:` check: compact-Bert from three Swift `async` functions (continuation-based) in the `ArcAIService` wrapper; `stringFeatureValue:` from an `ADKApplication` method whose result goes through `String._unconditionallyBridgeFromObjectiveC` (nil becomes `""`); both Web Store install selectors from the app's `BrowserContext` protocol implementation (two call paths for the new one, four for the old one, all with `unattended` YES); `claimForBrowserUse:` / `releaseFromBrowserUse:` from two `throws` methods of `WebContentChromium` that convert NO into a Swift error with `_convertNSErrorToError` and are entries 51 and 52 of its `WebContent` protocol witness table.
+- Callers of those wrappers were not resolved: they are reached only through Swift dynamic dispatch (class method tables, protocol witness tables, async function pointers). A scan for witness-table calls with the expected throwing-call shape found no genuine call for the claim and release entries (one candidate turned out to be an unrelated call), and no method-table call was found for `stringFeatureValue:`. They may be dormant in these builds; that is why Q142, Q143 and Q145 are open.
+- Block types recovered from the app's block literals: compact-Bert load `void (^)(NSInteger)`, loaded `void (^)(BOOL, NSInteger)`, classification `void (^)(NSArray *, NSInteger)`; Web Store install with details `void (^)(NSString *, NSUInteger, NSInteger, NSInteger, NSInteger, NSInteger)`. Compact-Bert model and config paths come from `URL.path`; no model file ships in the app bundle.
+- `ADK.ImportDelegate` implements `didImportLockDialogShow:completion:` from 1.171.0 on and not the 1.170.0 three-argument method. The implementation logs one line and calls the completion with NO synchronously, never touching the data object, exactly like the 1.170.0 method (12.6). The app never sends `dialogTitle`, `dialogBody` or `confirmButtonCaption`.
+- Not referenced by any of the ten app binaries: `addBrowserPolicyChangeCallback:error:`, `removeBrowserPolicyChangeCallback:error:`, `pasteText:completion:`, and the `ArcImportLockDialogData` class symbol.
+
+### 19.4 Strings and headers
+
+- Framework messages present from 1.173.1 on, next to the two new selectors: "already claimed for browser use", "not claimed for browser use", "browser use helper is not found". Absent in 1.172.0.
+- App strings: `browserUseSafetyReport` (1.174.x only, an analytics field); `browse-for-me-enabled` and `browse-for-me-pip-enabled` flags (all ten); five analytics attribute names added in 1.171.0 in one table: `extensions.sandboxUnpackFailureReason`, `extensions.crxCopyInitialFailure`, `extensions.crxCopyInitialWin32Error`, `extensions.crxCopyFallbackResult`, `extensions.crxCopyFallbackWin32Error`.
+- `Resources/arc/services/ai/public/mojom/ai_service.mojom-c_api.h` gains `AIService_LoadCompactBertClassifier(handle, model_file_path, config_file_path, maximum_token_count, callback(AIServiceError))`, `AIService_IsCompactBertClassifierLoaded(handle, callback(AIErrorOrLoaded*))` and `AIService_GetCompactBertClassificationFor(handle, input, callback(AIErrorOrClassification*))`; the bridge header and the content-conversion headers are unchanged.
