@@ -254,6 +254,65 @@ static void CheckAdBlockInfo(HostDelegate* host, dispatch_block_t next) {
       });
 }
 
+static void CheckCompactBertStub(dispatch_block_t next) {
+  ArcAIService* service = [[ArcAIService alloc] init];
+  __block NSInteger loadStatus = -100;
+  __block NSInteger loadedStatus = -100;
+  __block NSInteger classificationStatus = -100;
+  __block BOOL loaded = YES;
+  __block BOOL emptyClassification = NO;
+  __block NSInteger answers = 0;
+  __block BOOL onStack = YES;
+  void (^answer)(void) = ^{
+    ++answers;
+    HostExpect([NSThread isMainThread],
+               @"compact-Bert callback on the main thread");
+    HostExpect(!onStack, @"compact-Bert callbacks are asynchronous");
+  };
+  [service loadCompactBertClassifier:@"/tmp/no-model"
+                      configFilePath:@"/tmp/no-config"
+                   maximumTokenCount:16
+                          completion:^(NSInteger status) {
+                            loadStatus = status;
+                            answer();
+                          }];
+  [service isCompactBertClassifierLoaded:^(BOOL isLoaded, NSInteger status) {
+    loaded = isLoaded;
+    loadedStatus = status;
+    answer();
+  }];
+  [service getCompactBertClassificationFor:@"text"
+                                completion:^(NSArray* classification,
+                                             NSInteger status) {
+                                  emptyClassification =
+                                      [classification isKindOfClass:[NSArray class]] &&
+                                      classification.count == 0;
+                                  classificationStatus = status;
+                                  answer();
+                                }];
+  onStack = NO;
+  WaitFor(
+      5,
+      ^BOOL {
+        return answers == 3;
+      },
+      @"compact-Bert methods answer", ^{
+        HostExpect(loadStatus != -100 && loadStatus != -1,
+                   @"loadCompactBertClassifier fails without the ML service "
+                   @"(status %ld)",
+                   (long)loadStatus);
+        HostExpect(!loaded,
+                   @"isCompactBertClassifierLoaded answers NO (%ld)",
+                   (long)loadedStatus);
+        HostExpect(emptyClassification && classificationStatus != -100 &&
+                           classificationStatus != -1,
+                   @"getCompactBertClassificationFor fails empty without the "
+                   @"ML service (status %ld)",
+                   (long)classificationStatus);
+        next();
+      });
+}
+
 static void CheckHTTPAuth(HostDelegate* host, AppServicesProbe* probe,
                           ArcWebContents* tab, int port,
                           dispatch_block_t next) {
@@ -804,6 +863,9 @@ HOST_SCENARIO(app_services) {
     },
     ^(dispatch_block_t next) {
       CheckAdBlockInfo(host, next);
+    },
+    ^(dispatch_block_t next) {
+      CheckCompactBertStub(next);
     },
     ^(dispatch_block_t next) {
       HostAfter(1.0, ^{
