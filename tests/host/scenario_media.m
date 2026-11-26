@@ -29,6 +29,7 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
 
 @interface MediaProbe : NSObject <ArcWebContentsMediaSessionDelegate>
 @property(nonatomic, strong) NSMutableArray<NSString*>* events;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* eventTimes;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* states;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* cameraStates;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* microphoneStates;
@@ -53,6 +54,7 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
   }
   self.offMainThread = self.offMainThread || !NSThread.isMainThread;
   [self.events addObject:event];
+  [self.eventTimes addObject:@(NSProcessInfo.processInfo.systemUptime)];
 }
 
 - (NSUInteger)count:(NSString*)event {
@@ -122,6 +124,10 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
   self.pipWindow.releasedWhenClosed = NO;
   NSView* videoView = self.pip.videoView;
   videoView.frame = NSMakeRect(0, 0, 842, 474);
+  NSSize content = self.pipWindow.contentLayoutRect.size;
+  videoView.layer.anchorPoint = CGPointZero;
+  videoView.layer.affineTransform =
+      CGAffineTransformMakeScale(content.width / 842.0, content.height / 474.0);
   [self.pipWindow.contentView addSubview:videoView];
   [self.pipWindow orderFront:nil];
 }
@@ -183,6 +189,16 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
 
 - (void)webContentsPiPControllerDestroyed:(ArcWebContents*)webContents {
   [self record:@"pipDestroyed"];
+}
+
+- (void)webContentsDidRequestEnterFullscreen:(ArcWebContents*)webContents
+                               withDisplayId:(NSInteger)displayId
+                            requestingOrigin:(NSString*)requestingOrigin {
+  [self record:@"enterFullscreen"];
+}
+
+- (void)webContentsDidRequestExitFullscreen:(ArcWebContents*)webContents {
+  [self record:@"exitFullscreen"];
 }
 
 - (void)webContents:(ArcWebContents*)webContents
@@ -287,6 +303,34 @@ static double CaptureBrightFraction(NSWindow* window, NSString* path) {
   return total ? (double)bright / total : -1;
 }
 
+
+static NSUInteger CountEvent(NSArray<NSString*>* events, NSString* wanted) {
+  NSUInteger count = 0;
+  for (NSString* event in events) {
+    count += [event isEqualToString:wanted];
+  }
+  return count;
+}
+
+static double CaptureBrightRightEdge(NSString* path) {
+  NSData* data = [NSData dataWithContentsOfFile:path];
+  NSBitmapImageRep* rep = data ? [NSBitmapImageRep imageRepWithData:data] : nil;
+  if (!rep || rep.pixelsWide < 8 || rep.pixelsHigh < 8) {
+    return -1;
+  }
+  NSInteger right = -1;
+  for (NSInteger y = 0; y < rep.pixelsHigh; y += 2) {
+    for (NSInteger x = 0; x < rep.pixelsWide; x += 2) {
+      NSColor* color = [[rep colorAtX:x y:y]
+          colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+      if ((color.redComponent + color.greenComponent + color.blueComponent) > 0.3) {
+        right = MAX(right, x);
+      }
+    }
+  }
+  return right < 0 ? 0 : (double)(right + 1) / rep.pixelsWide;
+}
+
 static void Script(ArcWebContents* contents, NSString* script,
                    void (^done)(NSString* result)) {
   [contents executeJavascript:script
@@ -312,10 +356,13 @@ HOST_SCENARIO(media) {
   probe.microphoneStates = [NSMutableArray array];
   probe.features = [NSMutableArray array];
   probe.createdContents = [NSMutableArray array];
+  probe.eventTimes = [NSMutableArray array];
   ArcBrowser* browser = [host.application createBrowser:host.context
                                            withDelegate:nil
                                               forWindow:NSUUID.UUID.UUIDString];
+  [host.browser setWindow:nil];
   [browser setWindow:host.window];
+  [browser setDelegate:(id<ArcBrowserDelegate>)host];
   ArcWebContents* contents =
       [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
   ArcWebContentsMediaSession* session = contents.mediaSession;
@@ -542,7 +589,9 @@ HOST_SCENARIO(media) {
             stringByAppendingPathComponent:@"../../out/host"]
             stringByAppendingPathComponent:@"media-pip.png"];
         double bright = CaptureBrightFraction(probe.pipWindow, path);
-        HostLog(@"PiP window capture -> %@ (bright fraction %.3f)", path, bright);
+        double rightEdge = CaptureBrightRightEdge(path);
+        HostLog(@"PiP window capture -> %@ (bright fraction %.3f, right edge %.3f)",
+                path, bright, rightEdge);
         if (bright < 0) {
           HostLog(@"SKIP PiP frame check: no window capture (Screen Recording "
                   @"is not granted to this session)");
@@ -550,7 +599,23 @@ HOST_SCENARIO(media) {
           HostExpect(bright > 0.2,
                      @"the PiP videoView shows video frames, not black (%.3f)",
                      bright);
+          HostExpect(rightEdge > 0.8,
+                     @"the PiP picture fills the 842x474 hosted view width scaled into the window (right edge %.3f)",
+                     rightEdge);
         }
+        [probe.pipWindow setFrame:NSMakeRect(40, 40, 420, 236) display:YES];
+        NSSize resized = probe.pipWindow.contentLayoutRect.size;
+        ((NSView*)probe.pip.videoView).layer.affineTransform = CGAffineTransformMakeScale(
+            resized.width / 842.0, resized.height / 474.0);
+        HostAfter(0.5, ^{
+          Script(contents,
+                 @"window.pipWindowSizes.map(size=>size.join('x')).join(',')",
+                 ^(NSString* sizes) {
+                   HostExpect([sizes isEqualToString:@"\"320x180\""],
+                              @"user resizing the host PiP window sends no page resize (%@)",
+                              sizes);
+                 });
+        });
         HostExpect(AllBelow(probe.features, 10) && probe.features.count > 0,
                    @"pipFeatureStateChanged: uses Arc's 0 to 10 features (%@)",
                    probe.features);
@@ -736,6 +801,62 @@ HOST_SCENARIO(media) {
       });
     },
     ^(dispatch_block_t next) {
+      load(@"media_fullscreen.html", ^(BOOL loaded) {
+        HostExpect(loaded, @"fullscreen test page loads");
+        BOOL sent = YES;
+        SendKey(contents, 0, &sent);
+        SendKey(contents, 3, &sent);
+        SendKey(contents, 2, &sent);
+        HostExpect(sent, @"fullscreen trigger key can be sent");
+        HostWaitUntil(8, ^BOOL {
+          return contents.isFullscreen;
+        }, ^(BOOL entered) {
+          HostExpect(entered, @"page full screen starts");
+          BOOL pageEnterSeen = [host.hostEvents containsObject:@"fullscreen:1:2"];
+          HostExpect(pageEnterSeen,
+                     @"browser:didChangeFullscreenState:initiatedBy: reports (1, 2) for page full screen");
+          ArcKeyEventData* escapeDown = [[ArcKeyEventData alloc]
+              initWithEventType:0 domCode:@"Escape" key:@"Escape"
+                  windowsVirtualKeyCode:27];
+          ArcKeyEventData* escapeUp = [[ArcKeyEventData alloc]
+              initWithEventType:2 domCode:@"Escape" key:@"Escape"
+                  windowsVirtualKeyCode:27];
+          NSString* tree = contents.rootFrameAccessibilityTreeId;
+          [contents sendKeyEvent:escapeDown treeId:tree];
+          [contents sendKeyEvent:escapeUp treeId:tree];
+          HostWaitUntil(8, ^BOOL {
+            return !contents.isFullscreen;
+          }, ^(BOOL exited) {
+            HostExpect(exited, @"Esc leaves page full screen");
+            HostExpect([host.hostEvents containsObject:@"fullscreen:0:0"],
+                       @"browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for the Esc exit");
+            Script(contents, @"String(window.escapeKeys)", ^(NSString* escapeKeys) {
+              HostExpect([escapeKeys isEqualToString:@"0"],
+                         @"the page does not receive the Esc keydown (%@)", escapeKeys);
+              NSUInteger nativeBefore = host.hostEvents.count;
+              [host.window toggleFullScreen:nil];
+              HostWaitUntil(8, ^BOOL {
+                return host.hostEvents.count > nativeBefore &&
+                       [host.hostEvents containsObject:@"fullscreen:1:1"];
+              }, ^(BOOL nativeEntered) {
+                HostExpect(nativeEntered,
+                           @"browser:didChangeFullscreenState:initiatedBy: reports (1, 1) for window full screen");
+                NSUInteger exitsBefore = CountEvent(host.hostEvents, @"fullscreen:0:0");
+                [host.window toggleFullScreen:nil];
+                HostWaitUntil(8, ^BOOL {
+                  return CountEvent(host.hostEvents, @"fullscreen:0:0") > exitsBefore;
+                }, ^(BOOL nativeExited) {
+                  HostExpect(nativeExited,
+                             @"browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for window full screen exit");
+                  next();
+                });
+              });
+            });
+          });
+        });
+      });
+    },
+    ^(dispatch_block_t next) {
       NSUInteger before = host.engineBrowsers.count;
       load(@"media_docpip.html", ^(BOOL loaded) {
         HostAfter(0.5, ^{
@@ -760,6 +881,15 @@ HOST_SCENARIO(media) {
                            probe.documentPiPContents != nil,
                        @"Document PiP is delivered to the opener with disposition 4 "
                        @"(%@)", probe.createdContents);
+            BOOL policySeen = NO;
+            for (ArcNavigationAction* action in host.navigationActions) {
+              policySeen = policySeen ||
+                  ([action.url.absoluteString isEqualToString:@"about:blank"] &&
+                   action.navigationDisposition == 4 && action.navigationType == 4 &&
+                   [action.referrer.absoluteString hasPrefix:base]);
+            }
+            HostExpect(policySeen,
+                       @"Document PiP first asks decidePolicyForNavigationAction: with about:blank, type 4 and disposition 4");
             CGSize size = pip.browserCreateParams.pipSize;
             HostExpect(size.width == 400 && size.height == 300,
                        @"browserCreateParams.pipSize is the requested 400x300 "
@@ -768,7 +898,6 @@ HOST_SCENARIO(media) {
               HostExpect([state isEqualToString:@"\"opened\""],
                          @"documentPictureInPicture.requestWindow resolves (%@)",
                          state);
-              [pip tryToCloseSkipBeforeUnloadHandlers:YES callback:nil];
               next();
             });
           });
@@ -809,7 +938,7 @@ HOST_SCENARIO(media) {
     host.webContents.nativeView.hidden = NO;
     NSUInteger closesBefore = [probe count:@"pipClose"];
     NSUInteger hidesBefore = [probe count:@"pipHide"];
-    [contents close];
+    [browser tryToCloseSkipBeforeUnloadHandlers:YES callback:nil];
     NSUInteger close = NSNotFound;
     NSUInteger hide = NSNotFound;
     NSUInteger destroyed = NSNotFound;
@@ -832,6 +961,25 @@ HOST_SCENARIO(media) {
                [probe.events subarrayWithRange:NSMakeRange(
                                  probe.events.count > 4 ? probe.events.count - 4 : 0,
                                  MIN(probe.events.count, 4))]);
+    NSNumber* browserCloseTime = nil;
+    NSNumber* documentCloseTime = nil;
+    for (NSUInteger index = host.hostEvents.count; index-- > 0;) {
+      NSString* event = host.hostEvents[index];
+      if (!browserCloseTime && [event isEqualToString:@"closeBrowser:0"]) {
+        browserCloseTime = host.hostEventTimes[index];
+      }
+      if (!documentCloseTime && [event isEqualToString:@"closeBrowser:3"]) {
+        documentCloseTime = host.hostEventTimes[index];
+      }
+    }
+    HostExpect(browserCloseTime != nil && destroyed != NSNotFound &&
+                   [probe.eventTimes[close] compare:browserCloseTime] == NSOrderedAscending &&
+                   [probe.eventTimes[hide] compare:browserCloseTime] == NSOrderedAscending &&
+                   [probe.eventTimes[destroyed] compare:browserCloseTime] == NSOrderedAscending,
+               @"PiP close, hide and controller destruction precede didCloseBrowser:");
+    HostExpect(documentCloseTime != nil && browserCloseTime != nil &&
+                   [documentCloseTime compare:browserCloseTime] == NSOrderedAscending,
+               @"Document PiP browser closes before the opener browser");
     probe.finished = YES;
     [server terminate];
     done();

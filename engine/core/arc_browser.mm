@@ -254,6 +254,10 @@ constexpr NSInteger kCloseCancelled = 1;
   }
 }
 
+- (void)dealloc {
+  [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
 - (id<ArcBrowserDelegate>)arc_delegate {
   return _delegate;
 }
@@ -346,6 +350,7 @@ constexpr NSInteger kCloseCancelled = 1;
     _closed = YES;
     [_awaitingBeforeUnload removeAllObjects];
     for (ArcWebContents* contents in [_webContents copy]) {
+      arc::CloseDocumentPictureInPictureForOpener(contents);
       [contents.mediaSession arc_closePiPForBrowserClose];
     }
     [[ArcBrowserApplication arc_current] arc_didCloseBrowser:self];

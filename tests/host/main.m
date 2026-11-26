@@ -250,6 +250,7 @@ void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
   HostLog(@"createWebContents: -> %@ session %ld", _webContents,
           (long)_webContents.sessionId.identifier);
   [self observeWebContents];
+  [_webContents setNavigationDelegate:self];
   [_webContents.navigationController addObserver:self];
 
   NSView* view = _webContents.nativeView;
@@ -406,6 +407,26 @@ static void DumpViews(NSView* view, int depth) {
   }
 }
 
+- (void)recordHostEvent:(NSString*)event {
+  if (!_hostEvents) {
+    _hostEvents = [NSMutableArray array];
+    _hostEventTimes = [NSMutableArray array];
+  }
+  [_hostEvents addObject:event];
+  [_hostEventTimes addObject:@(NSProcessInfo.processInfo.systemUptime)];
+}
+
+// ArcWebContentsNavigationDelegate
+
+- (NSInteger)webContents:(ArcWebContents*)webContents
+    decidePolicyForNavigationAction:(ArcNavigationAction*)navigationAction {
+  if (!_navigationActions) {
+    _navigationActions = [NSMutableArray array];
+  }
+  [_navigationActions addObject:navigationAction];
+  return navigationAction.navigationDisposition;
+}
+
 // ArcBrowserApplicationDelegate
 
 - (void)didInitializeBrowserProcess {
@@ -438,6 +459,16 @@ static void DumpViews(NSView* view, int depth) {
                       ofType:(NSInteger)type
     withRestorationSessionID:(ArcSessionID*)restorationSessionID {
   HostLog(@"<- didCloseBrowser: %@", closeBrowser);
+  [self recordHostEvent:[NSString stringWithFormat:@"closeBrowser:%ld", (long)type]];
+}
+
+- (void)browser:(ArcBrowser*)browser
+    didChangeFullscreenState:(BOOL)fullscreenState
+                 initiatedBy:(NSInteger)initiatedBy {
+  HostLog(@"<- didChangeFullscreenState: %d by %ld", fullscreenState,
+          (long)initiatedBy);
+  [self recordHostEvent:[NSString stringWithFormat:@"fullscreen:%d:%ld",
+                                  fullscreenState, (long)initiatedBy]];
 }
 
 - (void)didReceiveGPUCrashNotification:(int)gPUCrashNotification

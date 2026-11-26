@@ -352,19 +352,6 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
         [window convertRectToScreen:window.contentLayoutRect]);
   }
 
-  gfx::Rect VisibleWindowRect() const {
-    NSWindow* window = view_.window;
-    if (!window || NSIsEmptyRect(view_.bounds)) {
-      return gfx::Rect();
-    }
-    NSRect in_window = [view_ convertRect:view_.bounds toView:nil];
-    NSRect visible = NSIntersectionRect(in_window, window.contentLayoutRect);
-    if (NSIsEmptyRect(visible)) {
-      return gfx::Rect();
-    }
-    return gfx::ScreenRectFromNSRect([window convertRectToScreen:visible]);
-  }
-
   gfx::Size ViewSize() const {
     NSSize size = view_.bounds.size;
     if (size.width < 1 || size.height < 1) {
@@ -422,6 +409,23 @@ void InstallVideoOverlayWindowFactory() {
           -> std::unique_ptr<content::VideoOverlayWindow> {
         return std::make_unique<EngineVideoOverlayWindow>(controller);
       });
+}
+
+
+void CloseDocumentPictureInPictureForOpener(ArcWebContents* opener) {
+  content::WebContents* opener_contents = opener.arc_webContents;
+  PictureInPictureWindowManager* manager =
+      PictureInPictureWindowManager::GetInstance();
+  if (!opener_contents || manager->GetWebContents() != opener_contents) {
+    return;
+  }
+  content::WebContents* child = manager->GetChildWebContents();
+  ArcWebContents* child_wrapper =
+      child ? [ArcWebContents arc_wrapperForWebContents:child] : nil;
+  ArcBrowser* browser = child_wrapper.arc_browser;
+  if (browser) {
+    [browser arc_closeNow];
+  }
 }
 
 content::WebContents* MediaAddDocumentPictureInPicture(

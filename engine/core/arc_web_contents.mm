@@ -1592,6 +1592,7 @@ class WebContentsBridge : public content::WebContentsObserver,
                                                          withSessionID:)]) {
     [delegate webContentsClosingImminent:self withSessionID:self.sessionId];
   }
+  arc::CloseDocumentPictureInPictureForOpener(self);
   [self arc_destroyWebContents];
   if ([delegate respondsToSelector:@selector(webContents:
                                        didCloseWithSessionID:)]) {

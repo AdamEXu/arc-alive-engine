@@ -54,6 +54,7 @@ class WebContents;
                                type:(NSInteger)type
                    windowIdentifier:(NSString*)windowIdentifier;
 - (void)arc_webContentsDidClose:(ArcWebContents*)webContents;
+- (void)arc_closeNow;
 @property(nonatomic, readonly) id<ArcBrowserDelegate> arc_delegate;
 @property(nonatomic, readonly) NSWindow* arc_window;
 @property(nonatomic, readonly) NSArray<ArcWebContents*>* arc_webContentsList;

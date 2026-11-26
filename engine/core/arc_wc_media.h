@@ -43,6 +43,8 @@ content::WebContents* MediaAddDocumentPictureInPicture(
 // (chromium-patches/0060). Idempotent.
 void InstallVideoOverlayWindowFactory();
 
+void CloseDocumentPictureInPictureForOpener(ArcWebContents* opener);
+
 }  // namespace arc
 
 @interface ArcWebContents (EngineMediaEmit)

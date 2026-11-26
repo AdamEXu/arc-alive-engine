@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><title>Fullscreen</title></head>
+<body style="margin:0">
+<video id="v" src="media_clip.webm" loop muted playsinline width="320" height="240"></video>
+<script>
+window.escapeKeys = 0;
+window.fullscreenChanges = [];
+document.addEventListener('fullscreenchange', () => {
+  window.fullscreenChanges.push(document.fullscreenElement ? 'in' : 'out');
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    window.escapeKeys++;
+    return;
+  }
+  if (!document.fullscreenElement) {
+    document.getElementById('v').requestFullscreen().catch(() => {});
+  }
+});
+document.getElementById('v').play().catch(() => {});
+</script>
+</body></html>

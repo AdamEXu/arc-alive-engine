@@ -9,7 +9,8 @@
 @interface HostDelegate : NSObject <NSApplicationDelegate,
                                     ArcBrowserApplicationDelegate,
                                     ArcNotificationCenter,
-                                    ArcWebContentsNavigationObserver>
+                                    ArcWebContentsNavigationObserver,
+                                    ArcWebContentsNavigationDelegate>
 @property(nonatomic, strong) ArcBrowserApplication* application;
 @property(nonatomic, strong) ArcBrowserContext* context;
 @property(nonatomic, strong) ArcBrowser* browser;
@@ -17,6 +18,9 @@
 @property(nonatomic, strong) NSWindow* window;
 // Browsers announced through didCreateNewBrowser:.
 @property(nonatomic, strong) NSMutableArray<ArcBrowser*>* engineBrowsers;
+@property(nonatomic, strong) NSMutableArray<ArcNavigationAction*>* navigationActions;
+@property(nonatomic, strong) NSMutableArray<NSString*>* hostEvents;
+@property(nonatomic, strong) NSMutableArray<NSNumber*>* hostEventTimes;
 @end
 
 typedef void (*HostScenario)(HostDelegate* host, dispatch_block_t done);
