@@ -70,8 +70,6 @@ NSInteger ArcPermissionType(permissions::RequestType type) {
       return 3;
     case RequestType::kClipboard:
       return 4;
-    case RequestType::kTopLevelStorageAccess:
-      return 5;
     case RequestType::kDiskQuota:
       return 6;
     case RequestType::kFileSystemAccess:

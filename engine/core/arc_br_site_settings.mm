@@ -130,7 +130,7 @@ std::optional<ContentSettingsType> ContentTypeFromPermissionType(
       type = ContentSettingsType::CLIPBOARD_READ_WRITE;
       break;
     case 5:
-      type = ContentSettingsType::TOP_LEVEL_STORAGE_ACCESS;
+      type = ContentSettingsType::STORAGE_ACCESS;
       break;
     case 7:
       type = ContentSettingsType::FILE_SYSTEM_WRITE_GUARD;

@@ -54,7 +54,6 @@ bool IsUnavailableBuiltinPage(const GURL& url) {
       chrome::kChromeUISigninEmailConfirmationHost,
       chrome::kChromeUISigninErrorHost,
       chrome::kChromeUISignoutConfirmationHost,
-      chrome::kChromeUISyncConfirmationHost,
   };
   return url.SchemeIs(content::kChromeUIScheme) &&
          std::ranges::contains(kHosts, url.host());

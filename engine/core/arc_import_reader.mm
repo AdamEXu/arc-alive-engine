@@ -900,13 +900,16 @@ ReadResult ReadSafariPasswordsCSV(const base::FilePath& path) {
     result.error = "Cannot read the passwords file.";
     return result;
   }
-  password_manager::CSVPasswordSequence sequence(std::move(contents));
-  if (sequence.result() != password_manager::CSVPassword::Status::kOK) {
+  auto sequence_or = password_manager::CSVPasswordSequence::Create(contents);
+  if (!sequence_or.has_value()) {
     result.error = "The passwords file is not a valid CSV export.";
     return result;
   }
+  password_manager::CSVPasswordSequence sequence = std::move(*sequence_or);
   base::Time now = base::Time::Now();
-  for (const password_manager::CSVPassword& entry : sequence) {
+  while (std::optional<password_manager::CSVPassword> next =
+             sequence.NextPassword()) {
+    const password_manager::CSVPassword& entry = *next;
     if (entry.GetParseStatus() != password_manager::CSVPassword::Status::kOK ||
         !entry.GetURL().has_value() || !entry.GetURL()->is_valid() ||
         !entry.GetURL()->SchemeIsHTTPOrHTTPS() || entry.GetPassword().empty()) {

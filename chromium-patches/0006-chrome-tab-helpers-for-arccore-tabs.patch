@@ -14,10 +14,10 @@ index 308cdc4209..daa10908ac 100644
    GetUserDataFactoryForTesting();
  
 diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
-index aaef65951a..7053a4a5db 100644
+index aaef65951a..273243e31e 100644
 --- a/chrome/browser/ui/tabs/tab_features.cc
 +++ b/chrome/browser/ui/tabs/tab_features.cc
-@@ -2230,4 +2230,247 @@ TabFeatures::GetUserDataFactoryForTesting() {
+@@ -2230,4 +2230,245 @@ TabFeatures::GetUserDataFactoryForTesting() {
    return GetUserDataFactory();
  }
  
@@ -164,9 +164,7 @@ index aaef65951a..7053a4a5db 100644
 +      enterprise_connectors::IsReferrerChainNeededForEnterprise(profile));
 +  if (g_browser_process->safe_browsing_service()) {
 +    safe_browsing::AsyncCheckTracker::CreateForWebContents(
-+        contents, g_browser_process->safe_browsing_service()->ui_manager(),
-+        safe_browsing::AsyncCheckTracker::
-+            IsPlatformEligibleForSyncCheckerCheckAllowlist());
++        contents, g_browser_process->safe_browsing_service()->ui_manager());
 +  }
 +  if (autofill::ContentAutofillClient::FromWebContents(contents)) {
 +    safe_browsing_tab_observer_ =

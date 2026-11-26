@@ -111,7 +111,7 @@ class EngineContextMenu : public RenderViewContextMenuMac {
     if (const TemplateURL* provider = ImageSearchProvider()) {
       menu_model_.InsertItemAt(
           at++, IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHWEBFORIMAGE,
+          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHLENSFORIMAGE,
                                      provider->short_name()));
     }
     // TODO(arc-alive): localize; Chromium has no string for Capture Image.
