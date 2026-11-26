@@ -11,6 +11,7 @@
 #include <vector>
 
 #import "arc/core/arc_internal.h"
+#import "arc/core/arc_web_contents_internal.h"
 #include "arc/core/arc_navigation_values.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
@@ -365,10 +366,6 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   }
 
   gfx::Size ViewSize() const {
-    gfx::Rect visible = VisibleWindowRect();
-    if (!visible.IsEmpty()) {
-      return visible.size();
-    }
     NSSize size = view_.bounds.size;
     if (size.width < 1 || size.height < 1) {
       return DefaultSize();
@@ -441,6 +438,22 @@ content::WebContents* MediaAddDocumentPictureInPicture(
   if (![ui respondsToSelector:@selector
           (webContents:didCreateNewWebContent:targetURL:disposition:)]) {
     return nullptr;
+  }
+  id<ArcWebContentsNavigationDelegate> navigation =
+      opener.arc_navigationDelegate;
+  if ([navigation respondsToSelector:@selector(webContents:
+                                        decidePolicyForNavigationAction:)]) {
+    NSURL* blank = [NSURL URLWithString:@"about:blank"];
+    NSURL* referrer = opener.url;
+    ArcNavigationAction* action = [[ArcNavigationAction alloc]
+        initArcWithURL:blank
+              referrer:referrer
+        navigationType:arc::kArcNavigationTypeOther
+           disposition:arc::kArcDispositionPictureInPicture];
+    if ([navigation webContents:opener decidePolicyForNavigationAction:action] !=
+        arc::kArcDispositionPictureInPicture) {
+      return nullptr;
+    }
   }
   const std::optional<blink::mojom::PictureInPictureWindowOptions>& options =
       child->GetPictureInPictureOptions();
@@ -546,6 +559,12 @@ content::WebContents* MediaAddDocumentPictureInPicture(
 
 - (void)arc_windowDestroyed {
   _window = nullptr;
+}
+
+- (void)arc_closeNow {
+  if (_window) {
+    _window->Close();
+  }
 }
 
 // In the web contents' coordinates (DIP, top-left origin), as Chromium

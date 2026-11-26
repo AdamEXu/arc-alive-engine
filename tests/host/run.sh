@@ -62,7 +62,8 @@ if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")
   [[ ",$scenarios," == *,extensions,* || ",$scenarios," == *,idle_ext,* ]] &&
     args+=(--load-extension="$here/loadext")
-  [[ ",$scenarios," == *,media,* ]] && args+=(--autoplay-policy=no-user-gesture-required)
+  [[ ",$scenarios," == *,media,* || ",$scenarios," == *,widevine,* ]] &&
+    args+=(--autoplay-policy=no-user-gesture-required)
   [[ ",$scenarios," == *,app_services,* || ",$scenarios," == *,lifecycle,* ]] &&
     args+=(--arc-alive-histogram-interval=5 --arc-alive-memory-sample-delay=8)
   if [[ ",$scenarios," == *,import,* ]]; then

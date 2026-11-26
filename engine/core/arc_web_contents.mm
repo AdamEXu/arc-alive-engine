@@ -1598,10 +1598,8 @@ class WebContentsBridge : public content::WebContentsObserver,
     [delegate webContents:self
         didCloseWithSessionID:[[ArcSessionID alloc] initWithID:restoreId]];
   }
-  id<ArcWebContentsMediaSessionDelegate> media =
-      delegate ? _mediaSession.arc_delegate : nil;
-  if ([media respondsToSelector:@selector(webContentsPiPControllerDestroyed:)]) {
-    [media webContentsPiPControllerDestroyed:self];
+  if (delegate) {
+    [_mediaSession arc_sendPiPControllerDestroyedNow];
   }
   [_browser arc_webContentsDidClose:self];
 }
@@ -2629,6 +2627,12 @@ class WebContentsBridge : public content::WebContentsObserver,
                                withDisplayId:static_cast<NSInteger>(displayId)
                             requestingOrigin:origin];
   }
+  id<ArcBrowserDelegate> browser_delegate = self.arc_browser.arc_delegate;
+  if ([browser_delegate respondsToSelector:@selector(browser:didChangeFullscreenState:initiatedBy:)]) {
+    [browser_delegate browser:self.arc_browser
+      didChangeFullscreenState:YES
+                   initiatedBy:2];
+  }
 }
 
 - (void)arc_exitFullscreen {
@@ -2639,6 +2643,12 @@ class WebContentsBridge : public content::WebContentsObserver,
   id<ArcWebContentsUIDelegate> ui = _uiDelegate;
   if ([ui respondsToSelector:@selector(webContentsDidRequestExitFullscreen:)]) {
     [ui webContentsDidRequestExitFullscreen:self];
+  }
+  id<ArcBrowserDelegate> browser_delegate = self.arc_browser.arc_delegate;
+  if ([browser_delegate respondsToSelector:@selector(browser:didChangeFullscreenState:initiatedBy:)]) {
+    [browser_delegate browser:self.arc_browser
+      didChangeFullscreenState:NO
+                   initiatedBy:0];
   }
 }
 

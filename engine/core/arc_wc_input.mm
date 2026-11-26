@@ -267,6 +267,18 @@ void DispatchTabActivated(content::WebContents* contents) {
       !frame->IsRenderFrameLive()) {
     return NO;
   }
+  BOOL escape = [keyEvent.domCode isEqualToString:@"Escape"] ||
+      [keyEvent.key isEqualToString:@"Escape"] ||
+      keyEvent.windowsVirtualKeyCode == 27;
+  if (escape && self.isFullscreen &&
+      (type == blink::WebInputEvent::Type::kRawKeyDown ||
+       type == blink::WebInputEvent::Type::kKeyDown ||
+       type == blink::WebInputEvent::Type::kKeyUp)) {
+    if (type != blink::WebInputEvent::Type::kKeyUp) {
+      [self exitFullscreen];
+    }
+    return YES;
+  }
   content::RenderWidgetHost* widget = frame->GetRenderWidgetHost();
   if (!widget) {
     return NO;

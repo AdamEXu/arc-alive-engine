@@ -504,6 +504,7 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   std::unique_ptr<arc::EngineMediaSessionObserver> _observer;
   BOOL _ignoreDisablePiPAttribute;
   BOOL _skipUserActivationForPiP;
+  BOOL _pipDestroyNotified;
 }
 
 @synthesize position = _position;
@@ -695,6 +696,26 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   id<ArcWebContentsMediaSessionDelegate> delegate = _delegate;
   if (owner && [delegate respondsToSelector:@selector(webContentsHidePiP:)]) {
     [delegate webContentsHidePiP:owner];
+  }
+}
+
+- (void)arc_closePiPForBrowserClose {
+  if (!_pipController) {
+    return;
+  }
+  [_pipController arc_closeNow];
+  [self arc_sendPiPControllerDestroyedNow];
+}
+
+- (void)arc_sendPiPControllerDestroyedNow {
+  if (_pipDestroyNotified) {
+    return;
+  }
+  _pipDestroyNotified = YES;
+  ArcWebContents* owner = _owner;
+  id<ArcWebContentsMediaSessionDelegate> delegate = _delegate;
+  if (owner && [delegate respondsToSelector:@selector(webContentsPiPControllerDestroyed:)]) {
+    [delegate webContentsPiPControllerDestroyed:owner];
   }
 }
 

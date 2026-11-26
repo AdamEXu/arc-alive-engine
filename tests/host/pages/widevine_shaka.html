@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Widevine Shaka test</title>
+</head>
+<body>
+<video id="v" muted playsinline style="width:640px;height:360px;background:#000"></video>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.16.9/dist/shaka-player.compiled.min.js"></script>
+<script>
+window.drmState = 'boot';
+function widevineFail(prefix, error) {
+  const detail = error && (error.name || error.code || error.message || error.detail && error.detail.code);
+  window.drmState = prefix + ':' + String(detail || error || 'unknown');
+}
+window.addEventListener('unhandledrejection', event => {
+  widevineFail('unhandled', event.reason);
+});
+async function widevineStart() {
+  window.drmState = 'starting';
+  if (!window.shaka) {
+    throw new Error('shaka unavailable');
+  }
+  shaka.polyfill.installAll();
+  if (!shaka.Player.isBrowserSupported()) {
+    throw new Error('shaka unsupported');
+  }
+  const video = document.getElementById('v');
+  const player = new shaka.Player();
+  player.addEventListener('error', event => {
+    widevineFail('shaka-error', event.detail);
+  });
+  await player.attach(video);
+  player.configure({
+    drm: {
+      servers: {
+        'com.widevine.alpha': 'https://cwip-shaka-proxy.appspot.com/no_auth'
+      }
+    },
+    streaming: {
+      bufferingGoal: 5,
+      rebufferingGoal: 2
+    }
+  });
+  await player.load('https://storage.googleapis.com/shaka-demo-assets/sintel-widevine/dash.mpd');
+  window.drmState = 'loaded';
+  video.muted = true;
+  try {
+    await video.play();
+  } catch (error) {
+    widevineFail('play-error', error);
+    return;
+  }
+  setInterval(() => {
+    if (!video.paused && video.readyState >= 3 && video.currentTime > 2) {
+      window.drmState = 'playing:' + video.currentTime.toFixed(1);
+    }
+  }, 250);
+}
+widevineStart().catch(error => widevineFail('load-error', error));
+</script>
+</body>
+</html>

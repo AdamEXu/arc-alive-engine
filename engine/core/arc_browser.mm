@@ -7,6 +7,7 @@
 #import "arc/core/arc_ext_windows.h"
 #import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
+#import "arc/core/arc_wc_media.h"
 #import "arc/core/arc_stub_support.h"
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
@@ -209,7 +210,48 @@ constexpr NSInteger kCloseCancelled = 1;
 }
 
 - (void)setWindow:(NSWindow*)window {
+  if (_window) {
+    [NSNotificationCenter.defaultCenter removeObserver:self
+                                                  name:NSWindowDidEnterFullScreenNotification
+                                                object:_window];
+    [NSNotificationCenter.defaultCenter removeObserver:self
+                                                  name:NSWindowDidExitFullScreenNotification
+                                                object:_window];
+  }
   _window = window;
+  if (window) {
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(arc_windowDidEnterFullScreen)
+                                               name:NSWindowDidEnterFullScreenNotification
+                                             object:window];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(arc_windowDidExitFullScreen)
+                                               name:NSWindowDidExitFullScreenNotification
+                                             object:window];
+  }
+}
+
+- (BOOL)arc_anyWebContentsFullscreen {
+  for (ArcWebContents* contents in _webContents) {
+    if (contents.isFullscreen) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+- (void)arc_windowDidEnterFullScreen {
+  if (![self arc_anyWebContentsFullscreen] &&
+      [_delegate respondsToSelector:@selector(browser:didChangeFullscreenState:initiatedBy:)]) {
+    [_delegate browser:self didChangeFullscreenState:YES initiatedBy:1];
+  }
+}
+
+- (void)arc_windowDidExitFullScreen {
+  if (![self arc_anyWebContentsFullscreen] &&
+      [_delegate respondsToSelector:@selector(browser:didChangeFullscreenState:initiatedBy:)]) {
+    [_delegate browser:self didChangeFullscreenState:NO initiatedBy:0];
+  }
 }
 
 - (id<ArcBrowserDelegate>)arc_delegate {
@@ -303,6 +345,9 @@ constexpr NSInteger kCloseCancelled = 1;
   if (!_closed) {
     _closed = YES;
     [_awaitingBeforeUnload removeAllObjects];
+    for (ArcWebContents* contents in [_webContents copy]) {
+      [contents.mediaSession arc_closePiPForBrowserClose];
+    }
     [[ArcBrowserApplication arc_current] arc_didCloseBrowser:self];
     for (ArcWebContents* contents in [_webContents copy]) {
       [contents arc_closeNotifyingDelegate];

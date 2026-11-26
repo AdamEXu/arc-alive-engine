@@ -63,6 +63,7 @@ void InstallVideoOverlayWindowFactory();
 @interface ArcWebContentsMediaSessionPiPController ()
 - (instancetype)initArcWithWindow:(arc::EngineVideoOverlayWindow*)window;
 - (void)arc_windowDestroyed;
+- (void)arc_closeNow;
 @end
 
 @interface ArcWebContentsMediaSession ()
@@ -79,6 +80,8 @@ void InstallVideoOverlayWindowFactory();
 // ordered with the owner's other callbacks.
 - (void)arc_sendClosePiPNow;
 - (void)arc_sendHidePiPNow;
+- (void)arc_closePiPForBrowserClose;
+- (void)arc_sendPiPControllerDestroyedNow;
 - (void)arc_emitClosePiP;
 - (void)arc_emitHidePiP;
 // Sends `callback` to the delegate, ordered with the owner's other callbacks.
