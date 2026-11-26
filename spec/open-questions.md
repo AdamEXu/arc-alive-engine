@@ -379,10 +379,10 @@ Deferred runtime experiments (arc-lab only, stock keep-alive copies of 1.173.1 a
 
 Raised by integration report 010 from runtime observation of stock Arc 1.171.0 and 1.174.3 against arc-alive 157.0.8103.26 and 159.0.8154.34 (runtime-observations.md section 20). The observed contract is in section 20; these are the parts still unclear.
 
-- **Q150. Size the page sees (P2).** With the stored PiP frame at its default, stock reports a `PictureInPictureWindow` of 320 x 180, the window's size, and sends no `resize`. In one run whose stored frame was a 400 x 300 Document PiP window, stock reported 272 x 153 while its window was 320 x 180. Which size does stock report (the window, the video area, or a value derived from the stored frame), and does it send `resize` when the user resizes the window?
-- **Q151. Resizing the PiP window (P2).** Not exercised: dragging an edge or corner of the app's PiP window. What does stock change at the boundary (`pipVideoResolutionChanged:`, `sourceElementBounds` reads, `videoView` frame) and what does the page see?
+- **Q150. Size the page sees (P2). Partly answered 2026-11-26 (runtime-observations 21.1): the window's size at entry, no `resize` on user resizing; the 272 x 153 case is still open.** With the stored PiP frame at its default, stock reports a `PictureInPictureWindow` of 320 x 180, the window's size, and sends no `resize`. In one run whose stored frame was a 400 x 300 Document PiP window, stock reported 272 x 153 while its window was 320 x 180. Which size does stock report (the window, the video area, or a value derived from the stored frame), and does it send `resize` when the user resizes the window?
+- **Q151. Resizing the PiP window (P2). Answered 2026-11-26 (runtime-observations 21.1): no boundary call, no page `resize`, the next entry reports the new size.** Not exercised: dragging an edge or corner of the app's PiP window. What does stock change at the boundary (`pipVideoResolutionChanged:`, `sourceElementBounds` reads, `videoView` frame) and what does the page see?
 - **Q152. Media Session next and previous track (P3).** A page with `nexttrack`, `previoustrack` and `skipad` handlers gets `pipFeatureStateChanged:` 3, 5 and 6 turned on (on both engines), yet the stock overlay shows no track or skip button; only -15 / +15 appear (for `seekbackward` / `seekforward`). Where does the app use features 3, 5 and 6 (another surface such as the sidebar media controls), and does the overlay ever show them?
-- **Q153. Spaces and full screen (P3).** Not exercised: switching Arc Spaces (the synthetic profile has one), macOS desktop spaces, and a full-screen main window while PiP is open. The window's collection behavior is 0x105 on stock; is it shown on every desktop and over full-screen windows?
+- **Q153. Spaces and full screen (P3). Answered 2026-11-26 (runtime-observations 21.2).** Not exercised: switching Arc Spaces (the synthetic profile has one), macOS desktop spaces, and a full-screen main window while PiP is open. The window's collection behavior is 0x105 on stock; is it shown on every desktop and over full-screen windows?
 - **Q154. Removing the video element (P3).** Stock keeps the session and the window when the PiP video is removed from the DOM (no callback); it ends only when another entry replaces it or the contents goes away. Confirm that this is Chromium's behavior and not an app rule, so the replacement engine keeps it.
 
 Deferred runtime experiments (arc-lab only, stock keep-alive copies, the round 10 page and probes; no logins):
@@ -391,3 +391,12 @@ Deferred runtime experiments (arc-lab only, stock keep-alive copies, the round 1
 2. *Q152:* with the round 10 Media Session page in PiP, switch to another tab and capture the sidebar media controls and the overlay; press each control and log the media session calls and the page's actions.
 3. *Q153:* create a second Space through Spaces > New Space…, enter PiP in Space 1, switch with Ctrl-2 and back; repeat with the main window in full screen.
 4. *Q154:* remove the PiP video and wait 60 s; log callbacks and window state; then add a new video and enter PiP.
+
+## Integration report 011 questions (2026-11-26)
+
+Raised by integration report 011 (runtime-observations section 21).
+
+- **Q155. Order of PiP teardown against browser close (P1).** Stock sends `webContentsClosePiP:`, `webContentsHidePiP:` and `webContentsPiPControllerDestroyed:` before `didCloseBrowser:...` when a contents in PiP is destroyed with its browser; with the same three calls after `didCloseBrowser:...` the app keeps its PiP window. Is the app's window owner released by `didCloseBrowser:...` (so the calls must come first), or does it need another callback?
+- **Q156. Full-screen state callback (P2).** Stock sends `browser:didChangeFullscreenState:initiatedBy:` with (1, 2) for page full screen, (1, 1) for the app's View > Enter Full Screen, and (0, 0) for exits. What does the app do with the state and the initiator values, and which value does Esc handling depend on?
+- **Q157. Picture inside the hosted video view (P1).** The app hosts `videoView` at 842 x 474 in a smaller window and stock content fills the window at every window size, with no boundary call on user resizing. How is the content scaled: does the app transform the view, or does the engine fill the view's own bounds and let the app scale it?
+

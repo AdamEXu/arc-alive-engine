@@ -3045,3 +3045,79 @@ or disassembled.
   `webContents:didCreateNewWebContent:targetURL:disposition:` with
   disposition 4 after `didCreateNewBrowser:` of the type 3 browser, never
   through `browser:didCreateNewWebContents:isActive:`.
+
+## 21. Picture in picture follow-up, full screen and DRM (2026-11-26)
+
+Observed at runtime on 2026-11-26 by the integration agent in `arc-lab`
+(macOS 15.7.7, 12 GB), stock keep-alive copy of Arc 1.174.3 (engine
+158.0.8127.89) against arc-alive 159.0.8154.34 (`fe3ea20`), integration
+report 011. Same harness as section 20; profile `r11-2sp` (`base-real` with
+a second Space "Two"). No engine code read or disassembled.
+
+### 21.1 User resizing of the PiP window (stock; answers Q151, part of Q150)
+
+- The app's PiP window resizes from its corners and edges with the real
+  cursor (320 x 180 to 519 x 292 by the top-left corner, 551 x 310 by the
+  left edge, down to 249 x 140), keeping 16:9. No boundary call is made
+  during or after the resize: no `pipVideoResolutionChanged:`, no
+  `sourceElementBounds` read, and the `videoView` frame stays 842 x 474.
+  Stock's picture fills the window at every size.
+- The page gets no `resize` on its `PictureInPictureWindow`, and its
+  `width`/`height` stay at the entry size (320 x 180) until PiP ends. The
+  next entry reports the new window size (249 x 140) and the app reopens the
+  window at that size.
+
+### 21.2 Spaces and full screen with PiP open (stock; answers Q153)
+
+- Switching to another Arc Space (menu Spaces > Two) while a video is in PiP
+  keeps the session and the window; the page turns `visibilityState`
+  hidden. Returning to the source Space ends the session like returning to
+  the source tab (`exitPictureInPicture:NO error:`, then
+  `webContentsClosePiP:` and `webContentsHidePiP:` twice). Switching away
+  from a Space whose current tab plays audible video starts automatic PiP,
+  as a tab switch does.
+- With the main window in macOS full screen (View > Enter Full Screen),
+  entering PiP shows the window on the full-screen space; Ctrl-Left to the
+  desktop and Ctrl-Right back keep it visible on both (collection behavior
+  0x105). The page turns hidden on the desktop and visible again.
+- Element full screen and PiP exclude each other: `requestPictureInPicture()`
+  on a full-screen video leaves full screen first (`fullscreenchange`, then
+  `enterpictureinpicture`); `requestFullscreen()` while in PiP ends PiP.
+
+### 21.3 Full-screen callbacks (stock)
+
+- Page `requestFullscreen()`: `webContentsDidRequestEnterFullscreen:withDisplayId:requestingOrigin:`
+  (display -1, the requesting origin), then
+  `browser:didChangeFullscreenState:initiatedBy:` with (1, 2).
+- View > Enter Full Screen: `browser:didChangeFullscreenState:initiatedBy:`
+  (1, 1).
+- Esc while a page is full screen: the engine handles the key itself (the
+  page gets no `keydown`), sends `webContentsDidRequestExitFullscreen:` and
+  `browser:didChangeFullscreenState:initiatedBy:` (0, 0). Every exit sends
+  (0, 0).
+
+### 21.4 Document PiP opener policy (stock; adds to 20.4)
+
+- Before creating the type 3 browser, the engine asks the opener's UI
+  delegate `webContents:decidePolicyForNavigationAction:` with an action
+  whose `url` is `about:blank`, `navigationDisposition` 4, `navigationType`
+  4 and `referrer` the opener's URL; the app returns 4. After
+  `didCreateNewBrowser:` and before
+  `webContents:didCreateNewWebContent:targetURL:disposition:`, the app
+  reads the new contents' `nativeView` and the browser's
+  `browserCreateParams`, then shows the window. Without the policy question
+  (arc-alive 159 `fe3ea20`) the app reads neither and shows no window.
+- Tab traits of the new contents: {3} set after creation, then {} (stock).
+
+### 21.5 DRM (stock keep-alive copy)
+
+- `navigator.requestMediaKeySystemAccess('com.widevine.alpha', ...)`
+  succeeds for mp4 (cenc, avc1, mp4a) and webm (vp9) configurations and
+  `createMediaKeys()` resolves; `org.w3.clearkey` too; `com.apple.fps` is
+  not supported. arc://components lists "Widevine Content Decryption
+  Module", version 4.10.3112.0, among 19 components, downloaded at runtime
+  with the keep-alive patch in place (its resolver rules and in-process
+  blocks do not cover Google's update or download hosts).
+- Vimeo video 76979871 plays; on an engine without Widevine the Vimeo
+  player shows "Rights issue". Logged-out Spotify track pages offer no
+  playback (sign-up dialog) on any engine.
