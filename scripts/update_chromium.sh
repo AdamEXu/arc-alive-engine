@@ -307,7 +307,7 @@ run_vm_tests() {
     status=0
     start="$(wc -l < "$logfile")"
     # shellcheck disable=SC2086
-    env $cmd >> "$logfile" 2>&1 || status=$?
+    env $cmd < /dev/null >> "$logfile" 2>&1 || status=$?
     tail -n +$((start + 1)) "$logfile" | grep -E '^(PASS|FAIL)  ' >> "$results" || true
     if [[ $status -eq 0 ]]; then echo "PASS  $name" >> "$results"; else echo "FAIL  $name (exit $status)" >> "$results"; any_failed=1; fi
   done <<EOF

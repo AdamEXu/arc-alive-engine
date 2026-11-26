@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
-index 62ecdd2164..1085a9c536 100644
+index 62ecdd2164f..6df4d71f636 100644
 --- a/chrome/browser/resources/settings/people_page/people_page.html.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
 @@ -83,18 +83,20 @@ export function getHtml(this: SettingsPeoplePageElement) {
@@ -34,8 +34,50 @@ index 62ecdd2164..1085a9c536 100644
  
  <if expr="not is_chromeos">
      ${this.signinAllowed_ ? html`
+@@ -108,9 +110,11 @@ export function getHtml(this: SettingsPeoplePageElement) {
+       </cr-link-row>
+     ` : ''}
+ 
+-    <cr-link-row id="importDataDialogTrigger" label="$i18n{importTitle}"
+-        @click="${this.onImportDataClick_}">
+-    </cr-link-row>
++    ${this.signinAllowed_ ? html`
++      <cr-link-row id="importDataDialogTrigger" label="$i18n{importTitle}"
++          @click="${this.onImportDataClick_}">
++      </cr-link-row>
++    ` : ''}
+ 
+     ${this.isDasherlessProfile_ ? html`
+       <div id="sync-not-allowed" class="cr-row continuation">
+diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
+index 9abc9f93caa..8180c5c83a9 100644
+--- a/chrome/browser/resources/settings/people_page/people_page.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.ts
+@@ -52,9 +52,6 @@ import {getHtml} from './people_page.html.js';
+ 
+ export interface SettingsPeoplePageElement {
+   $: {
+-    // <if expr="not is_chromeos">
+-    importDataDialogTrigger: HTMLElement,
+-    // </if>
+     toast: CrToastElement,
+   };
+ }
+@@ -349,7 +346,11 @@ export class SettingsPeoplePageElement extends SettingsPeoplePageElementBase {
+ 
+   protected onImportDataDialogClose_() {
+     Router.getInstance().navigateToPreviousRoute();
+-    focusWithoutInk(this.$.importDataDialogTrigger);
++    const trigger = this.shadowRoot.querySelector<HTMLElement>(
++        '#importDataDialogTrigger');
++    if (trigger) {
++      focusWithoutInk(trigger);
++    }
+   }
+ 
+   protected shouldLinkToProfileRow_(): boolean {
 diff --git a/chrome/browser/sessions/app_session_service_factory.cc b/chrome/browser/sessions/app_session_service_factory.cc
-index 20a3766804..14c0c1eb8e 100644
+index 20a3766804f..14c0c1eb8e8 100644
 --- a/chrome/browser/sessions/app_session_service_factory.cc
 +++ b/chrome/browser/sessions/app_session_service_factory.cc
 @@ -11,6 +11,10 @@
@@ -62,7 +104,7 @@ index 20a3766804..14c0c1eb8e 100644
        std::make_unique<AppSessionService>(static_cast<Profile*>(profile));
    service->ResetFromCurrentBrowsers();
 diff --git a/chrome/browser/sessions/session_service_factory.cc b/chrome/browser/sessions/session_service_factory.cc
-index 9b442d1475..d294e2c8f6 100644
+index 9b442d14758..d294e2c8f61 100644
 --- a/chrome/browser/sessions/session_service_factory.cc
 +++ b/chrome/browser/sessions/session_service_factory.cc
 @@ -9,6 +9,10 @@
@@ -89,7 +131,7 @@ index 9b442d1475..d294e2c8f6 100644
        std::make_unique<SessionService>(static_cast<Profile*>(profile));
    service->ResetFromCurrentBrowsers();
 diff --git a/chrome/browser/signin/account_consistency_mode_manager.cc b/chrome/browser/signin/account_consistency_mode_manager.cc
-index 04b273a20e..cf0d4ed81e 100644
+index 04b273a20e8..cf0d4ed81e5 100644
 --- a/chrome/browser/signin/account_consistency_mode_manager.cc
 +++ b/chrome/browser/signin/account_consistency_mode_manager.cc
 @@ -110,6 +110,10 @@ signin::AccountConsistencyMethod ComputeAccountConsistencyMethod(
@@ -115,7 +157,7 @@ index 04b273a20e..cf0d4ed81e 100644
    prefs->SetBoolean(prefs::kSigninAllowed, signin_allowed);
  
 diff --git a/chrome/browser/signin/signin_ui_delegate.cc b/chrome/browser/signin/signin_ui_delegate.cc
-index 5de39025c5..3bbb103113 100644
+index 5de39025c5c..3bbb103113e 100644
 --- a/chrome/browser/signin/signin_ui_delegate.cc
 +++ b/chrome/browser/signin/signin_ui_delegate.cc
 @@ -12,12 +12,19 @@
@@ -139,7 +181,7 @@ index 5de39025c5..3bbb103113 100644
    HistorySyncOptinService* history_sync_optin_service =
        HistorySyncOptinServiceFactory::GetForProfile(profile);
 diff --git a/chrome/browser/signin/signin_ui_delegate_impl_dice.cc b/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
-index 14be2ca2a3..ae6d896c9c 100644
+index 14be2ca2a3f..ae6d896c9c3 100644
 --- a/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
 +++ b/chrome/browser/signin/signin_ui_delegate_impl_dice.cc
 @@ -4,6 +4,7 @@
@@ -184,7 +226,7 @@ index 14be2ca2a3..ae6d896c9c 100644
    ShowDiceTab(EnsureBrowser(profile), email, enable_history_sync, access_point,
                promo_action);
 diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
-index f5fdcc49b4..145a8a1e83 100644
+index f5fdcc49b43..145a8a1e834 100644
 --- a/chrome/browser/ui/browser.cc
 +++ b/chrome/browser/ui/browser.cc
 @@ -222,6 +222,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
@@ -210,7 +252,7 @@ index f5fdcc49b4..145a8a1e83 100644
  }
  
 diff --git a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
-index f10f9855db..8b90b4ad6e 100644
+index f10f9855db6..8b90b4ad6e3 100644
 --- a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 +++ b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 @@ -5,6 +5,7 @@
@@ -254,7 +296,7 @@ index f10f9855db..8b90b4ad6e 100644
    BrowserWindowCreateParams clone(type, *profile, from_user_gesture);
    clone.initial_bounds = initial_bounds;
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
-index 3dd21b8a25..3828a32e29 100644
+index 3dd21b8a25d..3828a32e29a 100644
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
 @@ -671,6 +671,23 @@ class ScopedBrowserShower {
@@ -294,7 +336,7 @@ index 3dd21b8a25..3828a32e29 100644
      return nullptr;
    }
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 0dabb77645..cd0797c4be 100644
+index 0dabb776459..cd0797c4bed 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -1646,12 +1646,16 @@ void BrowserView::OnVerticalTabStripModeChanged(
@@ -355,7 +397,7 @@ index 0dabb77645..cd0797c4be 100644
  }
  
 diff --git a/chrome/browser/ui/views/profiles/profile_picker_view.cc b/chrome/browser/ui/views/profiles/profile_picker_view.cc
-index 114e8ddad0..c47f455ec1 100644
+index 114e8ddad02..c47f455ec19 100644
 --- a/chrome/browser/ui/views/profiles/profile_picker_view.cc
 +++ b/chrome/browser/ui/views/profiles/profile_picker_view.cc
 @@ -159,8 +159,16 @@ void ClearLockedProfilesFirstBrowserKeepAlive() {
@@ -376,7 +418,7 @@ index 114e8ddad0..c47f455ec1 100644
    if (g_profile_picker_view && g_profile_picker_view->MaybeReopen(params)) {
      return;
 diff --git a/chrome/browser/ui/webui/settings/people_handler.cc b/chrome/browser/ui/webui/settings/people_handler.cc
-index 954fdc451e..fac38a8edc 100644
+index 954fdc451e9..fac38a8edcf 100644
 --- a/chrome/browser/ui/webui/settings/people_handler.cc
 +++ b/chrome/browser/ui/webui/settings/people_handler.cc
 @@ -493,6 +493,9 @@ void PeopleHandler::DisplayGaiaLogin(signin_metrics::AccessPoint access_point) {

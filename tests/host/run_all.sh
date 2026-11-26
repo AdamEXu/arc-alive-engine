@@ -14,12 +14,15 @@ if [[ ${#groups[@]} -eq 0 ]]; then
 fi
 mkdir -p "$here/results"
 summary=()
+any_failed=0
 for group in "${groups[@]}"; do
   name="${group//,/_}"
   "$here/run.sh" https://example.com "$group" > "$here/results/$name-check.txt" 2>&1
   status=$?
   cp "$root/out/host/run.log" "$here/results/$name-run.log"
   counts="$(grep -m1 'host checks' "$here/results/$name-check.txt")"
+  [[ $status -eq 0 ]] || any_failed=1
   summary+=("$([[ $status -eq 0 ]] && echo PASS || echo FAIL)  $group: $counts")
 done
 printf '%s\n' "${summary[@]}"
+exit $any_failed

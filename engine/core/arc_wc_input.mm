@@ -34,6 +34,10 @@
 #include "ui/events/keycodes/dom/dom_key.h"
 #include "ui/events/keycodes/dom/keycode_converter.h"
 
+namespace arc {
+void ActivateInputRouterForProgrammaticInput(content::RenderWidgetHost* host);
+}  // namespace arc
+
 namespace {
 
 class AccessibilityModeHolder
@@ -284,7 +288,10 @@ void DispatchTabActivated(content::WebContents* contents) {
     event.unmodified_text[0] = text[0];
   }
   // Blink drops key events for a page without focus; automation types into
-  // the page whether or not it is the window's first responder.
+  // the page whether or not it is the window's first responder. Chromium keeps
+  // a newly committed widget's input router inactive while paint holding shows
+  // the previous page, but this API targets the committed document.
+  arc::ActivateInputRouterForProgrammaticInput(widget);
   widget->Focus();
   widget->ForwardKeyboardEvent(event);
   return YES;

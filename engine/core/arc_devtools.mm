@@ -52,14 +52,15 @@ constexpr NSUInteger kDisplayUndocked = 1;
 // reported when the element picker ends).
 constexpr NSUInteger kInspectModeNone = 0;
 
-// Panel ids as the front end names them (`console`, `network`, ...): the
-// shown panel in the front end's UI.panels registry.
+// Panel ids as the front end names them (`console`, `network`, ...). Drawer
+// panels also register in UI.panels, so read the main tab strip instead.
 constexpr char16_t kCurrentPanelScript[] =
-    u"(() => { const panels = (self.UI && self.UI.panels) || {};"
-    u" for (const name in panels) {"
-    u"   const panel = panels[name];"
-    u"   if (panel && panel.isShowing && panel.isShowing()) return name;"
-    u" } return ''; })()";
+    u"(() => {"
+    u" const main = document.querySelector('.main-tabbed-pane');"
+    u" const selected = main && main.shadowRoot &&"
+    u"     main.shadowRoot.querySelector('.tabbed-pane-header-tab.selected');"
+    u" return selected && selected.id.startsWith('tab-') ?"
+    u"     selected.id.substring(4) : ''; })()";
 
 NSError* DevToolsError(NSString* message) {
   return [NSError errorWithDomain:ArcErrorDomain
