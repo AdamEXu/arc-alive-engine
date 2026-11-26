@@ -9,4 +9,4 @@ LOG_DIR="${LOG_DIR:-$ARC_ALIVE_ROOT/out/logs}"
 # Where scripts/package.sh puts the signed framework and the test host and
 # VM tests take it from; a candidate build can go elsewhere until it passes.
 DIST_DIR="${DIST_DIR:-$ARC_ALIVE_ROOT/out/dist}"
-export PATH="$DEPOT_TOOLS:$PATH"
+export PATH="$DEPOT_TOOLS:$ARC_ALIVE_ROOT/.local/bin:$PATH"
