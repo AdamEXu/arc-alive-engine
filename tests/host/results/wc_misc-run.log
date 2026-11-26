@@ -1,236 +1,235 @@
-[host 2550.505] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 2550.517] initialize: -> 0
-[host 2550.527] isEncryptionAvailable -> 1
-[host 2550.527] run: enter, version 159.0.8154.34
-[3000:32289:1126/112459.747804:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 2550.586] getNonDefaultFlags: completion with 0 flags
-[host 2550.591] <- didInitializeBrowserProcess
-[host 2550.591] availableBrowserContextAttributes: 1 entries
-[host 2550.591] getBrowserContext:Default -> <ArcBrowserContext: 0x13401e64700> (Default, "Your Larkspur")
-[host 2550.622] createWebContents: -> <ArcWebContents: 0x13401f2e600> session 1050593610
-[host 2550.622] KVO title = <null>
-[host 2550.622] KVO url = <null>
-[host 2550.622] KVO isLoading = 0
-[host 2550.622] KVO loadProgress = 0
-[host 2550.622] KVO canGoBack = 0
-[host 2550.622] KVO navigationID = 0
-[host 2550.622] KVO visibility = 0
-[host 2550.622] KVO isReadyToDisplay = 0
-[host 2550.623] KVO visibility = 2
-[host 2550.623] KVO visibility = 0
-[host 2550.626] KVO visibility = 2
-[host 2550.633] KVO isLoading = 1
-[host 2550.634] KVO loadProgress = 0.1
-[host 2550.634] KVO loadProgress = 0.1
-[host 2550.635] load https://example.com -> https://example.com/
-[host 2550.635] <- didReceiveGPUInfoUpdate: 0
-[host 2550.635] <- didStartProvisionalNavigation: https://example.com/
-[host 2550.645] <- didConnectToNetworkProcess
-[3000:32289:1126/112459.858942:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 83.372 ms after didInitializeBrowserProcess
-[host 2550.684] KVO url = https://example.com/
-[host 2550.684] KVO title = example.com
-[host 2550.686] KVO canGoBack = 0
-[host 2550.686] KVO navigationID = 1
-[host 2550.687] <- didCommitNavigation: https://example.com/ (200)
-[host 2550.688] KVO title = Example Domain
-[host 2550.690] KVO canGoBack = 0
-[host 2550.699] availableBrowserContextAttributes: 1 entries
-[host 2550.709] getBrowserContext:Default -> <ArcBrowserContext: 0x13401e64700> (Default, "Your Larkspur")
-[3000:32311:1126/112459.884497:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 2550.724] KVO loadProgress = 1
-[host 2550.724] KVO loadProgress = 1
-[host 2550.724] KVO loadProgress = 1
-[host 2550.724] KVO isLoading = 0
-[host 2550.724] <- didFinishNavigation: https://example.com/
-[host 2550.744] KVO isReadyToDisplay = 1
-[host 2551.746] scenario wc_misc: start
-[host 2551.872] CHECK ok   local test server answers
-[host 2551.874] KVO isLoading = 1
-[host 2551.874] KVO loadProgress = 0.1
-[host 2551.874] KVO loadProgress = 0.1
-[host 2551.875] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_style.html
-[host 2551.881] KVO url = http://127.0.0.1:19300/wcf_style.html
-[host 2551.881] KVO title = 127.0.0.1:19300/wcf_style.html
-[host 2551.882] KVO canGoBack = 1
-[host 2551.882] KVO navigationID = 2
-[host 2551.882] <- didCommitNavigation: http://127.0.0.1:19300/wcf_style.html (200)
-[host 2551.884] KVO title = Style
-[host 2551.886] KVO canGoBack = 1
-[host 2551.886] KVO canGoBack = 1
-[host 2551.890] KVO loadProgress = 1
-[host 2551.890] KVO loadProgress = 1
-[host 2551.890] KVO loadProgress = 1
-[host 2551.890] KVO isLoading = 0
-[host 2551.890] <- didFinishNavigation: http://127.0.0.1:19300/wcf_style.html
-[host 2551.911] KVO isReadyToDisplay = 1
-[host 2551.985] CHECK ok   wcf_style.html loads
-[host 2552.303] CHECK ok   insertStylesheet:stylesheet: applies despite style-src 'none' ("rgb(1, 2, 3)")
-[host 2552.512] KVO isLoading = 1
-[host 2552.512] KVO loadProgress = 0.1
-[host 2552.512] KVO loadProgress = 0.1
-[host 2552.513] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_style2.html
-[host 2552.516] KVO canGoBack = 1
-[host 2552.519] KVO url = http://127.0.0.1:19300/wcf_style2.html
-[host 2552.519] KVO title = 127.0.0.1:19300/wcf_style2.html
-[host 2552.522] KVO canGoBack = 1
-[host 2552.522] KVO navigationID = 3
-[host 2552.522] <- didCommitNavigation: http://127.0.0.1:19300/wcf_style2.html (200)
-[host 2552.523] KVO title = Style Two
-[host 2552.525] KVO canGoBack = 1
-[host 2552.527] KVO loadProgress = 1
-[host 2552.527] KVO loadProgress = 1
-[host 2552.527] KVO loadProgress = 1
-[host 2552.527] KVO isLoading = 0
-[host 2552.527] <- didFinishNavigation: http://127.0.0.1:19300/wcf_style2.html
-[host 2552.544] KVO isReadyToDisplay = 1
-[host 2552.617] CHECK ok   wcf_style2.html loads
-[host 2552.727] CHECK ok   stylesheet applies to the next document ("rgb(1, 2, 3)")
-[host 2553.041] CHECK ok   removeStylesheet: ("rgba(0, 0, 0, 0)")
-[host 2553.255] KVO isLoading = 1
-[host 2553.255] KVO loadProgress = 0.1
-[host 2553.255] KVO loadProgress = 0.1
-[host 2553.256] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_style.html
-[host 2553.260] KVO canGoBack = 1
-[host 2553.263] KVO url = http://127.0.0.1:19300/wcf_style.html
-[host 2553.263] KVO title = 127.0.0.1:19300/wcf_style.html
-[host 2553.265] KVO canGoBack = 1
-[host 2553.265] KVO navigationID = 4
-[host 2553.266] <- didCommitNavigation: http://127.0.0.1:19300/wcf_style.html (200)
-[host 2553.268] KVO title = Style
-[host 2553.269] KVO canGoBack = 1
-[host 2553.271] KVO loadProgress = 1
-[host 2553.271] KVO loadProgress = 1
-[host 2553.271] KVO loadProgress = 1
-[host 2553.271] KVO isLoading = 0
-[host 2553.271] <- didFinishNavigation: http://127.0.0.1:19300/wcf_style.html
-[host 2553.294] KVO isReadyToDisplay = 1
-[host 2553.359] CHECK ok   wcf_style.html loads
-[host 2553.359] typeText: returned 1
-[host 2553.470] CHECK ok   typeText: types into the field ("hello")
-[host 2553.681] KVO isLoading = 1
-[host 2553.681] KVO loadProgress = 0.1
-[host 2553.681] KVO loadProgress = 0.1
-[host 2553.682] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_popup_opener.html
-[host 2553.684] KVO canGoBack = 1
-[host 2553.687] KVO url = http://127.0.0.1:19300/wcf_popup_opener.html
-[host 2553.687] KVO title = 127.0.0.1:19300/wcf_popup_opener.html
-[host 2553.689] KVO canGoBack = 1
-[host 2553.689] KVO navigationID = 5
-[host 2553.689] <- didCommitNavigation: http://127.0.0.1:19300/wcf_popup_opener.html (200)
-[host 2553.690] KVO title = Opener
-[host 2553.691] KVO canGoBack = 1
-[host 2553.691] KVO loadProgress = 1
-[host 2553.691] KVO loadProgress = 1
-[host 2553.691] KVO loadProgress = 1
-[host 2553.691] KVO isLoading = 0
-[host 2553.691] <- didFinishNavigation: http://127.0.0.1:19300/wcf_popup_opener.html
-[host 2553.792] CHECK ok   wcf_popup_opener.html loads
-[host 2553.890] <- didCreateNewWebContent: http://127.0.0.1:19300/wcf_popup.html disposition 2
-[host 2553.901] CHECK ok   window.open without a gesture opens the popup (http://127.0.0.1:19300/wcf_popup.html, disposition 2)
-[host 2554.210] KVO isReadyToDisplay = 1
-[host 2554.424] CHECK ok   hasBlockedPopupWindowsChanged: is never sent ((
+[host 1326.358] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 1326.370] initialize: -> 0
+[host 1326.379] isEncryptionAvailable -> 1
+[host 1326.379] run: enter, version 159.0.8154.34
+[4224:37732:1126/214616.946561:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 1326.440] getNonDefaultFlags: completion with 0 flags
+[host 1326.444] <- didInitializeBrowserProcess
+[host 1326.444] availableBrowserContextAttributes: 1 entries
+[host 1326.444] getBrowserContext:Default -> <ArcBrowserContext: 0x11401adea00> (Default, "Your Larkspur")
+[host 1326.475] createWebContents: -> <ArcWebContents: 0x11401d6de80> session 1475537656
+[host 1326.475] KVO title = <null>
+[host 1326.475] KVO url = <null>
+[host 1326.475] KVO isLoading = 0
+[host 1326.475] KVO loadProgress = 0
+[host 1326.475] KVO canGoBack = 0
+[host 1326.475] KVO navigationID = 0
+[host 1326.475] KVO visibility = 0
+[host 1326.475] KVO isReadyToDisplay = 0
+[host 1326.475] KVO visibility = 2
+[host 1326.475] KVO visibility = 0
+[host 1326.478] KVO visibility = 2
+[host 1326.487] KVO isLoading = 1
+[host 1326.487] KVO loadProgress = 0.1
+[host 1326.487] KVO loadProgress = 0.1
+[host 1326.488] load https://example.com -> https://example.com/
+[host 1326.488] <- didReceiveGPUInfoUpdate: 0
+[host 1326.488] <- didStartProvisionalNavigation: https://example.com/
+[host 1326.497] <- didConnectToNetworkProcess
+[4224:37732:1126/214617.052297:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 78.259 ms after didInitializeBrowserProcess
+[host 1326.537] availableBrowserContextAttributes: 1 entries
+[host 1326.539] getBrowserContext:Default -> <ArcBrowserContext: 0x11401adea00> (Default, "Your Larkspur")
+[host 1326.541] KVO url = https://example.com/
+[host 1326.541] KVO title = example.com
+[host 1326.543] KVO canGoBack = 0
+[host 1326.543] KVO navigationID = 1
+[host 1326.543] <- didCommitNavigation: https://example.com/ (200)
+[host 1326.544] KVO title = Example Domain
+[host 1326.545] KVO canGoBack = 0
+[host 1326.549] KVO loadProgress = 1
+[host 1326.549] KVO loadProgress = 1
+[host 1326.549] KVO loadProgress = 1
+[host 1326.549] KVO isLoading = 0
+[host 1326.549] <- didFinishNavigation: https://example.com/
+[4224:37758:1126/214617.085816:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 1326.578] KVO isReadyToDisplay = 1
+[host 1327.585] scenario wc_misc: start
+[host 1327.709] CHECK ok   local test server answers
+[host 1327.710] KVO isLoading = 1
+[host 1327.710] KVO loadProgress = 0.1
+[host 1327.710] KVO loadProgress = 0.1
+[host 1327.711] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_style.html
+[host 1327.715] KVO url = http://127.0.0.1:19524/wcf_style.html
+[host 1327.715] KVO title = 127.0.0.1:19524/wcf_style.html
+[host 1327.717] KVO canGoBack = 1
+[host 1327.717] KVO navigationID = 2
+[host 1327.717] <- didCommitNavigation: http://127.0.0.1:19524/wcf_style.html (200)
+[host 1327.718] KVO title = Style
+[host 1327.720] KVO canGoBack = 1
+[host 1327.720] KVO canGoBack = 1
+[host 1327.723] KVO loadProgress = 1
+[host 1327.723] KVO loadProgress = 1
+[host 1327.723] KVO loadProgress = 1
+[host 1327.723] KVO isLoading = 0
+[host 1327.723] <- didFinishNavigation: http://127.0.0.1:19524/wcf_style.html
+[host 1327.744] KVO isReadyToDisplay = 1
+[host 1327.820] CHECK ok   wcf_style.html loads
+[host 1328.133] CHECK ok   insertStylesheet:stylesheet: applies despite style-src 'none' ("rgb(1, 2, 3)")
+[host 1328.343] KVO isLoading = 1
+[host 1328.343] KVO loadProgress = 0.1
+[host 1328.343] KVO loadProgress = 0.1
+[host 1328.344] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_style2.html
+[host 1328.346] KVO canGoBack = 1
+[host 1328.348] KVO url = http://127.0.0.1:19524/wcf_style2.html
+[host 1328.348] KVO title = 127.0.0.1:19524/wcf_style2.html
+[host 1328.350] KVO canGoBack = 1
+[host 1328.350] KVO navigationID = 3
+[host 1328.350] <- didCommitNavigation: http://127.0.0.1:19524/wcf_style2.html (200)
+[host 1328.351] KVO title = Style Two
+[host 1328.352] KVO canGoBack = 1
+[host 1328.352] KVO loadProgress = 1
+[host 1328.352] KVO loadProgress = 1
+[host 1328.352] KVO loadProgress = 1
+[host 1328.352] KVO isLoading = 0
+[host 1328.353] <- didFinishNavigation: http://127.0.0.1:19524/wcf_style2.html
+[host 1328.379] KVO isReadyToDisplay = 1
+[host 1328.454] CHECK ok   wcf_style2.html loads
+[host 1328.560] CHECK ok   stylesheet applies to the next document ("rgb(1, 2, 3)")
+[host 1328.864] CHECK ok   removeStylesheet: ("rgba(0, 0, 0, 0)")
+[host 1329.078] KVO isLoading = 1
+[host 1329.078] KVO loadProgress = 0.1
+[host 1329.078] KVO loadProgress = 0.1
+[host 1329.079] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_style.html
+[host 1329.081] KVO canGoBack = 1
+[host 1329.083] KVO url = http://127.0.0.1:19524/wcf_style.html
+[host 1329.083] KVO title = 127.0.0.1:19524/wcf_style.html
+[host 1329.085] KVO canGoBack = 1
+[host 1329.085] KVO navigationID = 4
+[host 1329.085] <- didCommitNavigation: http://127.0.0.1:19524/wcf_style.html (200)
+[host 1329.086] KVO title = Style
+[host 1329.087] KVO canGoBack = 1
+[host 1329.087] KVO loadProgress = 1
+[host 1329.087] KVO loadProgress = 1
+[host 1329.087] KVO loadProgress = 1
+[host 1329.087] KVO isLoading = 0
+[host 1329.087] <- didFinishNavigation: http://127.0.0.1:19524/wcf_style.html
+[host 1329.113] KVO isReadyToDisplay = 1
+[host 1329.186] CHECK ok   wcf_style.html loads
+[host 1329.187] typeText: returned 1
+[host 1329.293] CHECK ok   typeText: types into the field ("hello")
+[host 1329.512] KVO isLoading = 1
+[host 1329.512] KVO loadProgress = 0.1
+[host 1329.512] KVO loadProgress = 0.1
+[host 1329.513] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_popup_opener.html
+[host 1329.515] KVO canGoBack = 1
+[host 1329.517] KVO url = http://127.0.0.1:19524/wcf_popup_opener.html
+[host 1329.517] KVO title = 127.0.0.1:19524/wcf_popup_opener.html
+[host 1329.518] KVO canGoBack = 1
+[host 1329.518] KVO navigationID = 5
+[host 1329.518] <- didCommitNavigation: http://127.0.0.1:19524/wcf_popup_opener.html (200)
+[host 1329.519] KVO title = Opener
+[host 1329.520] KVO canGoBack = 1
+[host 1329.520] KVO loadProgress = 1
+[host 1329.520] KVO loadProgress = 1
+[host 1329.520] KVO loadProgress = 1
+[host 1329.520] KVO isLoading = 0
+[host 1329.520] <- didFinishNavigation: http://127.0.0.1:19524/wcf_popup_opener.html
+[host 1329.619] CHECK ok   wcf_popup_opener.html loads
+[host 1329.722] <- didCreateNewWebContent: http://127.0.0.1:19524/wcf_popup.html disposition 2
+[host 1329.729] CHECK ok   window.open without a gesture opens the popup (http://127.0.0.1:19524/wcf_popup.html, disposition 2)
+[host 1330.029] KVO isReadyToDisplay = 1
+[host 1330.238] CHECK ok   hasBlockedPopupWindowsChanged: is never sent ((
 ))
-[host 2554.645] KVO isLoading = 1
-[host 2554.645] KVO loadProgress = 0.1
-[host 2554.645] KVO loadProgress = 0.1
-[host 2554.646] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2554.649] KVO canGoBack = 1
-[host 2554.652] KVO url = http://127.0.0.1:19300/wcf_storage.html
-[host 2554.652] KVO title = 127.0.0.1:19300/wcf_storage.html
-[host 2554.654] KVO canGoBack = 1
-[host 2554.654] KVO navigationID = 6
-[host 2554.654] <- didCommitNavigation: http://127.0.0.1:19300/wcf_storage.html (200)
-[host 2554.655] KVO title = Storage
-[host 2554.657] KVO canGoBack = 1
-[host 2554.657] KVO title = Empty
-[host 2554.659] KVO canGoBack = 1
-[host 2554.660] KVO loadProgress = 1
-[host 2554.660] KVO loadProgress = 1
-[host 2554.660] KVO loadProgress = 1
-[host 2554.660] KVO isLoading = 0
-[host 2554.660] <- didFinishNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2554.751] CHECK ok   wcf_storage.html loads
-[host 2554.753] KVO isLoading = 1
-[host 2554.753] KVO loadProgress = 0.1
-[host 2554.753] KVO loadProgress = 0.1
-[host 2554.753] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2554.757] KVO canGoBack = 1
-[host 2554.759] KVO url = http://127.0.0.1:19300/wcf_storage.html
-[host 2554.759] KVO canGoBack = 1
-[host 2554.759] KVO navigationID = 7
-[host 2554.759] <- didCommitNavigation: http://127.0.0.1:19300/wcf_storage.html (200)
-[host 2554.760] KVO title = Storage
-[host 2554.761] KVO canGoBack = 1
-[host 2554.761] KVO title = Stored
-[host 2554.762] KVO canGoBack = 1
-[host 2554.762] KVO loadProgress = 1
-[host 2554.762] KVO loadProgress = 1
-[host 2554.762] KVO loadProgress = 1
-[host 2554.762] KVO isLoading = 0
-[host 2554.763] <- didFinishNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2554.860] CHECK ok   localStorage item survives a reload
-[host 2554.861] CHECK ok   clearSiteDataAndReload: YES ((null))
-[host 2555.277] KVO isReadyToDisplay = 1
-[host 2559.587] KVO isLoading = 1
-[host 2559.587] KVO loadProgress = 0.1
-[host 2559.587] KVO loadProgress = 0.1
-[host 2559.587] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2559.592] KVO url = http://127.0.0.1:19300/wcf_storage.html
-[host 2559.592] KVO canGoBack = 1
-[host 2559.593] KVO navigationID = 8
-[host 2559.593] <- didCommitNavigation: http://127.0.0.1:19300/wcf_storage.html (200)
-[host 2559.594] KVO title = Storage
-[host 2559.595] KVO canGoBack = 1
-[host 2559.595] KVO title = Empty
-[host 2559.596] KVO canGoBack = 1
-[host 2559.596] KVO loadProgress = 1
-[host 2559.596] KVO loadProgress = 1
-[host 2559.596] KVO loadProgress = 1
-[host 2559.596] KVO isLoading = 0
-[host 2559.596] <- didFinishNavigation: http://127.0.0.1:19300/wcf_storage.html
-[host 2559.597] CHECK ok   clearSiteDataAndReload: clears storage and reloads
-[host 2559.808] KVO isLoading = 1
-[host 2559.808] KVO loadProgress = 0.1
-[host 2559.808] KVO loadProgress = 0.1
-[host 2559.809] <- didStartProvisionalNavigation: http://127.0.0.1:19300/wcf_doc.pdf
-[host 2559.815] KVO url = http://127.0.0.1:19300/wcf_doc.pdf
-[host 2559.815] KVO title = 127.0.0.1:19300/wcf_doc.pdf
-[host 2559.817] KVO canGoBack = 1
-[host 2559.817] KVO navigationID = 9
-[host 2559.817] <- didCommitNavigation: http://127.0.0.1:19300/wcf_doc.pdf (200)
-[host 2559.818] KVO canGoBack = 1
-[host 2559.820] KVO loadProgress = 1
-[host 2559.820] KVO loadProgress = 1
-[host 2559.844] KVO isReadyToDisplay = 1
-[host 2559.864] KVO canGoBack = 1
-[host 2559.894] KVO loadProgress = 1
-[host 2559.894] KVO isLoading = 0
-[host 2559.894] <- didFinishNavigation: http://127.0.0.1:19300/wcf_doc.pdf
-[host 2559.898] KVO isLoading = 1
-[host 2559.898] KVO loadProgress = 0.1
-[host 2559.954] KVO canGoBack = 1
-[host 2559.972] KVO loadProgress = 1
-[host 2559.972] KVO isLoading = 0
-[host 2560.141] <- didFinishPDFRendering:
-[host 2560.146] KVO title = wcf_doc.pdf
-[host 2560.148] KVO canGoBack = 1
-[host 2560.243] CHECK ok   a full-page PDF reports didFinishPDFRendering: with the contents' pdfController
-[host 2560.562] CHECK ok   wcf_style2.html loads
-[1126/112509.760607:WARNING:third_party/crashpad/crashpad/util/process/process_memory_mac.cc:94] mach_vm_read(0x16af4c000, 0x8000): (os/kern) invalid address (1)
-[3000:32289:1126/112509.755072:ERROR:ui/views/widget/native_widget_mac.mm:609] Check failed: ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow. 
-[host 2560.820] CHECK ok   print opens Chromium's print preview over the tab ({{0, 59}, {1024, 684}} in {{0, 59}, {1024, 684}})
-[host 2560.828] CHECK ok   closing the tab closes its print preview
-[host 2561.033] scenario wc_misc: done
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,3670013580066975291,8061079037679378869,262144 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,5241241870464240905,7029373102803755658,524288 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,3319129767944272466,521262108250194630,524288 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=2550589934 --shared-files --metrics-shmem-handle=1752395122,r,12629715932173498309,9222612818720516242,1572864 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=2550630203 --shared-files --metrics-shmem-handle=1752395122,r,4643177462874540748,12617545702687689458,1572864 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=98
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --init-isolate-as-foreground --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=2559818532 --shared-files --metrics-shmem-handle=1752395122,r,10593658310787194114,8828584190934364789,1572864 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=132
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --pdf-renderer --use-fake-ui-for-media-stream --lang=en-US --js-flags=--jitless --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=2559898827 --shared-files --metrics-shmem-handle=1752395122,r,13863117326599946671,5782195074026278332,1572864 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=132
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=12 --launch-time-ticks=2560563497 --shared-files --metrics-shmem-handle=1752395122,r,9168619040570040926,7882766905749806166,1572864 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708997556373682 --enable-logging=stderr --v=0 --seatbelt-client=133
-[host 2561.132] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=printing.mojom.UnsandboxedPrintBackendHost --lang=en-US --service-sandbox-type=none --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,12061003271519415881,1475467121937178642,524288 --field-trial-handle=1718379636,r,17977097546569647238,12945069459099020775,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11742125103102144323,9314293266540963531,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0
-[host 2561.132] child: /bin/ps -axo ppid=,command=
-[host 2561.132] scenarios finished, 0 check(s) failed
-[host 2561.659] tryToTerminate: -> 2
-[host 2561.702] tryToTerminate: deferred decision 1
+[host 1330.451] KVO isLoading = 1
+[host 1330.451] KVO loadProgress = 0.1
+[host 1330.451] KVO loadProgress = 0.1
+[host 1330.452] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.453] KVO canGoBack = 1
+[host 1330.455] KVO url = http://127.0.0.1:19524/wcf_storage.html
+[host 1330.455] KVO title = 127.0.0.1:19524/wcf_storage.html
+[host 1330.457] KVO canGoBack = 1
+[host 1330.457] KVO navigationID = 6
+[host 1330.457] <- didCommitNavigation: http://127.0.0.1:19524/wcf_storage.html (200)
+[host 1330.458] KVO title = Storage
+[host 1330.459] KVO canGoBack = 1
+[host 1330.459] KVO title = Empty
+[host 1330.460] KVO canGoBack = 1
+[host 1330.460] KVO loadProgress = 1
+[host 1330.460] KVO loadProgress = 1
+[host 1330.460] KVO loadProgress = 1
+[host 1330.460] KVO isLoading = 0
+[host 1330.460] <- didFinishNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.560] CHECK ok   wcf_storage.html loads
+[host 1330.561] KVO isLoading = 1
+[host 1330.561] KVO loadProgress = 0.1
+[host 1330.561] KVO loadProgress = 0.1
+[host 1330.561] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.564] KVO canGoBack = 1
+[host 1330.566] KVO url = http://127.0.0.1:19524/wcf_storage.html
+[host 1330.566] KVO canGoBack = 1
+[host 1330.566] KVO navigationID = 7
+[host 1330.566] <- didCommitNavigation: http://127.0.0.1:19524/wcf_storage.html (200)
+[host 1330.566] KVO title = Storage
+[host 1330.567] KVO canGoBack = 1
+[host 1330.567] KVO title = Stored
+[host 1330.568] KVO canGoBack = 1
+[host 1330.568] KVO loadProgress = 1
+[host 1330.568] KVO loadProgress = 1
+[host 1330.569] KVO loadProgress = 1
+[host 1330.569] KVO isLoading = 0
+[host 1330.569] <- didFinishNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.667] CHECK ok   localStorage item survives a reload
+[host 1330.668] CHECK ok   clearSiteDataAndReload: YES ((null))
+[host 1330.678] KVO isLoading = 1
+[host 1330.678] KVO loadProgress = 0.1
+[host 1330.678] KVO loadProgress = 0.1
+[host 1330.678] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.682] KVO url = http://127.0.0.1:19524/wcf_storage.html
+[host 1330.682] KVO canGoBack = 1
+[host 1330.682] KVO navigationID = 8
+[host 1330.682] <- didCommitNavigation: http://127.0.0.1:19524/wcf_storage.html (200)
+[host 1330.683] KVO title = Storage
+[host 1330.684] KVO canGoBack = 1
+[host 1330.684] KVO title = Empty
+[host 1330.684] KVO canGoBack = 1
+[host 1330.685] KVO loadProgress = 1
+[host 1330.685] KVO loadProgress = 1
+[host 1330.685] KVO loadProgress = 1
+[host 1330.685] KVO isLoading = 0
+[host 1330.685] <- didFinishNavigation: http://127.0.0.1:19524/wcf_storage.html
+[host 1330.777] CHECK ok   clearSiteDataAndReload: clears storage and reloads
+[host 1330.985] KVO isLoading = 1
+[host 1330.985] KVO loadProgress = 0.1
+[host 1330.985] KVO loadProgress = 0.1
+[host 1330.985] <- didStartProvisionalNavigation: http://127.0.0.1:19524/wcf_doc.pdf
+[host 1330.990] KVO url = http://127.0.0.1:19524/wcf_doc.pdf
+[host 1330.990] KVO title = 127.0.0.1:19524/wcf_doc.pdf
+[host 1330.991] KVO canGoBack = 1
+[host 1330.991] KVO navigationID = 9
+[host 1330.991] <- didCommitNavigation: http://127.0.0.1:19524/wcf_doc.pdf (200)
+[host 1330.992] KVO canGoBack = 1
+[host 1330.994] KVO loadProgress = 1
+[host 1330.994] KVO loadProgress = 1
+[host 1331.011] KVO isReadyToDisplay = 1
+[host 1331.029] KVO canGoBack = 1
+[host 1331.057] KVO loadProgress = 1
+[host 1331.057] KVO isLoading = 0
+[host 1331.057] <- didFinishNavigation: http://127.0.0.1:19524/wcf_doc.pdf
+[host 1331.060] KVO isLoading = 1
+[host 1331.060] KVO loadProgress = 0.1
+[host 1331.097] KVO canGoBack = 1
+[host 1331.112] KVO loadProgress = 1
+[host 1331.112] KVO isLoading = 0
+[host 1331.143] <- didFinishPDFRendering:
+[host 1331.148] KVO title = wcf_doc.pdf
+[host 1331.150] KVO canGoBack = 1
+[host 1331.201] CHECK ok   a full-page PDF reports didFinishPDFRendering: with the contents' pdfController
+[host 1331.523] CHECK ok   wcf_style2.html loads
+[1126/214622.062921:WARNING:third_party/crashpad/crashpad/util/process/process_memory_mac.cc:94] mach_vm_read(0x16fdb0000, 0x8000): (os/kern) invalid address (1)
+[4224:37732:1126/214622.059069:ERROR:ui/views/widget/native_widget_mac.mm:609] Check failed: ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow. 
+[host 1331.737] CHECK ok   print opens Chromium's print preview over the tab ({{0, 59}, {1024, 684}} in {{0, 59}, {1024, 684}})
+[host 1331.744] CHECK ok   closing the tab closes its print preview
+[host 1331.963] scenario wc_misc: done
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,17296756244332075996,2515244515894691454,262144 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,4523878227137706571,2399206076920992458,524288 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,7242012216342145414,14340551495532027745,524288 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1326443074 --shared-files --metrics-shmem-handle=1752395122,r,6319248183858628289,1725625144028283290,1572864 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=94
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=1326483515 --shared-files --metrics-shmem-handle=1752395122,r,13368202273024647862,7007786174139753679,1572864 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=95
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --init-isolate-as-foreground --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=1330992760 --shared-files --metrics-shmem-handle=1752395122,r,7286356190606713092,3726852948099264038,1572864 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=92
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --pdf-renderer --use-fake-ui-for-media-stream --lang=en-US --js-flags=--jitless --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=1331060947 --shared-files --metrics-shmem-handle=1752395122,r,12536137641576086201,13951944054802550373,1572864 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=92
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=12 --launch-time-ticks=1331523621 --shared-files --metrics-shmem-handle=1752395122,r,6671841207699266646,15537119914895311951,1572864 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708997556373682 --enable-logging=stderr --v=0 --seatbelt-client=93
+[host 1332.009] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=printing.mojom.UnsandboxedPrintBackendHost --lang=en-US --service-sandbox-type=none --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,4116396109906563843,13553030586144420301,524288 --field-trial-handle=1718379636,r,17717665906518584904,11848362789118317672,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12262887168878998457,17747944334311825360,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0
+[host 1332.009] child: /bin/ps -axo ppid=,command=
+[host 1332.009] scenarios finished, 0 check(s) failed
+[host 1332.527] tryToTerminate: -> 2
+[host 1332.594] tryToTerminate: deferred decision 1

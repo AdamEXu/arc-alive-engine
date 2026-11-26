@@ -1,63 +1,63 @@
-[host 2424.916] KVO navigationID = 1
-[host 2424.917] <- didCommitNavigation: https://example.com/ (200)
-[host 2424.917] KVO title = Example Domain
-[host 2424.919] KVO canGoBack = 0
-[host 2424.928] availableBrowserContextAttributes: 1 entries
-[host 2424.940] getBrowserContext:Default -> <ArcBrowserContext: 0x11401e54800> (Default, "Your Larkspur")
-[host 2424.950] KVO loadProgress = 1
-[host 2424.950] KVO loadProgress = 1
-[host 2424.950] KVO loadProgress = 1
-[host 2424.950] KVO isLoading = 0
-[host 2424.950] <- didFinishNavigation: https://example.com/
-[host 2424.984] KVO isReadyToDisplay = 1
-[host 2425.969] scenario input: start
-[host 2427.101] CHECK ok   input page loads
-[host 2428.153] <- didConsumeKey: 7 flags 0 type 3
-[host 2428.153] <- didConsumeKey: 16 flags 0 type 3
-[host 2428.155] <- inputEvent {"input":{"id":1,"value":"x"}}
-[host 2428.155] <- inputEvent {"input":{"id":1,"value":"xy"}}
-[host 2428.262] CHECK ok   typing in a field gives one input per DOM input with the whole field value ((
-[host 2428.262] CHECK ok   both inputs carry the field's element id
-[host 2428.262] CHECK ok   didConsumeKey: for the text key with key code 7 and Blink type 3 (char) ((
-[host 2428.804] <- didConsumeKey: 1 flags 0 type 3
-[host 2428.805] <- inputEvent {"input":{"id":2,"value":"s"}}
-[host 2428.917] CHECK ok   a password field reports its value under its own id ((
-[host 2429.450] <- inputEvent {"input":{"id":3,"value":"a"}}
-[host 2429.450] <- inputEvent {"input":{"id":3,"value":"ArrowDown"}}
-[host 2429.551] CHECK ok   keys outside fields give one input with the DOM key each ((
-[host 2429.551] CHECK ok   an unhandled key on the body is not reported as consumed ((
-[host 2429.755] <- inputEvent {"click":{"id":4}}
-[host 2430.072] <- inputEvent {"click":{"id":4}}
-[host 2430.182] CHECK ok   two clicks on the button give two click events with the button's id ((
-[host 2430.408] find: 1 matches, active 1
-[host 2431.426] <- inputEvent {"selectionchange":{"id":5,"value":"hello world"}}
-[host 2431.486] CHECK ok   Find selecting text gives selectionchange with the selected text ((
-[host 2432.000] <- didConsumeKey: 36 flags 0 type 3
-[host 2432.001] <- inputEvent {"click":{"id":6}}
-[host 2432.104] CHECK ok   click JSON carries only an id ((
-[host 2432.104] CHECK ok   Return in a form field submits it with one implicit click ((
-[host 2433.280] <- didConsumeKey: 6 flags 0 type 3
-[host 2433.281] <- inputEvent {"input":{"id":7,"value":"z"}}
-[host 2433.390] CHECK ok   input is reported after a same-site navigation ((
-[host 2433.390] ids before navigation up to 6, after 7
-[host 2433.709] CHECK ok   accessibilityTreeForTreeId: returns an array holding the root web area (rootWebArea)
-[host 2433.710] CHECK ok   an unknown tree id gives an empty array
-[host 2433.710] CHECK ok   an unknown action name is refused
-[host 2433.811] CHECK ok   performAccessibilityAction: with the name doDefault clicks the button
-[host 2434.024] CHECK ok   activateTab: YES for an open tab in a browser
-[host 2434.029] CHECK ok   activateTab: NO with an error for a closed tab
-[host 2434.240] scenario input: done
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,12755434331144589372,1524522648692565753,262144 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=26
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,18397170700915105116,9100488622795097541,524288 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=26
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,6778520986403979086,8570198566942870723,524288 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=2424834239 --shared-files --metrics-shmem-handle=1752395122,r,7027541739531445337,4417765761166015179,1572864 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=2424869800 --shared-files --metrics-shmem-handle=1752395122,r,9893526192132671484,8263718940456452068,1572864 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=98
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=2425987707 --shared-files --metrics-shmem-handle=1752395122,r,7966383035650160360,13852195199731696664,1572864 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=118
-[host 2434.302] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=11 --launch-time-ticks=2434025579 --shared-files --metrics-shmem-handle=1752395122,r,7515027758049101281,1045930808633687223,1572864 --field-trial-handle=1718379636,r,4679523770714034369,233648857940236358,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,16158504949049325662,7261273172434548406,4 --trace-process-track-uuid=3190708996619331833 --enable-logging=stderr --v=0 --seatbelt-client=119
-[host 2434.302] child: /bin/ps -axo ppid=,command=
-[host 2434.302] scenarios finished, 0 check(s) failed
-[host 2434.814] tryToTerminate: -> 2
-[host 2434.861] tryToTerminate: deferred decision 1
+[host 1228.562] KVO navigationID = 1
+[host 1228.562] <- didCommitNavigation: https://example.com/ (200)
+[host 1228.564] KVO title = Example Domain
+[host 1228.565] KVO canGoBack = 0
+[host 1228.573] availableBrowserContextAttributes: 1 entries
+[host 1228.573] getBrowserContext:Default -> <ArcBrowserContext: 0x11401abf280> (Default, "Your Larkspur")
+[host 1228.575] KVO loadProgress = 1
+[host 1228.575] KVO loadProgress = 1
+[host 1228.575] KVO loadProgress = 1
+[host 1228.575] KVO isLoading = 0
+[host 1228.575] <- didFinishNavigation: https://example.com/
+[host 1228.611] KVO isReadyToDisplay = 1
+[host 1229.604] scenario input: start
+[host 1230.734] CHECK ok   input page loads
+[host 1231.767] <- didConsumeKey: 7 flags 0 type 3
+[host 1231.767] <- didConsumeKey: 16 flags 0 type 3
+[host 1231.768] <- inputEvent {"input":{"id":1,"value":"x"}}
+[host 1231.769] <- inputEvent {"input":{"id":1,"value":"xy"}}
+[host 1231.879] CHECK ok   typing in a field gives one input per DOM input with the whole field value ((
+[host 1231.880] CHECK ok   both inputs carry the field's element id
+[host 1231.880] CHECK ok   didConsumeKey: for the text key with key code 7 and Blink type 3 (char) ((
+[host 1232.411] <- didConsumeKey: 1 flags 0 type 3
+[host 1232.413] <- inputEvent {"input":{"id":2,"value":"s"}}
+[host 1232.519] CHECK ok   a password field reports its value under its own id ((
+[host 1233.037] <- inputEvent {"input":{"id":3,"value":"a"}}
+[host 1233.037] <- inputEvent {"input":{"id":3,"value":"ArrowDown"}}
+[host 1233.156] CHECK ok   keys outside fields give one input with the DOM key each ((
+[host 1233.156] CHECK ok   an unhandled key on the body is not reported as consumed ((
+[host 1233.375] <- inputEvent {"click":{"id":4}}
+[host 1233.688] <- inputEvent {"click":{"id":4}}
+[host 1233.798] CHECK ok   two clicks on the button give two click events with the button's id ((
+[host 1234.013] find: 1 matches, active 1
+[host 1235.016] <- inputEvent {"selectionchange":{"id":5,"value":"hello world"}}
+[host 1235.126] CHECK ok   Find selecting text gives selectionchange with the selected text ((
+[host 1235.659] <- didConsumeKey: 36 flags 0 type 3
+[host 1235.661] <- inputEvent {"click":{"id":6}}
+[host 1235.759] CHECK ok   click JSON carries only an id ((
+[host 1235.759] CHECK ok   Return in a form field submits it with one implicit click ((
+[host 1236.909] <- didConsumeKey: 6 flags 0 type 3
+[host 1236.913] <- inputEvent {"input":{"id":7,"value":"z"}}
+[host 1237.011] CHECK ok   input is reported after a same-site navigation ((
+[host 1237.011] ids before navigation up to 6, after 7
+[host 1237.337] CHECK ok   accessibilityTreeForTreeId: returns an array holding the root web area (rootWebArea)
+[host 1237.337] CHECK ok   an unknown tree id gives an empty array
+[host 1237.338] CHECK ok   an unknown action name is refused
+[host 1237.445] CHECK ok   performAccessibilityAction: with the name doDefault clicks the button
+[host 1237.656] CHECK ok   activateTab: YES for an open tab in a browser
+[host 1237.662] CHECK ok   activateTab: NO with an error for a closed tab
+[host 1237.878] scenario input: done
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15103156306388933953,11544332043962239157,262144 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,1144630940648248878,11490914342979753334,524288 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,8855854193606274904,3039489508581918047,524288 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1228481258 --shared-files --metrics-shmem-handle=1752395122,r,3661265309575483461,14032206030769185120,1572864 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=94
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1228517902 --shared-files --metrics-shmem-handle=1752395122,r,3515075747658241511,2885950916610689747,1572864 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=95
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=1229626347 --shared-files --metrics-shmem-handle=1752395122,r,1085082793891042310,13228186440244187614,1572864 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=106
+[host 1237.915] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=11 --launch-time-ticks=1237657971 --shared-files --metrics-shmem-handle=1752395122,r,10465845418187136547,17883203206901710853,1572864 --field-trial-handle=1718379636,r,695672736773492713,3401156509094158952,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3243917939613975156,402836065755165383,4 --trace-process-track-uuid=3190708996619331833 --enable-logging=stderr --v=0 --seatbelt-client=115
+[host 1237.915] child: /bin/ps -axo ppid=,command=
+[host 1237.915] scenarios finished, 0 check(s) failed
+[host 1238.421] tryToTerminate: -> 2
+[host 1238.461] tryToTerminate: deferred decision 1
 18 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -71,4 +71,4 @@ ok    stock feature state: BackForwardCache disabled through its override trial
 ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    crashpad handlers exited with the host
-ok    keychain item "arc-alive Test Safe Storage 1795692173" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1795729478" / Arc exists
