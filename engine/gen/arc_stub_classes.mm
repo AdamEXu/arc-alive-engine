@@ -384,6 +384,27 @@
   });
 }
 
+- (void)loadCompactBertClassifier:(NSString *)modelFilePath configFilePath:(NSString *)configFilePath maximumTokenCount:(int)maximumTokenCount completion:(void (^)(NSInteger))completion {
+  ArcStubLog(self, _cmd);
+  ArcPostCompletion(completion, ^{
+    completion(0);
+  });
+}
+
+- (void)isCompactBertClassifierLoaded:(void (^)(BOOL, NSInteger))completion {
+  ArcStubLog(self, _cmd);
+  ArcPostCompletion(completion, ^{
+    completion(NO, 0);
+  });
+}
+
+- (void)getCompactBertClassificationFor:(NSString *)input completion:(void (^)(NSArray *, NSInteger))completion {
+  ArcStubLog(self, _cmd);
+  ArcPostCompletion(completion, ^{
+    completion(@[], 0);
+  });
+}
+
 - (BOOL)isAvailable {
   ArcStubLog(self, _cmd);
   return NO;

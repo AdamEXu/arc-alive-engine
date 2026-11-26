@@ -313,6 +313,33 @@ HOST_SCENARIO(wc_core) {
 
   NSArray<CoreStep>* steps = @[
     ^(dispatch_block_t next) {
+      NSError* error = nil;
+      BOOL first = [contents claimForBrowserUse:&error];
+      HostExpect(first && error == nil,
+                 @"claimForBrowserUse: first claim succeeds (%@)", error);
+      error = nil;
+      HostExpect(![contents claimForBrowserUse:&error] &&
+                     [error.localizedDescription
+                         isEqualToString:@"already claimed for browser use"],
+                 @"claimForBrowserUse: second claim fails (%@)",
+                 error.localizedDescription);
+      error = nil;
+      HostExpect([contents releaseFromBrowserUse:&error] && error == nil,
+                 @"releaseFromBrowserUse: release succeeds (%@)", error);
+      error = nil;
+      HostExpect(![contents releaseFromBrowserUse:&error] &&
+                     [error.localizedDescription
+                         isEqualToString:@"not claimed for browser use"],
+                 @"releaseFromBrowserUse: double release fails (%@)",
+                 error.localizedDescription);
+      error = nil;
+      HostExpect([contents claimForBrowserUse:&error],
+                 @"claimForBrowserUse: claim after release succeeds");
+      HostExpect([contents releaseFromBrowserUse:nil],
+                 @"releaseFromBrowserUse: a nil error out-parameter is fine");
+      next();
+    },
+    ^(dispatch_block_t next) {
       HostWaitUntil(10, ^BOOL {
         return [NSData dataWithContentsOfURL:page(@"done.html")] != nil;
       },

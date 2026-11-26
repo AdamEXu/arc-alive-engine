@@ -32,6 +32,10 @@
 @synthesize isBlockingJavascriptPopups = _isBlockingJavascriptPopups;
 @synthesize disallowDownloads = _disallowDownloads;
 
+- (void)pasteText:(NSString *)text completion:(id)completion {
+  ArcStubLog(self, _cmd);
+}
+
 - (void)bootstrapRendering {
   ArcStubLog(self, _cmd);
 }

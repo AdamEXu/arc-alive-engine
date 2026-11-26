@@ -15,7 +15,7 @@
 @protocol ArcWebContentsUserActivityDelegate <NSObject>
 @end
 
-@class ArcBrowserApplication, ArcBrowserApplicationConfiguration, ArcBrowserApplicationDebugProperty, ArcLocalState, ArcCpuInfo, ArcGPULogMessage, ArcErrorStatus, ArcBrowser, ArcBrowserCreateParams, ArcBrowserSidePanel, ArcTabGroupInfo, ArcTabGroupResult, ArcSessionID, ArcSessionTab, ArcBrowserSidePanelEntryInfo, ArcTabGroupProperties, ArcSessionWindow, ArcSessionTabGroup, ArcSessionNavigation, ArcWebContents, ArcWebContentsConfiguration, ArcWebContentsThumbnailsGenerator, ArcWebContentsPDFController, ArcFindResult, ArcFreezingVoteToken, ArcKeyEventData, ArcColor, ArcColor4f, ArcHSLAMatrix, ArcImage, ArcImageRep, ArcFindTextWithDirectiveResult, ArcOverscrollBehavior, ArcOverscrollParams, ArcKeyboardAccelerator, ArcMetaTagEntry, ArcMetaTagSelector, ArcContextMenuElementInfo, ArcMenuModel, ArcMenuItemModel, ArcConfirmInfobar, ArcExternalProtocolDialog, ArcWebDialog, ArcWebLoginDialog, ArcPermissionRequest, ArcSiteSettingInfo, ArcDisplayNameOrOrigin, ArcFormControlInfo, ArcSelectOption, ArcHungRendererDialog, ArcSecureContext, ArcWebContentsNavigationController, ArcNavigation, ArcNavigationAction, ArcBackForwardList, ArcBackForwardListItem, ArcURLUtilities, ArcRedirectEntry, ArcWebContentsMediaSession, ArcWebContentsMediaSessionPiPController, ArcMediaPosition, ArcMediaImage, ArcBrowserContext, ArcBrowserContextID, ArcBrowserContextAttributes, ArcBrowserContextPreferences, ArcSearchEngine, ArcCookie, ArcBrowserContextEffects, ArcReference, ArcAutocompleteResult, ArcAutocompleteMatch, ArcAutocompleteMatchAdditionalData, ArcBrowserContextAutocomplete, ArcPasteAndGoClassification, ArcBrowserContextHistory, ArcHistoryItem, ArcHistoryQueryOptions, ArcHistoryDeletion, ArcAnnotatedVisit, ArcMostVisitedURL, ArcSiteEngagementDetails, ArcVisitCategory, ArcBrowserContextDownloads, ArcDownloadItem, ArcBrowserContextExtensions, ArcExtensionInfo, ArcExtensionCommand, ArcExtensionToolbarAction, ArcExtensionRuntimeError, ArcExtensionRuntimeErrorStackFrame, ArcBookmarkTreeNode, ArcImportSource, ArcImportSourceProfile, ArcBookmarkImportTargets, ArcLoginCredentials, ArcLoginCredentialsSaveRequest, ArcAddressEntrySaveRequest, ArcCreditCardInfoSaveRequest, ArcAIService, ArcAIServiceConfiguration, ArcAIDistilBertClassifier, ArcAIInferenceConfiguration, ArcAIInferenceModel, ArcNomicEmbedTextModel, ArcNomicEmbedTextItem, ArcCommandBarRankingModel, ArcCommandBarRankingInput, ArcCommandBarRankingCandidate, ArcCommandBarRankingExample, ArcCommandBarRankingResult, ArcCommandBarRankingTensor, ArcCommandBarRankingEvaluation, ArcCommandBarRankingTrainingResult, ArcWebContentsAIAgent, ArcBrowserContextPageContentExtraction, ArcExtractedPageContent, ArcContentConversionService, ArcContentNode, ArcHtmlToMarkdownResult, ArcAccessibilityTreeNode, ArcAccessibilityActionData, ArcBrowserContextDevTools, ArcWebContentsDevTools, ArcDevToolsConnectionDialog, ArcWebContentsBoostIDE, ArcTracingController, ArcTracingConfiguration, ArcNotification, ArcNotificationButton, ArcNotificationItem, ArcURLLoadConfiguration, ArcURLLoadCancellationToken, ArcNetworkActivityMonitor, ArcNetworkLoggingConfiguration, ArcSpake2Context, ArcMetrics, ArcHistogramSamples, ArcHistogramSample, ArcAdhocHistogramSamples, ArcAdhocHistogramSample, ArcPerformanceController, ArcCrashKeysReporter, ArcBreadcrumb, ArcMemoryDumpProvider, ArcMemoryDumpMetric;
+@class ArcBrowserApplication, ArcBrowserApplicationConfiguration, ArcBrowserApplicationDebugProperty, ArcLocalState, ArcCpuInfo, ArcGPULogMessage, ArcErrorStatus, ArcBrowser, ArcBrowserCreateParams, ArcBrowserSidePanel, ArcTabGroupInfo, ArcTabGroupResult, ArcSessionID, ArcSessionTab, ArcBrowserSidePanelEntryInfo, ArcTabGroupProperties, ArcSessionWindow, ArcSessionTabGroup, ArcSessionNavigation, ArcWebContents, ArcWebContentsConfiguration, ArcWebContentsThumbnailsGenerator, ArcWebContentsPDFController, ArcFindResult, ArcFreezingVoteToken, ArcKeyEventData, ArcColor, ArcColor4f, ArcHSLAMatrix, ArcImage, ArcImageRep, ArcFindTextWithDirectiveResult, ArcOverscrollBehavior, ArcOverscrollParams, ArcKeyboardAccelerator, ArcMetaTagEntry, ArcMetaTagSelector, ArcContextMenuElementInfo, ArcMenuModel, ArcMenuItemModel, ArcConfirmInfobar, ArcExternalProtocolDialog, ArcWebDialog, ArcWebLoginDialog, ArcPermissionRequest, ArcSiteSettingInfo, ArcDisplayNameOrOrigin, ArcFormControlInfo, ArcSelectOption, ArcHungRendererDialog, ArcSecureContext, ArcWebContentsNavigationController, ArcNavigation, ArcNavigationAction, ArcBackForwardList, ArcBackForwardListItem, ArcURLUtilities, ArcRedirectEntry, ArcWebContentsMediaSession, ArcWebContentsMediaSessionPiPController, ArcMediaPosition, ArcMediaImage, ArcBrowserContext, ArcBrowserContextID, ArcBrowserContextAttributes, ArcBrowserContextPreferences, ArcSearchEngine, ArcCookie, ArcBrowserContextEffects, ArcReference, ArcAutocompleteResult, ArcAutocompleteMatch, ArcAutocompleteMatchAdditionalData, ArcBrowserContextAutocomplete, ArcPasteAndGoClassification, ArcBrowserContextHistory, ArcHistoryItem, ArcHistoryQueryOptions, ArcHistoryDeletion, ArcAnnotatedVisit, ArcMostVisitedURL, ArcSiteEngagementDetails, ArcVisitCategory, ArcBrowserContextDownloads, ArcDownloadItem, ArcBrowserContextExtensions, ArcExtensionInfo, ArcExtensionCommand, ArcExtensionToolbarAction, ArcExtensionRuntimeError, ArcExtensionRuntimeErrorStackFrame, ArcBookmarkTreeNode, ArcImportSource, ArcImportSourceProfile, ArcImportLockDialogData, ArcBookmarkImportTargets, ArcLoginCredentials, ArcLoginCredentialsSaveRequest, ArcAddressEntrySaveRequest, ArcCreditCardInfoSaveRequest, ArcAIService, ArcAIServiceConfiguration, ArcAIDistilBertClassifier, ArcAIInferenceConfiguration, ArcAIInferenceModel, ArcNomicEmbedTextModel, ArcNomicEmbedTextItem, ArcCommandBarRankingModel, ArcCommandBarRankingInput, ArcCommandBarRankingCandidate, ArcCommandBarRankingExample, ArcCommandBarRankingResult, ArcCommandBarRankingTensor, ArcCommandBarRankingEvaluation, ArcCommandBarRankingTrainingResult, ArcWebContentsAIAgent, ArcBrowserContextPageContentExtraction, ArcExtractedPageContent, ArcContentConversionService, ArcContentNode, ArcHtmlToMarkdownResult, ArcAccessibilityTreeNode, ArcAccessibilityActionData, ArcBrowserContextDevTools, ArcWebContentsDevTools, ArcDevToolsConnectionDialog, ArcWebContentsBoostIDE, ArcTracingController, ArcTracingConfiguration, ArcNotification, ArcNotificationButton, ArcNotificationItem, ArcURLLoadConfiguration, ArcURLLoadCancellationToken, ArcNetworkActivityMonitor, ArcNetworkLoggingConfiguration, ArcSpake2Context, ArcMetrics, ArcHistogramSamples, ArcHistogramSample, ArcAdhocHistogramSamples, ArcAdhocHistogramSample, ArcPerformanceController, ArcCrashKeysReporter, ArcBreadcrumb, ArcMemoryDumpProvider, ArcMemoryDumpMetric;
 @protocol ArcBrowserApplicationDelegate, ArcNotificationCenter, ArcBrowserDelegate, ArcBrowserSidePanelDelegate, ArcWebContentsUIDelegate, ArcWebContentsTopBandColorDelegate, ArcWebContentsThumbnailsGeneratorObserver, ArcWebContentsNavigationDelegate, ArcWebContentsNavigationObserver, ArcWebContentsMediaSessionDelegate, ArcBrowserContextDelegate, ArcBrowserContextPreferencesObserver, ArcBrowserContextHistoryDelegate, ArcBrowserContextDownloadsDelegate, ArcBrowserContextExtensionsDelegate, ArcImportDelegate, ArcAccessibilityObserver, ArcWebContentsDevToolsDelegate, ArcWebContentsBoostIDEDelegate, ArcDevToolsProtocolCommand, ArcDevToolsProtocolEvent, ArcTracingControllerDelegate, ArcURLLoadDelegate, ArcHistogramSamplesDelegate, ArcPerformanceObserver, ArcCrashKeysObserver;
 
 // Area: Application lifecycle, features and process services
@@ -271,6 +271,7 @@
 - (void)didImportCategoryEnd:(ArcImportSourceProfile *)importCategoryEnd withCategory:(NSInteger)category withError:(NSError *)error;
 - (void)didImportEnd:(ArcImportSourceProfile *)importEnd withError:(NSError *)error;
 - (void)didImportLockDialogShow:(NSString *)importLockDialogShow withDialogBody:(NSString *)dialogBody completion:(void (^)(BOOL))completion;
+- (void)didImportLockDialogShow:(ArcImportLockDialogData *)data completion:(void (^)(BOOL))completion;
 - (void)didImportSessionWindows:(NSArray *)importSessionWindows;
 @end
 
@@ -403,6 +404,7 @@ ARC_EXPORT
 - (void)setOnWebContentsCloseDebugLogCallback:(void (^)(NSString *, NSInteger))webContentsCloseDebugLogCallback;
 - (void)setStringFeatureValue:(NSUInteger)stringFeatureValue value:(NSString *)value;
 - (void)showTaskManager;
+- (NSString *)stringFeatureValue:(NSUInteger)feature;
 - (NSUInteger)tryToTerminate:(void (^)(NSUInteger))terminate;
 @end
 
@@ -431,6 +433,8 @@ ARC_EXPORT
 // Area: Application lifecycle, features and process services
 ARC_EXPORT
 @interface ArcLocalState : NSObject
+- (id)addBrowserPolicyChangeCallback:(id)callback error:(NSError * *)error;
+- (BOOL)removeBrowserPolicyChangeCallback:(id)token error:(NSError * *)error;
 - (id)addPrefChangeCallback:(id)prefChangeCallback callback:(id)callback error:(NSError * *)error;
 - (id)getBoolean:(id)boolean error:(NSError * *)error;
 - (id)getBrowserPolicy:(NSUInteger)browserPolicy error:(NSError * *)error;
@@ -685,6 +689,9 @@ ARC_EXPORT
 @property (nonatomic, readonly) int javascriptPopupsDisplayedCount;
 @property (nonatomic) BOOL disallowDownloads;
 @property (nonatomic, readonly) ArcErrorStatus *errorStatus;
+- (BOOL)claimForBrowserUse:(NSError * *)error;
+- (BOOL)releaseFromBrowserUse:(NSError * *)error;
+- (void)pasteText:(NSString *)text completion:(id)completion;
 - (NSArray<ArcAccessibilityTreeNode *> *)accessibilityTreeForTreeId:(id)treeId;
 - (BOOL)activateTab:(NSError * *)activateTab;
 - (void)applyColorFilter:(ArcHSLAMatrix *)colorFilter;
@@ -1553,6 +1560,7 @@ ARC_EXPORT
 - (id)getPinnedExtensionOrder;
 - (void)installExtensionFromUnpackedPath:(id)unpackedPath completion:(void (^)(NSString *, NSUInteger))completion;
 - (void)installExtensionFromWebstore:(id)webstore unattended:(BOOL)unattended completion:(void (^)(NSString *, NSUInteger))completion;
+- (void)installExtensionFromWebstoreWithDetails:(NSString *)extensionId unattended:(BOOL)unattended completion:(void (^)(NSString *, NSUInteger, NSInteger, NSInteger, NSInteger, NSInteger))completion;
 - (BOOL)isExtensionSystemReady;
 - (NSArray<ArcExtensionInfo *> *)listExtensions;
 - (void)reloadExtension:(id)reloadExtension;
@@ -1665,6 +1673,14 @@ ARC_EXPORT
 
 // Area: Bookmarks and browser data import
 ARC_EXPORT
+@interface ArcImportLockDialogData : NSObject
+@property (nonatomic, readonly) NSString *dialogTitle;
+@property (nonatomic, readonly) NSString *dialogBody;
+@property (nonatomic, readonly) NSString *confirmButtonCaption;
+@end
+
+// Area: Bookmarks and browser data import
+ARC_EXPORT
 @interface ArcBookmarkImportTargets : NSObject
 @property (nonatomic, strong) ArcBookmarkTreeNode *targetNodeForBookmarkBarBookmarks;
 @property (nonatomic, strong) ArcBookmarkTreeNode *targetNodeForOtherBookmarks;
@@ -1711,6 +1727,9 @@ ARC_EXPORT
 - (void)evaluateCommandBarRanking:(NSArray<ArcCommandBarRankingExample *> *)evaluateCommandBarRanking completion:(void (^)(ArcCommandBarRankingEvaluation *, NSInteger))completion;
 - (void)getClassificationFor:(id)classificationFor classifier:(id)classifier completion:(void (^)(NSArray *, NSInteger))completion;
 - (void)initialize:(ArcAIServiceConfiguration *)initialize callback:(void (^)(NSInteger))callback;
+- (void)loadCompactBertClassifier:(NSString *)modelFilePath configFilePath:(NSString *)configFilePath maximumTokenCount:(int)maximumTokenCount completion:(void (^)(NSInteger))completion;
+- (void)isCompactBertClassifierLoaded:(void (^)(BOOL, NSInteger))completion;
+- (void)getCompactBertClassificationFor:(NSString *)input completion:(void (^)(NSArray *, NSInteger))completion;
 - (BOOL)isAvailable;
 - (void)isClassifierLoaded:(id)classifierLoaded completion:(void (^)(BOOL, NSInteger))completion;
 - (void)loadClassifier:(ArcAIDistilBertClassifier *)classifier completion:(void (^)(NSInteger))completion;

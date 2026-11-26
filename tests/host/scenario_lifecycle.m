@@ -140,6 +140,16 @@ HOST_SCENARIO(lifecycle) {
   HostExpect([app isFeatureEnabled:2], @"isFeatureEnabled: reflects set value");
   [app setFeatureEnabled:2 enabled:NO];
 
+  HostExpect([app stringFeatureValue:96] == nil,
+             @"stringFeatureValue: nil for a value never set");
+  [app setStringFeatureValue:96 value:@"arc-alive-test"];
+  HostExpect([[app stringFeatureValue:96] isEqualToString:@"arc-alive-test"],
+             @"stringFeatureValue: reflects the set value (%@)",
+             [app stringFeatureValue:96]);
+  [app setStringFeatureValue:96 value:nil];
+  HostExpect([[app stringFeatureValue:96] isEqualToString:@""],
+             @"stringFeatureValue: setting nil stores the empty string");
+
   __block BOOL flagsDelivered = NO;
   __block BOOL flagsOnStack = YES;
   [app getNonDefaultFlags:^(NSArray* flags) {

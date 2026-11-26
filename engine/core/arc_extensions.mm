@@ -608,12 +608,33 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
                           unattended:(BOOL)unattended
                           completion:(void (^)(NSString*, NSUInteger))completion {
   void (^callback)(NSString*, NSUInteger) = [completion copy];
+  [self installExtensionFromWebstoreWithDetails:webstore
+                                     unattended:unattended
+                                     completion:^(NSString* extensionId,
+                                                  NSUInteger result, NSInteger detail1,
+                                                  NSInteger detail2, NSInteger detail3,
+                                                  NSInteger detail4) {
+                                       callback(extensionId, result);
+                                     }];
+}
+
+// The four detail integers are install diagnostics the engine does not
+// collect (spec/arccore-interface.md row 5); they are 0 until Q144 settles
+// their meaning.
+- (void)installExtensionFromWebstoreWithDetails:(NSString*)webstore
+                                     unattended:(BOOL)unattended
+                                     completion:(void (^)(NSString*, NSUInteger,
+                                                          NSInteger, NSInteger,
+                                                          NSInteger, NSInteger))completion {
+  void (^callback)(NSString*, NSUInteger, NSInteger, NSInteger, NSInteger,
+                   NSInteger) = [completion copy];
   Profile* profile = [self arc_originalProfile];
   std::string extension_id = ExtensionIdFrom(webstore);
   NSString* extensionId = base::SysUTF8ToNSString(extension_id);
   if (!profile || extension_id.empty()) {
     ArcPostCompletion(callback, ^{
-      callback(extensionId, InstallResult(extensions::webstore_install::INVALID_ID));
+      callback(extensionId, InstallResult(extensions::webstore_install::INVALID_ID),
+               0, 0, 0, 0);
     });
     return;
   }
@@ -622,7 +643,7 @@ class ArcWebstoreInstaller : public extensions::WebstoreInstallWithPrompt {
       base::BindOnce(^(bool success, const std::string& error,
                        extensions::webstore_install::Result result) {
         ArcPostCompletion(callback, ^{
-          callback(extensionId, InstallResult(result));
+          callback(extensionId, InstallResult(result), 0, 0, 0, 0);
         });
       }));
   installer->BeginInstall();

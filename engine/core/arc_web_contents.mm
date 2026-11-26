@@ -1184,6 +1184,7 @@ class WebContentsBridge : public content::WebContentsObserver,
   NSInteger _dirtyQuery;
   BOOL _dirtyCheckScheduled;
   ArcHungRendererDialog* _hungRendererDialog;
+  BOOL _claimedForBrowserUse;
 }
 
 @synthesize arc_context = _arc_context;
@@ -1610,6 +1611,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     return;
   }
   _closed = YES;
+  _claimedForBrowserUse = NO;
   if (_contents) {
     [WrapperRegistry()
         removeObjectForKey:[NSValue valueWithPointer:_contents.get()]];
@@ -2955,6 +2957,42 @@ class WebContentsBridge : public content::WebContentsObserver,
                    (webContentsHideHungRendererDialog:)]) {
     [ui webContentsHideHungRendererDialog:self];
   }
+}
+
+// Minimum contract of the 1.173.1 browser-use claim (spec/arccore-interface.md
+// rows 9 and 10): an exclusive per-contents flag. What a claim changes beyond
+// that is open question Q142.
+- (BOOL)claimForBrowserUse:(NSError**)error {
+  NSString* problem = nil;
+  if (!self.isInitialized) {
+    problem = @"browser use helper is not found";
+  } else if (_claimedForBrowserUse) {
+    problem = @"already claimed for browser use";
+  }
+  if (problem) {
+    if (error) {
+      *error = [NSError errorWithDomain:ArcErrorDomain
+                                   code:-1
+                               userInfo:@{NSLocalizedDescriptionKey : problem}];
+    }
+    return NO;
+  }
+  _claimedForBrowserUse = YES;
+  return YES;
+}
+
+- (BOOL)releaseFromBrowserUse:(NSError**)error {
+  if (!_claimedForBrowserUse) {
+    if (error) {
+      *error = [NSError
+          errorWithDomain:ArcErrorDomain
+                     code:-1
+                 userInfo:@{NSLocalizedDescriptionKey : @"not claimed for browser use"}];
+    }
+    return NO;
+  }
+  _claimedForBrowserUse = NO;
+  return YES;
 }
 
 #include "arc/gen/stubs/ArcWebContents.inc"

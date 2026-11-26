@@ -189,6 +189,27 @@ std::vector<scoped_refptr<const extensions::Extension>> LoadSourceExtensions(
 
 @end
 
+@implementation ArcImportLockDialogData
+
+@synthesize dialogTitle = _dialogTitle;
+@synthesize dialogBody = _dialogBody;
+@synthesize confirmButtonCaption = _confirmButtonCaption;
+
+- (id)initArcWithTitle:(NSString*)title
+                  body:(NSString*)body
+    confirmButtonCaption:(NSString*)confirmButtonCaption {
+  if ((self = [super init])) {
+    _dialogTitle = [title copy];
+    _dialogBody = [body copy];
+    _confirmButtonCaption = [confirmButtonCaption copy];
+  }
+  return self;
+}
+
+#include "arc/gen/stubs/ArcImportLockDialogData.inc"
+
+@end
+
 namespace {
 
 struct Detection {
@@ -374,37 +395,53 @@ void WaitForSourceUnlocked(id<ArcImportDelegate> delegate,
               std::move(proceed).Run(true);
               return;
             }
-            if (![delegate respondsToSelector:@selector
-                           (didImportLockDialogShow:withDialogBody:completion:)]) {
+            SEL new_selector = @selector(didImportLockDialogShow:completion:);
+            SEL old_selector =
+                @selector(didImportLockDialogShow:withDialogBody:completion:);
+            if (![delegate respondsToSelector:new_selector] &&
+                ![delegate respondsToSelector:old_selector]) {
               std::move(proceed).Run(false);
               return;
             }
             auto pending = std::make_shared<base::OnceCallback<void(bool)>>(
                 std::move(proceed));
             base::RepeatingCallback<bool()> check = is_locked;
-            [delegate
-                didImportLockDialogShow:
-                    [NSString stringWithFormat:@"Quit %@ to continue importing",
-                                               browser]
-                         withDialogBody:
-                             [NSString
-                                 stringWithFormat:
-                                     @"%@ is still running and holds its data. "
-                                     @"Quit %@, then continue.",
-                                     browser, browser]
-                             completion:^(BOOL continue_import) {
-                               ArcPostToMain(^{
-                                 if (!*pending) {
-                                   return;
-                                 }
-                                 if (!continue_import) {
-                                   std::move(*pending).Run(false);
-                                   return;
-                                 }
-                                 WaitForSourceUnlocked(delegate, browser, check,
-                                                       std::move(*pending));
-                               });
-                             }];
+            NSString* title =
+                [NSString stringWithFormat:@"Quit %@ to continue importing",
+                                           browser];
+            NSString* body = [NSString
+                stringWithFormat:
+                    @"%@ is still running and holds its data. "
+                    @"Quit %@, then continue.",
+                    browser, browser];
+            void (^completion)(BOOL) = ^(BOOL continue_import) {
+              ArcPostToMain(^{
+                if (!*pending) {
+                  return;
+                }
+                if (!continue_import) {
+                  std::move(*pending).Run(false);
+                  return;
+                }
+                WaitForSourceUnlocked(delegate, browser, check,
+                                      std::move(*pending));
+              });
+            };
+            // 1.171.0 replaced the two-string callback with one carrying an
+            // ArcImportLockDialogData and implements nothing under the old
+            // selector, so the new one wins when both answer.
+            if ([delegate respondsToSelector:new_selector]) {
+              [delegate didImportLockDialogShow:
+                            [[ArcImportLockDialogData alloc]
+                                initArcWithTitle:title
+                                            body:body
+                            confirmButtonCaption:@"Continue"]
+                                      completion:completion];
+            } else {
+              [delegate didImportLockDialogShow:title
+                                 withDialogBody:body
+                                     completion:completion];
+            }
           },
           delegate, browser, is_locked, std::move(proceed)));
 }

@@ -20,6 +20,11 @@
 @property(nonatomic, copy) void (^onEnd)(ImportRecorder* recorder, NSError* error);
 @end
 
+// The 1.170.0 shape: answers only the two-string lock dialog, so the engine
+// must fall back to it. ArcImportDelegate marks both callbacks required,
+// though no host release implements both.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wprotocol"
 @implementation ImportRecorder
 
 - (instancetype)init {
@@ -81,6 +86,29 @@
 
 - (void)didImportSessionWindows:(NSArray*)windows {
   [self.events addObject:@"windows"];
+}
+
+@end
+#pragma clang diagnostic pop
+
+// Implements both lock dialog callbacks; the engine must prefer the 1.171.0
+// one carrying an ArcImportLockDialogData.
+@interface ImportRecorderNewLock : ImportRecorder
+@property(nonatomic, strong) ArcImportLockDialogData* lockData;
+@end
+
+@implementation ImportRecorderNewLock
+
+- (void)didImportLockDialogShow:(ArcImportLockDialogData*)data
+                     completion:(void (^)(BOOL))completion {
+  [self.events addObject:@"lock"];
+  self.lockData = data;
+  self.lockTitle = data.dialogTitle;
+  if (self.onLock) {
+    self.onLock(completion);
+  } else {
+    completion(NO);
+  }
 }
 
 @end
@@ -254,7 +282,8 @@ static void RunFixtureImports(HostDelegate* host,
                            @"(%lu, %ld, %ld)",
                            (unsigned long)n, (long)safariAccess,
                            (long)safariProfile.supportedCategories);
-                ImportRecorder* safariImport = [[ImportRecorder alloc] init];
+                ImportRecorderNewLock* safariImport =
+                    [[ImportRecorderNewLock alloc] init];
                 safariImport.onLock = ^(void (^reply)(BOOL)) {
                   [files removeItemAtPath:marker error:nil];
                   reply(YES);
@@ -273,6 +302,12 @@ static void RunFixtureImports(HostDelegate* host,
                              @"then the import (%@)",
                              [safariRecorder.events
                                  componentsJoinedByString:@" "]);
+                  HostExpect(safariImport.lockData.dialogBody.length > 0 &&
+                                 safariImport.lockData.confirmButtonCaption.length > 0 &&
+                                 [safariImport.lockData.dialogTitle
+                                     containsString:@"Safari"],
+                             @"Safari import: the 1.171.0 lock dialog wins "
+                             @"and carries title, body and button caption");
                   SearchHistory(context, @"Imported Safari Page", ^(BOOL hit) {
                     HostExpect(hit, @"Safari import: history with the latest "
                                     @"visit title");

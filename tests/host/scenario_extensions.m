@@ -464,7 +464,36 @@ static void CheckFailure(ArcBrowserContextExtensions* extensions,
                    @"bad unpacked path: nonzero result %lu and "
                    @"didFailLoadUnpacked:",
                    (unsigned long)failResult);
-        Uninstall(extensions, extensionId, done);
+        __block BOOL webstoreCalled = NO;
+        __block NSUInteger webstoreResult = 0;
+        __block BOOL detailsZero = NO;
+        [extensions installExtensionFromWebstoreWithDetails:@""
+                                                 unattended:YES
+                                                 completion:^(NSString* webstoreId,
+                                                              NSUInteger result,
+                                                              NSInteger detail1,
+                                                              NSInteger detail2,
+                                                              NSInteger detail3,
+                                                              NSInteger detail4) {
+                                                   webstoreCalled = YES;
+                                                   webstoreResult = result;
+                                                   detailsZero = detail1 == 0 &&
+                                                                 detail2 == 0 &&
+                                                                 detail3 == 0 &&
+                                                                 detail4 == 0;
+                                                 }];
+        HostWaitUntil(
+            5,
+            ^BOOL {
+              return webstoreCalled;
+            },
+            ^(BOOL webstoreDone) {
+              HostExpect(webstoreDone && webstoreResult != 0 && detailsZero,
+                         @"installExtensionFromWebstoreWithDetails: invalid id "
+                         @"fails asynchronously with zero details (%lu)",
+                         (unsigned long)webstoreResult);
+              Uninstall(extensions, extensionId, done);
+            });
       });
 }
 

@@ -343,6 +343,11 @@ bool ReadOrCreateSafeStorageKey() {
   _featureValues[@(stringFeatureValue)] = [value copy] ?: @"";
 }
 
+- (NSString*)stringFeatureValue:(NSUInteger)feature {
+  id value = _featureValues[@(feature)];
+  return [value isKindOfClass:[NSString class]] ? value : nil;
+}
+
 - (NSArray<ArcBrowserContextAttributes*>*)availableBrowserContextAttributes {
   if (!g_browser_process || !g_browser_process->profile_manager()) {
     return @[];

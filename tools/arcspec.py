@@ -151,6 +151,26 @@ def parse_property(text, tag):
     return Property(attrs, norm_type(m2.group(1)), m2.group(2), tag, text, comment)
 
 
+
+def canonical_block(block):
+    """Keeps only blocks that are one plain class or protocol declaration.
+    Illustrative fragments (bare methods, categories, several declarations in
+    one block) restate canonical declarations elsewhere in the spec."""
+    meaningful = [b.strip() for b in block if b.strip()]
+    if not meaningful:
+        return False
+    starts = [b for b in meaningful if b.startswith(('@interface', '@protocol'))]
+    if len(starts) != 1 or not meaningful[0].startswith(('@interface', '@protocol')):
+        return False
+    head = starts[0]
+    if head.startswith('@interface'):
+        rest = head[len('@interface'):].strip()
+        rest = re.sub(r'/\*.*?\*/', '', rest).strip()
+        if '(' in rest.split(':')[0]:
+            return False
+    return True
+
+
 def parse_spec(path):
     text = open(path).read()
     decls = []
@@ -174,7 +194,8 @@ def parse_spec(path):
             while lines[j].strip() != '```':
                 block.append(lines[j])
                 j += 1
-            decls.append(parse_block(block, area, status, heading_nsobject))
+            if canonical_block(block):
+                decls.append(parse_block(block, area, status, heading_nsobject))
             i = j
         i += 1
     return decls

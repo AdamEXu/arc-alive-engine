@@ -68,8 +68,10 @@ def main(fw):
     binary = os.path.join(fw, 'Versions', 'A', 'ArcCore')
     check(run('otool', '-D', binary).strip().splitlines()[-1] == INSTALL_NAME, 'install name ' + INSTALL_NAME)
     m = re.search(r'compatibility version ([\d.]+)', run('otool', '-L', binary))
-    compat = tuple(int(x) for x in m.group(1).split('.')) if m else (0,)
-    check(compat >= (8078, 0, 48), 'compatibility version %s >= 8078.0.48' % (m.group(1) if m else '?'))
+    compat = m.group(1) if m else '?'
+    parts = [int(x) for x in chromium_version().split('.')]
+    want = '%d.%d.%d' % (parts[2], parts[3] // 256, parts[3] % 256)
+    check(compat == want, 'compatibility version %s == %s' % (compat, want))
     archs = run('lipo', '-archs', binary).split()
     check('arm64' in archs, 'arm64 slice')
     unexpected = [a for a in archs if a not in ('arm64', 'x86_64')]
