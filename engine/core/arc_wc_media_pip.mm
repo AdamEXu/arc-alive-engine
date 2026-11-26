@@ -310,7 +310,13 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   // From EnginePiPVideoView.
   void ViewGeometryChanged() {
     UpdateCompositor();
-    controller_->UpdateLayerBounds();
+  }
+
+  void ViewAttachedToWindow() {
+    UpdateCompositor();
+    if (view_.window) {
+      controller_->UpdateLayerBounds();
+    }
   }
 
  private:
@@ -535,7 +541,7 @@ content::WebContents* MediaAddDocumentPictureInPicture(
 - (void)viewDidMoveToWindow {
   [super viewDidMoveToWindow];
   if (_window) {
-    _window->ViewGeometryChanged();
+    _window->ViewAttachedToWindow();
   }
 }
 
