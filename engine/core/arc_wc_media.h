@@ -74,9 +74,13 @@ void InstallVideoOverlayWindowFactory();
     (ArcWebContentsMediaSessionPiPController*)controller;
 - (void)arc_pipControllerGone:
     (ArcWebContentsMediaSessionPiPController*)controller;
-// webContentsClosePiP: while the owner is being closed, before
-// webContentsPiPControllerDestroyed:.
+// webContentsClosePiP: and webContentsHidePiP: while the owner is being
+// closed, before webContentsPiPControllerDestroyed:. The emit forms are
+// ordered with the owner's other callbacks.
 - (void)arc_sendClosePiPNow;
+- (void)arc_sendHidePiPNow;
+- (void)arc_emitClosePiP;
+- (void)arc_emitHidePiP;
 // Sends `callback` to the delegate, ordered with the owner's other callbacks.
 - (void)arc_emitToDelegate:
     (void (^)(ArcWebContents* owner,

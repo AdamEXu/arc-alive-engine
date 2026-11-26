@@ -5,6 +5,12 @@
 <script>
 window.nextCount = 0;
 window.previousCount = 0;
+window.pipWindowSizes = [];
+document.getElementById('v').addEventListener('enterpictureinpicture', event => {
+  const w = event.pictureInPictureWindow;
+  window.pipWindowSizes.push([w.width, w.height]);
+  w.addEventListener('resize', () => window.pipWindowSizes.push([w.width, w.height]));
+});
 navigator.mediaSession.metadata = new MediaMetadata(
     {title: 'arc-alive clip', artist: 'arc-alive', album: 'test host'});
 navigator.mediaSession.setActionHandler('nexttrack', () => { window.nextCount++; });

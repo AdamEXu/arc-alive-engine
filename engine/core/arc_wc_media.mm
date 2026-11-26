@@ -690,6 +690,32 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
   }
 }
 
+- (void)arc_sendHidePiPNow {
+  ArcWebContents* owner = _owner;
+  id<ArcWebContentsMediaSessionDelegate> delegate = _delegate;
+  if (owner && [delegate respondsToSelector:@selector(webContentsHidePiP:)]) {
+    [delegate webContentsHidePiP:owner];
+  }
+}
+
+- (void)arc_emitClosePiP {
+  [self arc_emitToDelegate:^(ArcWebContents* owner,
+                             id<ArcWebContentsMediaSessionDelegate> delegate) {
+    if ([delegate respondsToSelector:@selector(webContentsClosePiP:)]) {
+      [delegate webContentsClosePiP:owner];
+    }
+  }];
+}
+
+- (void)arc_emitHidePiP {
+  [self arc_emitToDelegate:^(ArcWebContents* owner,
+                             id<ArcWebContentsMediaSessionDelegate> delegate) {
+    if ([delegate respondsToSelector:@selector(webContentsHidePiP:)]) {
+      [delegate webContentsHidePiP:owner];
+    }
+  }];
+}
+
 - (void)arc_pipControllerGone:
     (ArcWebContentsMediaSessionPiPController*)controller {
   if (_pipController == controller) {
@@ -919,9 +945,11 @@ void MediaExitPictureInPicture(content::WebContents* web_contents) {
     }
     return NO;
   }
+  [self arc_emitClosePiP];
   content::PictureInPictureWindowController::
       GetOrCreateVideoPictureInPictureController(contents)
           ->Close(picture);
+  [self arc_emitHidePiP];
   return YES;
 }
 

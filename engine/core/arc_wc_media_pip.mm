@@ -11,6 +11,7 @@
 #include <vector>
 
 #import "arc/core/arc_internal.h"
+#include "arc/core/arc_navigation_values.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
@@ -139,23 +140,29 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
 
   // Only reached when the contents is destroyed, after the owner is closed.
   void Close() override {
+    bool was_visible = visible_;
     visible_ = false;
     UpdateCompositor();
-    if (close_sent_ || IsShuttingDown()) {
+    if (IsShuttingDown()) {
       return;
     }
-    close_sent_ = true;
-    [session_ arc_sendClosePiPNow];
+    if (!close_sent_) {
+      close_sent_ = true;
+      [session_ arc_sendClosePiPNow];
+    }
+    if (was_visible) {
+      [session_ arc_sendHidePiPNow];
+    }
   }
 
   void ShowInactive() override {
     visible_ = true;
-    UpdateCompositor();
     Send(^(ArcWebContents* owner, id<ArcWebContentsMediaSessionDelegate> d) {
       if ([d respondsToSelector:@selector(webContentsShowPiP:)]) {
         [d webContentsShowPiP:owner];
       }
     });
+    UpdateCompositor();
   }
 
   void Hide() override {
@@ -174,10 +181,9 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
   bool IsVisible() const override { return visible_; }
 
   gfx::Rect GetBounds() override {
-    NSWindow* window = view_.window;
-    if (window && !NSIsEmptyRect(view_.bounds)) {
-      NSRect in_window = [view_ convertRect:view_.bounds toView:nil];
-      return gfx::ScreenRectFromNSRect([window convertRectToScreen:in_window]);
+    gfx::Rect window = WindowRect();
+    if (!window.IsEmpty()) {
+      return window;
     }
     return gfx::Rect(DefaultSize());
   }
@@ -336,7 +342,33 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
     return gfx::ToRoundedSize(gfx::ScaleSize(gfx::SizeF(natural_size_), scale));
   }
 
+  gfx::Rect WindowRect() const {
+    NSWindow* window = view_.window;
+    if (!window) {
+      return gfx::Rect();
+    }
+    return gfx::ScreenRectFromNSRect(
+        [window convertRectToScreen:window.contentLayoutRect]);
+  }
+
+  gfx::Rect VisibleWindowRect() const {
+    NSWindow* window = view_.window;
+    if (!window || NSIsEmptyRect(view_.bounds)) {
+      return gfx::Rect();
+    }
+    NSRect in_window = [view_ convertRect:view_.bounds toView:nil];
+    NSRect visible = NSIntersectionRect(in_window, window.contentLayoutRect);
+    if (NSIsEmptyRect(visible)) {
+      return gfx::Rect();
+    }
+    return gfx::ScreenRectFromNSRect([window convertRectToScreen:visible]);
+  }
+
   gfx::Size ViewSize() const {
+    gfx::Rect visible = VisibleWindowRect();
+    if (!visible.IsEmpty()) {
+      return visible.size();
+    }
     NSSize size = view_.bounds.size;
     if (size.width < 1 || size.height < 1) {
       return DefaultSize();
@@ -350,6 +382,7 @@ class EngineVideoOverlayWindow : public content::VideoOverlayWindow,
     }
     gfx::Size dip_size = ViewSize();
     layer_->SetBounds(gfx::Rect(dip_size));
+    layer_->AsSurface()->SetSurfaceSize(dip_size);
     display::Display display =
         display::Screen::Get()->GetDisplayNearestView(gfx::NativeView(view_));
     float scale = view_.window ? view_.window.backingScaleFactor
@@ -404,6 +437,11 @@ content::WebContents* MediaAddDocumentPictureInPicture(
           opener_contents->GetLastCommittedURL())) {
     return nullptr;
   }
+  id<ArcWebContentsUIDelegate> ui = opener.arc_uiDelegate;
+  if (![ui respondsToSelector:@selector
+          (webContents:didCreateNewWebContent:targetURL:disposition:)]) {
+    return nullptr;
+  }
   const std::optional<blink::mojom::PictureInPictureWindowOptions>& options =
       child->GetPictureInPictureOptions();
   CGSize pip_size =
@@ -426,12 +464,16 @@ content::WebContents* MediaAddDocumentPictureInPicture(
   [browser takeOwnershipOfWebContents:wrapper];
   PictureInPictureWindowManager::GetInstance()->EnterDocumentPictureInPicture(
       opener_contents, raw);
-  [[ArcBrowserApplication arc_current] arc_addEngineCreatedBrowser:browser];
-  id<ArcBrowserDelegate> delegate = browser.arc_delegate;
-  if ([delegate respondsToSelector:@selector(browser:
-                                       didCreateNewWebContents:isActive:)]) {
-    [delegate browser:browser didCreateNewWebContents:wrapper isActive:YES];
+  if (PictureInPictureWindowManager::GetInstance()->GetChildWebContents() !=
+      raw) {
+    [wrapper arc_closeNotifyingDelegate];
+    return nullptr;
   }
+  [[ArcBrowserApplication arc_current] arc_addEngineCreatedBrowser:browser];
+  [ui webContents:opener
+      didCreateNewWebContent:wrapper
+                   targetURL:[NSURL URLWithString:@"about:blank"]
+                 disposition:arc::kArcDispositionPictureInPicture];
   return raw;
 }
 

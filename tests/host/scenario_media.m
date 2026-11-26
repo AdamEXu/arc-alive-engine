@@ -37,6 +37,10 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
 @property(nonatomic, strong) NSNumber* volume;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* features;
 @property(nonatomic, strong) ArcWebContentsMediaSessionPiPController* pip;
+@property(nonatomic, strong) NSWindow* pipWindow;
+@property(nonatomic, strong) NSWindow* documentPiPWindow;
+@property(nonatomic, strong) NSMutableArray<NSString*>* createdContents;
+@property(nonatomic, strong) ArcWebContents* documentPiPContents;
 @property(nonatomic) BOOL offMainThread;
 @property(nonatomic) BOOL finished;
 @end
@@ -109,10 +113,23 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
 
 - (void)webContentsShowPiP:(ArcWebContents*)webContentsShowPiP {
   [self record:@"pipShow"];
+  [self.pipWindow orderOut:nil];
+  self.pipWindow = [[NSWindow alloc]
+      initWithContentRect:NSMakeRect(40, 40, 320, 180)
+                styleMask:NSWindowStyleMaskBorderless
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  self.pipWindow.releasedWhenClosed = NO;
+  NSView* videoView = self.pip.videoView;
+  videoView.frame = NSMakeRect(0, 0, 842, 474);
+  [self.pipWindow.contentView addSubview:videoView];
+  [self.pipWindow orderFront:nil];
 }
 
 - (void)webContentsHidePiP:(ArcWebContents*)webContentsHidePiP {
   [self record:@"pipHide"];
+  [self.pipWindow orderOut:nil];
+  self.pipWindow = nil;
 }
 
 - (void)webContentsClosePiP:(ArcWebContents*)webContentsClosePiP {
@@ -166,6 +183,31 @@ static void MediaRunSteps(NSArray<MediaStep>* steps, NSUInteger index,
 
 - (void)webContentsPiPControllerDestroyed:(ArcWebContents*)webContents {
   [self record:@"pipDestroyed"];
+}
+
+- (void)webContents:(ArcWebContents*)webContents
+    didCreateNewWebContent:(ArcWebContents*)createNewWebContent
+                 targetURL:(NSURL*)targetURL
+               disposition:(NSInteger)disposition {
+  [self record:@"newContents"];
+  [self.createdContents addObject:[NSString
+      stringWithFormat:@"%@:%ld", targetURL.absoluteString, (long)disposition]];
+  if (disposition != 4) {
+    return;
+  }
+  self.documentPiPContents = createNewWebContent;
+  CGSize size = CGSizeMake(400, 300);
+  self.documentPiPWindow = [[NSWindow alloc]
+      initWithContentRect:NSMakeRect(80, 80, size.width, size.height)
+                styleMask:NSWindowStyleMaskBorderless
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  self.documentPiPWindow.releasedWhenClosed = NO;
+  NSView* view = createNewWebContent.nativeView;
+  view.frame = self.documentPiPWindow.contentView.bounds;
+  view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  [self.documentPiPWindow.contentView addSubview:view];
+  [self.documentPiPWindow orderFront:nil];
 }
 
 @end
@@ -269,6 +311,7 @@ HOST_SCENARIO(media) {
   probe.cameraStates = [NSMutableArray array];
   probe.microphoneStates = [NSMutableArray array];
   probe.features = [NSMutableArray array];
+  probe.createdContents = [NSMutableArray array];
   ArcBrowser* browser = [host.application createBrowser:host.context
                                            withDelegate:nil
                                               forWindow:NSUUID.UUID.UUIDString];
@@ -291,7 +334,6 @@ HOST_SCENARIO(media) {
   [host.window.contentView addSubview:view];
 
   __block NSUInteger statesAfterFirstLoad = 0;
-  __block NSWindow* pipWindow = nil;
   void (^load)(NSString*, void (^)(BOOL)) = ^(NSString* name, void (^loaded)(BOOL)) {
     [contents.navigationController load:page(name)
                         initiatorOrigin:nil
@@ -470,18 +512,9 @@ HOST_SCENARIO(media) {
         HostExpect(source.size.width > 0 && source.size.height > 0,
                    @"sourceElementBounds is the video element's (%@)",
                    NSStringFromRect(source));
-        pipWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(40, 40, 320, 240)
-                                                styleMask:NSWindowStyleMaskBorderless
-                                                  backing:NSBackingStoreBuffered
-                                                    defer:NO];
-        pipWindow.releasedWhenClosed = NO;
-        NSView* videoView = probe.pip.videoView;
-        videoView.frame = pipWindow.contentView.bounds;
-        videoView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-        [pipWindow.contentView addSubview:videoView];
-        [pipWindow orderFront:nil];
-        HostExpect(!HasControl(videoView),
-                   @"videoView is the bare video surface without controls");
+        HostExpect(probe.pipWindow != nil &&
+                       !HasControl(probe.pip.videoView),
+                   @"webContentsShowPiP: hosts the bare video surface without controls");
         HostExpect([contents.tabTraits containsIndex:10],
                    @"tabTraits holds 10 (PiP playing) (%@)", contents.tabTraits);
         Script(contents, @"document.pictureInPictureElement ? 'in' : 'out'",
@@ -489,7 +522,17 @@ HOST_SCENARIO(media) {
                  HostExpect([result isEqualToString:@"\"in\""],
                             @"the page sees its video in Picture-in-Picture (%@)",
                             result);
-                 next();
+                 Script(contents,
+                        @"window.pipWindowSizes.length ? "
+                        @"window.pipWindowSizes[0].join('x') : 'none'",
+                        ^(NSString* size) {
+                          HostExpect([size isEqualToString:@"\"320x180\""],
+                                     @"the page sees the host window size 320x180 "
+                                     @"(%@ from %@)", size,
+                                     [result isEqualToString:@"\"in\""] ?
+                                         @"the PiP window" : @"no PiP window");
+                          next();
+                        });
                });
       });
     },
@@ -498,7 +541,7 @@ HOST_SCENARIO(media) {
         NSString* path = [[HostTestsDir()
             stringByAppendingPathComponent:@"../../out/host"]
             stringByAppendingPathComponent:@"media-pip.png"];
-        double bright = CaptureBrightFraction(pipWindow, path);
+        double bright = CaptureBrightFraction(probe.pipWindow, path);
         HostLog(@"PiP window capture -> %@ (bright fraction %.3f)", path, bright);
         if (bright < 0) {
           HostLog(@"SKIP PiP frame check: no window capture (Screen Recording "
@@ -512,14 +555,23 @@ HOST_SCENARIO(media) {
                    @"pipFeatureStateChanged: uses Arc's 0 to 10 features (%@)",
                    probe.features);
         NSError* exitError = nil;
+        NSUInteger closeBefore = [probe count:@"pipClose"];
+        NSUInteger hideBefore = [probe count:@"pipHide"];
+        NSUInteger eventsBefore = probe.events.count;
         HostExpect([session exitPictureInPicture:NO error:&exitError] && !exitError,
                    @"exitPictureInPicture:error: returns YES");
         HostWaitUntil(5, ^BOOL {
-          return [probe count:@"pipHide"] > 0;
+          return [probe count:@"pipHide"] >= hideBefore + 2;
         }, ^(BOOL hidden) {
-          HostExpect(hidden && [probe count:@"pipClose"] == 0,
-                     @"webContentsHidePiP:, not webContentsClosePiP:, after "
-                     @"exitPictureInPicture: (%@)", probe.events);
+          NSArray* sequence = [probe.events subarrayWithRange:NSMakeRange(
+              eventsBefore, MIN(3, probe.events.count - eventsBefore))];
+          HostExpect(hidden && [probe count:@"pipClose"] == closeBefore + 1 &&
+                         sequence.count == 3 &&
+                         [sequence[0] isEqualToString:@"pipClose"] &&
+                         [sequence[1] isEqualToString:@"pipHide"] &&
+                         [sequence[2] isEqualToString:@"pipHide"],
+                     @"exitPictureInPicture: sends close, then hide twice (%@)",
+                     probe.events);
           HostExpect(session.pipController == probe.pip,
                      @"pipController is kept for the next session");
           HostWaitUntil(3, ^BOOL {
@@ -528,7 +580,6 @@ HOST_SCENARIO(media) {
             HostExpect(cleared, @"tabTraits drops 10 after PiP (%@)",
                        contents.tabTraits);
           });
-          [pipWindow orderOut:nil];
           Script(contents,
                  @"(document.pictureInPictureElement ? 'in' : 'out') + ',' + "
                  @"document.getElementById('v').paused",
@@ -574,10 +625,11 @@ HOST_SCENARIO(media) {
                    HostExpect(again && [probe count:@"pipCreated"] == 1,
                               @"a second session reuses the controller (%@)",
                               probe.events);
+                   NSUInteger hidesBeforeYes = [probe count:@"pipHide"];
                    HostExpect([session exitPictureInPicture:YES error:NULL],
                               @"exitPictureInPicture:YES returns YES");
                    HostWaitUntil(5, ^BOOL {
-                     return [probe count:@"pipHide"] == 2;
+                     return [probe count:@"pipHide"] >= hidesBeforeYes + 2;
                    }, ^(BOOL hidden) {
                      Script(contents, @"document.getElementById('v').paused",
                             ^(NSString* paused) {
@@ -704,6 +756,10 @@ HOST_SCENARIO(media) {
             HostExpect(pip.type == 3,
                        @"Document PiP is announced as an engine-created "
                        @"browser of type 3 (%ld)", (long)pip.type);
+            HostExpect([probe.createdContents containsObject:@"about:blank:4"] &&
+                           probe.documentPiPContents != nil,
+                       @"Document PiP is delivered to the opener with disposition 4 "
+                       @"(%@)", probe.createdContents);
             CGSize size = pip.browserCreateParams.pipSize;
             HostExpect(size.width == 400 && size.height == 300,
                        @"browserCreateParams.pipSize is the requested 400x300 "
@@ -719,6 +775,32 @@ HOST_SCENARIO(media) {
         });
       });
     },
+    ^(dispatch_block_t next) {
+      [probe.states removeAllObjects];
+      load(@"media_session.html", ^(BOOL loaded) {
+        Script(contents, @"document.getElementById('v').play()",
+               ^(NSString* playResult) {});
+        __block NSString* paused = nil;
+        HostWaitUntil(10, ^BOOL {
+          Script(contents, @"document.getElementById('v').paused",
+                 ^(NSString* result) {
+                   paused = result;
+                 });
+          return [paused isEqualToString:@"false"];
+        }, ^(BOOL playing) {
+          HostExpect(playing, @"video plays again for the close-in-PiP check");
+          NSUInteger showsBefore = [probe count:@"pipShow"];
+          HostExpect([session requestPictureInPicture:NULL],
+                     @"requestPictureInPicture: returns YES for the close check");
+          HostWaitUntil(10, ^BOOL {
+            return [probe count:@"pipShow"] > showsBefore;
+          }, ^(BOOL shown) {
+            HostExpect(shown, @"PiP is active when the contents closes");
+            next();
+          });
+        });
+      });
+    },
   ];
 
   MediaRunSteps(steps, 0, ^{
@@ -726,13 +808,27 @@ HOST_SCENARIO(media) {
     [view removeFromSuperview];
     host.webContents.nativeView.hidden = NO;
     NSUInteger closesBefore = [probe count:@"pipClose"];
+    NSUInteger hidesBefore = [probe count:@"pipHide"];
     [contents close];
-    NSUInteger close = [probe.events indexOfObject:@"pipClose"];
-    NSUInteger destroyed = [probe.events indexOfObject:@"pipDestroyed"];
-    HostExpect(closesBefore == 0 && [probe count:@"pipClose"] == 1 &&
-                   destroyed != NSNotFound && close < destroyed,
-               @"closing the contents sends webContentsClosePiP: once, then "
-               @"webContentsPiPControllerDestroyed: (%@)",
+    NSUInteger close = NSNotFound;
+    NSUInteger hide = NSNotFound;
+    NSUInteger destroyed = NSNotFound;
+    for (NSUInteger index = probe.events.count; index-- > 0;) {
+      NSString* event = probe.events[index];
+      if (close == NSNotFound && [event isEqualToString:@"pipClose"]) {
+        close = index;
+      }
+      if (hide == NSNotFound && [event isEqualToString:@"pipHide"]) {
+        hide = index;
+      }
+      if (destroyed == NSNotFound && [event isEqualToString:@"pipDestroyed"]) {
+        destroyed = index;
+      }
+    }
+    HostExpect([probe count:@"pipClose"] == closesBefore + 1 &&
+                   [probe count:@"pipHide"] == hidesBefore + 1 &&
+                   destroyed != NSNotFound && close < hide && hide < destroyed,
+               @"closing a contents in PiP sends close, hide, then controller destroyed (%@)",
                [probe.events subarrayWithRange:NSMakeRange(
                                  probe.events.count > 4 ? probe.events.count - 4 : 0,
                                  MIN(probe.events.count, 4))]);
