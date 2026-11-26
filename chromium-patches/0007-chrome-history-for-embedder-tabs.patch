@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/history/history_tab_helper.cc
-index 1392d581d8..2e475bb4d3 100644
+index 90b18a1b27..7d67024283 100644
 --- a/chrome/browser/history/history_tab_helper.cc
 +++ b/chrome/browser/history/history_tab_helper.cc
 @@ -683,7 +683,7 @@ void HistoryTabHelper::WebContentsDestroyed() {
@@ -12,10 +12,10 @@ index 1392d581d8..2e475bb4d3 100644
    }
  
 diff --git a/chrome/browser/history/history_tab_helper.h b/chrome/browser/history/history_tab_helper.h
-index aed6337c7d..fd7303ada2 100644
+index f293743f6e..cb1b2d3f1e 100644
 --- a/chrome/browser/history/history_tab_helper.h
 +++ b/chrome/browser/history/history_tab_helper.h
-@@ -59,6 +59,12 @@ class HistoryTabHelper
+@@ -60,6 +60,12 @@ class HistoryTabHelper
    void OnPasswordStateUpdated(
        sessions::SerializedNavigationEntry::PasswordState password_state);
  
@@ -28,7 +28,7 @@ index aed6337c7d..fd7303ada2 100644
    // Fakes that the WebContents is a tab for testing purposes.
    void SetForceEligibleTabForTesting(bool force) {
      force_eligible_tab_for_testing_ = force;
-@@ -147,6 +153,7 @@ class HistoryTabHelper
+@@ -148,6 +154,7 @@ class HistoryTabHelper
  
    // Set to true in unit tests to avoid need for a Browser instance.
    bool force_eligible_tab_for_testing_ = false;

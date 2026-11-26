@@ -99,10 +99,10 @@ index dc97352790..e027927107 100644
 +
  #endif  // CHROME_APP_CHROME_MAIN_H_
 diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
-index 40934693a7..408b00d35c 100644
+index f63756bb09..e7b88fe860 100644
 --- a/chrome/app/chrome_main_delegate.cc
 +++ b/chrome/app/chrome_main_delegate.cc
-@@ -1992,8 +1992,12 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
+@@ -1989,8 +1989,12 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
    // MessageLoop API, which works out ok for us because it's a wrapper around
    // CFRunLoop.
  
@@ -118,7 +118,7 @@ index 40934693a7..408b00d35c 100644
    if (l10n_util::GetLocaleOverride().empty()) {
      // The browser process only wants to support the language Cocoa will use,
 diff --git a/chrome/browser/chrome_browser_main_mac.mm b/chrome/browser/chrome_browser_main_mac.mm
-index b269f1610a..bc55b7a899 100644
+index 091cd3a0f3..fbdff1bc42 100644
 --- a/chrome/browser/chrome_browser_main_mac.mm
 +++ b/chrome/browser/chrome_browser_main_mac.mm
 @@ -61,6 +61,12 @@

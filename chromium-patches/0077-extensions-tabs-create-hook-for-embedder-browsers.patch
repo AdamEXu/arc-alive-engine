@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index de78a212cd..cf2baa9316 100644
+index aabe403010..6ecee8c899 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
-@@ -101,6 +101,27 @@
+@@ -109,6 +109,27 @@
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
  
@@ -30,7 +30,7 @@ index de78a212cd..cf2baa9316 100644
  namespace extensions {
  
  namespace tabs = api::tabs;
-@@ -907,6 +928,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+@@ -924,6 +945,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
      }
    }
  
@@ -67,10 +67,10 @@ index de78a212cd..cf2baa9316 100644
    // TODO(https://crbug.com/468223125): This is a wild set of tangle
    // conditions, most of which are inconsistent.
 diff --git a/chrome/browser/extensions/api/tabs/windows_api.cc b/chrome/browser/extensions/api/tabs/windows_api.cc
-index 1d7e8f5f4c..a5f8ce9b8f 100644
+index 06739fb174..99c50a4106 100644
 --- a/chrome/browser/extensions/api/tabs/windows_api.cc
 +++ b/chrome/browser/extensions/api/tabs/windows_api.cc
-@@ -463,16 +463,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
+@@ -465,16 +465,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
          }
          return true;  // Continue iterating.
        });
@@ -105,7 +105,7 @@ index 1d7e8f5f4c..a5f8ce9b8f 100644
    return RespondNow(WithArguments(std::move(windows)));
  }
  
-@@ -487,14 +502,21 @@ ExtensionFunction::ResponseAction WindowsGetAllFunction::Run() {
+@@ -489,14 +504,21 @@ ExtensionFunction::ResponseAction WindowsGetAllFunction::Run() {
        extractor.populate_tabs() ? WindowController::kPopulateTabs
                                  : WindowController::kDontPopulateTabs;
    for (WindowController* controller : *WindowControllerList::GetInstance()) {

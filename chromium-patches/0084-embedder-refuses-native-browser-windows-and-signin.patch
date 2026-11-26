@@ -1,88 +1,39 @@
 diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
-index b3303085ac..d770fbf51c 100644
+index 62ecdd2164..1085a9c536 100644
 --- a/chrome/browser/resources/settings/people_page/people_page.html.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
-@@ -90,20 +90,22 @@ export function getHtml(this: SettingsPeoplePageElement) {
-           </div>
-         </cr-link-row>
+@@ -83,18 +83,20 @@ export function getHtml(this: SettingsPeoplePageElement) {
+       </div>
+     </cr-link-row>
  
--        <cr-link-row id="sync-setup"
--            label="$i18n{syncAndNonPersonalizedServices}"
--            .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
--            @click="${this.onSyncClick_}"
--            role-description="$i18n{subpageArrowRoleDescription}"
--            ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
--        </cr-link-row>
-+        ${this.signinAllowed_ ? html`
-+          <cr-link-row id="sync-setup"
-+              label="$i18n{syncAndNonPersonalizedServices}"
-+              .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
-+              @click="${this.onSyncClick_}"
-+              role-description="$i18n{subpageArrowRoleDescription}"
-+              ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
-+          </cr-link-row>
+-    <cr-link-row id="sync-setup" label="$i18n{syncAndNonPersonalizedServices}"
+-        .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
+-        @click="${this.onSyncClick_}"
+-        role-description="$i18n{subpageArrowRoleDescription}"
+-        ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
+-    </cr-link-row>
++    ${this.signinAllowed_ ? html`
++      <cr-link-row id="sync-setup" label="$i18n{syncAndNonPersonalizedServices}"
++          .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
++          @click="${this.onSyncClick_}"
++          role-description="$i18n{subpageArrowRoleDescription}"
++          ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
++      </cr-link-row>
  
--        <cr-link-row id="google-services"
--            label="$i18n{googleServicesPageTitle}"
--            @click="${this.onGoogleServicesClick_}"
--            role-description="$i18n{subpageArrowRoleDescription}"
--            ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
--        </cr-link-row>
-+          <cr-link-row id="google-services"
-+              label="$i18n{googleServicesPageTitle}"
-+              @click="${this.onGoogleServicesClick_}"
-+              role-description="$i18n{subpageArrowRoleDescription}"
-+              ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
-+          </cr-link-row>
-+        ` : ''}
+-    <cr-link-row id="google-services" label="$i18n{googleServicesPageTitle}"
+-        @click="${this.onGoogleServicesClick_}"
+-        role-description="$i18n{subpageArrowRoleDescription}"
+-        ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
+-    </cr-link-row>
++      <cr-link-row id="google-services" label="$i18n{googleServicesPageTitle}"
++          @click="${this.onGoogleServicesClick_}"
++          role-description="$i18n{subpageArrowRoleDescription}"
++          ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
++      </cr-link-row>
++    ` : ''}
  
  <if expr="not is_chromeos">
-         ${this.signinAllowed_ ? html`
-@@ -117,12 +119,12 @@ export function getHtml(this: SettingsPeoplePageElement) {
-               label="$i18n{profileNameAndPicture}"
-               @click="${this.onProfileClick_}">
-           </cr-link-row>
--        ` : ''}
- 
--        <cr-link-row id="importDataDialogTrigger"
--            label="$i18n{importTitle}"
--            @click="${this.onImportDataClick_}">
--        </cr-link-row>
-+          <cr-link-row id="importDataDialogTrigger"
-+              label="$i18n{importTitle}"
-+              @click="${this.onImportDataClick_}">
-+          </cr-link-row>
-+        ` : ''}
- 
-         ${this.isDasherlessProfile_ ? html`
-           <div id="sync-not-allowed" class="cr-row continuation">
-diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
-index 0dcc177daa..4ba9332e8f 100644
---- a/chrome/browser/resources/settings/people_page/people_page.ts
-+++ b/chrome/browser/resources/settings/people_page/people_page.ts
-@@ -52,9 +52,6 @@ import {getHtml} from './people_page.html.js';
- 
- export interface SettingsPeoplePageElement {
-   $: {
--    // <if expr="not is_chromeos">
--    importDataDialogTrigger: HTMLElement,
--    // </if>
-     toast: CrToastElement,
-   };
- }
-@@ -347,7 +344,11 @@ export class SettingsPeoplePageElement extends SettingsPeoplePageElementBase {
- 
-   protected onImportDataDialogClose_() {
-     Router.getInstance().navigateToPreviousRoute();
--    focusWithoutInk(this.$.importDataDialogTrigger);
-+    const trigger = this.shadowRoot.querySelector<HTMLElement>(
-+        '#importDataDialogTrigger');
-+    if (trigger) {
-+      focusWithoutInk(trigger);
-+    }
-   }
- 
-   protected shouldLinkToProfileRow_(): boolean {
+     ${this.signinAllowed_ ? html`
 diff --git a/chrome/browser/sessions/app_session_service_factory.cc b/chrome/browser/sessions/app_session_service_factory.cc
 index 20a3766804..14c0c1eb8e 100644
 --- a/chrome/browser/sessions/app_session_service_factory.cc
@@ -233,10 +184,10 @@ index 14be2ca2a3..ae6d896c9c 100644
    ShowDiceTab(EnsureBrowser(profile), email, enable_history_sync, access_point,
                promo_action);
 diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
-index 4e9be10d04..a7c3b8b65e 100644
+index f5fdcc49b4..145a8a1e83 100644
 --- a/chrome/browser/ui/browser.cc
 +++ b/chrome/browser/ui/browser.cc
-@@ -224,6 +224,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
+@@ -222,6 +222,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
    return found;
  }
  
@@ -248,7 +199,7 @@ index 4e9be10d04..a7c3b8b65e 100644
  ///////////////////////////////////////////////////////////////////////////////
  // Browser, Constructors, Creation, Showing:
  
-@@ -241,6 +246,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
+@@ -239,6 +244,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
    Browser* const browser_ptr = browser.get();
    BrowserManagerServiceFactory::GetForProfile(profile_ptr)
        ->AddBrowser(std::move(browser));
@@ -259,7 +210,7 @@ index 4e9be10d04..a7c3b8b65e 100644
  }
  
 diff --git a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
-index f10f9855db..6251ec0d1c 100644
+index f10f9855db..8b90b4ad6e 100644
 --- a/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 +++ b/chrome/browser/ui/browser_window/internal/create_browser_window_non_android.cc
 @@ -5,6 +5,7 @@
@@ -303,10 +254,10 @@ index f10f9855db..6251ec0d1c 100644
    BrowserWindowCreateParams clone(type, *profile, from_user_gesture);
    clone.initial_bounds = initial_bounds;
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
-index d5d5691f0b..7e4318531e 100644
+index 3dd21b8a25..3828a32e29 100644
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -663,6 +663,23 @@ class ScopedBrowserShower {
+@@ -671,6 +671,23 @@ class ScopedBrowserShower {
    const raw_ptr<content::WebContents> modal_anchor_;
  };
  
@@ -330,7 +281,7 @@ index d5d5691f0b..7e4318531e 100644
  base::WeakPtr<content::NavigationHandle> NavigateImpl(
      NavigateParams* params,
      AdditionalParams& additional_params) {
-@@ -728,6 +745,11 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+@@ -736,6 +753,11 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
      return nullptr;
    }
  
@@ -343,10 +294,10 @@ index d5d5691f0b..7e4318531e 100644
      return nullptr;
    }
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index fc49ce75fb..bafadba28e 100644
+index 0dabb77645..cd0797c4be 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1631,12 +1631,16 @@ void BrowserView::OnVerticalTabStripModeChanged(
+@@ -1646,12 +1646,16 @@ void BrowserView::OnVerticalTabStripModeChanged(
    InvalidateLayout();
  }
  
@@ -364,7 +315,7 @@ index fc49ce75fb..bafadba28e 100644
      return;
    }
  
-@@ -1700,6 +1704,9 @@ void BrowserView::Show() {
+@@ -1715,6 +1719,9 @@ void BrowserView::Show() {
  }
  
  void BrowserView::ShowInactive() {
@@ -374,7 +325,7 @@ index fc49ce75fb..bafadba28e 100644
    if (!browser_widget_->IsVisible()) {
      browser_widget_->ShowInactive();
    }
-@@ -1743,7 +1750,7 @@ void BrowserView::Close() {
+@@ -1758,7 +1765,7 @@ void BrowserView::Close() {
  }
  
  void BrowserView::Activate() {
@@ -383,7 +334,7 @@ index fc49ce75fb..bafadba28e 100644
      // Since the activation is asynchronous, it's possible that the browser has
      // been closed before the activation is ready, in this case, we don't have
      // to continue.
-@@ -2248,6 +2255,9 @@ bool BrowserView::IsMinimized() const {
+@@ -2274,6 +2281,9 @@ bool BrowserView::IsMinimized() const {
  }
  
  void BrowserView::Maximize() {
@@ -393,7 +344,7 @@ index fc49ce75fb..bafadba28e 100644
    browser_widget_->Maximize();
  }
  
-@@ -2256,6 +2266,9 @@ void BrowserView::Minimize() {
+@@ -2282,6 +2292,9 @@ void BrowserView::Minimize() {
  }
  
  void BrowserView::Restore() {
@@ -404,7 +355,7 @@ index fc49ce75fb..bafadba28e 100644
  }
  
 diff --git a/chrome/browser/ui/views/profiles/profile_picker_view.cc b/chrome/browser/ui/views/profiles/profile_picker_view.cc
-index 9380cb042a..6e563418fa 100644
+index 114e8ddad0..c47f455ec1 100644
 --- a/chrome/browser/ui/views/profiles/profile_picker_view.cc
 +++ b/chrome/browser/ui/views/profiles/profile_picker_view.cc
 @@ -159,8 +159,16 @@ void ClearLockedProfilesFirstBrowserKeepAlive() {

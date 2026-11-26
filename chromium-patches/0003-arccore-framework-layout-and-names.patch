@@ -1,8 +1,8 @@
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index 4117190380..57e95e554c 100644
+index e7bfa73b4d..a0c10b8a91 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -496,9 +496,13 @@ if (is_win) {
+@@ -490,9 +490,13 @@ if (is_win) {
      outputs = [ "$root_out_dir/MINIBRANCH" ]
    }
  } else if (is_mac) {
@@ -19,7 +19,7 @@ index 4117190380..57e95e554c 100644
  
    verify_dynamic_libraries = !is_component_build && !is_asan && !is_ubsan_any
    if (host_os == "mac") {
-@@ -809,8 +813,8 @@ if (is_win) {
+@@ -805,8 +809,8 @@ if (is_win) {
        }
  
        extra_substitutions = [
@@ -30,7 +30,7 @@ index 4117190380..57e95e554c 100644
          "CHROMIUM_HELPER_SUFFIX=${invoker.helper_name_suffix}",
          "CHROMIUM_HELPER_BUNDLE_ID_SUFFIX=${invoker.helper_bundle_id_suffix}",
        ]
-@@ -881,7 +885,7 @@ if (is_win) {
+@@ -877,7 +881,7 @@ if (is_win) {
            "-Wl,-rpath,@loader_path/../../../../../../../../../..",
          ]
        } else if (_is_aperitif_helper) {
@@ -39,15 +39,15 @@ index 4117190380..57e95e554c 100644
        }
  
        if (enable_stripping) {
-@@ -1345,6 +1349,7 @@ if (is_win) {
+@@ -1341,6 +1345,7 @@ if (is_win) {
  
      deps = [
        ":dependencies",
 +      "//arc:arc_core",
        "//build:chromeos_buildflags",
+       "//chrome/app:chrome_crash_user_streams",
        "//chrome/app:command_ids",
-       "//chrome/browser:chrome_browser_application_mac",
-@@ -1400,8 +1405,8 @@ if (is_win) {
+@@ -1397,8 +1402,8 @@ if (is_win) {
  
      info_plist_target = ":chrome_framework_plist"
      extra_substitutions = [
@@ -103,10 +103,10 @@ index 7e1bbe0582..fbdad31a27 100644
  	<string>${EXECUTABLE_NAME}</string>
  	<key>CFBundleIdentifier</key>
 diff --git a/chrome/app_shim/BUILD.gn b/chrome/app_shim/BUILD.gn
-index 56439cc88e..c9bc7c0224 100644
+index a8f8447301..575a456d03 100644
 --- a/chrome/app_shim/BUILD.gn
 +++ b/chrome/app_shim/BUILD.gn
-@@ -63,7 +63,7 @@ mac_info_plist("app_mode_loader_plist") {
+@@ -64,7 +64,7 @@ mac_info_plist("app_mode_loader_plist") {
    executable_name = "app_mode_loader"
  
    extra_substitutions = [

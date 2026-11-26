@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/profiles/profile_io_data.cc b/chrome/browser/profiles/profile_io_data.cc
-index 803c106e13..146cb68aef 100644
+index bc36eda8ed..9970662e92 100644
 --- a/chrome/browser/profiles/profile_io_data.cc
 +++ b/chrome/browser/profiles/profile_io_data.cc
 @@ -45,6 +45,7 @@ bool ProfileIOData::IsHandledProtocol(std::string_view scheme) {
@@ -30,10 +30,10 @@ index 95b473c495..d323508424 100644
        prefs->IsManagedPreference(history_clusters::prefs::kVisible);
    // History clusters are always visible unless the visibility prefs is
 diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
-index a13fbd2e2a..688b214c09 100644
+index 42ef2a2a5e..b2ee5f8294 100644
 --- a/chrome/browser/ui/webui/history/history_ui.cc
 +++ b/chrome/browser/ui/webui/history/history_ui.cc
-@@ -65,8 +65,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
+@@ -64,8 +64,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
                       syncer::IsReplaceSyncPromosWithSignInPromosEnabled());
  
  #if !BUILDFLAG(IS_CHROMEOS)
@@ -45,7 +45,7 @@ index a13fbd2e2a..688b214c09 100644
  
    HistoryUtil::PopulateCommonSourceForHistory(source, profile);
 diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
-index 7a9234630b..41bf903f7e 100644
+index d550d79b12..98644012f4 100644
 --- a/chrome/browser/ui/webui/version/version_ui.cc
 +++ b/chrome/browser/ui/webui/version/version_ui.cc
 @@ -237,6 +237,18 @@ scoped_refptr<base::RefCountedMemory> VersionUI::GetFaviconResourceBytes(
@@ -83,7 +83,7 @@ index 7a9234630b..41bf903f7e 100644
    html_source->AddString(version_ui::kUserAgent,
                           embedder_support::GetUserAgent());
 diff --git a/chrome/common/chrome_content_client.cc b/chrome/common/chrome_content_client.cc
-index 601ff3ce61..ec1fb26964 100644
+index c845ef3303..96e9a8b139 100644
 --- a/chrome/common/chrome_content_client.cc
 +++ b/chrome/common/chrome_content_client.cc
 @@ -205,6 +205,8 @@ static const char* const kChromeStandardURLSchemes[] = {

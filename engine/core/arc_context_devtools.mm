@@ -1,6 +1,7 @@
 #import "arc/api/ArcCore.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #import "arc/core/arc_engine.h"
@@ -87,7 +88,8 @@ class ContextFrontendDelegate : public DevToolsUIBindings::Delegate,
   void SetInspectedPageBounds(const gfx::Rect& rect) override {}
   void InspectElementCompleted() override {}
   void SetIsDocked(bool is_docked) override {}
-  void OpenInNewTab(const std::string& url) override {}
+  void OpenInNewTab(const std::string& url,
+                    const std::optional<std::string>& initiator_id) override {}
   void OpenSearchResultsInNewTab(const std::string& query) override {}
   void SetWhitelistedShortcuts(const std::string& message) override {}
   void SetEyeDropperActive(bool active) override {}

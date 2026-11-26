@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/ui/webui/theme_source.cc b/chrome/browser/ui/webui/theme_source.cc
-index 0c7072ef10..8d566d7d36 100644
+index 4cdcbbd47f..e29030da64 100644
 --- a/chrome/browser/ui/webui/theme_source.cc
 +++ b/chrome/browser/ui/webui/theme_source.cc
-@@ -73,6 +73,19 @@
+@@ -70,6 +70,19 @@
  #include "ui/chromeos/styles/cros_tokens_color_mappings.h"
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -22,7 +22,7 @@ index 0c7072ef10..8d566d7d36 100644
  namespace {
  
  GURL GetThemeUrl(const std::string& path) {
-@@ -147,6 +160,14 @@ void ThemeSource::StartDataRequest(
+@@ -153,6 +166,14 @@ void ThemeSource::StartDataRequest(
    }
  #endif
  
@@ -38,7 +38,7 @@ index 0c7072ef10..8d566d7d36 100644
    if (parsed_path == "current-channel-logo") {
      resource_id = webui::CurrentChannelLogoResourceId();
 diff --git a/ui/base/resource/resource_bundle.cc b/ui/base/resource/resource_bundle.cc
-index 1c25647fde..2a22463c4b 100644
+index 5c5b1441bc..6aef296e56 100644
 --- a/ui/base/resource/resource_bundle.cc
 +++ b/ui/base/resource/resource_bundle.cc
 @@ -616,10 +616,24 @@ const base::FilePath& ResourceBundle::GetOverriddenPakPath() const {
