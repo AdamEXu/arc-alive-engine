@@ -369,6 +369,7 @@ HOST_SCENARIO(media) {
   HostExpect(session != nil && session.owner == contents,
              @"mediaSession exists with the web contents as owner");
   [contents setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+  [contents setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)host];
   [session setDelegate:probe];
   NSError* error = nil;
   HostExpect(![session playNextTrack:&error] && error != nil,
@@ -831,7 +832,8 @@ HOST_SCENARIO(media) {
             HostExpect([host.hostEvents containsObject:@"fullscreen:0:0"],
                        @"browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for the Esc exit");
             Script(contents, @"String(window.escapeKeys)", ^(NSString* escapeKeys) {
-              HostExpect([escapeKeys isEqualToString:@"0"],
+              HostExpect([escapeKeys isEqualToString:@"\"0\""] ||
+                             [escapeKeys isEqualToString:@"0"],
                          @"the page does not receive the Esc keydown (%@)", escapeKeys);
               NSUInteger nativeBefore = host.hostEvents.count;
               [host.window toggleFullScreen:nil];
@@ -898,9 +900,63 @@ HOST_SCENARIO(media) {
               HostExpect([state isEqualToString:@"\"opened\""],
                          @"documentPictureInPicture.requestWindow resolves (%@)",
                          state);
+              [pip tryToCloseSkipBeforeUnloadHandlers:YES callback:nil];
               next();
             });
           });
+        });
+      });
+    },
+    ^(dispatch_block_t next) {
+      ArcBrowser* openerBrowser = [host.application createBrowser:host.context
+                                                     withDelegate:nil
+                                                        forWindow:NSUUID.UUID.UUIDString];
+      [openerBrowser setWindow:host.window];
+      [openerBrowser setDelegate:(id<ArcBrowserDelegate>)host];
+      ArcWebContents* opener = [openerBrowser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+      [opener setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+      [opener setNavigationDelegate:(id<ArcWebContentsNavigationDelegate>)host];
+      NSView* openerView = opener.nativeView;
+      openerView.frame = NSMakeRect(0, 0, 32, 32);
+      [host.window.contentView addSubview:openerView];
+      [opener.navigationController load:page(@"media_docpip.html")
+                        initiatorOrigin:nil
+                             transition:1
+                         fromAddressBar:YES
+                    typedWithHttpScheme:NO];
+      HostWaitUntil(10, ^BOOL {
+        return [opener.url isEqual:page(@"media_docpip.html")] && !opener.isLoading;
+      }, ^(BOOL loaded) {
+        HostExpect(loaded, @"Document PiP opener-close page loads");
+        __block BOOL sent = YES;
+        HostAfter(0.5, ^{
+          SendKey(opener, 0, &sent);
+          SendKey(opener, 3, &sent);
+          SendKey(opener, 2, &sent);
+        });
+        NSUInteger browsersBefore = host.engineBrowsers.count;
+        HostWaitUntil(10, ^BOOL {
+          return sent && host.engineBrowsers.count > browsersBefore;
+        }, ^(BOOL created) {
+          HostExpect(created, @"Document PiP opener-close creates a browser");
+          NSUInteger eventsBefore = host.hostEvents.count;
+          [openerBrowser tryToCloseSkipBeforeUnloadHandlers:YES callback:nil];
+          NSUInteger childClose = NSNotFound;
+          NSUInteger openerClose = NSNotFound;
+          for (NSUInteger index = eventsBefore; index < host.hostEvents.count; index++) {
+            NSString* event = host.hostEvents[index];
+            if (childClose == NSNotFound && [event isEqualToString:@"closeBrowser:3"]) {
+              childClose = index;
+            }
+            if (openerClose == NSNotFound && [event isEqualToString:@"closeBrowser:0"]) {
+              openerClose = index;
+            }
+          }
+          HostExpect(childClose != NSNotFound && openerClose != NSNotFound &&
+                         childClose < openerClose,
+                     @"Document PiP browser closes before the opener browser");
+          [openerView removeFromSuperview];
+          next();
         });
       });
     },
@@ -962,14 +1018,10 @@ HOST_SCENARIO(media) {
                                  probe.events.count > 4 ? probe.events.count - 4 : 0,
                                  MIN(probe.events.count, 4))]);
     NSNumber* browserCloseTime = nil;
-    NSNumber* documentCloseTime = nil;
     for (NSUInteger index = host.hostEvents.count; index-- > 0;) {
       NSString* event = host.hostEvents[index];
       if (!browserCloseTime && [event isEqualToString:@"closeBrowser:0"]) {
         browserCloseTime = host.hostEventTimes[index];
-      }
-      if (!documentCloseTime && [event isEqualToString:@"closeBrowser:3"]) {
-        documentCloseTime = host.hostEventTimes[index];
       }
     }
     HostExpect(browserCloseTime != nil && destroyed != NSNotFound &&
@@ -977,9 +1029,6 @@ HOST_SCENARIO(media) {
                    [probe.eventTimes[hide] compare:browserCloseTime] == NSOrderedAscending &&
                    [probe.eventTimes[destroyed] compare:browserCloseTime] == NSOrderedAscending,
                @"PiP close, hide and controller destruction precede didCloseBrowser:");
-    HostExpect(documentCloseTime != nil && browserCloseTime != nil &&
-                   [documentCloseTime compare:browserCloseTime] == NSOrderedAscending,
-               @"Document PiP browser closes before the opener browser");
     probe.finished = YES;
     [server terminate];
     done();
