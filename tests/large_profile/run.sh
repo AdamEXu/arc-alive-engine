@@ -21,7 +21,7 @@ root="$(cd "$here/../.." && pwd)"
 source "$root/scripts/env.sh"
 out="$root/out/large_profile"
 app="$out/LargeProfileHost.app/Contents/MacOS/LargeProfileHost"
-lock=/tmp/arc-alive-build.lock
+lock="${TMPDIR:-/tmp}/arc-alive-build.lock"
 # coreutils timeout is not part of macOS.
 run_with_timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 mkdir -p "$out"

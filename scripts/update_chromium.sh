@@ -74,7 +74,7 @@ export DIST_DIR
 dist_fw="$DIST_DIR/ArcCore.framework"
 notes="$DIST_DIR/RELEASE-NOTES.md"
 vm_host="${ARC_TEST_VM:-alive-lab}"
-lock=/tmp/arc-alive-build.lock
+lock="${TMPDIR:-/tmp}/arc-alive-build.lock"
 logfile=/dev/null
 
 if [[ "$mode" == status ]]; then

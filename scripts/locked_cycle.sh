@@ -5,7 +5,7 @@
 # Usage: scripts/locked_cycle.sh [group...]
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-lock=/tmp/arc-alive-build.lock
+lock="${TMPDIR:-/tmp}/arc-alive-build.lock"
 until mkdir "$lock" 2>/dev/null; do sleep 10; done
 trap 'rmdir "$lock"' EXIT
 mkdir -p "$root/out/logs"
