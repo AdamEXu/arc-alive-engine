@@ -2894,3 +2894,154 @@ Class, category, method and property lists of every `Arc*` class in ArcCore, and
 - Framework messages present from 1.173.1 on, next to the two new selectors: "already claimed for browser use", "not claimed for browser use", "browser use helper is not found". Absent in 1.172.0.
 - App strings: `browserUseSafetyReport` (1.174.x only, an analytics field); `browse-for-me-enabled` and `browse-for-me-pip-enabled` flags (all ten); five analytics attribute names added in 1.171.0 in one table: `extensions.sandboxUnpackFailureReason`, `extensions.crxCopyInitialFailure`, `extensions.crxCopyInitialWin32Error`, `extensions.crxCopyFallbackResult`, `extensions.crxCopyFallbackWin32Error`.
 - `Resources/arc/services/ai/public/mojom/ai_service.mojom-c_api.h` gains `AIService_LoadCompactBertClassifier(handle, model_file_path, config_file_path, maximum_token_count, callback(AIServiceError))`, `AIService_IsCompactBertClassifierLoaded(handle, callback(AIErrorOrLoaded*))` and `AIService_GetCompactBertClassificationFor(handle, input, callback(AIErrorOrClassification*))`; the bridge header and the content-conversion headers are unchanged.
+
+## 20. Picture in picture (2026-11-26)
+
+Observed at runtime on 2026-11-26 by the integration agent in the test VM
+(`arc-lab`, macOS 15.7.7, 8 GB), stock keep-alive copies of Arc 1.171.0
+(engine 156.0.8078.74) and 1.174.3 (158.0.8127.89) against arc-alive
+157.0.8103.26 (1.171.0) and 159.0.8154.34 (1.174.3), integration report 010.
+Synthetic profile `base-real`, the stored PiP frame default pinned before
+every launch, `--autoplay-policy=no-user-gesture-required` on every copy so
+the audible test videos start without engagement. Local test page
+`pip10.html` (VP9/Opus files served with byte ranges, Media Session
+handlers, two videos, a cross-site iframe, Document PiP) with a command
+channel and an event log (`pipserver.py`); boundary calls through the call
+logger; window lifecycle, geometry and the PiP members with struct
+arguments or returns through `pipprobe.m`; Arc's PiP overlay driven with a
+real cursor (one VNC session to the VM's own Screen Sharing, `vncd.py`)
+because its controls only appear on hover. Questions Q150 to Q154 in
+open-questions.md. Scripts: `tools/integration/vm-pip10.sh`, `r10lib.sh`,
+`vm-build10.sh`, `pip10-diff.py`, `pip10-events.py`. No engine code read
+or disassembled.
+
+### 20.1 Who owns the PiP window
+
+- The window is the app's: `ARCUI.MovableWindow` (app class), window level 3,
+  collection behavior 0x105, style mask 0x88, not key, not hidden on
+  deactivation. It is created and ordered in by the app the first time and
+  closed by the app at the end of every session; a new window object per
+  session.
+- Inside it the app hosts the engine's `videoView` (stock class `PiPNSView`,
+  layer-backed with a plain `CALayer`) under `PictureInPicture.PIPWindowContent`
+  and draws every control itself in a SwiftUI overlay
+  (`PictureInPicture.PIPOverlayHostView`). The overlay is invisible until the
+  pointer is over the window: back to tab (top left), the source title (top
+  middle), Minimize and Close (top right; they widen to labelled pills on
+  hover), play/pause in the middle, -15 s / +15 s next to it when the page
+  handles `seekbackward` / `seekforward`, and a progress bar at the bottom.
+  Clicking the window makes an app-owned 10 x 10 `ARCUI.ProxyKeyWindow` key;
+  the main window loses key status.
+- The `videoView` frame stays 842 x 474 points (the first value it gets)
+  while the window is 320 x 180; stock's picture fills the window anyway, at
+  every session. Its first window is 320 x 180 at the bottom right of the
+  screen, 10 points from the right edge, above the Dock; a moved window
+  reopens where it was left (the app stores the frame in its defaults
+  under `LastPiPPosition`, which survives profile restores).
+- Before ordering the window in, the app reads `sourceElementBounds`
+  (`{{0, 181}, {1572, 885}}` for a full-viewport video, window points of the
+  source element at device scale) and receives
+  `webContents:pipVideoResolutionChanged:` with the natural video size
+  (640 x 360).
+- The page sees `enterpictureinpicture` with a `PictureInPictureWindow` of
+  the window's size, 320 x 180 (one run also showed 272 x 153, Q150), and no
+  `resize` while the window keeps its size.
+
+### 20.2 Session sequence (stock)
+
+- Entry from the page (click, key, the media context menu): the engine
+  sends `pipControllerCreated:` (one controller object per contents, reused
+  for later sessions of that contents), `pipPlaybackStateChanged:` 0,
+  `pipFeatureStateChanged:turnedOn:` for all eleven features (4 play/pause
+  on; 3, 5 and 6 on as well when the page handles `nexttrack`,
+  `previoustrack` and `skipad`; the rest off; repeated on every playback or
+  action change),
+  `pipFaviconImagesChanged:`, `pipSourceTitleChanged:` (the host); the app
+  reads `mediaSession.pipController.videoView`, calls `play:` on the media
+  session, and the engine sends `webContentsShowPiP:`. While PiP is open
+  the app polls `mediaSession.position` about once a second and the engine
+  repeats `pipSourceTitleChanged:`. Tab trait 10 (PiP playing) is set.
+- Exit by the page (`document.exitPictureInPicture()`): only
+  `webContentsHidePiP:`; the app closes its window.
+- Exit by the app (overlay Close, Minimize, back to tab, returning to the
+  source tab after an automatic PiP): the app calls
+  `exitPictureInPicture:NO error:`; inside that call the engine sends
+  `webContentsClosePiP:` and then `webContentsHidePiP:` twice, and the call
+  returns YES. Minimize leaves the video playing in the tab; Close leaves it
+  playing when the page has Media Session handlers and the app pauses it
+  through `pause:` otherwise; back to tab also selects the source tab.
+  This corrects 11.3 Q54 (a): `webContentsClosePiP:` is not only sent on
+  contents destruction.
+- Contents destroyed while in PiP (Archive Tab with Cmd-W, closing the window
+  that holds the tab, closing a Little Arc window): `webContentsClosePiP:`,
+  `webContentsHidePiP:`, then `webContentsPiPControllerDestroyed:`, all
+  before `didCloseBrowser:...` when the browser goes too; the app closes the
+  PiP window and the page sees `leavepictureinpicture`. Archive Tab from the
+  menu first ends the session as an app exit (above), then the same three
+  callbacks without a second hide.
+- Replacement (a second video of the same page, or a video in another tab
+  entering PiP): the old element gets `leavepictureinpicture`, the new one
+  `enterpictureinpicture`; one PiP window at a time.
+- Navigation away, reload, removing the cross-site iframe that holds the
+  video: the session ends as a page exit (`webContentsHidePiP:` only) and
+  the window closes. Removing the video element from the DOM does not end
+  the session: no callback, the window stays and keeps playing until the
+  next entry replaces it.
+- Overlay play/pause, progress bar, -15/+15: through the media session
+  (`play:`, `pause:`, `seekTo:error:` with whole seconds); a page with
+  Media Session handlers gets `play`, `pause`, `seekto` (whole seconds),
+  `seekbackward` / `seekforward` actions; without handlers the element
+  itself plays, pauses and seeks.
+
+### 20.3 Automatic PiP (stock)
+
+- Switching away from a tab whose video is playing and audible (new tab,
+  next or previous tab) makes the app call `requestPictureInPicture:` about
+  3 s later, when the tab is hidden; the engine answers as for a page entry,
+  and the page gets `enterpictureinpicture` while `visibilityState` is
+  hidden. A page `enterpictureinpicture` Media Session action handler is
+  delivered first and may request PiP itself.
+- Muted and paused videos get no automatic PiP; a playing muted video is
+  paused when its tab is hidden (no app call precedes the page's `pause`).
+- Returning to the source tab ends the session as an app exit
+  (`exitPictureInPicture:NO`), and the app calls `skipUserActivationForPiP:`
+  with NO after every app-initiated entry and exit.
+- PiP survives: a new window and closing it, another app becoming active,
+  hiding Arc (Cmd-H) and unhiding, minimizing and restoring the main window;
+  the PiP window stays at level 3 on the active space throughout.
+
+### 20.4 Document Picture-in-Picture (stock)
+
+- `documentPictureInPicture.requestWindow({width: 400, height: 300})` after a
+  click: the engine creates a browser of type 3, the app sets its
+  `windowIdentifier` to `DOCUMENT_PIP` and gets `didCreateNewBrowser:`; the
+  engine then reports the new contents through the opener's
+  `webContents:didCreateNewWebContent:targetURL:disposition:` with
+  `about:blank` and disposition 4, the app reads `browserCreateParams`, and
+  shows the contents in an `ARCUI.MovableWindow` of 400 x 300 at the stored
+  PiP position. The page's PiP window reports 0 x 0 at open and then grows
+  to 392 x 233 through `resize` events as the window animates in.
+- Closing it from the page (`pipWindow.close()`): the engine sends
+  `webContentsClosingImminent:withSessionID:`, `webContents:didCloseWithSessionID:`
+  and `webContentsPiPControllerDestroyed:` for the PiP contents and the app
+  closes the window. Closing the opener tab closes it the same way.
+
+### 20.5 Rules for the engine (from 20.1 to 20.4)
+
+- Stock 1.171.0 and 1.174.3 behave the same in every step of the round;
+  nothing in this section depends on the release.
+- The picture in `videoView` fills the bounds the app gives it (its window's
+  content) from the first frame of every session, whatever the view's own
+  frame is; the app never resizes the view to the window.
+- Destroying a contents that is in PiP sends `webContentsClosePiP:`,
+  `webContentsHidePiP:` and `webContentsPiPControllerDestroyed:` in that
+  order, before the browser's close callback; without the hide the app's
+  PiP window stays on screen and its controls stop working.
+- `exitPictureInPicture:NO error:` from the app sends `webContentsClosePiP:`
+  and then `webContentsHidePiP:` (twice on stock) before returning YES.
+- The `PictureInPictureWindow` reported to the page is the app window's size
+  (Q150), not the video view's frame.
+- Document PiP contents are reported through the opener's
+  `webContents:didCreateNewWebContent:targetURL:disposition:` with
+  disposition 4 after `didCreateNewBrowser:` of the type 3 browser, never
+  through `browser:didCreateNewWebContents:isActive:`.

@@ -147,7 +147,7 @@ Third batch from the implementation side (Q46 to Q90, 39 questions), answered 20
 - **Q51. Camera and microphone.** Only page-set Media Session state, else 0; capture and screen sharing go through `tabTraits` (table in 11.3). Differs. Confidence: medium. Evidence: 11.3.
 - **Q52. Volume.** 0.0 to 1.0, passed unchanged; prefer Chromium's player volume multiplier over element volume; `didChangeVolume:` timing open. Confidence: medium. Evidence: 11.3.
 - **Q53. Seek units.** Seconds (whole seconds for seek; position doubles in seconds). Matches. Confidence: high. Evidence: 11.3.
-- **Q54. PiP.** Hide on every exit, close only on contents destruction, controller reused; BOOL = pause when leaving; feature numbering is Arc's 0 to 10 (table in 11.3); no engine-drawn controls in `videoView`. Differs (a, c, d). Confidence: medium (c high). Evidence: 11.3.
+- **Q54. PiP.** Hide on every exit, close only on contents destruction, controller reused; BOOL = pause when leaving; feature numbering is Arc's 0 to 10 (table in 11.3); no engine-drawn controls in `videoView`. Differs (a, c, d). Confidence: medium (c high). Evidence: 11.3. Corrected 2026-11-26 (20.2): stock also sends `webContentsClosePiP:` and then `webContentsHidePiP:` twice inside every app-initiated `exitPictureInPicture:NO`, and close, hide, controller destroyed on contents destruction; page exits send hide only.
 - **Q55. Auto-PiP.** App-owned policy; Chromium auto-PiP only with `useChromiumAutoPiP` / `...ForGMeetOnly`; PiP flags only for engine-initiated entry; Document PiP as engine-created browser type 3 with `pipSize`. Differs. Confidence: medium. Evidence: 11.3.
 - **Q56. Translate callbacks.** Both of each pair, `show...` before `on...`; raw `TranslateErrors`; bubble's first argument is the source language display string; in-progress ignored; nothing after revert. Differs (order). Confidence: high. Evidence: 11.4.
 - **Q57. Stylesheets.** Persist across documents until removed; same identifier replaces; order and frames open. Matches. Confidence: medium. Evidence: 11.2.
@@ -374,3 +374,20 @@ Deferred runtime experiments (arc-lab only, stock keep-alive copies of 1.173.1 a
 5. *Q146:* launch a copy of 1.174.3 whose engine was re-stamped with compatibility version 8127.0.88 (and one with 8127.0.89) and record dyld's result.
 6. *Q147:* write a synthetic profile with stock 1.174.3, open it with arc-alive's 158 build, run `dbstate9.py`-style checks; repeat with a 1.172.2-written profile.
 7. *Q148:* import from Firefox while it runs, on stock 1.174.3; log the callback and the reply.
+
+## Integration report 010 questions (2026-11-26, picture in picture)
+
+Raised by integration report 010 from runtime observation of stock Arc 1.171.0 and 1.174.3 against arc-alive 157.0.8103.26 and 159.0.8154.34 (runtime-observations.md section 20). The observed contract is in section 20; these are the parts still unclear.
+
+- **Q150. Size the page sees (P2).** With the stored PiP frame at its default, stock reports a `PictureInPictureWindow` of 320 x 180, the window's size, and sends no `resize`. In one run whose stored frame was a 400 x 300 Document PiP window, stock reported 272 x 153 while its window was 320 x 180. Which size does stock report (the window, the video area, or a value derived from the stored frame), and does it send `resize` when the user resizes the window?
+- **Q151. Resizing the PiP window (P2).** Not exercised: dragging an edge or corner of the app's PiP window. What does stock change at the boundary (`pipVideoResolutionChanged:`, `sourceElementBounds` reads, `videoView` frame) and what does the page see?
+- **Q152. Media Session next and previous track (P3).** A page with `nexttrack`, `previoustrack` and `skipad` handlers gets `pipFeatureStateChanged:` 3, 5 and 6 turned on (on both engines), yet the stock overlay shows no track or skip button; only -15 / +15 appear (for `seekbackward` / `seekforward`). Where does the app use features 3, 5 and 6 (another surface such as the sidebar media controls), and does the overlay ever show them?
+- **Q153. Spaces and full screen (P3).** Not exercised: switching Arc Spaces (the synthetic profile has one), macOS desktop spaces, and a full-screen main window while PiP is open. The window's collection behavior is 0x105 on stock; is it shown on every desktop and over full-screen windows?
+- **Q154. Removing the video element (P3).** Stock keeps the session and the window when the PiP video is removed from the DOM (no callback); it ends only when another entry replaces it or the contents goes away. Confirm that this is Chromium's behavior and not an app rule, so the replacement engine keeps it.
+
+Deferred runtime experiments (arc-lab only, stock keep-alive copies, the round 10 page and probes; no logins):
+
+1. *Q150, Q151:* with the stored frame pinned, enter PiP, then drag the window's bottom-right corner by 100 points with the real cursor; log the page's `resize` events, `pipVideoResolutionChanged:`, `sourceElementBounds` reads and the `videoView` frame and bounds.
+2. *Q152:* with the round 10 Media Session page in PiP, switch to another tab and capture the sidebar media controls and the overlay; press each control and log the media session calls and the page's actions.
+3. *Q153:* create a second Space through Spaces > New Space…, enter PiP in Space 1, switch with Ctrl-2 and back; repeat with the main window in full screen.
+4. *Q154:* remove the PiP video and wait 60 s; log callbacks and window state; then add a new video and enter PiP.

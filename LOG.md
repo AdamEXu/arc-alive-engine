@@ -214,3 +214,9 @@ Materials used: `spec/` (handoff v12), the repository's own history, chromiumdas
 - **Regression fixes** Key injection now activates the committed widget's input router before forwarding programmatic keys, because browser paint holding otherwise leaves it inactive after a navigation commit (`chromium-patches/0086`). DevTools `currentPanel` reads the selected main tab rather than scanning every panel, since the What's New drawer panel also registers as showing. The Settings people page hides the import row when sign-in is disallowed, with its TypeScript interface adjusted for conditional rendering (`chromium-patches/0084`). The VM test loop no longer lets ssh consume stdin, and `tests/host/run_all.sh` propagates group failures.
 - **Validation** All 27 host groups pass, 893 checks with 0 failures. The 600 s soak passes after one retry: 602 s, 39 cycles, 5655 operations, footprint 104.2 MB warm and 102.3 MB at the end, peak 117.0 MB, threads 47 to 46, ports 509 to 508, fds 133 to 133, helpers back to 5, longest main-thread queue latency 0.113 s. The first soak had one 5.290 s queue latency at a cycle close; the immediate rerun also ran long enough to hit the host timeout at cycle 32, so the passing run used `HOST_TIMEOUT=760`. Stock profile passes with the real key and with `WRONG_KEY=1`; large profile passes.
 - **Promotion** `out/candidate` promoted to `out/dist`; the previous 157.0.8103.26 package remains `out/dist-157.0.8103.26`.
+
+## 2026-11-26 (Implementation agent, picture-in-picture fixes)
+
+Materials used: `spec/` (handoff v13), `integration-reports/010.md`, the upstream Chromium checkout at `/Volumes/T9/chromium/src`. Nothing from Arc, Dia or the spec team's working repository.
+
+- **Spec handoff v13** received (`spec/` at the spec-side commit `85ecc57`; hashes in `spec/HANDOFF.sha256`): picture-in-picture runtime observations in section 20 and questions Q150-Q154. Integration report 010 copied verbatim.
