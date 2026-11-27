@@ -1,158 +1,159 @@
-[host 1148.957] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 1148.969] initialize: -> 0
-[host 1148.978] isEncryptionAvailable -> 1
-[host 1148.978] run: enter, version 159.0.8154.34
-[3406:31266:1126/214319.540563:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 1149.032] getNonDefaultFlags: completion with 0 flags
-[host 1149.036] <- didInitializeBrowserProcess
-[host 1149.036] availableBrowserContextAttributes: 1 entries
-[host 1149.036] getBrowserContext:Default -> <ArcBrowserContext: 0x10c01aae200> (Default, "Your Larkspur")
-[host 1149.064] createWebContents: -> <ArcWebContents: 0x10c01cde380> session 1475536839
-[host 1149.067] KVO title = <null>
-[host 1149.067] KVO url = <null>
-[host 1149.068] KVO isLoading = 0
-[host 1149.068] KVO loadProgress = 0
-[host 1149.068] KVO canGoBack = 0
-[host 1149.068] KVO navigationID = 0
-[host 1149.068] KVO visibility = 0
-[host 1149.068] KVO isReadyToDisplay = 0
-[host 1149.068] KVO visibility = 2
-[host 1149.068] KVO visibility = 0
-[host 1149.071] KVO visibility = 2
-[host 1149.079] KVO isLoading = 1
-[host 1149.079] KVO loadProgress = 0.1
-[host 1149.079] KVO loadProgress = 0.1
-[host 1149.080] load https://example.com -> https://example.com/
-[host 1149.080] <- didReceiveGPUInfoUpdate: 0
-[host 1149.080] <- didStartProvisionalNavigation: https://example.com/
-[host 1149.088] <- didConnectToNetworkProcess
-[3406:31266:1126/214319.640753:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 74.655 ms after didInitializeBrowserProcess
-[host 1149.118] availableBrowserContextAttributes: 1 entries
-[host 1149.118] getBrowserContext:Default -> <ArcBrowserContext: 0x10c01aae200> (Default, "Your Larkspur")
-[host 1149.121] KVO url = https://example.com/
-[host 1149.121] KVO title = example.com
-[host 1149.122] KVO canGoBack = 0
-[host 1149.124] KVO navigationID = 1
-[host 1149.125] <- didCommitNavigation: https://example.com/ (200)
-[host 1149.126] KVO title = Example Domain
-[host 1149.128] KVO canGoBack = 0
-[host 1149.133] KVO loadProgress = 1
-[host 1149.133] KVO loadProgress = 1
-[host 1149.134] KVO loadProgress = 1
-[host 1149.134] KVO isLoading = 0
-[host 1149.134] <- didFinishNavigation: https://example.com/
-[3406:31300:1126/214319.671760:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 1149.161] KVO isReadyToDisplay = 1
-[host 1150.154] scenario web_contents: start
-[host 1150.169] CHECK ok   diagnosticId is an increasing NSNumber (2, 3)
-[host 1150.170] CHECK ok   mediaSession exists with its owner from creation
-[host 1150.170] CHECK ok   emitFreezingVote: returns a token
-[host 1150.170] CHECK ok   isScaleFactorOne YES at default
-[host 1150.170] CHECK ok   createWebContents:
-[host 1150.171] CHECK ok   all 26 key paths deliver an initial value (26)
-[host 1150.171] CHECK ok   title, url, favicon, selectedText start nil
-[host 1150.173] KVO visibility = 0
-[host 1150.311] CHECK ok   local test server answers
-[host 1150.520] CHECK ok   load: returns an ArcNavigation before any navigation callback
-[host 1150.626] CHECK ok   didStartProvisionalNavigation: carries an ArcNavigation equal to the returned one
-[host 1150.626] CHECK ok   index.html loads
-[host 1150.627] CHECK ok   title KVO value (WC Test)
-[host 1150.627] CHECK ok   no decidePolicyForNavigationAction: for the app's own load:
-[host 1150.627] CHECK ok   statusText, start, commit, finish order (statusText,start,renderViewReady,security,commit,statusText,finish)
-[host 1150.627] CHECK ok   renderViewReady and security state delivered
-[host 1150.627] CHECK ok   browser:extensionGroupIdForTabWithSessionId: asked
-[host 1150.627] CHECK ok   navigationID 1 (1)
-[host 1150.627] CHECK ok   loadProgress 1.0
-[host 1150.627] CHECK ok   visibility 2 in a visible window (2)
-[host 1150.627] CHECK ok   backForwardList currentItem
-[host 1150.627] CHECK ok   zoomLevel 1.0
-[host 1150.959] CHECK ok   second page: canGoBack YES, canGoForward NO
-[host 1150.959] CHECK ok   backList has the first page
-[host 1150.959] CHECK ok   canGoBack notified on navigation
-[host 1150.959] CHECK ok   backForwardList is a new object per change
-[host 1150.962] CHECK ok   goBack returns an ArcNavigation
-[host 1150.962] CHECK ok   backItem url is an NSURL, no forwardItem yet
-[host 1151.068] CHECK ok   goBack returns to the first page
-[host 1151.068] CHECK ok   forwardList and forwardItem after goBack
-[host 1151.072] CHECK ok   reload returns an ArcNavigation
-[host 1151.276] CHECK ok   webContents:thumbnailReady: with an NSImage
-[host 1151.276] CHECK ok   no didDetermineSourceLanguage: with und for a page without a determined language ((null))
-[host 1151.276] CHECK ok   supportedTranslateLanguages (132)
-[host 1151.277] CHECK ok   setZoomFactor: 1.1 updates zoomLevel (1.100000)
-[host 1151.277] CHECK ok   resetZoomAndScaleFactors
-[host 1151.492] CHECK ok   find completion on main
-[host 1151.492] CHECK ok   find alpha: 2 matches, active 1 (2, 1)
-[host 1151.492] CHECK ok   empty find: 0 matches, ordinal -1
-[host 1151.696] CHECK ok   executeJavascript completes asynchronously
-[host 1151.696] CHECK ok   executeJavascript 1 + 1 -> 2 (2)
-[host 1151.697] CHECK ok   undefined -> null, YES
-[host 1152.206] CHECK ok   confirm answered YES returns true (true)
-[host 1152.206] CHECK ok   confirm title (127.0.0.1:18406 says)
-[host 1152.206] CHECK ok   webContentsWillCloseJavaScriptPanel: after the completion
-[host 1152.206] CHECK ok   javascriptPopupsDisplayedCount 1
-[host 1152.213] CHECK ok   blocked confirm returns false without a panel (false)
-[host 1152.424] CHECK ok   no policy callback for load:, goBack or reload (0)
-[host 1152.531] CHECK ok   window.open reaches didCreateNewWebContent:targetURL:disposition:
-[host 1152.531] CHECK ok   featureless window.open action has type 4, disposition 2 (4, 2)
-[host 1152.531] CHECK ok   new contents announced with the returned disposition 2 (2)
-[host 1152.531] CHECK ok   every policy action has disposition 0-11 and type 0-4
-[host 1152.531] CHECK ok   popup is a new live ArcWebContents
-[host 1152.531] CHECK ok   popup loads its page
-[host 1152.841] CHECK ok   window.open with features asks with disposition 6 (6)
-[host 1152.955] CHECK ok   target=_blank link asks with disposition 2 and is announced with 2 (2, 2)
-[host 1153.276] CHECK ok   window.open from a load handler without a gesture asks with type 4, disposition 6 and opens with the returned 2 (6, 2)
-[host 1153.277] CHECK ok   the page gets its window object ("true")
-[host 1154.031] CHECK ok   the permission prompt names the http origin with its scheme, as stock (http://127.0.0.1:18406)
-[host 1154.031] CHECK ok   geolocation asks the UI delegate with type 9 (9)
-[host 1154.031] CHECK ok   denied response reaches the page (geo 1)
-[host 1154.342] CHECK ok   script location.href asks the policy with disposition 1, type 0 (1, 0)
-[host 1154.342] CHECK ok   its referrer is the referring page (http://127.0.0.1:18406/index.html)
-[3406:31266:1126/214325.099433:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214325.105175:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: &Back | &Forward | &Reload | Save &As… | &Print… | &Cast… | &View Page Source | I&nspect
-[host 1154.660] CHECK ok   context menu reaches the UI delegate with a model
-[host 1154.660] CHECK ok   menu item types are command 0 or separator 3
-[host 1154.660] CHECK ok   NO from willShowContextMenu: shows Chromium's native menu (first item Back)
-[host 1154.662] CHECK ok   the page menu's Reload and Print are enabled as on stock (Reload=1,Print…=1)
-[3406:31266:1126/214326.050856:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214326.052504:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: &Back | &Forward | &Reload | Save &As… | &Print… | &Cast… | &View Page Source | I&nspect
-[host 1155.618] CHECK ok   after the native menu closes, the next right click asks again and shows it again
-[3406:31266:1126/214326.966265:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[host 1157.957] CHECK ok   YES from willShowContextMenu: shows no native menu
-[host 1158.175] link menu pick Open Link in Split View on http://127.0.0.1:18406/page2.html
-[3406:31266:1126/214329.735702:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214329.737195:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open Link in New &Tab | Open Link in New &Window | Open Link in Split View | Open Link in Little Arc | Open Link in Inco&gnito Window | Save Lin&k As… | Copy Link Addr&ess | I&nspect
-[host 1159.417] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
-[host 1159.417] CHECK ok   Open Link in Split View from the native menu arrives with disposition 9, every disposition in 0...11 (9)
-[host 1159.420] link menu pick Open Link in Little Arc on http://127.0.0.1:18406/page2.html
-[3406:31266:1126/214331.001402:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214331.003295:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open Link in New &Tab | Open Link in New &Window | Open Link in Split View | Open Link in Little Arc | Open Link in Inco&gnito Window | Save Lin&k As… | Copy Link Addr&ess | I&nspect
-[host 1160.698] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
-[host 1160.698] CHECK ok   Open Link in Little Arc from the native menu arrives with disposition 10, every disposition in 0...11 (10)
-[host 1161.012] CHECK ok   hiding the tab closes its open permission prompt (webContentsClosePermission:)
-[host 1162.015] CHECK ok   the app's 3 after that close is not a decision (title Page Two)
-[host 1162.016] CHECK ok   showing the tab again asks again
-[host 1162.128] CHECK ok   3 while the prompt is open resolves default (notif=default)
-[host 1164.904] CHECK ok   themeColor is set once per change (themed +1, cleared +1, reload +0)
-[3406:31266:1126/214336.785581:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214336.787082:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open &Image in New Tab | Sa&ve Image As… | Cop&y Image | C&opy Image Address | Search Image with Google | Capture Image… | I&nspect
-[host 1166.568] CHECK ok   the image menu has Capture Image after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
-[host 1166.568] CHECK ok   Capture Image... delivers the full-size image through didCaptureImage: ({800, 600})
-[3406:31266:1126/214338.149566:INFO:arc/core/arc_web_contents.mm:2680] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[3406:31266:1126/214338.151395:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open &Image in New Tab | Sa&ve Image As… | Cop&y Image | C&opy Image Address | Search Image with Google | Capture Image… | I&nspect
-[host 1167.936] CHECK ok   the image menu has Search  after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
-[host 1167.936] CHECK ok   Search ... for Image opens a new foreground tab, disposition 2 (2, lens.google.com)
-[host 1168.149] CHECK ok   close order (closingImminent,didClose,pipDestroyed)
-[host 1168.149] CHECK ok   closed wrapper stays messageable
-[host 1168.150] KVO visibility = 2
-[host 1168.361] <- didCloseBrowser: B4E076CB-82A8-4E42-9989-5A8E4BE19631
-[host 1168.361] scenario web_contents: done
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,4417531632074334404,13833034341998939647,262144 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,6899893378296854755,17032814584576590591,524288 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,221637530271134048,5809487346879036022,524288 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=44
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1149035700 --shared-files --metrics-shmem-handle=1752395122,r,8182473771241928374,13932456814995295010,1572864 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=90
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1149077372 --shared-files --metrics-shmem-handle=1752395122,r,14074429254939425218,17794692052123786786,1572864 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=91
-[host 1168.403] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=1167850337 --shared-files --metrics-shmem-handle=1752395122,r,9494302192814290845,5939361954794310551,1572864 --field-trial-handle=1718379636,r,3510929997160564202,8060936033371556091,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10771889307896568948,11201306458374536967,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=120
-[host 1168.403] child: /bin/ps -axo ppid=,command=
-[host 1168.403] scenarios finished, 0 check(s) failed
-[host 1168.918] tryToTerminate: -> 2
-[host 1168.964] tryToTerminate: deferred decision 1
+[host 883.372] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 883.385] initialize: -> 0
+[host 883.394] isEncryptionAvailable -> 1
+[host 883.394] run: enter, version 159.0.8154.34
+[13940:61188:1127/014934.230703:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 883.450] getNonDefaultFlags: completion with 0 flags
+[host 883.456] <- didInitializeBrowserProcess
+[host 883.456] availableBrowserContextAttributes: 1 entries
+[host 883.456] getBrowserContext:Default -> <ArcBrowserContext: 0x10401d44200> (Default, "Your Larkspur")
+[host 883.487] createWebContents: -> <ArcWebContents: 0x10401e9e880> session 1475553350
+[host 883.490] KVO title = <null>
+[host 883.490] KVO url = <null>
+[host 883.490] KVO isLoading = 0
+[host 883.490] KVO loadProgress = 0
+[host 883.490] KVO canGoBack = 0
+[host 883.490] KVO navigationID = 0
+[host 883.490] KVO visibility = 0
+[host 883.490] KVO isReadyToDisplay = 0
+[host 883.490] KVO visibility = 2
+[host 883.490] KVO visibility = 0
+[host 883.494] KVO visibility = 2
+[host 883.501] KVO isLoading = 1
+[host 883.503] KVO loadProgress = 0.1
+[host 883.503] KVO loadProgress = 0.1
+[host 883.504] load https://example.com -> https://example.com/
+[host 883.505] <- didReceiveGPUInfoUpdate: 0
+[host 883.505] <- didStartProvisionalNavigation: https://example.com/
+[host 883.514] <- didConnectToNetworkProcess
+[13940:61188:1127/014934.321931:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 63.986 ms after didInitializeBrowserProcess
+[host 883.529] availableBrowserContextAttributes: 1 entries
+[host 883.529] getBrowserContext:Default -> <ArcBrowserContext: 0x10401d44200> (Default, "Your Larkspur")
+[13940:61221:1127/014934.336251:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 883.568] KVO url = https://example.com/
+[host 883.568] KVO title = example.com
+[host 883.569] KVO canGoBack = 0
+[host 883.569] KVO navigationID = 1
+[host 883.569] <- didCommitNavigation: https://example.com/ (200)
+[host 883.571] KVO title = Example Domain
+[host 883.573] KVO canGoBack = 0
+[host 883.676] KVO loadProgress = 0.3002749837249667
+[host 883.697] KVO loadProgress = 1
+[host 883.697] KVO loadProgress = 1
+[host 883.697] KVO loadProgress = 1
+[host 883.697] KVO isLoading = 0
+[host 883.697] <- didFinishNavigation: https://example.com/
+[host 883.711] KVO isReadyToDisplay = 1
+[host 884.721] scenario web_contents: start
+[host 884.738] CHECK ok   diagnosticId is an increasing NSNumber (2, 3)
+[host 884.739] CHECK ok   mediaSession exists with its owner from creation
+[host 884.739] CHECK ok   emitFreezingVote: returns a token
+[host 884.739] CHECK ok   isScaleFactorOne YES at default
+[host 884.739] CHECK ok   createWebContents:
+[host 884.740] CHECK ok   all 26 key paths deliver an initial value (26)
+[host 884.740] CHECK ok   title, url, favicon, selectedText start nil
+[host 884.743] KVO visibility = 0
+[host 884.883] CHECK ok   local test server answers
+[host 885.098] CHECK ok   load: returns an ArcNavigation before any navigation callback
+[host 885.202] CHECK ok   didStartProvisionalNavigation: carries an ArcNavigation equal to the returned one
+[host 885.202] CHECK ok   index.html loads
+[host 885.202] CHECK ok   title KVO value (WC Test)
+[host 885.202] CHECK ok   no decidePolicyForNavigationAction: for the app's own load:
+[host 885.202] CHECK ok   statusText, start, commit, finish order (statusText,start,renderViewReady,security,commit,statusText,finish)
+[host 885.202] CHECK ok   renderViewReady and security state delivered
+[host 885.202] CHECK ok   browser:extensionGroupIdForTabWithSessionId: asked
+[host 885.202] CHECK ok   navigationID 1 (1)
+[host 885.202] CHECK ok   loadProgress 1.0
+[host 885.202] CHECK ok   visibility 2 in a visible window (2)
+[host 885.202] CHECK ok   backForwardList currentItem
+[host 885.202] CHECK ok   zoomLevel 1.0
+[host 885.518] CHECK ok   second page: canGoBack YES, canGoForward NO
+[host 885.518] CHECK ok   backList has the first page
+[host 885.518] CHECK ok   canGoBack notified on navigation
+[host 885.518] CHECK ok   backForwardList is a new object per change
+[host 885.520] CHECK ok   goBack returns an ArcNavigation
+[host 885.520] CHECK ok   backItem url is an NSURL, no forwardItem yet
+[host 885.627] CHECK ok   goBack returns to the first page
+[host 885.627] CHECK ok   forwardList and forwardItem after goBack
+[host 885.630] CHECK ok   reload returns an ArcNavigation
+[host 885.835] CHECK ok   webContents:thumbnailReady: with an NSImage
+[host 885.835] CHECK ok   no didDetermineSourceLanguage: with und for a page without a determined language ((null))
+[host 885.836] CHECK ok   supportedTranslateLanguages (132)
+[host 885.836] CHECK ok   setZoomFactor: 1.1 updates zoomLevel (1.100000)
+[host 885.837] CHECK ok   resetZoomAndScaleFactors
+[host 886.062] CHECK ok   find completion on main
+[host 886.062] CHECK ok   find alpha: 2 matches, active 1 (2, 1)
+[host 886.062] CHECK ok   empty find: 0 matches, ordinal -1
+[host 886.275] CHECK ok   executeJavascript completes asynchronously
+[host 886.276] CHECK ok   executeJavascript 1 + 1 -> 2 (2)
+[host 886.276] CHECK ok   undefined -> null, YES
+[host 886.809] CHECK ok   confirm answered YES returns true (true)
+[host 886.809] CHECK ok   confirm title (127.0.0.1:18940 says)
+[host 886.809] CHECK ok   webContentsWillCloseJavaScriptPanel: after the completion
+[host 886.809] CHECK ok   javascriptPopupsDisplayedCount 1
+[host 886.815] CHECK ok   blocked confirm returns false without a panel (false)
+[host 887.021] CHECK ok   no policy callback for load:, goBack or reload (0)
+[host 887.130] CHECK ok   window.open reaches didCreateNewWebContent:targetURL:disposition:
+[host 887.131] CHECK ok   featureless window.open action has type 4, disposition 2 (4, 2)
+[host 887.131] CHECK ok   new contents announced with the returned disposition 2 (2)
+[host 887.131] CHECK ok   every policy action has disposition 0-11 and type 0-4
+[host 887.131] CHECK ok   popup is a new live ArcWebContents
+[host 887.131] CHECK ok   popup loads its page
+[host 887.452] CHECK ok   window.open with features asks with disposition 6 (6)
+[host 887.566] CHECK ok   target=_blank link asks with disposition 2 and is announced with 2 (2, 2)
+[host 887.884] CHECK ok   window.open from a load handler without a gesture asks with type 4, disposition 6 and opens with the returned 2 (6, 2)
+[host 887.885] CHECK ok   the page gets its window object ("true")
+[host 888.640] CHECK ok   the permission prompt names the http origin with its scheme, as stock (http://127.0.0.1:18940)
+[host 888.640] CHECK ok   geolocation asks the UI delegate with type 9 (9)
+[host 888.640] CHECK ok   denied response reaches the page (geo 1)
+[host 888.959] CHECK ok   script location.href asks the policy with disposition 1, type 0 (1, 0)
+[host 888.960] CHECK ok   its referrer is the referring page (http://127.0.0.1:18940/index.html)
+[13940:61188:1127/014939.989990:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014939.997452:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: &Back | &Forward | &Reload | Save &As… | &Print… | &Cast… | &View Page Source | I&nspect
+[host 889.277] CHECK ok   context menu reaches the UI delegate with a model
+[host 889.277] CHECK ok   menu item types are command 0 or separator 3
+[host 889.277] CHECK ok   NO from willShowContextMenu: shows Chromium's native menu (first item Back)
+[host 889.279] CHECK ok   the page menu's Reload and Print are enabled as on stock (Reload=1,Print…=1)
+[13940:61188:1127/014940.939666:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014940.941674:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: &Back | &Forward | &Reload | Save &As… | &Print… | &Cast… | &View Page Source | I&nspect
+[host 890.227] CHECK ok   after the native menu closes, the next right click asks again and shows it again
+[13940:61188:1127/014941.889405:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[host 892.652] CHECK ok   YES from willShowContextMenu: shows no native menu
+[host 892.866] link menu pick Open Link in Split View on http://127.0.0.1:18940/page2.html
+[13940:61188:1127/014944.706015:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014944.706716:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open Link in New &Tab | Open Link in New &Window | Open Link in Split View | Open Link in Little Arc | Open Link in Inco&gnito Window | Save Lin&k As… | Copy Link Addr&ess | I&nspect
+[host 894.218] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
+[host 894.218] CHECK ok   Open Link in Split View from the native menu arrives with disposition 9, every disposition in 0...11 (9)
+[host 894.221] link menu pick Open Link in Little Arc on http://127.0.0.1:18940/page2.html
+[13940:61188:1127/014946.078231:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014946.079151:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open Link in New &Tab | Open Link in New &Window | Open Link in Split View | Open Link in Little Arc | Open Link in Inco&gnito Window | Save Lin&k As… | Copy Link Addr&ess | I&nspect
+[host 895.593] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
+[host 895.593] CHECK ok   Open Link in Little Arc from the native menu arrives with disposition 10, every disposition in 0...11 (10)
+[host 895.918] CHECK ok   hiding the tab closes its open permission prompt (webContentsClosePermission:)
+[host 896.922] CHECK ok   the app's 3 after that close is not a decision (title Page Two)
+[host 896.924] CHECK ok   showing the tab again asks again
+[host 897.031] CHECK ok   3 while the prompt is open resolves default (notif=default)
+[host 899.777] CHECK ok   themeColor is set once per change (themed +1, cleared +1, reload +0)
+[13940:61188:1127/014951.925882:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014951.928048:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open &Image in New Tab | Sa&ve Image As… | Cop&y Image | C&opy Image Address | Search Image with Google | Capture Image… | I&nspect
+[host 901.434] CHECK ok   the image menu has Capture Image after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
+[host 901.434] CHECK ok   Capture Image... delivers the full-size image through didCaptureImage: ({800, 600})
+[13940:61188:1127/014953.288621:INFO:arc/core/arc_web_contents.mm:2692] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[13940:61188:1127/014953.289786:INFO:arc/core/arc_wc_context_menu.mm:417] ArcCore: showing the native context menu: Open &Image in New Tab | Sa&ve Image As… | Cop&y Image | C&opy Image Address | Search Image with Google | Capture Image… | I&nspect
+[host 902.802] CHECK ok   the image menu has Search  after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
+[host 902.802] CHECK ok   Search ... for Image opens a new foreground tab, disposition 2 (2, lens.google.com)
+[host 903.012] CHECK ok   close order (closingImminent,didClose,pipDestroyed)
+[host 903.012] CHECK ok   closed wrapper stays messageable
+[host 903.013] KVO visibility = 2
+[host 903.217] <- didCloseBrowser: 62BB761F-D086-4BA4-B01D-FCAADD2ED038
+[host 903.218] scenario web_contents: done
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,5484975024308140184,10203691366770527657,262144 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,10283754122489397197,5736184346158856362,524288 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,17665573981237312526,11386165876818451966,524288 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=883455248 --shared-files --metrics-shmem-handle=1752395122,r,1181239478049109983,850688741028248794,1572864 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=883498848 --shared-files --metrics-shmem-handle=1752395122,r,13447693145381504869,5450898454377716211,1572864 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 903.288] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=902716517 --shared-files --metrics-shmem-handle=1752395122,r,17543706240524339234,3127949615410903986,1572864 --field-trial-handle=1718379636,r,6330853660107399766,4933638663769392148,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11979954980913672321,7922575726351277803,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=127
+[host 903.288] child: /bin/ps -axo ppid=,command=
+[host 903.288] scenarios finished, 0 check(s) failed
+[host 903.808] tryToTerminate: -> 2
+[host 903.860] tryToTerminate: deferred decision 1

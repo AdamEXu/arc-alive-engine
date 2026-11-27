@@ -859,6 +859,37 @@ HOST_SCENARIO(media) {
       });
     },
     ^(dispatch_block_t next) {
+      load(@"media_fullscreen.html", ^(BOOL loaded) {
+        HostExpect(loaded, @"host-routed fullscreen test page loads");
+        BOOL sent = YES;
+        SendKey(contents, 0, &sent);
+        SendKey(contents, 3, &sent);
+        SendKey(contents, 2, &sent);
+        HostExpect(sent, @"host-routed fullscreen trigger key can be sent");
+        HostWaitUntil(8, ^BOOL {
+          return contents.isFullscreen;
+        }, ^(BOOL entered) {
+          HostExpect(entered, @"host-routed page full screen starts");
+          HostClickView(host.window, contents.nativeView);
+          HostAfter(0.3, ^{
+            HostPostKey(host.window, @"\x1b", 53, 0);
+            HostWaitUntil(8, ^BOOL {
+              return !contents.isFullscreen;
+            }, ^(BOOL exited) {
+              HostExpect(exited, @"host-routed Esc leaves page full screen");
+              Script(contents, @"String(window.escapeKeys)", ^(NSString* escapeKeys) {
+                HostExpect([escapeKeys isEqualToString:@"\"0\""] ||
+                               [escapeKeys isEqualToString:@"0"],
+                           @"the page does not receive the host-routed Esc keydown (%@)",
+                           escapeKeys);
+                next();
+              });
+            });
+          });
+        });
+      });
+    },
+    ^(dispatch_block_t next) {
       NSUInteger before = host.engineBrowsers.count;
       load(@"media_docpip.html", ^(BOOL loaded) {
         HostAfter(0.5, ^{
@@ -952,9 +983,8 @@ HOST_SCENARIO(media) {
               openerClose = index;
             }
           }
-          HostExpect(childClose != NSNotFound && openerClose != NSNotFound &&
-                         childClose < openerClose,
-                     @"Document PiP browser closes before the opener browser");
+          HostExpect(childClose == NSNotFound && openerClose != NSNotFound,
+                     @"Document PiP opener close sends no type 3 browser close");
           [openerView removeFromSuperview];
           next();
         });

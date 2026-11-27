@@ -1,0 +1,100 @@
+diff --git a/chrome/app/chrome_main_mac.mm b/chrome/app/chrome_main_mac.mm
+index ce3eb640350..cc3e6a26e5f 100644
+--- a/chrome/app/chrome_main_mac.mm
++++ b/chrome/app/chrome_main_mac.mm
+@@ -107,10 +107,22 @@ void SetUpBundleOverrides() {
+     base::apple::SetOverrideFrameworkBundlePath(
+         chrome::GetFrameworkBundlePath());
+ 
+-    NSBundle* base_bundle = OuterAppBundle();
+-    base::apple::SetOverrideOuterBundle(base_bundle);
+-    base::apple::SetBaseBundleIDOverride(
+-        base::SysNSStringToUTF8(base_bundle.bundleIdentifier));
++    std::unique_ptr<base::Environment> environment = base::Environment::Create();
++    std::optional<std::string> host_bundle_path =
++        environment->GetVar("ARC_HOST_BUNDLE_PATH");
++    std::optional<std::string> host_bundle_id =
++        environment->GetVar("ARC_HOST_BUNDLE_ID");
++    if (host_bundle_path && !host_bundle_path->empty()) {
++      base::apple::SetOverrideOuterBundlePath(base::FilePath(*host_bundle_path));
++    } else {
++      base::apple::SetOverrideOuterBundle(OuterAppBundle());
++    }
++    if (host_bundle_id && !host_bundle_id->empty()) {
++      base::apple::SetBaseBundleIDOverride(*host_bundle_id);
++    } else {
++      base::apple::SetBaseBundleIDOverride(
++          base::SysNSStringToUTF8(base::apple::OuterBundle().bundleIdentifier));
++    }
+ 
+     base::FilePath child_exe_path =
+         chrome::GetFrameworkBundlePath().Append("Helpers").Append(
+diff --git a/content/browser/child_process_launcher_helper_mac.cc b/content/browser/child_process_launcher_helper_mac.cc
+index 5a61e89d7ba..6dac6995172 100644
+--- a/content/browser/child_process_launcher_helper_mac.cc
++++ b/content/browser/child_process_launcher_helper_mac.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "content/browser/child_process_launcher_helper.h"
+ 
++#include "base/apple/bundle_locations.h"
++#include "base/apple/foundation_util.h"
+ #include "base/apple/mach_port_rendezvous.h"
+ #include "base/command_line.h"
+ #include "base/containers/flat_map.h"
+@@ -109,6 +111,10 @@ bool ChildProcessLauncherHelper::BeforeLaunchOnLauncherThread(
+       'mojo', base::MachRendezvousPort(endpoint.TakeMachReceiveRight())));
+ 
+   options->environment = delegate_->GetEnvironment();
++  options->environment.insert(std::make_pair(
++      "ARC_HOST_BUNDLE_ID", std::string(base::apple::BaseBundleID())));
++  options->environment.insert(std::make_pair(
++      "ARC_HOST_BUNDLE_PATH", base::apple::MainBundlePath().value()));
+ 
+   options->disclaim_responsibility = delegate_->DisclaimResponsibility();
+   options->enable_cpu_security_mitigations =
+diff --git a/content/browser/sandbox_parameters_mac.mm b/content/browser/sandbox_parameters_mac.mm
+index d06e88414c2..6828668f987 100644
+--- a/content/browser/sandbox_parameters_mac.mm
++++ b/content/browser/sandbox_parameters_mac.mm
+@@ -117,6 +117,13 @@ void SetupCommonSandboxParameters(
+   CHECK(
+       serializer->SetParameter(sandbox::policy::kParamBundlePath, bundle_path));
+ 
++  base::FilePath framework_bundle_path = base::apple::FrameworkBundlePath();
++  if (!framework_bundle_path.empty()) {
++    CHECK(serializer->SetParameter(
++        sandbox::policy::kParamArcFrameworkPath,
++        sandbox::policy::GetCanonicalPath(framework_bundle_path).value()));
++  }
++
+   std::string bundle_id(base::apple::BaseBundleID());
+   DCHECK(!bundle_id.empty()) << "base::apple::OuterBundle is unset";
+   CHECK(serializer->SetParameter(sandbox::policy::kParamBundleId, bundle_id));
+diff --git a/sandbox/policy/mac/common.sb b/sandbox/policy/mac/common.sb
+index 428385df292..65140f41fcd 100644
+--- a/sandbox/policy/mac/common.sb
++++ b/sandbox/policy/mac/common.sb
+@@ -14,6 +14,7 @@
+ (define bundle-id "BUNDLE_ID")
+ (define helper-bundle-id "HELPER_BUNDLE_ID")
+ (define bundle-path "BUNDLE_PATH")
++(define arc-framework-path "ARC_FRAMEWORK_PATH")
+ (define component-path "COMPONENT_PATH")
+ (define disable-sandbox-denial-logging "DISABLE_SANDBOX_DENIAL_LOGGING")
+ (define enable-logging "ENABLE_LOGGING")
+@@ -182,6 +183,14 @@
+ ; All processes can read the bundle contents.
+ (allow file-read* (subpath (param bundle-path)))
+ 
++; ArcCore.framework may be reached through a symlink in the bundle while its
++; files live in an external engine store. The browser passes the resolved
++; versioned framework directory; permit exactly that tree so helpers can read
++; and map the framework and its libraries.
++(if (param-defined? arc-framework-path)
++  (allow file-read* file-map-executable
++    (subpath (param arc-framework-path))))
++
+ ; A sandbox bug on macOS 11 and 12 causes the sandbox to see any paths within
+ ; the data volume (/System/Volumes/Data) outside of system firm link locations
+ ; (listed in /usr/share/firmlinks) as though they were not on the data volume,

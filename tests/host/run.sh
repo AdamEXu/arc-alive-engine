@@ -12,6 +12,7 @@ fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 out="$root/out/host"
+host_app="${HOST_APP:-$out/ArcAliveTestHost.app}"
 url="${1:-https://example.com}"
 scenarios="${2:-}"
 profile="$out/profile"
@@ -84,7 +85,7 @@ if [[ -n "${HOST_ARGS:-}" ]]; then
   args+=("${extra_args[@]}")
 fi
 host_handlers() {
-  pgrep -f "$out/ArcAliveTestHost.app/.*/chrome_crashpad_handler" | sort || true
+  pgrep -f "$host_app/.*/chrome_crashpad_handler" | sort || true
 }
 handlers_before="$(host_handlers)"
 timeout="${HOST_TIMEOUT:-300}"
@@ -94,7 +95,7 @@ if [[ ",$scenarios," == *,soak* ]]; then
   [[ "${HOST_ARGS:-}" =~ --host-soak-seconds=([0-9]+) ]] && soak_seconds="${BASH_REMATCH[1]}"
   (( timeout < soak_seconds + 300 )) && timeout=$((soak_seconds + 300))
 fi
-"$out/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
+"$host_app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
   > "$out/run.log" 2>&1 &
 host_pid=$!
 timed_out=0

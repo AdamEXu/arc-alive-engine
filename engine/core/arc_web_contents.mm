@@ -69,6 +69,7 @@
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
 #include "ui/events/keycodes/dom/dom_key.h"
 #include "ui/events/keycodes/dom/keycode_converter.h"
+#include "ui/events/keycodes/keyboard_codes.h"
 #include "base/values.h"
 #include "content/public/common/isolated_world_ids.h"
 #include "third_party/blink/public/common/context_menu_data/edit_flags.h"
@@ -85,6 +86,7 @@
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/sessions/core/session_id.h"
+#include "content/public/browser/keyboard_event_processing_result.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
@@ -744,6 +746,16 @@ class WebContentsBridge : public content::WebContentsObserver,
                           const base::FilePath& path) override {
     FileSelectHelper::EnumerateDirectory(web_contents, std::move(listener),
                                          path);
+  }
+  content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
+      content::WebContents* source,
+      const input::NativeWebKeyboardEvent& event) override {
+    if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown &&
+        event.windows_key_code == ui::VKEY_ESCAPE && owner_.arc_isFullscreen) {
+      [Owner() exitFullscreen];
+      return content::KeyboardEventProcessingResult::HANDLED;
+    }
+    return content::KeyboardEventProcessingResult::NOT_HANDLED;
   }
   bool HandleKeyboardEvent(
       content::WebContents* source,

@@ -508,11 +508,17 @@ bool ReadOrCreateSafeStorageKey() {
 }
 
 - (void)arc_didCloseBrowser:(ArcBrowser*)browser {
+  [self arc_didCloseBrowser:browser notifyingApplication:YES];
+}
+
+- (void)arc_didCloseBrowser:(ArcBrowser*)browser
+       notifyingApplication:(BOOL)notifyApplication {
   if (![_openBrowsers containsObject:browser] || arc::IsShuttingDown()) {
     return;
   }
   id<ArcBrowserApplicationDelegate> delegate = _delegate;
-  if ([delegate respondsToSelector:@selector
+  if (notifyApplication &&
+      [delegate respondsToSelector:@selector
                 (didCloseBrowser:
                     forBrowserContextID:ofType:withRestorationSessionID:)]) {
     [delegate didCloseBrowser:browser.windowIdentifier

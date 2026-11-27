@@ -346,6 +346,10 @@ constexpr NSInteger kCloseCancelled = 1;
 }
 
 - (void)arc_closeNow {
+  [self arc_closeNowNotifyingApplication:YES];
+}
+
+- (void)arc_closeNowNotifyingApplication:(BOOL)notifyApplication {
   if (!_closed) {
     _closed = YES;
     [_awaitingBeforeUnload removeAllObjects];
@@ -353,7 +357,8 @@ constexpr NSInteger kCloseCancelled = 1;
       arc::CloseDocumentPictureInPictureForOpener(contents);
       [contents.mediaSession arc_closePiPForBrowserClose];
     }
-    [[ArcBrowserApplication arc_current] arc_didCloseBrowser:self];
+    [[ArcBrowserApplication arc_current] arc_didCloseBrowser:self
+                                          notifyingApplication:notifyApplication];
     for (ArcWebContents* contents in [_webContents copy]) {
       [contents arc_closeNotifyingDelegate];
     }

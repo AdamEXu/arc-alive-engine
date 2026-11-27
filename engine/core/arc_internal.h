@@ -27,6 +27,8 @@ class WebContents;
 - (void)arc_gpuInfoDidUpdate;
 - (void)arc_networkProcessDidConnect;
 - (void)arc_didCloseBrowser:(ArcBrowser*)browser;
+- (void)arc_didCloseBrowser:(ArcBrowser*)browser
+       notifyingApplication:(BOOL)notifyApplication;
 @end
 
 @interface ArcBrowserContext ()
@@ -55,6 +57,7 @@ class WebContents;
                    windowIdentifier:(NSString*)windowIdentifier;
 - (void)arc_webContentsDidClose:(ArcWebContents*)webContents;
 - (void)arc_closeNow;
+- (void)arc_closeNowNotifyingApplication:(BOOL)notifyApplication;
 @property(nonatomic, readonly) id<ArcBrowserDelegate> arc_delegate;
 @property(nonatomic, readonly) NSWindow* arc_window;
 @property(nonatomic, readonly) NSArray<ArcWebContents*>* arc_webContentsList;

@@ -332,8 +332,7 @@ class EngineMediaSessionObserver
         [traits addIndex:trait];
       }
     }
-    if (contents->HasPictureInPictureVideo() ||
-        contents->HasPictureInPictureDocument()) {
+    if (contents->HasPictureInPictureVideo()) {
       [traits addIndex:kTraitPipPlaying];
     }
     if (vr::VrTabHelper::IsContentDisplayedInHeadset(contents)) {

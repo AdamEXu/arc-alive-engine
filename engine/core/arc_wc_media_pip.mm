@@ -430,7 +430,7 @@ void CloseDocumentPictureInPictureForOpener(ArcWebContents* opener) {
       child ? [ArcWebContents arc_wrapperForWebContents:child] : nil;
   ArcBrowser* browser = child_wrapper.arc_browser;
   if (browser) {
-    [browser arc_closeNow];
+    [browser arc_closeNowNotifyingApplication:NO];
   }
 }
 
