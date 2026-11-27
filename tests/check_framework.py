@@ -98,7 +98,8 @@ def main(fw):
     for key, value in [('CFBundleIdentifier', 'company.thebrowser.browser.framework'),
                        ('CFBundleExecutable', 'ArcCore'), ('CFBundlePackageType', 'FMWK'),
                        ('CFBundleShortVersionString', version),
-                       ('CFBundleVersion', '.'.join(version.split('.')[2:]))]:
+                       ('CFBundleVersion', '.'.join(version.split('.')[2:])),
+                       ('ArcAliveExternalFramework', True)]:
         check(info.get(key) == value, 'framework %s = %s (%s)' % (key, value, info.get(key)))
 
     helpers = os.path.join(fw, 'Versions', 'A', 'Helpers')

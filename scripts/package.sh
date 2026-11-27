@@ -20,6 +20,13 @@ mkdir -p "$dist"
 rm -rf "$fw"
 ditto "$src" "$fw"
 
+plist="$fw/Versions/A/Resources/Info.plist"
+if /usr/libexec/PlistBuddy -c 'Print :ArcAliveExternalFramework' "$plist" >/dev/null 2>&1; then
+  /usr/libexec/PlistBuddy -c 'Set :ArcAliveExternalFramework true' "$plist"
+else
+  /usr/libexec/PlistBuddy -c 'Add :ArcAliveExternalFramework bool true' "$plist"
+fi
+
 # Merge the x86_64 build (OUT_DIR_X64) into universal binaries when present.
 src_x64="$CHROMIUM_SRC/${OUT_DIR_X64:-out/Release_x64}/ArcCore.framework"
 if [[ -d "$src_x64" ]]; then

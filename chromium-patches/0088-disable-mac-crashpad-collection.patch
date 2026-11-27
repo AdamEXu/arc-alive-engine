@@ -1,0 +1,122 @@
+diff --git a/components/crash/core/app/crashpad.cc b/components/crash/core/app/crashpad.cc
+index 900b474c08..8cb385d505 100644
+--- a/components/crash/core/app/crashpad.cc
++++ b/components/crash/core/app/crashpad.cc
+@@ -161,7 +161,11 @@ bool InitializeCrashpadImpl(bool initial_client,
+   // the correct function, at the correct file and line. This would be
+   // preferable to having all occurrences show up in DumpWithoutCrashing() at
+   // the same file and line.
++  // arc-alive disables Crashpad collection on macOS, so no handler exists to
++  // receive these dumps there.
++#if !BUILDFLAG(IS_MAC)
+   base::debug::SetDumpWithoutCrashingFunction(DumpWithoutCrashing);
++#endif
+ 
+ #if BUILDFLAG(IS_APPLE)
+   // On Mac, we only want the browser to initialize the database, but not the
+@@ -175,7 +179,10 @@ bool InitializeCrashpadImpl(bool initial_client,
+ #elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+   const bool should_initialize_database_and_set_upload_policy = browser_process;
+ #endif
+-  if (should_initialize_database_and_set_upload_policy) {
++  // arc-alive's Mac initialization leaves database_path empty because
++  // Crashpad collection is disabled.
++  if (should_initialize_database_and_set_upload_policy &&
++      !database_path.empty()) {
+     InitializeDatabasePath(database_path);
+ 
+     g_database =
+diff --git a/components/crash/core/app/crashpad_mac.mm b/components/crash/core/app/crashpad_mac.mm
+index 011458218a..796d1ca6e1 100644
+--- a/components/crash/core/app/crashpad_mac.mm
++++ b/components/crash/core/app/crashpad_mac.mm
+@@ -139,83 +139,22 @@ void DumpProcessWithoutCrashing(task_t task_port) {
+ namespace internal {
+ 
+ bool PlatformCrashpadInitialization(
+-    bool initial_client,
+-    bool browser_process,
++    bool /*initial_client*/,
++    bool /*browser_process*/,
+     bool embedded_handler,
+-    const std::string& user_data_dir,
++    const std::string& /*user_data_dir*/,
+     const base::FilePath& exe_path,
+     const std::vector<std::string>& initial_arguments,
+     const std::vector<base::FilePath>& attachments,
+-    base::FilePath* database_path) {
+-  base::FilePath metrics_path;  // Only valid in the browser process.
++    base::FilePath* /*database_path*/) {
+   // These are not used on Mac.
+   DCHECK(!embedded_handler);
+   DCHECK(exe_path.empty());
+   DCHECK(initial_arguments.empty());
+   DCHECK(attachments.empty());
+ 
+-  if (initial_client) {
+-    @autoreleasepool {
+-      base::FilePath framework_bundle_path = base::apple::FrameworkBundlePath();
+-      base::FilePath handler_path =
+-          framework_bundle_path.Append("Helpers").Append(
+-              "chrome_crashpad_handler");
+-
+-      // Is there a way to recover if this fails?
+-      CrashReporterClient* crash_reporter_client = GetCrashReporterClient();
+-      crash_reporter_client->GetCrashDumpLocation(database_path);
+-      crash_reporter_client->GetCrashMetricsLocation(&metrics_path);
+-
+-      std::string url = crash_reporter_client->GetUploadUrl();
+-
+-      std::vector<std::string> arguments;
+-
+-      if (crash_reporter_client->ShouldMonitorCrashHandlerExpensively()) {
+-        arguments.push_back("--monitor-self");
+-      }
+-      if (!crash_reporter_client->ShouldRateLimitUploads()) {
+-        arguments.push_back("--no-rate-limit");
+-      }
+-      if (!crash_reporter_client->ShouldCompressUploads()) {
+-        arguments.push_back("--no-upload-gzip");
+-      }
+-
+-      // Set up --monitor-self-annotation even in the absence of --monitor-self
+-      // so that minidumps produced by Crashpad's generate_dump tool will
+-      // contain these annotations.
+-      arguments.push_back("--monitor-self-annotation=ptype=crashpad-handler");
+-
+-      if (!browser_process) {
+-        // If this is an initial client that's not the browser process, it's
+-        // important that the new Crashpad handler also not be connected to any
+-        // existing handler. This argument tells the new Crashpad handler to
+-        // sever this connection.
+-        arguments.push_back(
+-            "--reset-own-crash-exception-port-to-system-default");
+-      }
+-
+-      base::apple::ScopedMachReceiveRight embedder_port;
+-      if (browser_process) {
+-        embedder_port = SendSharedMemoryUserStreamsToPort(
+-            crash_reporter_client->GetUserStreamSharedMemoryRegions());
+-      }
+-
+-      bool result = GetCrashpadClient().StartHandler(
+-          handler_path, *database_path, metrics_path, url,
+-          GetProcessSimpleAnnotations(), arguments, true, false, {}, {},
+-          std::move(embedder_port));
+-
+-      // If this is an initial client that's not the browser process, it's
+-      // important to sever the connection to any existing handler. If
+-      // StartHandler() failed, call UseSystemDefaultHandler() to drop the link
+-      // to the existing handler.
+-      if (!result && !browser_process) {
+-        crashpad::CrashpadClient::UseSystemDefaultHandler();
+-        return false;
+-      }
+-    }  // @autoreleasepool
+-  }
+-
++  // arc-alive: crash-key annotations still initialize in the caller, but no
++  // Crashpad handler process, report database, or upload pipeline starts.
+   return true;
+ }
+ 

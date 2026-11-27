@@ -88,6 +88,12 @@ host_handlers() {
   pgrep -f "$host_app/.*/chrome_crashpad_handler" | sort || true
 }
 handlers_before="$(host_handlers)"
+handler_seen=0
+crash_dumps="$out/crashpad-dumps"
+python3 - "$crash_dumps" <<'EOF'
+import shutil, sys
+shutil.rmtree(sys.argv[1], ignore_errors=True)
+EOF
 timeout="${HOST_TIMEOUT:-300}"
 if [[ ",$scenarios," == *,soak* ]]; then
   soak_seconds=600
@@ -95,12 +101,17 @@ if [[ ",$scenarios," == *,soak* ]]; then
   [[ "${HOST_ARGS:-}" =~ --host-soak-seconds=([0-9]+) ]] && soak_seconds="${BASH_REMATCH[1]}"
   (( timeout < soak_seconds + 300 )) && timeout=$((soak_seconds + 300))
 fi
-"$host_app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
+BREAKPAD_DUMP_LOCATION="$crash_dumps" \
+  "$host_app/Contents/MacOS/ArcAliveTestHost" "${args[@]}" \
   > "$out/run.log" 2>&1 &
 host_pid=$!
 timed_out=0
 elapsed=0
 while kill -0 "$host_pid" 2>/dev/null; do
+  if (( handler_seen == 0 )) &&
+     [[ -n "$(comm -13 <(echo "$handlers_before") <(host_handlers))" ]]; then
+    handler_seen=1
+  fi
   if (( elapsed >= timeout )); then
     timed_out=1
     kill -TERM "$host_pid" 2>/dev/null || true
@@ -135,10 +146,20 @@ for _ in $(seq 1 30); do
   [[ -z "$leftover" ]] && break
   sleep 0.5
 done
-if [[ -z "$leftover" ]]; then
-  echo "ok    crashpad handlers exited with the host"
+if (( handler_seen == 0 )) && [[ -z "$leftover" ]]; then
+  echo "ok    no crashpad handler process started"
 else
-  echo "FAIL  crashpad handlers exited with the host ($(echo $leftover | wc -w | tr -d ' ') left)"
+  echo "FAIL  no crashpad handler process started"
+  status=1
+fi
+dump_entries=""
+if [[ -d "$crash_dumps" ]]; then
+  dump_entries="$(find "$crash_dumps" -mindepth 1 -print -quit)"
+fi
+if [[ -z "$dump_entries" ]]; then
+  echo "ok    no crashpad dumps or database files written"
+else
+  echo "FAIL  no crashpad dumps or database files written ($dump_entries)"
   status=1
 fi
 if [[ ",$scenarios," == *,import,* ]]; then
