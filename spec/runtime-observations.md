@@ -3121,3 +3121,63 @@ a second Space "Two"). No engine code read or disassembled.
 - Vimeo video 76979871 plays; on an engine without Widevine the Vimeo
   player shows "Rights issue". Logged-out Spotify track pages offer no
   playback (sign-up dialog) on any engine.
+
+## 22. Engine location, Widevine on a fresh profile, Esc, Document PiP (2026-11-26)
+
+Observed at runtime on 2026-11-26 by the integration agent in `arc-lab`
+(macOS 15.7.7, 12 GB), Arc 1.174.3 with the keep-alive login-bypass patch
+on its stock engine 158.0.8127.89, against arc-alive 159.0.8154.34
+(`c4f8b50`), integration report 012. Same harness as sections 20 and 21.
+No engine code read or disassembled.
+
+### 22.1 ArcCore.framework outside the app bundle (stock)
+
+- With `Contents/Frameworks/ArcCore.framework` a symlink to a framework
+  outside `Arc.app` (`/Users/Shared/...`), dyld loads the engine into the
+  main process from the resolved path, and the engine starts its helpers
+  through the bundle path (`Arc.app/Contents/Frameworks/ArcCore.framework/
+  Versions/A/Helpers/<helper>.app`).
+- The helpers then fail under the seatbelt sandbox, whose checks see the
+  resolved path outside the bundle: the stock renderer helper
+  (`Browser Helper (Aperitif)`) stops with EXC_BREAKPOINT in `ChromeMain`
+  on every start, and the GPU process exits (`exit_code=5`) repeatedly; the
+  main process keeps running with no usable renderer. On arc-alive the
+  helper's own `dlopen` of `../../../../ArcCore` is refused with
+  `file system sandbox blocked open()`, and the browser process ends with
+  `GPU process isn't usable. Goodbye.`
+- Consequence for an engine meant to be updated outside the signed bundle:
+  the helper sandbox profiles must allow reading the framework's resolved
+  location; stock does not.
+
+### 22.2 Widevine on a fresh profile (stock)
+
+- On a profile with no `User Data` (only a session file), arc://components
+  lists 19 components at launch with Widevine at 0.0.0.0; the CDM is in
+  `User Data/WidevineCdm/4.10.3112.0` within the first minute, with the
+  keep-alive patch in place.
+- A full license exchange works: Google's public Sintel Widevine DASH
+  stream with the Shaka demo's no-auth license proxy plays (key system
+  `com.widevine.alpha`, about 24 decoded frames per second, none dropped).
+  The protected video surface is blank in screen captures.
+
+### 22.3 Esc, full screen state and Document PiP (stock, unchanged; arc-alive differences)
+
+- Stock behaves as in sections 21.3 and 21.4. arc-alive `c4f8b50` now sends
+  `browser:didChangeFullscreenState:initiatedBy:` (1, 2) on page entry and
+  (1, 1) / (0, 0) for window full screen, but Esc in page full screen is
+  still delivered to the page as `keydown` and does not leave full screen.
+- Document PiP on stock: the page's window is 0 x 0 at `requestWindow`
+  resolution, then `resize` to 392 x 233; tab traits of the new contents
+  {3}; when the opener tab closes with a Document PiP window open, the
+  window closes and only the tab's own `didCloseBrowser:` (type 0) is
+  sent, none for the `DOCUMENT_PIP` browser. arc-alive reports
+  392 x 233 at once, sets {3, 10}, and sends that extra close.
+
+### 22.4 App-side, relevant to signing (stock app)
+
+- When Arc's defaults name an app icon (`currentAppIconName`), Arc writes an
+  empty `Icon\r` file with `com.apple.FinderInfo`, `com.apple.ResourceFork`
+  and `com.apple.quarantine` into the root of its own bundle at launch.
+  `codesign --verify --strict` of the bundle fails afterwards ("resource
+  fork, Finder information, or similar detritus not allowed"); the code
+  signature and cdhash are unchanged.
