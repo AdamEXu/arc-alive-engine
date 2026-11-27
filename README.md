@@ -2,7 +2,7 @@
 
 Keeps the Arc browser for macOS usable after The Browser Company shuts it down on 2026-12-22, by replacing its Chromium engine framework (`ArcCore.framework`) with an open, clean-room reimplementation built on upstream Chromium.
 
-Not affiliated with or endorsed by The Browser Company. arc-alive ships no Arc code or assets; it works only with a copy of the final Arc release (1.170.0) that you already have.
+Not affiliated with or endorsed by The Browser Company. arc-alive-engine ships no Arc code or assets; it works only with a copy of Arc (1.170.0 to 1.174.3) that you already have. The installer that puts it into Arc lives in [arc-alive](https://github.com/AdamEXu/arc-alive).
 
 Only Apple Silicon (arm64) is supported; `ArcCore.framework` has no x86_64 slice. To move to a newer Chromium, see [docs/updating.md](docs/updating.md).
 
@@ -22,3 +22,7 @@ Only Apple Silicon (arm64) is supported; `ArcCore.framework` has no x86_64 slice
 ## Translation
 
 arc-alive ships no Google API key, so page translation is off by default (the engine reports translation as unavailable and the app shows no translate UI). To enable it with your own key, either set `GOOGLE_API_KEY` in the environment Arc is launched with, or store it in Arc's defaults domain before launch: `defaults write company.thebrowser.Browser arcAliveGoogleAPIKey <key>`. An environment variable wins over the defaults key.
+
+## License
+
+MIT, see [LICENSE](LICENSE). `chromium-patches/` modify Chromium and keep Chromium's BSD 3-Clause license for the Chromium code they contain; see [NOTICE](NOTICE).

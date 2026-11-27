@@ -1,0 +1,25 @@
+arc-alive-engine
+Copyright (c) 2026 Adam Xu. Licensed under the MIT License (see LICENSE),
+except for chromium-patches/, see below.
+
+Not affiliated with or endorsed by The Browser Company. "Arc" and "ArcCore" are
+used only to identify the application and the framework interface this engine
+is compatible with. The repository contains no Arc or Dia code, binaries or
+assets. spec/ is an interface and behavior description written by a separate
+team from black-box observation and Objective-C metadata; it contains no Arc
+code, disassembly or resources. LOG.md records the clean-room process.
+
+Chromium
+--------
+The engine is built on upstream Chromium (https://chromium.googlesource.com/
+chromium/src), Copyright The Chromium Authors, BSD 3-Clause License.
+
+chromium-patches/ contains modifications to Chromium source files. The
+unmodified context and any Chromium code in those patches remain under
+Chromium's license (chromium-patches/LICENSE.chromium); the changes made by this
+project are additionally available under this repository's MIT License.
+
+Binary distributions of ArcCore.framework include Chromium and its bundled
+third-party components. They must be accompanied by this NOTICE, LICENSE,
+chromium-patches/LICENSE.chromium and Chromium's generated third-party credits
+(tools/licenses/licenses.py credits, also served at chrome://credits).
