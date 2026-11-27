@@ -1,6 +1,6 @@
 # Updating Chromium
 
-`scripts/update_chromium.sh` moves the checkout at `/Volumes/T9/chromium/src` to a new Chromium tag and produces a checked release package. Only Apple Silicon (arm64) is built.
+`scripts/update_chromium.sh` moves the checkout named by `CHROMIUM_SRC` to a new Chromium tag and produces a checked release package. Set `CHROMIUM_SRC` and `DEPOT_TOOLS` in the environment or in the untracked `scripts/env.local.sh`. Only Apple Silicon (arm64) is built.
 
 ## Update
 

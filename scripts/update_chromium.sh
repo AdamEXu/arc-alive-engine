@@ -82,10 +82,6 @@ if [[ "$mode" == status ]]; then
   exit 0
 fi
 
-if [[ ! -d /Volumes/T9 ]]; then
-  echo "/Volumes/T9 is not mounted; the Chromium checkout lives there. Connect the drive and rerun." >&2
-  exit 1
-fi
 [[ -d "$CHROMIUM_SRC/.git" ]] || { echo "error: no Chromium checkout at $CHROMIUM_SRC" >&2; exit 1; }
 gclient_root="$(dirname "$CHROMIUM_SRC")"
 
