@@ -3181,3 +3181,81 @@ No engine code read or disassembled.
   `codesign --verify --strict` of the bundle fails afterwards ("resource
   fork, Finder information, or similar detritus not allowed"); the code
   signature and cdhash are unchanged.
+
+## 23. External engine store, Esc, crash reporter, account and icon behavior (2026-11-26)
+
+Observed at runtime on 2026-11-26 by the integration agent in `arc-lab`
+(macOS 15.7.7, 12 GB), Arc 1.174.3 with the keep-alive login-bypass patch
+on its stock engine 158.0.8127.89, against arc-alive 159.0.8154.34
+(`3b380b0`), integration report 013. Same harness as sections 20 to 22.
+No engine code read or disassembled.
+
+### 23.1 ArcCore.framework outside the app bundle (arc-alive 3b380b0)
+
+- With `Contents/Frameworks/ArcCore.framework` an absolute symlink into
+  `/Users/Shared/...` (section 22.1 layout), arc-alive `3b380b0` runs
+  normally: dyld maps the engine from the resolved path, helpers are
+  started through the bundle path and come up sandboxed (GPU, renderer,
+  network, storage and audio services, each with `--seatbelt-client`);
+  browsing, media, picture in picture, downloads, web notifications and
+  renderer crash dumps work. The earlier build (`c4f8b50`) still fails as
+  in 22.1, so the behavior depends on the engine build, not on the layout.
+- Replacing the framework behind the symlink does not change the app's
+  cdhash; the "Arc Safe Storage" item stays readable with no prompt.
+
+### 23.2 Esc in page full screen (arc-alive 3b380b0)
+
+- Esc, as a synthetic AppKit key event or a real key, leaves page (element)
+  full screen and the page receives no `keydown`, with
+  `browser:didChangeFullscreenState:initiatedBy:` (0, 0), as stock
+  (sections 21.3, 22.3).
+
+### 23.3 Crash reporter location
+
+- Stock 158.0.8127.89 starts no `chrome_crashpad_handler` process.
+- arc-alive starts one with
+  `--database=~/Library/Application Support/Chromium/Crashpad`; a renderer
+  crash (`arc://crash`) leaves a `.dmp` in its `pending/` folder.
+- `arc://sandbox` is not served by arc-alive (ERR_INVALID_URL); stock not
+  checked.
+
+### 23.4 PiP feature-state callback (stock and arc-alive, also in round 12 data)
+
+- Stock sends `webContents:pipFeatureStateChanged:turnedOn:` for features
+  0, 1, 2 and 10 again on every PiP and full screen transition (29 to 49
+  calls per feature in one full screen pass); arc-alive sends it once per
+  contents at start (3 per feature). Every call carries `turnedOn: 0` on
+  both; nothing visible depends on it in these runs.
+
+### 23.5 App side: account, sign-out and member document (stock app)
+
+- Arc > Sign Out is an `NSMenuItem` with action `signOut:` and target
+  `Arc.AppDelegate`, no key equivalent.
+- The member document Arc subscribes to for the signed-in user is
+  `users/<uid>` in Firestore; with that document present (all fields
+  optional, report 012 A.3) Arc logs
+  `[firebase] Successfully converted member` and sets no
+  `shouldHandleRemoteUserConversionError`.
+- Without a Firebase user for a stored session, Arc logs
+  `Prompt user to sign out current session because Firebase UserID doesn't
+  exist`, replaces the auth file with the signed-out object and shows
+  "Sign In to Arc"; it also sets `shouldHandleRemoteUserConversionError = 1`
+  and tries to clear Firestore persistence.
+- Arc's strings name further sign-out entries in the calendar and mail
+  preview context menus ("Sign out from google calendar account",
+  "... outlook calendar account", "... outlook mail account"), reachable
+  only with a Google or Microsoft account connected (not exercised), and a
+  sync error message whose click signs out of Arc.
+
+### 23.6 App side: the bundle icon (stock app)
+
+- Arc calls `-[NSWorkspace setIcon:forFile:options:]` on its own bundle at
+  launch also on a profile with no Arc defaults (section 22.4 saw it with
+  `currentAppIconName` set). The result is an empty `Icon\r` with
+  `com.apple.FinderInfo` (32 bytes) and a resource fork of about 92 KB, and
+  root Finder info with only the custom-icon flag (byte 8 = 0x04).
+- `codesign --verify --deep --strict` rejects Finder info and resource
+  forks only on the bundle root; the same attributes on `Contents`,
+  `Contents/Info.plist` or other items inside, and any
+  other extended attribute, do not fail it. A resource fork on the main
+  executable does.
