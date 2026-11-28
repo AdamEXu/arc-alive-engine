@@ -37,6 +37,8 @@
 #include "components/find_in_page/find_result_observer.h"
 #include "components/find_in_page/find_tab_helper.h"
 #include "components/find_in_page/find_types.h"
+#include "components/download/content/public/all_download_item_notifier.h"
+#include "components/download/public/common/download_item.h"
 #include "components/security_state/content/content_utils.h"
 #include "components/security_state/core/security_state.h"
 #include "chrome/browser/browser_process.h"
@@ -55,6 +57,8 @@
 #include "ui/base/models/menu_model.h"
 #include "components/zoom/zoom_observer.h"
 #include "content/public/browser/context_menu_params.h"
+#include "content/public/browser/download_item_utils.h"
+#include "content/public/browser/download_manager.h"
 #include "content/public/browser/focused_node_details.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/navigation_throttle.h"
@@ -306,6 +310,7 @@ NSUInteger ArcSecureContextState(
                 arcDisposition:(NSInteger)disposition;
 - (void)arc_activate;
 - (void)arc_requestClose;
+- (void)arc_watchDownloadOnlyClose;
 - (BOOL)arc_handleContextMenu:(const content::ContextMenuParams&)params
                         frame:(content::RenderFrameHost&)frame;
 - (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin;
@@ -494,6 +499,58 @@ class PageInputObserver : public content::RenderWidgetHost::InputEventObserver,
   base::ScopedMultiSourceObservation<content::RenderWidgetHost,
                                      content::RenderWidgetHostObserver>
       host_observations_{this};
+};
+
+// Closes a contents opened only for a download after the download target is
+// known, matching DownloadUIController's timing. Closing it as soon as the
+// navigation fails leaves DownloadFilePicker without the WebContents it needs.
+class DownloadPopupCloseObserver
+    : public download::AllDownloadItemNotifier::Observer {
+ public:
+  DownloadPopupCloseObserver(content::DownloadManager* manager,
+                             content::WebContents* contents,
+                             ArcWebContents* owner)
+      : owner_(owner), contents_(contents), notifier_(manager, this) {
+    content::DownloadManager::DownloadVector downloads;
+    manager->GetAllDownloads(&downloads);
+    for (download::DownloadItem* item : downloads) {
+      Check(item);
+    }
+  }
+  DownloadPopupCloseObserver(const DownloadPopupCloseObserver&) = delete;
+  DownloadPopupCloseObserver& operator=(const DownloadPopupCloseObserver&) =
+      delete;
+
+  void OnManagerInitialized(content::DownloadManager* manager) override {}
+  void OnDownloadCreated(content::DownloadManager* manager,
+                         download::DownloadItem* item) override {
+    Check(item);
+  }
+  void OnDownloadUpdated(content::DownloadManager* manager,
+                         download::DownloadItem* item) override {
+    Check(item);
+  }
+  void OnDownloadRemoved(content::DownloadManager* manager,
+                         download::DownloadItem* item) override {}
+
+  bool saw_download() const { return saw_download_; }
+
+ private:
+  void Check(download::DownloadItem* item) {
+    if (!item || content::DownloadItemUtils::GetWebContents(item) != contents_) {
+      return;
+    }
+    saw_download_ = true;
+    if (!item->GetTargetFilePath().empty() ||
+        item->GetState() == download::DownloadItem::CANCELLED) {
+      [owner_ arc_requestClose];
+    }
+  }
+
+  __weak ArcWebContents* owner_;
+  raw_ptr<content::WebContents> contents_;
+  bool saw_download_ = false;
+  download::AllDownloadItemNotifier notifier_;
 };
 
 class WebContentsBridge : public content::WebContentsObserver,
@@ -1197,6 +1254,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   BOOL _dirtyCheckScheduled;
   ArcHungRendererDialog* _hungRendererDialog;
   BOOL _claimedForBrowserUse;
+  BOOL _downloadOnlyCloseFallbackPending;
+  std::unique_ptr<arc::DownloadPopupCloseObserver> _downloadCloseObserver;
 }
 
 @synthesize arc_context = _arc_context;
@@ -1629,6 +1688,8 @@ class WebContentsBridge : public content::WebContentsObserver,
     [_contents->GetNativeView().GetNativeNSView() removeFromSuperview];
   }
   [_hostView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
+  _downloadCloseObserver.reset();
+  _downloadOnlyCloseFallbackPending = NO;
   _embedderTab.reset();
   _bridge.reset();
   _contents = nullptr;
@@ -1867,7 +1928,7 @@ class WebContentsBridge : public content::WebContentsObserver,
       content::NavigationEntry* entry =
           contents ? contents->GetController().GetLastCommittedEntry() : nullptr;
       if (handle->IsInPrimaryMainFrame() && (!entry || entry->IsInitialEntry())) {
-        [self arc_requestClose];
+        [self arc_watchDownloadOnlyClose];
       }
       return;
     }
@@ -2629,6 +2690,39 @@ class WebContentsBridge : public content::WebContentsObserver,
   ArcPostToMain(^{
     [self arc_closeNotifyingDelegate];
   });
+}
+
+- (void)arc_watchDownloadOnlyClose {
+  content::WebContents* contents = self.arc_webContents;
+  Profile* profile = _arc_context.arc_profile;
+  content::DownloadManager* manager =
+      profile ? profile->GetDownloadManager() : nullptr;
+  if (!contents || !manager) {
+    [self arc_requestClose];
+    return;
+  }
+  if (!_downloadCloseObserver) {
+    _downloadCloseObserver =
+        std::make_unique<arc::DownloadPopupCloseObserver>(manager, contents, self);
+  }
+  if (_downloadCloseObserver->saw_download()) {
+    return;
+  }
+  _downloadOnlyCloseFallbackPending = YES;
+  __weak ArcWebContents* weakSelf = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC),
+                 dispatch_get_main_queue(), ^{
+                   ArcWebContents* strongSelf = weakSelf;
+                   if (!strongSelf ||
+                       !strongSelf->_downloadOnlyCloseFallbackPending) {
+                     return;
+                   }
+                   strongSelf->_downloadOnlyCloseFallbackPending = NO;
+                   if (!strongSelf->_downloadCloseObserver ||
+                       !strongSelf->_downloadCloseObserver->saw_download()) {
+                     [strongSelf arc_requestClose];
+                   }
+                 });
 }
 
 - (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin {

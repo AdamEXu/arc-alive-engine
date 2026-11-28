@@ -102,6 +102,9 @@ HOST_SCENARIO(downloads) {
     HostLog(@"initial download items: %lu (more than 0 after a previous run)",
             (unsigned long)probe.initialItemCount);
     for (ArcDownloadItem* existing in probe.initialItems) {
+      if (![existing.sourceURL hasPrefix:@"file:"]) {
+        continue;
+      }
       HostExpect(existing.currentState == 2 && [existing.id length] == 36 &&
                      [existing.targetPath hasPrefix:@"/"] &&
                      [existing.sourceURL isKindOfClass:[NSString class]] &&

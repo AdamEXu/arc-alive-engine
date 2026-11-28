@@ -53,7 +53,19 @@ bool IsWordChar(char16_t c) {
   return base::IsAsciiAlpha(c) || base::IsAsciiDigit(c) || c == u'_';
 }
 
+std::u16string_view SkipClosingHtmlTags(std::u16string_view text) {
+  while (text.starts_with(u"</")) {
+    size_t end = text.find(u'>');
+    if (end == std::u16string_view::npos) {
+      return text;
+    }
+    text.remove_prefix(end + 1);
+  }
+  return text;
+}
+
 bool NamesProject(std::u16string_view rest) {
+  rest = SkipClosingHtmlTags(rest);
   for (std::u16string_view suffix : kProjectSuffixes) {
     if (rest.starts_with(suffix)) {
       return true;

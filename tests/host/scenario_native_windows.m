@@ -271,12 +271,30 @@ static NativeStep StringsStep(HostDelegate* host, NSString* page,
 
 static NativeStep AboutPageStep(HostDelegate* host) {
   return ^(dispatch_block_t next) {
-    NSString* script = [kDeepFind stringByAppendingFormat:
+    NSString* script = [kDeepFind stringByAppendingString:
         @"JSON.stringify({"
         @"  title: (deep('.product-title') || {}).textContent || '',"
         @"  logo: (deep('#productLogo') || {}).currentSrc || '',"
         @"  toolbarLogo: (deep('#product-logo') || {}).currentSrc || '',"
         @"  darkSources: deepAll(document, 'picture source').length,"
+        @"  updateHidden: !deep('#updateStatusMessage') ||"
+        @"      deep('#updateStatusMessage').hidden,"
+        @"  updateText: (deep('#updateStatusMessage') || {}).innerText || '',"
+        @"  iconHidden: !deep('.icon-container') ||"
+        @"      deep('.icon-container').hidden,"
+        @"  throbberHidden: !deep('#throbber') || deep('#throbber').hidden,"
+        @"  versionText: deepAll(document, '.secondary')"
+        @"      .map(e => e.innerText || e.textContent || '')"
+        @"      .find(t => t.indexOf('Version ') === 0) || '',"
+        @"  creditText: (deepAll(document, '.info-section')"
+        @"      .map(e => e.innerText || e.textContent || '')"
+        @"      .find(t => t.indexOf('made possible') !== -1) || '')"
+        @"      .replace(/\\s+/g, ' ').trim(),"
+        @"  chromiumLinks: deepAll(document, 'a')"
+        @"      .filter(a => a.href === 'https://www.chromium.org/')"
+        @"      .map(a => (a.innerText || a.textContent || '').trim()),"
+        @"  hasChromiumAuthors: deepText(document.body)"
+        @"      .indexOf('The Chromium Authors') !== -1,"
         @"  heading: document.title})"];
     HostEval(host.webContents, script, ^(NSString* result) {
       HostLog(@"about page: %@", result);
@@ -293,6 +311,31 @@ static NativeStep AboutPageStep(HostDelegate* host) {
                  @"About and the toolbar draw the product logo only from "
                  @"chrome://theme (%@)",
                  result);
+      HostExpect([page[@"updateHidden"] isEqual:@YES],
+                 @"About hides Chromium's update status (%@)", result);
+      HostExpect([page[@"iconHidden"] isEqual:@YES] &&
+                     [page[@"throbberHidden"] isEqual:@YES],
+                 @"About shows no update error icon or spinner (%@)", result);
+      NSString* update_text = page[@"updateText"];
+      HostExpect(![update_text containsString:@"error"] &&
+                     ![update_text containsString:@"checking"] &&
+                     ![update_text containsString:@"updat"],
+                 @"About attempts no Chromium update check (%@)", update_text);
+      HostExpect([page[@"versionText"] containsString:@"Version "],
+                 @"About still shows the version line (%@)", page[@"versionText"]);
+      NSString* expected_credit = [NSString
+          stringWithFormat:@"%@ is made possible by the Chromium open source "
+                           @"project and other open source software.",
+                           HostName()];
+      HostExpect([page[@"creditText"] isEqualToString:expected_credit],
+                 @"About credits the Chromium project (%@)", page[@"creditText"]);
+      NSArray* chromium_links = page[@"chromiumLinks"];
+      HostExpect(chromium_links.count == 1 &&
+                     [chromium_links.firstObject isEqualToString:@"Chromium"],
+                 @"About links the Chromium project as Chromium (%@)",
+                 chromium_links);
+      HostExpect([page[@"hasChromiumAuthors"] isEqual:@YES],
+                 @"About keeps the Chromium Authors copyright");
       next();
     });
   };
