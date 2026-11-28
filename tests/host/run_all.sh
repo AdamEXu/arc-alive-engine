@@ -7,7 +7,7 @@ root="$(cd "$here/../.." && pwd)"
 groups=("$@")
 if [[ ${#groups[@]} -eq 0 ]]; then
   groups=(lifecycle,import web_contents wc_core input browser devtools
-          downloads,history,profile_data,bookmarks download_popup autocomplete
+          downloads,history,profile_data,bookmarks download_popup save_page autocomplete
           extensions,toolbar_idle toolbar_idle
           media translate capture external_protocol wc_misc notifications
           passwords app_services background little_arc_close key_handoff,arc_scheme boosts native_windows,file_chooser content_scripts

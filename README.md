@@ -19,6 +19,10 @@ Only Apple Silicon (arm64) is supported; `ArcCore.framework` has no x86_64 slice
 - `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`). Windowed tests (`tests/host`, `tests/large_profile`, `tests/stock_profile`) run only inside a test VM: `scripts/remote_test.sh <command>` copies the built host and `out/dist/` to the VM, runs there and copies the results back; the scripts refuse to start outside a VM.
 - `spec-questions.md`: questions for the spec team, referenced from TODOs in the code.
 
+## Test-only file-dialog control
+
+The `save_page` host scenario runs the engine with `--arc-alive-test-select-file=<control file>`. The control file is read each time Chromium opens a file dialog: `real` shows the native panel, `cancel` cancels the dialog, and an absolute path accepts a save dialog with that target. Without the switch the engine always uses the native dialog path; the switch is for the test host and must not be passed by production launches.
+
 ## Translation
 
 arc-alive ships no Google API key, so page translation is off by default (the engine reports translation as unavailable and the app shows no translate UI). To enable it with your own key, either set `GOOGLE_API_KEY` in the environment Arc is launched with, or store it in Arc's defaults domain before launch: `defaults write company.thebrowser.Browser arcAliveGoogleAPIKey <key>`. An environment variable wins over the defaults key.

@@ -9,6 +9,7 @@
 #include <vector>
 
 #import "arc/core/arc_internal.h"
+#include "arc/core/arc_test_select_file.h"
 #include "base/check.h"
 #include "base/command_line.h"
 #include "base/files/file_util.h"
@@ -473,6 +474,7 @@ int InitializeEngine(const EngineOptions& options) {
     return rv;
   }
   g_engine_initialized = true;
+  InstallTestSelectFileDialogFactory();
   return 0;
 }
 

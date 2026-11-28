@@ -1,155 +1,155 @@
-[host 2017.695] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 2017.698] initialize: -> 0
-[host 2017.706] isEncryptionAvailable -> 1
-[host 2017.706] run: enter, version 159.0.8154.34
-[7556:47682:1128/044306.738264:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 2017.764] getNonDefaultFlags: completion with 0 flags
-[host 2017.767] <- didInitializeBrowserProcess
-[host 2017.767] availableBrowserContextAttributes: 1 entries
-[host 2017.767] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01d04800> (Default, "Your Larkspur")
-[host 2017.799] createWebContents: -> <ArcWebContents: 0x11c01c4ef40> session 1475568613
-[host 2017.799] KVO title = <null>
-[host 2017.799] KVO url = <null>
-[host 2017.799] KVO isLoading = 0
-[host 2017.799] KVO loadProgress = 0
-[host 2017.799] KVO canGoBack = 0
-[host 2017.799] KVO navigationID = 0
-[host 2017.799] KVO visibility = 0
-[host 2017.799] KVO isReadyToDisplay = 0
-[host 2017.799] KVO visibility = 2
-[host 2017.800] KVO visibility = 0
-[host 2017.802] KVO visibility = 2
-[host 2017.816] KVO isLoading = 1
-[host 2017.816] KVO loadProgress = 0.1
-[host 2017.816] KVO loadProgress = 0.1
-[host 2017.817] load https://example.com -> https://example.com/
-[host 2017.817] <- didReceiveGPUInfoUpdate: 0
-[host 2017.817] <- didStartProvisionalNavigation: https://example.com/
-[host 2017.825] <- didConnectToNetworkProcess
-[7556:47682:1128/044306.829954:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 64.533 ms after didInitializeBrowserProcess
-[host 2017.839] availableBrowserContextAttributes: 1 entries
-[host 2017.839] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01d04800> (Default, "Your Larkspur")
-[7556:47707:1128/044306.841725:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 2017.864] KVO url = https://example.com/
-[host 2017.864] KVO title = example.com
-[host 2017.865] KVO canGoBack = 0
-[host 2017.865] KVO navigationID = 1
-[host 2017.865] <- didCommitNavigation: https://example.com/ (200)
-[host 2017.866] KVO title = Example Domain
-[host 2017.867] KVO canGoBack = 0
-[host 2017.872] KVO loadProgress = 1
-[host 2017.872] KVO loadProgress = 1
-[host 2017.872] KVO loadProgress = 1
-[host 2017.872] KVO isLoading = 0
-[host 2017.872] <- didFinishNavigation: https://example.com/
-[host 2017.911] KVO isReadyToDisplay = 1
-[host 2018.898] scenario app_services: start
-[host 2018.900] CHECK ok   ArcColor keeps its components
-[host 2018.900] CHECK ok   equal ArcColors compare equal
-[host 2018.900] CHECK ok   ArcColor4f keeps its components
-[host 2018.900] CHECK ok   ArcHSLAMatrix copies all 20 values
-[host 2018.900] CHECK ok   ArcHSLAMatrix owns a copy
-[host 2018.900] CHECK ok   frameForDisplayId: is the screen frame (NSRect: {{0, 0}, {1024, 768}})
-[host 2018.900] CHECK ok   frameForDisplayId: unknown display gives nil and an error
-[host 2018.900] CHECK ok   getEnterpriseDeviceID is nil on an unmanaged Mac
-[host 2018.900] CHECK ok   setBlockLists: and setArtifactAllowedScriptSources: accept values
-[host 2018.900] CHECK ok   availablePages on an HTML page fails
-[host 2019.429] CHECK ok   no crash keys replayed at observer registration (0)
-[host 2019.541] CHECK ok   getAdBlockDebugInfo:completion: answers
-[host 2019.541] CHECK ok   ad block info is an empty string, asynchronously
-[7556:47682:1128/044308.538761:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService loadCompactBertClassifier:configFilePath:maximumTokenCount:completion:]
-[7556:47682:1128/044308.538797:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService isCompactBertClassifierLoaded:]
-[7556:47682:1128/044308.538815:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService getCompactBertClassificationFor:completion:]
-[host 2019.541] CHECK ok   compact-Bert callback on the main thread
-[host 2019.541] CHECK ok   compact-Bert callbacks are asynchronous
-[host 2019.541] CHECK ok   compact-Bert callback on the main thread
-[host 2019.541] CHECK ok   compact-Bert callbacks are asynchronous
-[host 2019.541] CHECK ok   compact-Bert callback on the main thread
-[host 2019.541] CHECK ok   compact-Bert callbacks are asynchronous
-[host 2019.653] CHECK ok   compact-Bert methods answer
-[host 2019.653] CHECK ok   loadCompactBertClassifier fails without the ML service (status 0)
-[host 2019.653] CHECK ok   isCompactBertClassifierLoaded answers NO (0)
-[host 2019.653] CHECK ok   getCompactBertClassificationFor fails empty without the ML service (status 0)
-[host 2020.699] <- showWebLoginDialog
-[host 2020.793] CHECK ok   401 page sends showWebLoginDialog:
-[host 2020.794] CHECK ok   login dialog authority names the server (http://127.0.0.1:8846)
-[host 2020.794] CHECK ok   loopback login is potentially trustworthy, not proxy
-[host 2020.794] <- didCloseWebLoginDialog
-[host 2020.794] CHECK ok   cancel closes the login dialog
-[host 2020.809] <- showWebLoginDialog
-[host 2020.901] CHECK ok   reload asks again
-[host 2020.901] <- didCloseWebLoginDialog
-[host 2021.010] CHECK ok   accept:with: signs in (title authorized)
-[host 2021.010] CHECK ok   each login dialog closed once (2)
-[host 2021.119] CHECK ok   plain page loads for the right click
-[7556:47682:1128/044310.646013:INFO:arc/core/arc_web_contents.mm:2786] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
-[host 2021.648] <- willShowContextMenu
-[host 2021.739] CHECK ok   real right click on an unfocused page sends willShowContextMenu:withElement:
-[host 2022.293] CHECK ok   PDF reports 1 page (1)
-[host 2022.293] CHECK ok   getAvailableTextOn:0 accepted ((null))
-[host 2022.399] CHECK ok   PDF page text arrives
-[host 2022.400] CHECK ok   PDF page text (Hello arc-alive PDF)
-[host 2022.400] CHECK ok   tracingController is the same object off the main thread
-[host 2022.400] CHECK ok   start: begins tracing
-[host 2022.400] CHECK ok   second start: is refused
-[host 2022.435] CHECK ok   tracing start callback on main
-[host 2022.435] <- traceStarted
-[host 2022.513] CHECK ok   tracingControllerDidStartTracing:
-[host 2023.565] CHECK ok   stop accepted
-[host 2023.578] <- traceCompleted
-[7556:47701:1128/044312.575669:ERROR:arc/core/arc_tracing.mm:131] ArcCore: tracing error Peer disconnected
-[host 2023.677] CHECK ok   tracingController:didCompleteTracing:
-[host 2023.677] CHECK ok   trace written gzip-compressed to the path (57331 bytes)
-[host 2023.677] CHECK ok   not tracing after stop
-[host 2023.677] CHECK ok   second trace starts
-[host 2023.679] CHECK ok   tracing start callback on main
-[host 2023.679] <- traceStarted
-[host 2023.996] CHECK ok   abort accepted
-[host 2023.999] <- traceAborted
-[7556:47701:1128/044312.997234:ERROR:arc/core/arc_tracing.mm:131] ArcCore: tracing error Peer disconnected
-[host 2024.099] CHECK ok   tracingControllerDidAbortTracing:
-[host 2024.099] CHECK ok   idle after abort
-[host 2024.210] CHECK ok   chrome://inspect loaded (reported as arc://inspect)
-[host 2024.211] Target.getTargetInfo -> {"targetInfo":{"attached":true,"browserContextId":"1A26D8A63AF547C85093661E873F92F8","canAccessOpener":false,"targetId":"CA1841CBE309A0C5ADBBEE483C927B05","title":"Inspect with Chrome Developer Tools","type":"page","url":"chrome://inspect/#pages"}} (null)
-[host 2024.211] CHECK ok   inspected page target id (CA1841CBE309A0C5ADBBEE483C927B05)
-[host 2024.214] <- showDevTools:CA1841CBE309A0C5ADBBEE483C927B05
-[host 2024.215] chrome.send inspect -> 1 1
-[host 2024.318] CHECK ok   inspect of a tab without UI delegate sends showDevTools:for:
-[host 2024.318] CHECK ok   context DevTools webContents is the front end
-[host 2024.318] CHECK ok   context front end loads devtools://
-[host 2024.319] <- didCloseDevTools:CA1841CBE309A0C5ADBBEE483C927B05
-[host 2024.319] CHECK ok   close sends didCloseDevTools: with the same id
-[host 2024.319] CHECK ok   no front end after close
-[host 2024.359] CHECK ok   showTaskManager shows a window
-[host 2024.359] showTaskManager window: Task Manager
-[7556:47682:1128/044313.873443:ERROR:ui/views/widget/native_widget_mac.mm:609] Check failed: ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow. 
-[host 2024.884] CHECK ok   showCookiesDialog shows a window
-[host 2024.884] showCookiesDialog window: On-device site data
-[host 2024.885] showCookiesDialog window: 
-[host 2025.724] CHECK ok   showCertificateDialog shows a window
-[host 2025.724] showCertificateDialog window: View Certificate
-[host 2026.510] <- batterySaverOn
-[host 2026.510] CHECK ok   simulateLowBatteryStateForDuration: turns battery saver on
-[host 2028.525] <- batterySaverOff
-[host 2028.584] CHECK ok   battery saver ends after the duration
-[host 2028.584] CHECK ok   crash keys are sent only when their value changes (230 calls, 129 keys)
-[host 2031.107] CHECK ok   CPU samples: integers (percent x 100), every process kind set, no memory (total 821, browser 821, renderer 0, wakeups 0, 2 deliveries)
-[host 2031.108] CHECK ok   at most one usage-scenario total per CPU delivery
-[host 2031.108] CHECK ok   memory samples: per-process deliveries, then the totals, no CPU, audio, AI service or swap (4 deliveries, total 476 MB)
-[host 2031.108] CHECK ok   memory totals follow the first per-process delivery after about 5 s, renderer values per process (5.0 s)
-[host 2031.108] crash keys set to an empty value: bug342351452-last-committed-url,Bug1454273-parent_origin,Bug1400009-current_rfh_url,VerifyDidCommit-last_document_url,VerifyDidCommit-last_committed_url
-[host 2031.115] scenario app_services: done
-[host 2031.157] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,10345720373620280029,13154275537712025146,262144 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,939946734457890197,4952075782616390516,524288 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,18400531924074772525,13716177639242740571,524288 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=2017766718 --shared-files --metrics-shmem-handle=1752395122,r,9488769345059950443,16182357476429142064,1572864 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=2017813643 --shared-files --metrics-shmem-handle=1752395122,r,18018364746348398503,5914869931834638418,1572864 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=78
-[host 2031.158] child: <defunct>
-[host 2031.158] child: <defunct>
-[host 2031.158] child: <defunct>
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=tracing.mojom.TracingService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,798590433316612387,5456720459960338210,524288 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190709000367499229 --enable-logging=stderr --v=0 --seatbelt-client=99
-[host 2031.158] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=17 --launch-time-ticks=2024211654 --shared-files --metrics-shmem-handle=1752395122,r,2898856734460095962,5296063974500485003,1572864 --field-trial-handle=1718379636,r,12985834141211400277,10682888123627528786,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12448241617227180232,8088767865754277859,4 --trace-process-track-uuid=3190709002241582927 --enable-logging=stderr --v=0 --seatbelt-client=122
-[host 2031.158] child: /bin/ps -axo ppid=,command=
-[host 2031.158] scenarios finished, 0 check(s) failed
-[host 2031.671] tryToTerminate: -> 2
-[host 2031.718] tryToTerminate: deferred decision 1
+[host 618.729] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 618.731] initialize: -> 0
+[host 618.741] isEncryptionAvailable -> 1
+[host 618.741] run: enter, version 159.0.8154.34
+[3419:22014:1128/091353.154551:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 618.801] getNonDefaultFlags: completion with 0 flags
+[host 618.806] <- didInitializeBrowserProcess
+[host 618.806] availableBrowserContextAttributes: 1 entries
+[host 618.806] getBrowserContext:Default -> <ArcBrowserContext: 0x12c01ab3400> (Default, "Your Larkspur")
+[host 618.838] createWebContents: -> <ArcWebContents: 0x12c01cef200> session 1475575808
+[host 618.842] KVO title = <null>
+[host 618.842] KVO url = <null>
+[host 618.842] KVO isLoading = 0
+[host 618.842] KVO loadProgress = 0
+[host 618.842] KVO canGoBack = 0
+[host 618.842] KVO navigationID = 0
+[host 618.842] KVO visibility = 0
+[host 618.842] KVO isReadyToDisplay = 0
+[host 618.842] KVO visibility = 2
+[host 618.843] KVO visibility = 0
+[host 618.846] KVO visibility = 2
+[host 618.854] KVO isLoading = 1
+[host 618.854] KVO loadProgress = 0.1
+[host 618.854] KVO loadProgress = 0.1
+[host 618.855] load https://example.com -> https://example.com/
+[host 618.855] <- didReceiveGPUInfoUpdate: 0
+[host 618.855] <- didStartProvisionalNavigation: https://example.com/
+[host 618.863] <- didConnectToNetworkProcess
+[3419:22014:1128/091353.263069:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 79.655 ms after didInitializeBrowserProcess
+[host 618.895] availableBrowserContextAttributes: 1 entries
+[host 618.895] getBrowserContext:Default -> <ArcBrowserContext: 0x12c01ab3400> (Default, "Your Larkspur")
+[host 618.897] KVO url = https://example.com/
+[host 618.897] KVO title = example.com
+[host 618.899] KVO canGoBack = 0
+[host 618.899] KVO navigationID = 1
+[host 618.899] <- didCommitNavigation: https://example.com/ (200)
+[host 618.900] KVO title = Example Domain
+[host 618.901] KVO canGoBack = 0
+[3419:22040:1128/091353.284947:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 618.911] KVO loadProgress = 1
+[host 618.914] KVO loadProgress = 1
+[host 618.915] KVO loadProgress = 1
+[host 618.915] KVO isLoading = 0
+[host 618.915] <- didFinishNavigation: https://example.com/
+[host 618.942] KVO isReadyToDisplay = 1
+[host 619.964] scenario app_services: start
+[host 619.967] CHECK ok   ArcColor keeps its components
+[host 619.967] CHECK ok   equal ArcColors compare equal
+[host 619.967] CHECK ok   ArcColor4f keeps its components
+[host 619.967] CHECK ok   ArcHSLAMatrix copies all 20 values
+[host 619.967] CHECK ok   ArcHSLAMatrix owns a copy
+[host 619.967] CHECK ok   frameForDisplayId: is the screen frame (NSRect: {{0, 0}, {1024, 768}})
+[host 619.967] CHECK ok   frameForDisplayId: unknown display gives nil and an error
+[host 619.967] CHECK ok   getEnterpriseDeviceID is nil on an unmanaged Mac
+[host 619.967] CHECK ok   setBlockLists: and setArtifactAllowedScriptSources: accept values
+[host 619.967] CHECK ok   availablePages on an HTML page fails
+[host 620.479] CHECK ok   no crash keys replayed at observer registration (0)
+[host 620.591] CHECK ok   getAdBlockDebugInfo:completion: answers
+[host 620.591] CHECK ok   ad block info is an empty string, asynchronously
+[3419:22014:1128/091354.968630:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService loadCompactBertClassifier:configFilePath:maximumTokenCount:completion:]
+[3419:22014:1128/091354.968682:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService isCompactBertClassifierLoaded:]
+[3419:22014:1128/091354.968706:WARNING:arc/core/arc_stub_support.mm:30] ArcCore stub called: -[ArcAIService getCompactBertClassificationFor:completion:]
+[host 620.592] CHECK ok   compact-Bert callback on the main thread
+[host 620.592] CHECK ok   compact-Bert callbacks are asynchronous
+[host 620.592] CHECK ok   compact-Bert callback on the main thread
+[host 620.592] CHECK ok   compact-Bert callbacks are asynchronous
+[host 620.592] CHECK ok   compact-Bert callback on the main thread
+[host 620.592] CHECK ok   compact-Bert callbacks are asynchronous
+[host 620.704] CHECK ok   compact-Bert methods answer
+[host 620.704] CHECK ok   loadCompactBertClassifier fails without the ML service (status 0)
+[host 620.704] CHECK ok   isCompactBertClassifierLoaded answers NO (0)
+[host 620.704] CHECK ok   getCompactBertClassificationFor fails empty without the ML service (status 0)
+[host 621.762] <- showWebLoginDialog
+[host 621.859] CHECK ok   401 page sends showWebLoginDialog:
+[host 621.861] CHECK ok   login dialog authority names the server (http://127.0.0.1:8809)
+[host 621.861] CHECK ok   loopback login is potentially trustworthy, not proxy
+[host 621.861] <- didCloseWebLoginDialog
+[host 621.861] CHECK ok   cancel closes the login dialog
+[host 621.875] <- showWebLoginDialog
+[host 621.968] CHECK ok   reload asks again
+[host 621.969] <- didCloseWebLoginDialog
+[host 622.076] CHECK ok   accept:with: signs in (title authorized)
+[host 622.076] CHECK ok   each login dialog closed once (2)
+[host 622.185] CHECK ok   plain page loads for the right click
+[3419:22014:1128/091357.113071:INFO:arc/core/arc_web_contents.mm:2786] ArcCore: context menu requested (disallowed 0, delegate 1, responds 1)
+[host 622.736] <- willShowContextMenu
+[host 622.835] CHECK ok   real right click on an unfocused page sends willShowContextMenu:withElement:
+[host 623.396] CHECK ok   PDF reports 1 page (1)
+[host 623.396] CHECK ok   getAvailableTextOn:0 accepted ((null))
+[host 623.509] CHECK ok   PDF page text arrives
+[host 623.509] CHECK ok   PDF page text (Hello arc-alive PDF)
+[host 623.511] CHECK ok   tracingController is the same object off the main thread
+[host 623.511] CHECK ok   start: begins tracing
+[host 623.511] CHECK ok   second start: is refused
+[host 623.572] CHECK ok   tracing start callback on main
+[host 623.572] <- traceStarted
+[host 623.621] CHECK ok   tracingControllerDidStartTracing:
+[host 624.630] CHECK ok   stop accepted
+[host 624.655] <- traceCompleted
+[3419:22032:1128/091359.032325:ERROR:arc/core/arc_tracing.mm:131] ArcCore: tracing error Peer disconnected
+[host 624.741] CHECK ok   tracingController:didCompleteTracing:
+[host 624.742] CHECK ok   trace written gzip-compressed to the path (53614 bytes)
+[host 624.742] CHECK ok   not tracing after stop
+[host 624.742] CHECK ok   second trace starts
+[host 624.748] CHECK ok   tracing start callback on main
+[host 624.748] <- traceStarted
+[host 625.058] CHECK ok   abort accepted
+[host 625.065] <- traceAborted
+[3419:22032:1128/091359.442089:ERROR:arc/core/arc_tracing.mm:131] ArcCore: tracing error Peer disconnected
+[host 625.171] CHECK ok   tracingControllerDidAbortTracing:
+[host 625.172] CHECK ok   idle after abort
+[host 625.294] CHECK ok   chrome://inspect loaded (reported as arc://inspect)
+[host 625.294] Target.getTargetInfo -> {"targetInfo":{"attached":true,"browserContextId":"30FF9DCDE544F0D6D8903E13A9313B4E","canAccessOpener":false,"targetId":"13360F91D974CEB366D8E49E8DCB916B","title":"Inspect with Chrome Developer Tools","type":"page","url":"chrome://inspect/#pages"}} (null)
+[host 625.294] CHECK ok   inspected page target id (13360F91D974CEB366D8E49E8DCB916B)
+[host 625.299] <- showDevTools:13360F91D974CEB366D8E49E8DCB916B
+[host 625.300] chrome.send inspect -> 1 1
+[host 625.405] CHECK ok   inspect of a tab without UI delegate sends showDevTools:for:
+[host 625.405] CHECK ok   context DevTools webContents is the front end
+[host 625.405] CHECK ok   context front end loads devtools://
+[host 625.406] <- didCloseDevTools:13360F91D974CEB366D8E49E8DCB916B
+[host 625.406] CHECK ok   close sends didCloseDevTools: with the same id
+[host 625.406] CHECK ok   no front end after close
+[host 625.430] CHECK ok   showTaskManager shows a window
+[host 625.430] showTaskManager window: Task Manager
+[3419:22014:1128/091400.336319:ERROR:ui/views/widget/native_widget_mac.mm:609] Check failed: ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow. 
+[host 625.973] CHECK ok   showCookiesDialog shows a window
+[host 625.973] showCookiesDialog window: On-device site data
+[host 625.976] showCookiesDialog window: 
+[host 626.841] CHECK ok   showCertificateDialog shows a window
+[host 626.841] showCertificateDialog window: View Certificate
+[host 627.624] <- batterySaverOn
+[host 627.624] CHECK ok   simulateLowBatteryStateForDuration: turns battery saver on
+[host 629.634] <- batterySaverOff
+[host 629.686] CHECK ok   battery saver ends after the duration
+[host 629.686] CHECK ok   crash keys are sent only when their value changes (230 calls, 129 keys)
+[host 632.189] CHECK ok   CPU samples: integers (percent x 100), every process kind set, no memory (total 918, browser 918, renderer 0, wakeups 0, 2 deliveries)
+[host 632.189] CHECK ok   at most one usage-scenario total per CPU delivery
+[host 632.189] CHECK ok   memory samples: per-process deliveries, then the totals, no CPU, audio, AI service or swap (4 deliveries, total 474 MB)
+[host 632.189] CHECK ok   memory totals follow the first per-process delivery after about 5 s, renderer values per process (5.0 s)
+[host 632.189] crash keys set to an empty value: bug342351452-last-committed-url,Bug1454273-parent_origin,Bug1400009-current_rfh_url,VerifyDidCommit-last_document_url,VerifyDidCommit-last_committed_url
+[host 632.197] scenario app_services: done
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,17478162368743793356,9532689245921085236,262144 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,11978172658822284314,9705147401926705797,524288 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,2899680653222620007,13229006026400481145,524288 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=618805651 --shared-files --metrics-shmem-handle=1752395122,r,4643500706241281633,15937536198458124388,1572864 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=618852536 --shared-files --metrics-shmem-handle=1752395122,r,8032654679656885245,4709854898913258149,1572864 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=85
+[host 632.232] child: (Browser Helper ()
+[host 632.232] child: (Browser Helper ()
+[host 632.232] child: <defunct>
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=tracing.mojom.TracingService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,4481432466033807845,7284121498703568588,524288 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190709000367499229 --enable-logging=stderr --v=0 --seatbelt-client=117
+[host 632.232] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=17 --launch-time-ticks=625295420 --shared-files --metrics-shmem-handle=1752395122,r,33925137949958531,7875784093675109247,1572864 --field-trial-handle=1718379636,r,7658897586564793211,403881660252231993,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,145555865340641711,13066723363207208110,4 --trace-process-track-uuid=3190709002241582927 --enable-logging=stderr --v=0 --seatbelt-client=120
+[host 632.232] child: /bin/ps -axo ppid=,command=
+[host 632.232] scenarios finished, 0 check(s) failed
+[host 632.744] tryToTerminate: -> 2
+[host 632.782] tryToTerminate: deferred decision 1

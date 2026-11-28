@@ -57,6 +57,12 @@ NSString* StringOrEmpty(const std::string& value) {
   return base::SysUTF8ToNSString(value) ?: @"";
 }
 
+bool IsSavePromptWaitingForTarget(download::DownloadItem* item) {
+  return item->GetTargetDisposition() ==
+             download::DownloadItem::TARGET_DISPOSITION_PROMPT &&
+         item->GetTargetFilePath().empty();
+}
+
 }  // namespace
 
 @interface ArcDownloadItem ()
@@ -331,6 +337,7 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
 @implementation ArcBrowserContextDownloads {
   __weak id<ArcBrowserContextDownloadsDelegate> _delegate;
   std::unique_ptr<arc::DownloadsBridge> _bridge;
+  NSMutableSet<NSString*>* _savePromptsWaitingForTarget;
   BOOL _initializedSent;
   BOOL _initializedPending;
 }
@@ -422,6 +429,13 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
   if (!_initializedSent || item->IsTransient()) {
     return;
   }
+  if (IsSavePromptWaitingForTarget(item)) {
+    if (!_savePromptsWaitingForTarget) {
+      _savePromptsWaitingForTarget = [NSMutableSet set];
+    }
+    [_savePromptsWaitingForTarget addObject:StringOrEmpty(item->GetGuid())];
+    return;
+  }
   id<ArcBrowserContextDownloadsDelegate> delegate = [self arc_liveDelegate];
   if ([delegate respondsToSelector:@selector(browserContext:
                                           onDownloadCreated:)]) {
@@ -433,13 +447,32 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
   if (!_initializedSent || item->IsTransient()) {
     return;
   }
-  // Integration report 003, finding 5: stock's updates carry the final target
-  // path, so none go out while the target is still being chosen.
-  if (item->GetState() == download::DownloadItem::IN_PROGRESS &&
-      item->GetTargetFilePath().empty()) {
-    return;
+  NSString* guid = StringOrEmpty(item->GetGuid());
+  BOOL waitingForTarget = IsSavePromptWaitingForTarget(item) ||
+                          [_savePromptsWaitingForTarget containsObject:guid];
+  BOOL sendCreated = NO;
+  if (waitingForTarget && !item->GetTargetFilePath().empty()) {
+    [_savePromptsWaitingForTarget removeObject:guid];
+    waitingForTarget = NO;
+    sendCreated = YES;
   }
   id<ArcBrowserContextDownloadsDelegate> delegate = [self arc_liveDelegate];
+  if (sendCreated &&
+      [delegate respondsToSelector:@selector(browserContext:
+                                          onDownloadCreated:)]) {
+    [delegate browserContext:self.owner onDownloadCreated:[self arc_wrap:item]];
+  }
+  // Integration report 003, finding 5: stock's updates carry the final target
+  // path, so none go out while the target is still being chosen. A cancelled
+  // save-as download never reaches the app (integration report 022).
+  if (waitingForTarget ||
+      (item->GetState() == download::DownloadItem::IN_PROGRESS &&
+       item->GetTargetFilePath().empty())) {
+    if (item->IsDone()) {
+      [_savePromptsWaitingForTarget removeObject:guid];
+    }
+    return;
+  }
   if ([delegate respondsToSelector:@selector(browserContext:
                                           onDownloadUpdated:)]) {
     [delegate browserContext:self.owner onDownloadUpdated:[self arc_wrap:item]];
@@ -448,6 +481,12 @@ class DownloadsBridge : public download::AllDownloadItemNotifier::Observer {
 
 - (void)arc_itemRemoved:(download::DownloadItem*)item {
   if (!_initializedSent || item->IsTransient()) {
+    return;
+  }
+  NSString* guid = StringOrEmpty(item->GetGuid());
+  if (IsSavePromptWaitingForTarget(item) ||
+      [_savePromptsWaitingForTarget containsObject:guid]) {
+    [_savePromptsWaitingForTarget removeObject:guid];
     return;
   }
   id<ArcBrowserContextDownloadsDelegate> delegate = [self arc_liveDelegate];

@@ -540,8 +540,7 @@ void PostToUIDelegate(content::WebContents* contents, UIDelegateCall call) {
 }
 
 - (void)save {
-  content::WebContents* contents = self.arc_webContents;
-  if (contents && contents->IsSavable()) {
+  if (content::WebContents* contents = self.arc_webContents) {
     contents->OnSavePage();
   }
 }
