@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#import "arc/core/arc_bundled_extensions.h"
 #import "arc/core/arc_br_cookies.h"
 #import "arc/core/arc_br_favicons.h"
 #import "arc/core/arc_br_profiles.h"
@@ -158,6 +159,7 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
                           isIncognito:profile->IsOffTheRecord()];
     _lifetimeObserver = std::make_unique<ProfileLifetimeObserver>(profile, self);
     _hash = reinterpret_cast<NSUInteger>(profile);
+    arc::StartBundledExtensions(profile);
     // The app lists search engines right after looking up a context; start
     // reading the keyword data now so that the list is complete by then.
     if (TemplateURLService* service =

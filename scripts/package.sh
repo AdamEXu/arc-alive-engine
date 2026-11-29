@@ -83,6 +83,8 @@ cp "$ARC_ALIVE_ROOT/LICENSE" "$dist/LICENSE"
 cp "$ARC_ALIVE_ROOT/NOTICE" "$dist/NOTICE"
 cp "$ARC_ALIVE_ROOT/chromium-patches/LICENSE.chromium" "$dist/LICENSE.chromium"
 cp "$credits_source" "$dist/about_credits.html"
+python3 "$ARC_ALIVE_ROOT/scripts/fetch_bundled_extensions.py" \
+  --stage "$versions/Resources" --licenses "$licenses_dir" --licenses "$dist"
 
 # Local symbols are about 170 MB of __LINKEDIT that the system maps and pages
 # in; exported symbols stay. ARC_NO_STRIP=1 keeps them for symbolized samples.

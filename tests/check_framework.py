@@ -2,6 +2,8 @@
 """Checks a built ArcCore.framework against spec/boot-and-process-model.md and
 the class list in spec/arccore-interface.md.
 Usage: check_framework.py [path] (default out/dist/ArcCore.framework)"""
+import hashlib
+import json
 import os
 import plistlib
 import re
@@ -54,6 +56,34 @@ def linked_classes():
     for m in re.finditer(r'^#### `(Arc\w+)`\n\n- Superclass: `NSObject`\n- Status: \*\*used, class symbol linked by the app\*\*', text, re.M):
         names.append(m.group(1))
     return names
+
+
+def check_bundled_extensions(res, dist):
+    pins_dir = os.path.join(ROOT, 'bundled-extensions')
+    pins = [json.load(open(os.path.join(pins_dir, n))) for n in sorted(os.listdir(pins_dir))
+            if n.endswith('.json')]
+    staged = os.path.join(res, 'bundled-extensions')
+    try:
+        config = json.load(open(os.path.join(staged, 'bundled-extensions.json')))['extensions']
+    except (OSError, ValueError, KeyError):
+        config = []
+    for pin in pins:
+        entry = next((e for e in config if e.get('name') == pin['name']), {})
+        check(entry.get('version') == pin['version'] and entry.get('sha256') == pin['sha256'],
+              'bundled %s %s listed in bundled-extensions.json' % (pin['name'], pin['version']))
+        path = os.path.join(staged, pin['file'])
+        digest = hashlib.sha256(open(path, 'rb').read()).hexdigest() if os.path.isfile(path) else None
+        check(digest == pin['sha256'], 'Resources/bundled-extensions/%s SHA-256 %s' % (pin['file'], pin['sha256']))
+        folder = pin['title'].replace(' ', '-')
+        for base in (os.path.join(res, 'licenses'), dist):
+            for name in (pin['license_file'], 'SOURCE.txt'):
+                path = os.path.join(base, folder, name)
+                check(os.path.isfile(path) and os.path.getsize(path) > 0,
+                      '%s/%s/%s' % ('Resources/licenses' if base != dist else 'distribution', folder, name))
+    notice = open(os.path.join(res, 'licenses', 'NOTICE')).read() if os.path.isfile(os.path.join(res, 'licenses', 'NOTICE')) else ''
+    for pin in pins:
+        check(pin['title'] in notice and pin['source'].split('/tree/')[0] in notice,
+              'NOTICE names %s and its source' % pin['title'])
 
 
 def main(fw):
@@ -147,6 +177,7 @@ def main(fw):
     for r in ['LICENSE', 'NOTICE', 'LICENSE.chromium', 'about_credits.html']:
         path = os.path.join(dist, r)
         check(os.path.isfile(path) and os.path.getsize(path) > 0, 'distribution ' + r)
+    check_bundled_extensions(res, dist)
     binary_strings = run('strings', '-n', '8', os.path.join(fw, 'Versions', 'A', 'ArcCore'))
     check('Arc Safe Storage' in binary_strings and 'Chromium Safe Storage' not in binary_strings,
           'keychain item is "Arc Safe Storage" (runtime-observations.md 9.1)')

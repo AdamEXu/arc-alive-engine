@@ -23,3 +23,21 @@ Binary distributions of ArcCore.framework include Chromium and its bundled
 third-party components. They must be accompanied by this NOTICE, LICENSE,
 chromium-patches/LICENSE.chromium and Chromium's generated third-party credits
 (tools/licenses/licenses.py credits, also served at chrome://credits).
+
+uBlock Origin
+-------------
+Binary distributions of ArcCore.framework bundle uBlock Origin
+(https://github.com/gorhill/uBlock), Copyright Raymond Hill and contributors,
+licensed under the GNU General Public License version 3 or later. The release
+named in bundled-extensions/ublock-origin.json is shipped unmodified as
+Resources/bundled-extensions/uBlock0_<version>.chromium.zip, with the SHA-256
+recorded there. Its complete corresponding source is the matching tag of
+https://github.com/gorhill/uBlock (for example
+https://github.com/gorhill/uBlock/tree/1.77.4). Its license and the license
+files of the components it includes are in Resources/licenses/uBlock-Origin/
+and in uBlock-Origin/ next to the framework, with SOURCE.txt naming the exact
+version, download URL and source location. When the engine installs it into a
+profile it adds "key" and "update_url" entries to the installed copy's
+manifest.json; nothing else is changed. uBlock Origin runs as a separate
+extension and is not linked into the engine; the rest of the engine remains
+under the licenses above.
