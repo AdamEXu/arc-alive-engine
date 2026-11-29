@@ -1,63 +1,63 @@
-[host 606.837] KVO canGoBack = 0
-[host 606.837] KVO navigationID = 0
-[host 606.837] KVO visibility = 0
-[host 606.837] KVO isReadyToDisplay = 0
-[host 606.838] KVO visibility = 2
-[host 606.838] KVO visibility = 0
-[host 606.841] KVO visibility = 2
-[host 606.849] KVO isLoading = 1
-[host 606.849] KVO loadProgress = 0.1
-[host 606.849] KVO loadProgress = 0.1
-[host 606.850] load https://example.com -> https://example.com/
-[host 606.852] <- didReceiveGPUInfoUpdate: 0
-[host 606.852] <- didStartProvisionalNavigation: https://example.com/
-[host 606.860] <- didConnectToNetworkProcess
-[host 606.894] KVO url = https://example.com/
-[host 606.894] KVO title = example.com
-[host 606.896] KVO canGoBack = 0
-[host 606.896] KVO navigationID = 1
-[host 606.896] <- didCommitNavigation: https://example.com/ (200)
-[host 606.898] KVO title = Example Domain
-[host 606.899] KVO canGoBack = 0
-[host 606.903] KVO loadProgress = 1
-[host 606.903] KVO loadProgress = 1
-[host 606.903] KVO loadProgress = 1
-[host 606.903] KVO isLoading = 0
-[host 606.903] <- didFinishNavigation: https://example.com/
-[host 606.910] availableBrowserContextAttributes: 1 entries
-[host 606.910] getBrowserContext:Default -> <ArcBrowserContext: 0x10401db7000> (Default, "Your Larkspur")
-[host 606.944] KVO isReadyToDisplay = 1
-[host 607.934] scenario ext_tabs: start
-[host 609.153] CHECK ok   ext_tabs: extension system ready, tabs A and B loaded
-[host 609.260] CHECK ok   ext_tabs: probe extension installed (hgopjadmgojkdcnhjfjpoljhfhbikcec)
-[host 610.431] CHECK ok   ext_tabs: popup opens
-[host 610.432] CHECK ok   ext_tabs: popup contents has sessionId -1 (-1)
-[host 611.648] ext_tabs popup result: {"current":[{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"lastFocused":[{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"all":[{"id":1475582802,"win":1475582800,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"},{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"windowId":1475582803,"inWindow":[{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"},{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"byTitle":[{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"normal":[{"id":1475582802,"win":1475582800,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"getCurrent":"undefined","senderTab":"none","events":[]}
-[host 611.649] CHECK ok   ext_tabs: query {active, currentWindow} from the popup is the visible tab with its url, id = sessionId 1475582805 ((
-[host 611.649] CHECK ok   ext_tabs: query {active, lastFocusedWindow} ((
-[host 611.649] CHECK ok   ext_tabs: query {} lists both tabs ((
-[host 611.649] CHECK ok   ext_tabs: query {windowId} lists the window's tabs in order ((
-[host 611.649] CHECK ok   ext_tabs: query {url, title} filters ((
-[host 611.649] CHECK ok   ext_tabs: query {windowType normal, active} ((
-[host 611.649] CHECK ok   ext_tabs: the popup is not a tab (getCurrent undefined, sender.tab none)
-[host 611.649] CHECK ok   ext_tabs: no group id asked for the popup ((
-[host 611.649] CHECK ok   ext_tabs: opening the popup window sends no windows.onFocusChanged(-1) ((
-[host 614.021] ext_tabs popup result: {"current":[{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"lastFocused":[{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"all":[{"id":1475582802,"win":1475582800,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":false,"title":"Page A"},{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"windowId":1475582803,"inWindow":[{"id":1475582805,"win":1475582803,"url":"http://127.0.0.1:18731/a.html","active":false,"title":"Page A"},{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"byTitle":[],"normal":[{"id":1475582802,"win":1475582800,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475582807,"win":1475582803,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"getCurrent":"undefined","senderTab":"none","events":[{"e":"activated","tab":1475582807,"win":1475582803},{"e":"updated","tab":1475582807,"change":{"status":"loading","url":"http://127.0.0.1:18731/c.html"},"title":"127.0.0.1:18731/c.html"},{"e":"updated","tab":1475582807,"change":{"title":"Page C"},"title":"Page C"},{"e":"updated","tab":1475582807,"change":{"status":"complete"},"title":"Page C"}]}
-[host 614.021] CHECK ok   ext_tabs: tabs.onActivated fires for the tab made visible ((
-[host 614.021] CHECK ok   ext_tabs: tabs.onUpdated reports url, title and status complete ((
-[host 614.021] CHECK ok   ext_tabs: the active tab follows the visible tab ((
-[host 614.041] <- didCloseBrowser: 16C4EFAC-DDB8-4949-B153-89C2E5372FA2
-[host 616.134] scenario ext_tabs: done
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,11599342475427398997,11831891311488326860,262144 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,10923834624191167918,7107561076927144341,524288 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,7981903301869209732,278027712107237602,524288 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=606805298 --shared-files --metrics-shmem-handle=1752395122,r,635539695713004986,529045231632840438,1572864 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=606847516 --shared-files --metrics-shmem-handle=1752395122,r,662477527154118013,15723461221713108514,1572864 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=75
-[host 616.237] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=14 --launch-time-ticks=610312233 --shared-files --metrics-shmem-handle=1752395122,r,9409125522446154134,3113839694639846177,1572864 --field-trial-handle=1718379636,r,16077465789484277558,4448352642905708068,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12347707611826029289,17776710806850867776,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=122
-[host 616.237] child: /bin/ps -axo ppid=,command=
-[host 616.237] scenarios finished, 0 check(s) failed
-[host 616.766] tryToTerminate: -> 2
-[host 616.963] tryToTerminate: deferred decision 1
+[host 3651.147] KVO canGoBack = 0
+[host 3651.147] KVO navigationID = 0
+[host 3651.147] KVO visibility = 0
+[host 3651.147] KVO isReadyToDisplay = 0
+[host 3651.148] KVO visibility = 2
+[host 3651.148] KVO visibility = 0
+[host 3651.150] KVO visibility = 2
+[host 3651.158] KVO isLoading = 1
+[host 3651.158] KVO loadProgress = 0.1
+[host 3651.158] KVO loadProgress = 0.1
+[host 3651.159] load https://example.com -> https://example.com/
+[host 3651.162] <- didReceiveGPUInfoUpdate: 0
+[host 3651.162] <- didStartProvisionalNavigation: https://example.com/
+[host 3651.170] <- didConnectToNetworkProcess
+[host 3651.205] KVO url = https://example.com/
+[host 3651.205] KVO title = example.com
+[host 3651.206] KVO canGoBack = 0
+[host 3651.206] KVO navigationID = 1
+[host 3651.206] <- didCommitNavigation: https://example.com/ (200)
+[host 3651.207] KVO title = Example Domain
+[host 3651.209] KVO canGoBack = 0
+[host 3651.213] KVO loadProgress = 1
+[host 3651.214] KVO loadProgress = 1
+[host 3651.214] KVO loadProgress = 1
+[host 3651.214] KVO isLoading = 0
+[host 3651.214] <- didFinishNavigation: https://example.com/
+[host 3651.221] availableBrowserContextAttributes: 1 entries
+[host 3651.221] getBrowserContext:Default -> <ArcBrowserContext: 0x13c01e35800> (Default, "Your Larkspur")
+[host 3651.244] KVO isReadyToDisplay = 1
+[host 3652.235] scenario ext_tabs: start
+[host 3653.436] CHECK ok   ext_tabs: extension system ready, tabs A and B loaded
+[host 3653.544] CHECK ok   ext_tabs: probe extension installed (hgopjadmgojkdcnhjfjpoljhfhbikcec)
+[host 3654.719] CHECK ok   ext_tabs: popup opens
+[host 3654.720] CHECK ok   ext_tabs: popup contents has sessionId -1 (-1)
+[host 3655.990] ext_tabs popup result: {"current":[{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"lastFocused":[{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"all":[{"id":1475586148,"win":1475586146,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"},{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"windowId":1475586149,"inWindow":[{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"},{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"byTitle":[{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/b.html","active":false,"title":"Page B"}],"normal":[{"id":1475586148,"win":1475586146,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":true,"title":"Page A"}],"getCurrent":"undefined","senderTab":"none","events":[]}
+[host 3655.990] CHECK ok   ext_tabs: query {active, currentWindow} from the popup is the visible tab with its url, id = sessionId 1475586151 ((
+[host 3655.990] CHECK ok   ext_tabs: query {active, lastFocusedWindow} ((
+[host 3655.991] CHECK ok   ext_tabs: query {} lists both tabs ((
+[host 3655.991] CHECK ok   ext_tabs: query {windowId} lists the window's tabs in order ((
+[host 3655.991] CHECK ok   ext_tabs: query {url, title} filters ((
+[host 3655.991] CHECK ok   ext_tabs: query {windowType normal, active} ((
+[host 3655.991] CHECK ok   ext_tabs: the popup is not a tab (getCurrent undefined, sender.tab none)
+[host 3655.991] CHECK ok   ext_tabs: no group id asked for the popup ((
+[host 3655.991] CHECK ok   ext_tabs: opening the popup window sends no windows.onFocusChanged(-1) ((
+[host 3658.365] ext_tabs popup result: {"current":[{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"lastFocused":[{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"all":[{"id":1475586148,"win":1475586146,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":false,"title":"Page A"},{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"windowId":1475586149,"inWindow":[{"id":1475586151,"win":1475586149,"url":"http://127.0.0.1:18731/a.html","active":false,"title":"Page A"},{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"byTitle":[],"normal":[{"id":1475586148,"win":1475586146,"url":"https://example.com/","active":true,"title":"Example Domain"},{"id":1475586153,"win":1475586149,"url":"http://127.0.0.1:18731/c.html","active":true,"title":"Page C"}],"getCurrent":"undefined","senderTab":"none","events":[{"e":"activated","tab":1475586153,"win":1475586149},{"e":"updated","tab":1475586153,"change":{"status":"loading","url":"http://127.0.0.1:18731/c.html"},"title":"127.0.0.1:18731/c.html"},{"e":"updated","tab":1475586153,"change":{"title":"Page C"},"title":"Page C"},{"e":"updated","tab":1475586153,"change":{"status":"complete"},"title":"Page C"}]}
+[host 3658.366] CHECK ok   ext_tabs: tabs.onActivated fires for the tab made visible ((
+[host 3658.366] CHECK ok   ext_tabs: tabs.onUpdated reports url, title and status complete ((
+[host 3658.366] CHECK ok   ext_tabs: the active tab follows the visible tab ((
+[host 3658.375] <- didCloseBrowser: E8FB9DFD-AA6B-40BB-ADF2-95E5582666CC
+[host 3660.511] scenario ext_tabs: done
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,542955091482881094,16153309515414747894,262144 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,7146919566297499314,5280038553752801477,524288 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,12081851252231333334,18158957336606489175,524288 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=3651116786 --shared-files --metrics-shmem-handle=1752395122,r,17412314102119323195,12093515911905791859,1572864 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=3651155820 --shared-files --metrics-shmem-handle=1752395122,r,7648429488527057416,250418172532414560,1572864 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=79
+[host 3660.535] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=14 --launch-time-ticks=3654600731 --shared-files --metrics-shmem-handle=1752395122,r,10493420067914378843,17479146585203267321,1572864 --field-trial-handle=1718379636,r,17921547871947943422,5496562831234805250,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,17902798673818688169,9332173304727435449,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=112
+[host 3660.535] child: /bin/ps -axo ppid=,command=
+[host 3660.535] scenarios finished, 0 check(s) failed
+[host 3661.066] tryToTerminate: -> 2
+[host 3661.112] tryToTerminate: deferred decision 1
 16 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1795944271" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1795956040" / Arc exists

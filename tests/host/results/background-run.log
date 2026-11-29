@@ -1,91 +1,92 @@
-[host 273.619] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 273.621] initialize: -> 0
-[host 273.630] isEncryptionAvailable -> 1
-[host 273.630] run: enter, version 159.0.8154.34
-[3040:17323:1129/091858.200530:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 273.685] getNonDefaultFlags: completion with 0 flags
-[host 273.689] <- didInitializeBrowserProcess
-[host 273.689] availableBrowserContextAttributes: 1 entries
-[host 273.689] getBrowserContext:Default -> <ArcBrowserContext: 0x13401e16080> (Default, "Your Larkspur")
-[host 273.716] createWebContents: -> <ArcWebContents: 0x13401d9fa40> session 1475582293
-[host 273.716] KVO title = <null>
-[host 273.716] KVO url = <null>
-[host 273.716] KVO isLoading = 0
-[host 273.716] KVO loadProgress = 0
-[host 273.716] KVO canGoBack = 0
-[host 273.716] KVO navigationID = 0
-[host 273.716] KVO visibility = 0
-[host 273.716] KVO isReadyToDisplay = 0
-[host 273.717] KVO visibility = 2
-[host 273.717] KVO visibility = 0
-[host 273.720] KVO visibility = 2
-[host 273.728] KVO isLoading = 1
-[host 273.728] KVO loadProgress = 0.1
-[host 273.728] KVO loadProgress = 0.1
-[host 273.728] load https://example.com -> https://example.com/
-[host 273.728] <- didReceiveGPUInfoUpdate: 0
-[host 273.729] <- didStartProvisionalNavigation: https://example.com/
-[host 273.736] <- didConnectToNetworkProcess
-[3040:17323:1129/091858.296484:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 71.574 ms after didInitializeBrowserProcess
-[host 273.770] availableBrowserContextAttributes: 1 entries
-[host 273.770] getBrowserContext:Default -> <ArcBrowserContext: 0x13401e16080> (Default, "Your Larkspur")
-[host 273.774] KVO url = https://example.com/
-[host 273.774] KVO title = example.com
-[host 273.775] KVO canGoBack = 0
-[host 273.775] KVO navigationID = 1
-[host 273.775] <- didCommitNavigation: https://example.com/ (200)
-[host 273.777] KVO title = Example Domain
-[host 273.778] KVO canGoBack = 0
-[host 273.790] KVO loadProgress = 1
-[host 273.790] KVO loadProgress = 1
-[host 273.790] KVO loadProgress = 1
-[host 273.790] KVO isLoading = 0
-[host 273.790] <- didFinishNavigation: https://example.com/
-[3040:17355:1129/091858.333367:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 273.826] KVO isReadyToDisplay = 1
-[host 274.814] scenario background: start
-[host 274.828] KVO visibility = 0
-[host 274.961] CHECK ok   background: local page server answers
-[host 275.070] CHECK ok   background: both tabs loaded
-[host 275.070] background: window occlusion visible 1
-[host 280.318] background: target renderer pid 3061, 5.9% CPU while visible (5 renderers)
-[host 283.469] background visible: renderer 5.40% CPU, 189 frames, 197 ticks in 3 s, page visible
-[host 283.469] CHECK ok   background: the target animates while visible (189 frames)
-[host 289.561] background detached: renderer 0.66% CPU, 0 frames, 5 interval ticks in 4 s, page hidden, engine visibility 0
-[host 289.561] CHECK ok   background detached: document.visibilityState hidden (hidden)
-[host 289.561] CHECK ok   background detached: no requestAnimationFrame callbacks (0)
-[host 289.561] CHECK ok   background detached: 16 ms interval throttled to about 1 Hz (5 ticks in 4 s)
-[host 289.561] CHECK ok   background detached: renderer under 1% CPU (0.66%, 5.9% visible)
-[host 289.561] CHECK ok   background detached: ArcWebContents.visibility not visible (0)
-[host 293.761] CHECK ok   background detached: visible and animating again after restoring (visible, 126 frames)
-[host 299.964] background hidden view: renderer 0.65% CPU, 0 frames, 5 interval ticks in 4 s, page hidden, engine visibility 0
-[host 299.964] CHECK ok   background hidden view: document.visibilityState hidden (hidden)
-[host 299.964] CHECK ok   background hidden view: no requestAnimationFrame callbacks (0)
-[host 299.964] CHECK ok   background hidden view: 16 ms interval throttled to about 1 Hz (5 ticks in 4 s)
-[host 299.964] CHECK ok   background hidden view: renderer under 1% CPU (0.65%, 5.9% visible)
-[host 299.964] CHECK ok   background hidden view: ArcWebContents.visibility not visible (0)
-[host 304.161] CHECK ok   background hidden view: visible and animating again after restoring (visible, 126 frames)
-[host 311.485] background window ordered out: renderer 0.02% CPU, 0 frames, 4 interval ticks in 4 s, page hidden, engine visibility 0
-[host 311.486] CHECK ok   background window ordered out: document.visibilityState hidden (hidden)
-[host 311.486] CHECK ok   background window ordered out: no requestAnimationFrame callbacks (0)
-[host 311.486] CHECK ok   background window ordered out: 16 ms interval throttled to about 1 Hz (4 ticks in 4 s)
-[host 311.486] CHECK ok   background window ordered out: renderer under 1% CPU (0.02%, 5.9% visible)
-[host 311.486] CHECK ok   background window ordered out: ArcWebContents.visibility not visible (0)
-[host 315.685] CHECK ok   background window ordered out: visible and animating again after restoring (visible, 126 frames)
-[host 321.987] background covered by an opaque view (log only): renderer 4.98% CPU, 252 frames, 263 interval ticks in 4 s, page visible, engine visibility 2
-[host 326.186] CHECK ok   background covered by an opaque view (log only): visible and animating again after restoring (visible, 126 frames)
-[host 333.304] background freezing vote 0 while hidden: 0 interval ticks in 4.5 s
-[host 333.304] CHECK ok   background: a hidden tab with freezing vote 0 runs no timers (0 ticks)
-[host 335.413] KVO visibility = 2
-[host 335.413] scenario background: done
-[host 335.440] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,9781609588727569522,9219403555243131820,262144 --field-trial-handle=1718379636,r,10120106563868148307,18184641562956858151,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11421620450788307458,11255848935789824911,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 335.440] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,5499038540514494761,17323155487143085656,524288 --field-trial-handle=1718379636,r,10120106563868148307,18184641562956858151,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11421620450788307458,11255848935789824911,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 335.440] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,6913231810979555940,7436584569270937369,524288 --field-trial-handle=1718379636,r,10120106563868148307,18184641562956858151,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11421620450788307458,11255848935789824911,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 335.440] child: <defunct>
-[host 335.440] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=273726135 --shared-files --metrics-shmem-handle=1752395122,r,15395037383924708558,2339046402344749493,1572864 --field-trial-handle=1718379636,r,10120106563868148307,18184641562956858151,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11421620450788307458,11255848935789824911,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=84
-[host 335.440] child: <defunct>
-[host 335.440] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=274825433 --shared-files --metrics-shmem-handle=1752395122,r,16192394835905846859,16980070755511562276,1572864 --field-trial-handle=1718379636,r,10120106563868148307,18184641562956858151,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,11421620450788307458,11255848935789824911,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=118
-[host 335.440] child: /bin/ps -axo ppid=,command=
-[host 335.440] scenarios finished, 0 check(s) failed
-[host 335.947] tryToTerminate: -> 2
-[host 335.980] tryToTerminate: deferred decision 1
+[host 3260.203] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 3260.205] initialize: -> 0
+[host 3260.205] accessibility at boot: 0
+[host 3260.213] isEncryptionAvailable -> 1
+[host 3260.213] run: enter, version 159.0.8154.34
+[15810:67878:1129/123409.614448:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 3260.266] getNonDefaultFlags: completion with 0 flags
+[host 3260.270] <- didInitializeBrowserProcess
+[host 3260.270] availableBrowserContextAttributes: 1 entries
+[host 3260.270] getBrowserContext:Default -> <ArcBrowserContext: 0x12401db7780> (Default, "Your Larkspur")
+[host 3260.299] createWebContents: -> <ArcWebContents: 0x12401d5fa40> session 1475585559
+[host 3260.299] KVO title = <null>
+[host 3260.299] KVO url = <null>
+[host 3260.299] KVO isLoading = 0
+[host 3260.299] KVO loadProgress = 0
+[host 3260.299] KVO canGoBack = 0
+[host 3260.299] KVO navigationID = 0
+[host 3260.299] KVO visibility = 0
+[host 3260.299] KVO isReadyToDisplay = 0
+[host 3260.299] KVO visibility = 2
+[host 3260.299] KVO visibility = 0
+[host 3260.302] KVO visibility = 2
+[host 3260.308] KVO isLoading = 1
+[host 3260.308] KVO loadProgress = 0.1
+[host 3260.308] KVO loadProgress = 0.1
+[host 3260.309] load https://example.com -> https://example.com/
+[host 3260.309] <- didReceiveGPUInfoUpdate: 0
+[host 3260.310] <- didStartProvisionalNavigation: https://example.com/
+[host 3260.318] <- didConnectToNetworkProcess
+[15810:67878:1129/123409.710072:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 71.469 ms after didInitializeBrowserProcess
+[host 3260.358] KVO url = https://example.com/
+[host 3260.361] KVO title = example.com
+[host 3260.363] KVO canGoBack = 0
+[host 3260.363] KVO navigationID = 1
+[host 3260.363] <- didCommitNavigation: https://example.com/ (200)
+[host 3260.365] KVO title = Example Domain
+[host 3260.366] KVO canGoBack = 0
+[host 3260.367] KVO loadProgress = 1
+[host 3260.367] KVO loadProgress = 1
+[host 3260.367] KVO loadProgress = 1
+[host 3260.367] KVO isLoading = 0
+[host 3260.367] <- didFinishNavigation: https://example.com/
+[host 3260.370] availableBrowserContextAttributes: 1 entries
+[host 3260.370] getBrowserContext:Default -> <ArcBrowserContext: 0x12401db7780> (Default, "Your Larkspur")
+[15810:67909:1129/123409.747060:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 3260.411] KVO isReadyToDisplay = 1
+[host 3261.401] scenario background: start
+[host 3261.415] KVO visibility = 0
+[host 3261.552] CHECK ok   background: local page server answers
+[host 3261.666] CHECK ok   background: both tabs loaded
+[host 3261.666] background: window occlusion visible 1
+[host 3266.909] background: target renderer pid 15831, 4.8% CPU while visible (5 renderers)
+[host 3270.060] background visible: renderer 4.45% CPU, 189 frames, 198 ticks in 3 s, page visible
+[host 3270.060] CHECK ok   background: the target animates while visible (189 frames)
+[host 3276.149] background detached: renderer 0.02% CPU, 0 frames, 4 interval ticks in 4 s, page hidden, engine visibility 0
+[host 3276.149] CHECK ok   background detached: document.visibilityState hidden (hidden)
+[host 3276.149] CHECK ok   background detached: no requestAnimationFrame callbacks (0)
+[host 3276.149] CHECK ok   background detached: 16 ms interval throttled to about 1 Hz (4 ticks in 4 s)
+[host 3276.149] CHECK ok   background detached: renderer under 1% CPU (0.02%, 4.8% visible)
+[host 3276.149] CHECK ok   background detached: ArcWebContents.visibility not visible (0)
+[host 3280.345] CHECK ok   background detached: visible and animating again after restoring (visible, 126 frames)
+[host 3286.424] background hidden view: renderer 0.02% CPU, 0 frames, 5 interval ticks in 4 s, page hidden, engine visibility 0
+[host 3286.424] CHECK ok   background hidden view: document.visibilityState hidden (hidden)
+[host 3286.424] CHECK ok   background hidden view: no requestAnimationFrame callbacks (0)
+[host 3286.424] CHECK ok   background hidden view: 16 ms interval throttled to about 1 Hz (5 ticks in 4 s)
+[host 3286.424] CHECK ok   background hidden view: renderer under 1% CPU (0.02%, 4.8% visible)
+[host 3286.424] CHECK ok   background hidden view: ArcWebContents.visibility not visible (0)
+[host 3290.627] CHECK ok   background hidden view: visible and animating again after restoring (visible, 126 frames)
+[host 3297.893] background window ordered out: renderer 0.03% CPU, 0 frames, 4 interval ticks in 4 s, page hidden, engine visibility 0
+[host 3297.893] CHECK ok   background window ordered out: document.visibilityState hidden (hidden)
+[host 3297.893] CHECK ok   background window ordered out: no requestAnimationFrame callbacks (0)
+[host 3297.893] CHECK ok   background window ordered out: 16 ms interval throttled to about 1 Hz (4 ticks in 4 s)
+[host 3297.893] CHECK ok   background window ordered out: renderer under 1% CPU (0.03%, 4.8% visible)
+[host 3297.893] CHECK ok   background window ordered out: ArcWebContents.visibility not visible (0)
+[host 3302.095] CHECK ok   background window ordered out: visible and animating again after restoring (visible, 127 frames)
+[host 3308.393] background covered by an opaque view (log only): renderer 3.91% CPU, 252 frames, 262 interval ticks in 4 s, page visible, engine visibility 2
+[host 3312.594] CHECK ok   background covered by an opaque view (log only): visible and animating again after restoring (visible, 127 frames)
+[host 3319.620] background freezing vote 0 while hidden: 0 interval ticks in 4.5 s
+[host 3319.620] CHECK ok   background: a hidden tab with freezing vote 0 runs no timers (0 ticks)
+[host 3321.732] KVO visibility = 2
+[host 3321.732] scenario background: done
+[host 3321.761] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,13763999816246072293,7125355397042721868,262144 --field-trial-handle=1718379636,r,5533871073701251068,8141724066562376607,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7445605568505508927,10218852392267670339,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 3321.761] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,15250583349187430919,6988455683872821846,524288 --field-trial-handle=1718379636,r,5533871073701251068,8141724066562376607,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7445605568505508927,10218852392267670339,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 3321.761] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,12478745817423953016,17406609984553969709,524288 --field-trial-handle=1718379636,r,5533871073701251068,8141724066562376607,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7445605568505508927,10218852392267670339,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 3321.761] child: <defunct>
+[host 3321.762] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=3260306303 --shared-files --metrics-shmem-handle=1752395122,r,17459614353057680261,1287066104051579111,1572864 --field-trial-handle=1718379636,r,5533871073701251068,8141724066562376607,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7445605568505508927,10218852392267670339,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=85
+[host 3321.762] child: <defunct>
+[host 3321.762] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=3261411586 --shared-files --metrics-shmem-handle=1752395122,r,7932356475291391670,14844696364591050700,1572864 --field-trial-handle=1718379636,r,5533871073701251068,8141724066562376607,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,7445605568505508927,10218852392267670339,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=100
+[host 3321.762] child: /bin/ps -axo ppid=,command=
+[host 3321.762] scenarios finished, 0 check(s) failed
+[host 3322.268] tryToTerminate: -> 2
+[host 3322.304] tryToTerminate: deferred decision 1

@@ -1,381 +1,382 @@
-[host 390.891] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 390.893] initialize: -> 0
-[host 390.900] isEncryptionAvailable -> 1
-[host 390.900] run: enter, version 159.0.8154.34
-[3861:20712:1129/092055.514770:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 391.001] getNonDefaultFlags: completion with 0 flags
-[host 391.006] <- didInitializeBrowserProcess
-[host 391.006] availableBrowserContextAttributes: 1 entries
-[host 391.006] getBrowserContext:Default -> <ArcBrowserContext: 0x13401de8780> (Default, "Your Larkspur")
-[host 391.037] createWebContents: -> <ArcWebContents: 0x13402221080> session 1475582426
-[host 391.037] KVO title = <null>
-[host 391.037] KVO url = <null>
-[host 391.037] KVO isLoading = 0
-[host 391.037] KVO loadProgress = 0
-[host 391.037] KVO canGoBack = 0
-[host 391.037] KVO navigationID = 0
-[host 391.037] KVO visibility = 0
-[host 391.037] KVO isReadyToDisplay = 0
-[host 391.038] KVO visibility = 2
-[host 391.038] KVO visibility = 0
-[host 391.041] KVO visibility = 2
-[host 391.048] KVO isLoading = 1
-[host 391.048] KVO loadProgress = 0.1
-[host 391.048] KVO loadProgress = 0.1
-[host 391.049] load https://example.com -> https://example.com/
-[host 391.049] <- didReceiveGPUInfoUpdate: 0
-[host 391.050] <- didStartProvisionalNavigation: https://example.com/
-[host 391.061] <- didConnectToNetworkProcess
-[3861:20712:1129/092055.623048:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 80.115 ms after didInitializeBrowserProcess
-[host 391.095] availableBrowserContextAttributes: 1 entries
-[host 391.096] getBrowserContext:Default -> <ArcBrowserContext: 0x13401de8780> (Default, "Your Larkspur")
-[host 391.098] KVO url = https://example.com/
-[host 391.098] KVO title = example.com
-[host 391.100] KVO canGoBack = 0
-[host 391.100] KVO navigationID = 1
-[host 391.100] <- didCommitNavigation: https://example.com/ (200)
-[host 391.101] KVO title = Example Domain
-[host 391.102] KVO canGoBack = 0
-[host 391.117] KVO loadProgress = 1
-[host 391.120] KVO loadProgress = 1
-[host 391.120] KVO loadProgress = 1
-[host 391.120] KVO isLoading = 0
-[host 391.120] <- didFinishNavigation: https://example.com/
-[3861:20756:1129/092055.664438:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 391.144] KVO isReadyToDisplay = 1
-[host 392.133] scenario key_handoff: start
-[host 392.147] KVO isLoading = 1
-[host 392.147] KVO loadProgress = 0.1
-[host 392.147] KVO loadProgress = 0.1
-[host 392.148] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
-[host 392.155] KVO url = data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E ... /body%3E
-[host 392.155] KVO title = data:text/html,<title>Keys</title><body style='height:2000px'><input id=f value=hello autofocus><script>window.keys=%5B%5D;addEventListener('keydown',e=>%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);</script></body>
-[host 392.157] KVO canGoBack = 1
-[host 392.157] KVO navigationID = 2
-[host 392.157] <- didCommitNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E (200)
-[host 392.159] KVO title = Keys
-[host 392.161] KVO canGoBack = 1
-[host 392.161] KVO canGoBack = 1
-[host 392.162] KVO loadProgress = 1
-[host 392.162] KVO loadProgress = 1
-[host 392.162] KVO loadProgress = 1
-[host 392.162] KVO isLoading = 0
-[host 392.162] <- didFinishNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
-[host 392.176] KVO isReadyToDisplay = 1
-[host 392.774] CHECK ok   the page field has focus
-[host 392.791] menu sent hostReload: to RenderWidgetHostViewCocoa
-[host 393.414] page keys ["r+meta","k+meta"], reloads 1, consumed 0
-[host 393.414] CHECK ok   the page saw Cmd-R first (["r+meta","k+meta"])
-[host 393.414] CHECK ok   unconsumed Cmd-R reached the main menu once (1)
-[host 393.414] CHECK ok   Cmd-K the page consumed did not reach the menu
-[host 393.951] CHECK ok   typing h reached the page field (h)
-[host 393.951] CHECK ok   the engine did not offer plain h and Esc to the main menu (0)
-[host 393.954] menu sent selectAll: to RenderWidgetHostViewCocoa
-[host 394.029] menu sent copy: to RenderWidgetHostViewCocoa
-[host 394.059] CHECK ok   Cmd-A, Cmd-C through the menu copied the field (hello)
-[host 394.094] menu sent cut: to RenderWidgetHostViewCocoa
-[host 394.209] CHECK ok   Cmd-X cut the field (field '', clipboard hello)
-[host 394.212] menu sent paste: to RenderWidgetHostViewCocoa
-[host 394.315] CHECK ok   Cmd-V pasted into the field (world)
-[host 394.317] menu sent undo: to RenderWidgetHostViewCocoa
-[host 394.426] KVO canGoBack = 1
-[host 394.431] CHECK ok   Cmd-Z undid the paste ()
-[host 394.431] page keys at the end ["r+meta","k+meta","h","Escape","a+meta","c+meta","x+meta","v+meta","z+meta"]
-[host 394.434] scenario key_handoff: done
-[host 394.434] scenario arc_scheme: start
-[host 394.438] KVO isLoading = 1
-[host 394.438] KVO loadProgress = 0.1
-[host 394.438] KVO loadProgress = 0.1
-[host 394.439] <- didStartProvisionalNavigation: arc://version/
-[host 394.451] KVO url = arc://version/
-[host 394.451] KVO title = chrome://version
-[host 394.454] KVO canGoBack = 1
-[host 394.454] KVO navigationID = 3
-[host 394.462] <- didCommitNavigation: arc://version/ (200)
-[host 394.466] KVO canGoBack = 1
-[host 394.466] KVO title = About Version
-[host 394.468] KVO canGoBack = 1
-[host 394.480] KVO loadProgress = 1
-[host 394.480] KVO loadProgress = 1
-[host 394.480] KVO loadProgress = 1
-[host 394.480] KVO isLoading = 0
-[host 394.480] <- didFinishNavigation: arc://version/
-[host 394.496] KVO isReadyToDisplay = 1
-[host 394.543] CHECK ok   arc://version loads the version page (title About Version)
-[host 394.543] CHECK ok   arc://version is reported as arc://version/ (arc://version/)
-[host 394.543] titles (
+[host 3377.094] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 3377.096] initialize: -> 0
+[host 3377.096] accessibility at boot: 0
+[host 3377.104] isEncryptionAvailable -> 1
+[host 3377.104] run: enter, version 159.0.8154.34
+[16595:70629:1129/123606.547603:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 3377.201] getNonDefaultFlags: completion with 0 flags
+[host 3377.206] <- didInitializeBrowserProcess
+[host 3377.206] availableBrowserContextAttributes: 1 entries
+[host 3377.206] getBrowserContext:Default -> <ArcBrowserContext: 0x12401da8e80> (Default, "Your Larkspur")
+[host 3377.233] createWebContents: -> <ArcWebContents: 0x12402261340> session 1475585692
+[host 3377.233] KVO title = <null>
+[host 3377.233] KVO url = <null>
+[host 3377.234] KVO isLoading = 0
+[host 3377.234] KVO loadProgress = 0
+[host 3377.234] KVO canGoBack = 0
+[host 3377.234] KVO navigationID = 0
+[host 3377.234] KVO visibility = 0
+[host 3377.234] KVO isReadyToDisplay = 0
+[host 3377.234] KVO visibility = 2
+[host 3377.234] KVO visibility = 0
+[host 3377.237] KVO visibility = 2
+[host 3377.243] KVO isLoading = 1
+[host 3377.243] KVO loadProgress = 0.1
+[host 3377.243] KVO loadProgress = 0.1
+[host 3377.244] load https://example.com -> https://example.com/
+[host 3377.244] <- didReceiveGPUInfoUpdate: 0
+[host 3377.244] <- didStartProvisionalNavigation: https://example.com/
+[host 3377.254] <- didConnectToNetworkProcess
+[16595:70629:1129/123606.647970:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 72.344 ms after didInitializeBrowserProcess
+[host 3377.290] KVO url = https://example.com/
+[host 3377.290] KVO title = example.com
+[host 3377.291] KVO canGoBack = 0
+[host 3377.291] KVO navigationID = 1
+[host 3377.291] <- didCommitNavigation: https://example.com/ (200)
+[host 3377.292] KVO title = Example Domain
+[host 3377.293] KVO canGoBack = 0
+[host 3377.302] availableBrowserContextAttributes: 1 entries
+[host 3377.302] getBrowserContext:Default -> <ArcBrowserContext: 0x12401da8e80> (Default, "Your Larkspur")
+[host 3377.307] KVO loadProgress = 1
+[host 3377.307] KVO loadProgress = 1
+[host 3377.307] KVO loadProgress = 1
+[host 3377.307] KVO isLoading = 0
+[host 3377.307] <- didFinishNavigation: https://example.com/
+[16595:70685:1129/123606.698905:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 3377.344] KVO isReadyToDisplay = 1
+[host 3378.333] scenario key_handoff: start
+[host 3378.346] KVO isLoading = 1
+[host 3378.346] KVO loadProgress = 0.1
+[host 3378.346] KVO loadProgress = 0.1
+[host 3378.349] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
+[host 3378.358] KVO url = data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E ... /body%3E
+[host 3378.358] KVO title = data:text/html,<title>Keys</title><body style='height:2000px'><input id=f value=hello autofocus><script>window.keys=%5B%5D;addEventListener('keydown',e=>%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);</script></body>
+[host 3378.361] KVO canGoBack = 1
+[host 3378.361] KVO navigationID = 2
+[host 3378.361] <- didCommitNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E (200)
+[host 3378.362] KVO title = Keys
+[host 3378.364] KVO canGoBack = 1
+[host 3378.364] KVO canGoBack = 1
+[host 3378.366] KVO loadProgress = 1
+[host 3378.366] KVO loadProgress = 1
+[host 3378.366] KVO loadProgress = 1
+[host 3378.366] KVO isLoading = 0
+[host 3378.366] <- didFinishNavigation: data:text/html,%3Ctitle%3EKeys%3C/title%3E%3Cbody%20style='height:2000px'%3E%3Cinput%20id=f%20value=hello%20autofocus%3E%3Cscript%3Ewindow.keys=%5B%5D;addEventListener('keydown',e=%3E%7Bkeys.push(e.key+(e.metaKey?%27+meta%27:%27%27));if(e.key==%27k%27)e.preventDefault();%7D);%3C/script%3E%3C/body%3E
+[host 3378.377] KVO isReadyToDisplay = 1
+[host 3378.993] CHECK ok   the page field has focus
+[host 3379.022] menu sent hostReload: to RenderWidgetHostViewCocoa
+[host 3379.632] page keys ["r+meta","k+meta"], reloads 1, consumed 0
+[host 3379.632] CHECK ok   the page saw Cmd-R first (["r+meta","k+meta"])
+[host 3379.632] CHECK ok   unconsumed Cmd-R reached the main menu once (1)
+[host 3379.632] CHECK ok   Cmd-K the page consumed did not reach the menu
+[host 3380.179] CHECK ok   typing h reached the page field (h)
+[host 3380.179] CHECK ok   the engine did not offer plain h and Esc to the main menu (0)
+[host 3380.183] menu sent selectAll: to RenderWidgetHostViewCocoa
+[host 3380.257] menu sent copy: to RenderWidgetHostViewCocoa
+[host 3380.294] CHECK ok   Cmd-A, Cmd-C through the menu copied the field (hello)
+[host 3380.327] menu sent cut: to RenderWidgetHostViewCocoa
+[host 3380.433] CHECK ok   Cmd-X cut the field (field '', clipboard hello)
+[host 3380.437] menu sent paste: to RenderWidgetHostViewCocoa
+[host 3380.545] CHECK ok   Cmd-V pasted into the field (world)
+[host 3380.547] menu sent undo: to RenderWidgetHostViewCocoa
+[host 3380.645] KVO canGoBack = 1
+[host 3380.648] CHECK ok   Cmd-Z undid the paste ()
+[host 3380.649] page keys at the end ["r+meta","k+meta","h","Escape","a+meta","c+meta","x+meta","v+meta","z+meta"]
+[host 3380.652] scenario key_handoff: done
+[host 3380.652] scenario arc_scheme: start
+[host 3380.657] KVO isLoading = 1
+[host 3380.657] KVO loadProgress = 0.1
+[host 3380.657] KVO loadProgress = 0.1
+[host 3380.659] <- didStartProvisionalNavigation: arc://version/
+[host 3380.671] KVO url = arc://version/
+[host 3380.671] KVO title = chrome://version
+[host 3380.673] KVO canGoBack = 1
+[host 3380.673] KVO navigationID = 3
+[host 3380.678] <- didCommitNavigation: arc://version/ (200)
+[host 3380.682] KVO canGoBack = 1
+[host 3380.683] KVO title = About Version
+[host 3380.684] KVO canGoBack = 1
+[host 3380.695] KVO loadProgress = 1
+[host 3380.695] KVO loadProgress = 1
+[host 3380.695] KVO loadProgress = 1
+[host 3380.695] KVO isLoading = 0
+[host 3380.695] <- didFinishNavigation: arc://version/
+[host 3380.709] KVO isReadyToDisplay = 1
+[host 3380.770] CHECK ok   arc://version loads the version page (title About Version)
+[host 3380.770] CHECK ok   arc://version is reported as arc://version/ (arc://version/)
+[host 3380.770] titles (
     "chrome://version",
     "About Version"
 )
-[host 394.543] CHECK ok   first title is chrome://version ((
+[host 3380.770] CHECK ok   first title is chrome://version ((
     "chrome://version",
     "About Version"
 ))
-[host 394.543] CHECK ok   version page names the host app Larkspur and its maker
-[host 394.582] KVO isLoading = 1
-[host 394.582] KVO loadProgress = 0.1
-[host 394.582] KVO loadProgress = 0.1
-[host 394.583] <- didStartProvisionalNavigation: arc://settings/
-[host 394.589] KVO url = arc://settings/
-[host 394.589] KVO title = chrome://settings
-[host 394.591] KVO canGoBack = 1
-[host 394.591] KVO navigationID = 4
-[host 394.591] <- didCommitNavigation: arc://settings/ (200)
-[host 394.592] KVO canGoBack = 1
-[host 394.593] KVO title = Settings
-[host 394.595] KVO canGoBack = 1
-[host 394.647] KVO loadProgress = 1
-[host 394.648] KVO loadProgress = 1
-[host 394.648] KVO loadProgress = 1
-[host 394.648] KVO isLoading = 0
-[host 394.648] <- didFinishNavigation: arc://settings/
-[host 394.659] KVO isReadyToDisplay = 1
-[host 394.692] CHECK ok   chrome://settings loads (title Settings)
-[host 394.692] CHECK ok   chrome://settings is reported as arc://settings/ (arc://settings/)
-[host 394.692] CHECK ok   back item is arc://version/ (arc://version/)
-[host 394.693] KVO isLoading = 1
-[host 394.693] KVO loadProgress = 0.1
-[host 394.693] KVO loadProgress = 0.1
-[host 394.694] <- didStartProvisionalNavigation: arc://version/?x=1#frag
-[host 394.697] KVO url = arc://version/?x=1#frag
-[host 394.697] KVO title = chrome://version/?x=1#frag
-[host 394.698] KVO canGoBack = 1
-[host 394.699] KVO navigationID = 5
-[host 394.699] <- didCommitNavigation: arc://version/?x=1#frag (200)
-[host 394.699] KVO title = About Version
-[host 394.700] KVO canGoBack = 1
-[host 394.701] KVO canGoBack = 1
-[host 394.711] KVO loadProgress = 1
-[host 394.711] KVO loadProgress = 1
-[host 394.711] KVO loadProgress = 1
-[host 394.711] KVO isLoading = 0
-[host 394.711] <- didFinishNavigation: arc://version/?x=1#frag
-[host 394.727] KVO isReadyToDisplay = 1
-[host 394.803] CHECK ok   query and fragment are kept (arc://version/?x=1#frag)
-[host 394.910] arc://settings top match url-what-you-typed 1203 arc://settings/
-[host 394.910] CHECK ok   arc://settings is a typed URL, not a search
-[host 394.911] CHECK ok   arc://settings offers arc://settings/ sub-pages
-[host 394.911] CHECK ok   no search match outranks the typed arc:// URL
-[host 394.913] KVO isLoading = 1
-[host 394.913] KVO loadProgress = 0.1
-[host 394.913] KVO loadProgress = 0.1
-[host 394.914] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E
-[host 394.918] KVO url = data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/ ... cript%3E
-[host 394.918] KVO title = data:text/html,<title>Links</title><a id=l href='arc://version'>v</a><script>window.marker=1</script>
-[host 394.920] KVO canGoBack = 1
-[host 394.920] KVO navigationID = 6
-[host 394.921] <- didCommitNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E (200)
-[host 394.921] KVO title = Links
-[host 394.923] KVO canGoBack = 1
-[host 394.923] KVO canGoBack = 1
-[host 394.925] KVO loadProgress = 1
-[host 394.925] KVO loadProgress = 1
-[host 394.926] KVO loadProgress = 1
-[host 394.926] KVO isLoading = 0
-[host 394.926] <- didFinishNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E
-[host 394.945] KVO isReadyToDisplay = 1
-[host 395.019] CHECK ok   link page loads
-[host 395.021] KVO loadProgress = 1
-[host 397.074] CHECK ok   a page link to arc://version does nothing (marker 1, starts (
+[host 3380.770] CHECK ok   version page names the host app Larkspur and its maker
+[host 3380.791] KVO isLoading = 1
+[host 3380.791] KVO loadProgress = 0.1
+[host 3380.791] KVO loadProgress = 0.1
+[host 3380.792] <- didStartProvisionalNavigation: arc://settings/
+[host 3380.798] KVO url = arc://settings/
+[host 3380.798] KVO title = chrome://settings
+[host 3380.800] KVO canGoBack = 1
+[host 3380.800] KVO navigationID = 4
+[host 3380.800] <- didCommitNavigation: arc://settings/ (200)
+[host 3380.802] KVO canGoBack = 1
+[host 3380.803] KVO title = Settings
+[host 3380.805] KVO canGoBack = 1
+[host 3380.854] KVO loadProgress = 1
+[host 3380.854] KVO loadProgress = 1
+[host 3380.854] KVO loadProgress = 1
+[host 3380.854] KVO isLoading = 0
+[host 3380.854] <- didFinishNavigation: arc://settings/
+[host 3380.897] KVO isReadyToDisplay = 1
+[host 3380.901] CHECK ok   chrome://settings loads (title Settings)
+[host 3380.901] CHECK ok   chrome://settings is reported as arc://settings/ (arc://settings/)
+[host 3380.901] CHECK ok   back item is arc://version/ (arc://version/)
+[host 3380.902] KVO isLoading = 1
+[host 3380.903] KVO loadProgress = 0.1
+[host 3380.903] KVO loadProgress = 0.1
+[host 3380.903] <- didStartProvisionalNavigation: arc://version/?x=1#frag
+[host 3380.907] KVO url = arc://version/?x=1#frag
+[host 3380.907] KVO title = chrome://version/?x=1#frag
+[host 3380.909] KVO canGoBack = 1
+[host 3380.909] KVO navigationID = 5
+[host 3380.909] <- didCommitNavigation: arc://version/?x=1#frag (200)
+[host 3380.909] KVO title = About Version
+[host 3380.911] KVO canGoBack = 1
+[host 3380.911] KVO canGoBack = 1
+[host 3380.922] KVO loadProgress = 1
+[host 3380.922] KVO loadProgress = 1
+[host 3380.922] KVO loadProgress = 1
+[host 3380.922] KVO isLoading = 0
+[host 3380.922] <- didFinishNavigation: arc://version/?x=1#frag
+[host 3380.929] KVO isReadyToDisplay = 1
+[host 3381.010] CHECK ok   query and fragment are kept (arc://version/?x=1#frag)
+[host 3381.120] arc://settings top match url-what-you-typed 1203 arc://settings/
+[host 3381.120] CHECK ok   arc://settings is a typed URL, not a search
+[host 3381.120] CHECK ok   arc://settings offers arc://settings/ sub-pages
+[host 3381.120] CHECK ok   no search match outranks the typed arc:// URL
+[host 3381.123] KVO isLoading = 1
+[host 3381.123] KVO loadProgress = 0.1
+[host 3381.123] KVO loadProgress = 0.1
+[host 3381.124] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E
+[host 3381.129] KVO url = data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/ ... cript%3E
+[host 3381.129] KVO title = data:text/html,<title>Links</title><a id=l href='arc://version'>v</a><script>window.marker=1</script>
+[host 3381.131] KVO canGoBack = 1
+[host 3381.131] KVO navigationID = 6
+[host 3381.131] <- didCommitNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E (200)
+[host 3381.132] KVO title = Links
+[host 3381.134] KVO canGoBack = 1
+[host 3381.134] KVO canGoBack = 1
+[host 3381.137] KVO loadProgress = 1
+[host 3381.137] KVO loadProgress = 1
+[host 3381.137] KVO loadProgress = 1
+[host 3381.137] KVO isLoading = 0
+[host 3381.138] <- didFinishNavigation: data:text/html,%3Ctitle%3ELinks%3C/title%3E%3Ca%20id=l%20href='arc://version'%3Ev%3C/a%3E%3Cscript%3Ewindow.marker=1%3C/script%3E
+[host 3381.144] KVO isReadyToDisplay = 1
+[host 3381.234] CHECK ok   link page loads
+[host 3381.236] KVO loadProgress = 1
+[host 3383.322] CHECK ok   a page link to arc://version does nothing (marker 1, starts (
 ))
-[3861:20712:1129/092101.611055:INFO:CONSOLE:1] "Not allowed to load local resource: chrome://version/", source:  (1)
-[host 397.074] CHECK ok   window.open(chrome://version) returns null (true)
-[host 397.078] CHECK ok   window.open(arc://version) targets about:blank#blocked (about:blank%23blocked)
-[host 397.082] KVO isLoading = 1
-[host 397.082] KVO loadProgress = 0.1
-[host 397.082] KVO loadProgress = 0.1
-[host 397.082] KVO title = Links
-[host 397.082] KVO canGoBack = 1
-[host 397.082] <- didStartProvisionalNavigation: arc://new-tab-page/
-[host 397.083] KVO url = arc://newtab/
-[host 397.083] KVO title = chrome://new-tab-page/
-[host 397.085] <- didFailProvisionalNavigation: arc://new-tab-page/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://new-tab-page/}
-[host 397.085] KVO loadProgress = 1
-[host 397.085] KVO isLoading = 0
-[host 397.194] KVO loadProgress = 1
-[host 398.227] arc://newtab: urls (
+[16595:70629:1129/123612.692027:INFO:CONSOLE:1] "Not allowed to load local resource: chrome://version/", source:  (1)
+[host 3383.322] CHECK ok   window.open(chrome://version) returns null (true)
+[host 3383.326] CHECK ok   window.open(arc://version) targets about:blank#blocked (about:blank%23blocked)
+[host 3383.330] KVO isLoading = 1
+[host 3383.330] KVO loadProgress = 0.1
+[host 3383.330] KVO loadProgress = 0.1
+[host 3383.330] KVO title = Links
+[host 3383.330] KVO canGoBack = 1
+[host 3383.330] <- didStartProvisionalNavigation: arc://new-tab-page/
+[host 3383.331] KVO url = arc://newtab/
+[host 3383.331] KVO title = chrome://new-tab-page/
+[host 3383.332] <- didFailProvisionalNavigation: arc://new-tab-page/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://new-tab-page/}
+[host 3383.333] KVO loadProgress = 1
+[host 3383.333] KVO isLoading = 0
+[host 3383.442] KVO loadProgress = 1
+[host 3384.498] arc://newtab: urls (
     "arc://newtab/"
 ) titles (
     Links,
     "chrome://new-tab-page/"
 ) committed (
 )
-[host 398.227] CHECK ok   arc://newtab fails provisionally without a commit (failed (
+[host 3384.498] CHECK ok   arc://newtab fails provisionally without a commit (failed (
     "arc://new-tab-page/"
 ), committed (
 ))
-[host 398.227] CHECK ok   arc://newtab is reported as arc://newtab/ (arc://newtab/)
-[host 398.227] CHECK ok   arc://newtab ends with the title chrome://new... ((
+[host 3384.498] CHECK ok   arc://newtab is reported as arc://newtab/ (arc://newtab/)
+[host 3384.498] CHECK ok   arc://newtab ends with the title chrome://new... ((
     Links,
     "chrome://new-tab-page/"
 ))
-[host 398.236] KVO isLoading = 1
-[host 398.236] KVO loadProgress = 0.1
-[host 398.237] KVO title = Links
-[host 398.240] KVO canGoBack = 1
-[host 398.245] <- didStartProvisionalNavigation: arc://new-tab-page/
-[host 398.247] KVO url = arc://newtab/
-[host 398.247] KVO title = chrome://new-tab-page/
-[host 398.249] <- didFailProvisionalNavigation: arc://new-tab-page/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://new-tab-page/}
-[host 398.249] KVO loadProgress = 0.1
-[host 398.250] KVO loadProgress = 1
-[host 398.250] KVO isLoading = 0
-[host 399.396] chrome://newtab: urls (
+[host 3384.506] KVO isLoading = 1
+[host 3384.506] KVO loadProgress = 0.1
+[host 3384.506] KVO title = Links
+[host 3384.510] KVO canGoBack = 1
+[host 3384.510] <- didStartProvisionalNavigation: arc://new-tab-page/
+[host 3384.512] KVO url = arc://newtab/
+[host 3384.512] KVO title = chrome://new-tab-page/
+[host 3384.514] <- didFailProvisionalNavigation: arc://new-tab-page/ Error Domain=ArcErrorDomain Code=-3 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://new-tab-page/}
+[host 3384.515] KVO loadProgress = 0.1
+[host 3384.515] KVO loadProgress = 1
+[host 3384.515] KVO isLoading = 0
+[host 3385.672] chrome://newtab: urls (
     "arc://newtab/"
 ) titles (
     Links,
     "chrome://new-tab-page/"
 ) committed (
 )
-[host 399.397] CHECK ok   chrome://newtab fails provisionally without a commit (failed (
+[host 3385.672] CHECK ok   chrome://newtab fails provisionally without a commit (failed (
     "arc://new-tab-page/"
 ), committed (
 ))
-[host 399.397] CHECK ok   chrome://newtab is reported as arc://newtab/ (arc://newtab/)
-[host 399.397] CHECK ok   chrome://newtab ends with the title chrome://new... ((
+[host 3385.672] CHECK ok   chrome://newtab is reported as arc://newtab/ (arc://newtab/)
+[host 3385.672] CHECK ok   chrome://newtab ends with the title chrome://new... ((
     Links,
     "chrome://new-tab-page/"
 ))
-[host 399.400] KVO isLoading = 1
-[host 399.400] KVO loadProgress = 0.1
-[host 399.401] <- didStartProvisionalNavigation: arc://no-such-page/
-[host 399.460] KVO url = arc://no-such-page/
-[host 399.460] KVO title = chrome://no-such-page
-[host 399.461] KVO canGoBack = 1
-[host 399.461] KVO navigationID = 7
-[host 399.461] KVO url = arc://no-such-page/
-[host 399.461] KVO title = chrome://no-such-page/
-[host 399.462] <- didFailProvisionalNavigation: arc://no-such-page/ Error Domain=ArcErrorDomain Code=-300 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://no-such-page/}
-[host 399.462] KVO loadProgress = 0.7
-[host 399.462] KVO canGoBack = 1
-[host 399.463] KVO title = chrome://no-such-page/
-[host 399.463] KVO canGoBack = 1
-[host 399.474] KVO loadProgress = 1
-[host 399.474] KVO loadProgress = 1
-[host 399.474] KVO loadProgress = 1
-[host 399.474] KVO isLoading = 0
-[host 399.494] KVO isReadyToDisplay = 1
-[host 400.540] arc://no-such-page: urls (
+[host 3385.679] KVO isLoading = 1
+[host 3385.679] KVO loadProgress = 0.1
+[host 3385.681] <- didStartProvisionalNavigation: arc://no-such-page/
+[host 3385.734] KVO url = arc://no-such-page/
+[host 3385.734] KVO title = chrome://no-such-page
+[host 3385.736] KVO canGoBack = 1
+[host 3385.736] KVO navigationID = 7
+[host 3385.736] KVO url = arc://no-such-page/
+[host 3385.736] KVO title = chrome://no-such-page/
+[host 3385.737] <- didFailProvisionalNavigation: arc://no-such-page/ Error Domain=ArcErrorDomain Code=-300 "(null)" UserInfo={NSErrorFailingURLStringKey=arc://no-such-page/}
+[host 3385.738] KVO loadProgress = 0.7
+[host 3385.738] KVO title = chrome://no-such-page/
+[host 3385.738] KVO canGoBack = 1
+[host 3385.738] KVO canGoBack = 1
+[host 3385.746] KVO loadProgress = 1
+[host 3385.746] KVO loadProgress = 1
+[host 3385.746] KVO loadProgress = 1
+[host 3385.746] KVO isLoading = 0
+[host 3385.761] KVO isReadyToDisplay = 1
+[host 3386.797] arc://no-such-page: urls (
     "arc://no-such-page/"
 ) titles (
     "chrome://no-such-page",
     "chrome://no-such-page/"
 ) committed (
 )
-[host 400.540] CHECK ok   arc://no-such-page fails provisionally without a commit (failed (
+[host 3386.797] CHECK ok   arc://no-such-page fails provisionally without a commit (failed (
     "arc://no-such-page/"
 ), committed (
 ))
-[host 400.540] CHECK ok   arc://no-such-page is reported as arc://no-such-page/ (arc://no-such-page/)
-[host 400.540] CHECK ok   arc://no-such-page ends with the title chrome://no-such-page/... ((
+[host 3386.797] CHECK ok   arc://no-such-page is reported as arc://no-such-page/ (arc://no-such-page/)
+[host 3386.797] CHECK ok   arc://no-such-page ends with the title chrome://no-such-page/... ((
     "chrome://no-such-page",
     "chrome://no-such-page/"
 ))
-[host 400.543] KVO isLoading = 1
-[host 400.543] KVO loadProgress = 0.1
-[host 400.543] KVO loadProgress = 0.1
-[host 400.544] <- didStartProvisionalNavigation: arc://version/
-[host 400.551] KVO url = arc://version/
-[host 400.551] KVO title = chrome://version
-[host 400.554] KVO canGoBack = 1
-[host 400.554] KVO navigationID = 8
-[host 400.554] <- didCommitNavigation: arc://version/ (200)
-[host 400.555] KVO canGoBack = 1
-[host 400.557] KVO title = About Version
-[host 400.560] KVO canGoBack = 1
-[host 400.573] KVO loadProgress = 1
-[host 400.573] KVO loadProgress = 1
-[host 400.573] KVO loadProgress = 1
-[host 400.573] KVO isLoading = 0
-[host 400.573] <- didFinishNavigation: arc://version/
-[host 400.612] KVO isReadyToDisplay = 1
-[host 400.654] CHECK ok   the version page's favicon is the application icon (<NSImage 0x13404110420 Size={128, 128} RepProvider=<NSImageArrayRepProvider: 0x13403ef8080, reps:(
-    "<NSCGImageSnapshotRep:0x1340404d380 cgImage=<CGImage 0x134028eb0a0> (DP)\n\t<<CGColorSpace 0x134000b1ea0> (kCGColorSpaceICCBased; kCGColorSpaceModelRGB; Apple Virtual)>\n\t\theadroom = 1.000000  \n\t\twidth = 256, height = 256, bpc = 8, bpp = 32, row bytes = 1024 \n\t\tkCGImageAlphaPremultipliedFirst | kCGImageByteOrder32Little  | kCGImagePixelFormatPacked \n\t\tis mask? No, has masking color? No, has soft mask? No, has matte? No, should interpolate? Yes>"
+[host 3386.804] KVO isLoading = 1
+[host 3386.804] KVO loadProgress = 0.1
+[host 3386.804] KVO loadProgress = 0.1
+[host 3386.806] <- didStartProvisionalNavigation: arc://version/
+[host 3386.814] KVO url = arc://version/
+[host 3386.814] KVO title = chrome://version
+[host 3386.817] KVO canGoBack = 1
+[host 3386.817] KVO navigationID = 8
+[host 3386.817] <- didCommitNavigation: arc://version/ (200)
+[host 3386.819] KVO title = About Version
+[host 3386.821] KVO canGoBack = 1
+[host 3386.822] KVO canGoBack = 1
+[host 3386.833] KVO loadProgress = 1
+[host 3386.833] KVO loadProgress = 1
+[host 3386.833] KVO loadProgress = 1
+[host 3386.833] KVO isLoading = 0
+[host 3386.833] <- didFinishNavigation: arc://version/
+[host 3386.846] KVO isReadyToDisplay = 1
+[host 3386.909] CHECK ok   the version page's favicon is the application icon (<NSImage 0x12401ada920 Size={128, 128} RepProvider=<NSImageArrayRepProvider: 0x12403f083a0, reps:(
+    "<NSCGImageSnapshotRep:0x12403fcf7e0 cgImage=<CGImage 0x12402979ea0> (DP)\n\t<<CGColorSpace 0x124000b1ea0> (kCGColorSpaceICCBased; kCGColorSpaceModelRGB; Apple Virtual)>\n\t\theadroom = 1.000000  \n\t\twidth = 256, height = 256, bpc = 8, bpp = 32, row bytes = 1024 \n\t\tkCGImageAlphaPremultipliedFirst | kCGImageByteOrder32Little  | kCGImagePixelFormatPacked \n\t\tis mask? No, has masking color? No, has soft mask? No, has matte? No, should interpolate? Yes>"
 )>>)
-[host 400.654] version page command line: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost --enable-logging=stderr --v=0 --host-profile-path=/Volumes/Work/arc-alive/out/host/profile --host-url=https://example.com --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --arc-alive-keychain-service=arc-alive Test Safe Storage 1795944055 --host-scenario=key_handoff,arc_scheme --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --no-startup-window --no-first-run --disable-field-trial-config --arc-embedded --flag-switches-begin --flag-switches-end
-[host 400.654] CHECK ok   the command line shows no engine feature overrides
-[host 400.656] KVO isLoading = 1
-[host 400.656] KVO loadProgress = 0.1
-[host 400.656] KVO loadProgress = 0.1
-[host 400.657] <- didStartProvisionalNavigation: arc://history/
-[host 400.666] KVO url = arc://history/
-[host 400.666] KVO title = chrome://history
-[host 400.668] KVO canGoBack = 1
-[host 400.668] KVO navigationID = 9
-[host 400.668] <- didCommitNavigation: arc://history/ (200)
-[host 400.668] KVO canGoBack = 1
-[host 400.669] KVO title = History
-[host 400.670] KVO canGoBack = 1
-[host 400.722] KVO loadProgress = 1
-[host 400.723] KVO loadProgress = 1
-[host 400.723] KVO loadProgress = 1
-[host 400.723] KVO isLoading = 0
-[host 400.723] <- didFinishNavigation: arc://history/
-[host 400.728] KVO isReadyToDisplay = 1
-[host 400.772] KVO isLoading = 1
-[host 400.772] KVO loadProgress = 0.1
-[host 400.772] KVO loadProgress = 0.1
-[host 400.773] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
-[host 400.777] KVO url = data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
-[host 400.777] KVO title = data:text/html,<title>After History</title>x
-[host 400.779] KVO canGoBack = 1
-[host 400.779] KVO navigationID = 10
-[host 400.779] <- didCommitNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex (200)
-[host 400.779] KVO title = After History
-[host 400.781] KVO canGoBack = 1
-[host 400.781] KVO canGoBack = 1
-[host 400.782] KVO loadProgress = 1
-[host 400.782] KVO loadProgress = 1
-[host 400.782] KVO loadProgress = 1
-[host 400.782] KVO isLoading = 0
-[host 400.782] <- didFinishNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
-[host 400.793] KVO isReadyToDisplay = 1
-[host 400.876] CHECK ok   can go back after History
-[host 400.879] KVO isLoading = 1
-[host 400.879] KVO loadProgress = 0.1
-[host 400.879] KVO loadProgress = 0.1
-[host 400.879] <- didStartProvisionalNavigation: arc://history/
-[host 400.884] KVO url = arc://history/
-[host 400.884] KVO title = History
-[host 400.885] KVO canGoBack = 1
-[host 400.886] KVO navigationID = 11
-[host 400.886] <- didCommitNavigation: arc://history/ (200)
-[host 400.886] KVO canGoBack = 1
-[host 400.946] KVO loadProgress = 1
-[host 400.946] KVO loadProgress = 1
-[host 400.946] KVO loadProgress = 1
-[host 400.946] KVO isLoading = 0
-[host 400.946] <- didFinishNavigation: arc://history/
-[host 400.950] KVO isReadyToDisplay = 1
-[host 400.988] CHECK ok   back returns to the History page (History arc://history/)
-[host 400.991] KVO isLoading = 1
-[host 400.991] KVO loadProgress = 0.1
-[host 400.991] KVO loadProgress = 0.1
-[host 400.991] <- didStartProvisionalNavigation: arc://history/
-[host 400.996] KVO url = arc://history/
-[host 400.997] KVO title = chrome://history
-[host 400.998] KVO canGoBack = 1
-[host 400.998] KVO navigationID = 12
-[host 400.998] <- didCommitNavigation: arc://history/ (200)
-[host 400.999] KVO title = History
-[host 401.000] KVO canGoBack = 1
-[host 401.035] KVO loadProgress = 1
-[host 401.035] KVO loadProgress = 1
-[host 401.035] KVO loadProgress = 1
-[host 401.035] KVO isLoading = 0
-[host 401.035] <- didFinishNavigation: arc://history/
-[host 401.039] KVO isReadyToDisplay = 1
-[host 401.103] CHECK ok   arc://history loads (title History)
-[host 402.147] CHECK ok   history page shows no By date / By group tabs (false)
-[host 402.147] CHECK ok   history page shows no sync promo card (false)
-[host 402.147] scenario arc_scheme: done
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7046226234129778734,13780476281456072947,262144 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,13042141826412557547,17860478151138091543,524288 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,15421653335767206039,5553100983814524835,524288 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=391005079 --shared-files --metrics-shmem-handle=1752395122,r,1036501965312184767,13004935464832749056,1572864 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=20 --launch-time-ticks=400770170 --shared-files --metrics-shmem-handle=1752395122,r,372516510086727061,4103481871013224574,1572864 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190709005052708474 --enable-logging=stderr --v=0 --seatbelt-client=118
-[host 402.252] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=21 --launch-time-ticks=400877353 --shared-files --metrics-shmem-handle=1752395122,r,11551515683074216872,13256096659066846599,1572864 --field-trial-handle=1718379636,r,10995157925457400493,8019281089201510084,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13531267945436055603,13834324799251210084,4 --trace-process-track-uuid=3190709005989750323 --enable-logging=stderr --v=0 --seatbelt-client=118
-[host 402.252] child: /bin/ps -axo ppid=,command=
-[host 402.252] scenarios finished, 0 check(s) failed
-[host 402.790] tryToTerminate: -> 2
-[host 402.814] tryToTerminate: deferred decision 1
+[host 3386.909] version page command line: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/MacOS/ArcAliveTestHost --enable-logging=stderr --v=0 --host-profile-path=/Volumes/Work/arc-alive/out/host/profile --host-url=https://example.com --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --arc-alive-keychain-service=arc-alive Test Safe Storage 1795955766 --host-scenario=key_handoff,arc_scheme --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --no-startup-window --no-first-run --disable-field-trial-config --arc-embedded --flag-switches-begin --flag-switches-end
+[host 3386.909] CHECK ok   the command line shows no engine feature overrides
+[host 3386.912] KVO isLoading = 1
+[host 3386.912] KVO loadProgress = 0.1
+[host 3386.912] KVO loadProgress = 0.1
+[host 3386.912] <- didStartProvisionalNavigation: arc://history/
+[host 3386.919] KVO url = arc://history/
+[host 3386.919] KVO title = chrome://history
+[host 3386.921] KVO canGoBack = 1
+[host 3386.921] KVO navigationID = 9
+[host 3386.921] <- didCommitNavigation: arc://history/ (200)
+[host 3386.922] KVO title = History
+[host 3386.924] KVO canGoBack = 1
+[host 3386.924] KVO canGoBack = 1
+[host 3386.981] KVO loadProgress = 1
+[host 3386.981] KVO loadProgress = 1
+[host 3386.981] KVO loadProgress = 1
+[host 3386.981] KVO isLoading = 0
+[host 3386.981] <- didFinishNavigation: arc://history/
+[host 3386.988] KVO isReadyToDisplay = 1
+[host 3387.019] KVO isLoading = 1
+[host 3387.019] KVO loadProgress = 0.1
+[host 3387.019] KVO loadProgress = 0.1
+[host 3387.020] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
+[host 3387.023] KVO url = data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
+[host 3387.023] KVO title = data:text/html,<title>After History</title>x
+[host 3387.024] KVO canGoBack = 1
+[host 3387.024] KVO navigationID = 10
+[host 3387.024] <- didCommitNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex (200)
+[host 3387.025] KVO title = After History
+[host 3387.026] KVO canGoBack = 1
+[host 3387.027] KVO canGoBack = 1
+[host 3387.027] KVO loadProgress = 1
+[host 3387.027] KVO loadProgress = 1
+[host 3387.027] KVO loadProgress = 1
+[host 3387.027] KVO isLoading = 0
+[host 3387.027] <- didFinishNavigation: data:text/html,%3Ctitle%3EAfter%20History%3C/title%3Ex
+[host 3387.045] KVO isReadyToDisplay = 1
+[host 3387.126] CHECK ok   can go back after History
+[host 3387.128] KVO isLoading = 1
+[host 3387.128] KVO loadProgress = 0.1
+[host 3387.129] KVO loadProgress = 0.1
+[host 3387.129] <- didStartProvisionalNavigation: arc://history/
+[host 3387.133] KVO url = arc://history/
+[host 3387.133] KVO title = History
+[host 3387.135] KVO canGoBack = 1
+[host 3387.135] KVO navigationID = 11
+[host 3387.135] <- didCommitNavigation: arc://history/ (200)
+[host 3387.136] KVO canGoBack = 1
+[host 3387.189] KVO loadProgress = 1
+[host 3387.190] KVO loadProgress = 1
+[host 3387.190] KVO loadProgress = 1
+[host 3387.190] KVO isLoading = 0
+[host 3387.190] <- didFinishNavigation: arc://history/
+[host 3387.194] KVO isReadyToDisplay = 1
+[host 3387.236] CHECK ok   back returns to the History page (History arc://history/)
+[host 3387.238] KVO isLoading = 1
+[host 3387.238] KVO loadProgress = 0.1
+[host 3387.238] KVO loadProgress = 0.1
+[host 3387.238] <- didStartProvisionalNavigation: arc://history/
+[host 3387.243] KVO url = arc://history/
+[host 3387.243] KVO title = chrome://history
+[host 3387.245] KVO canGoBack = 1
+[host 3387.245] KVO navigationID = 12
+[host 3387.245] <- didCommitNavigation: arc://history/ (200)
+[host 3387.246] KVO title = History
+[host 3387.247] KVO canGoBack = 1
+[host 3387.278] KVO loadProgress = 1
+[host 3387.278] KVO loadProgress = 1
+[host 3387.278] KVO loadProgress = 1
+[host 3387.278] KVO isLoading = 0
+[host 3387.278] <- didFinishNavigation: arc://history/
+[host 3387.281] KVO isReadyToDisplay = 1
+[host 3387.342] CHECK ok   arc://history loads (title History)
+[host 3388.347] CHECK ok   history page shows no By date / By group tabs (false)
+[host 3388.348] CHECK ok   history page shows no sync promo card (false)
+[host 3388.348] scenario arc_scheme: done
+[host 3388.455] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,3427130475637555853,5009831685387759022,262144 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 3388.456] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3181580165901860324,15231291513066725576,524288 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 3388.456] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,6468880599539690856,4064416245659386854,524288 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 3388.456] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=3377204851 --shared-files --metrics-shmem-handle=1752395122,r,4437214253172618580,2899584421382675853,1572864 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 3388.456] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=20 --launch-time-ticks=3387018230 --shared-files --metrics-shmem-handle=1752395122,r,16949411018894675233,16889991884470959719,1572864 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190709005052708474 --enable-logging=stderr --v=0 --seatbelt-client=123
+[host 3388.456] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=21 --launch-time-ticks=3387127239 --shared-files --metrics-shmem-handle=1752395122,r,7718018837633421274,2103995393201769261,1572864 --field-trial-handle=1718379636,r,501015372784326914,9218181223992105568,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,929521269230323184,8310539500238690544,4 --trace-process-track-uuid=3190709005989750323 --enable-logging=stderr --v=0 --seatbelt-client=123
+[host 3388.456] child: /bin/ps -axo ppid=,command=
+[host 3388.456] scenarios finished, 0 check(s) failed
+[host 3388.985] tryToTerminate: -> 2
+[host 3389.019] tryToTerminate: deferred decision 1
