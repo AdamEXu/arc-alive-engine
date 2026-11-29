@@ -1,0 +1,21 @@
+diff --git a/services/network/network_context.cc b/services/network/network_context.cc
+index b8e4c44459..bfeb8ed08a 100644
+--- a/services/network/network_context.cc
++++ b/services/network/network_context.cc
+@@ -2101,13 +2101,12 @@ void NetworkContext::CloseAllConnections(CloseAllConnectionsCallback callback) {
+       url_request_context_->http_transaction_factory()->GetSession();
+   DCHECK(http_session);
+ 
+-  // TODO(mmenke): Use another error code for this, as ERR_ABORTED has somewhat
+-  // magical handling with respect to navigations.
+-  http_session->CloseAllConnections(net::ERR_ABORTED,
++  // Not ERR_ABORTED: navigations ended with it show no error page.
++  http_session->CloseAllConnections(net::ERR_CONNECTION_CLOSED,
+                                     "Embedder closing all connections");
+   for (const scoped_refptr<IsolatedSession>& session :
+        GetAllIsolatedSessions()) {
+-    session->session->CloseAllConnections(net::ERR_ABORTED,
++    session->session->CloseAllConnections(net::ERR_CONNECTION_CLOSED,
+                                           "Embedder closing all connections");
+   }
+ 

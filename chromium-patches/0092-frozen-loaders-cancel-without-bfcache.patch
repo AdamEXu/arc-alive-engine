@@ -1,0 +1,43 @@
+diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_loader.cc b/third_party/blink/renderer/platform/loader/fetch/resource_loader.cc
+index 239c797930..0f9535a47b 100644
+--- a/third_party/blink/renderer/platform/loader/fetch/resource_loader.cc
++++ b/third_party/blink/renderer/platform/loader/fetch/resource_loader.cc
+@@ -497,12 +497,26 @@ void ResourceLoader::DidChangePriority(ResourceLoadPriority load_priority,
+ }
+ 
+ void ResourceLoader::ScheduleCancel() {
++  // Without back-forward cache support the "unfreezable" loading task runner
++  // is frozen with the frame, and a loader nobody uses would keep its network
++  // request, and the receive window of a shared connection, until unfrozen.
++  if (freeze_mode_ == LoaderFreezeMode::kStrict &&
++      !IsInflightNetworkRequestBackForwardCacheSupportEnabled()) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE,
++        BindOnce(&ResourceLoader::CancelIfUnused, WrapWeakPersistent(this)));
++    return;
++  }
+   if (!cancel_timer_.IsActive()) {
+     cancel_timer_.StartOneShot(base::TimeDelta(), FROM_HERE);
+   }
+ }
+ 
+ void ResourceLoader::CancelTimerFired(TimerBase*) {
++  CancelIfUnused();
++}
++
++void ResourceLoader::CancelIfUnused() {
+   if (IsLoading() && !resource_->HasClientsOrObservers()) {
+     Cancel();
+   }
+diff --git a/third_party/blink/renderer/platform/loader/fetch/resource_loader.h b/third_party/blink/renderer/platform/loader/fetch/resource_loader.h
+index 6d3ae3551b..92e3686bcb 100644
+--- a/third_party/blink/renderer/platform/loader/fetch/resource_loader.h
++++ b/third_party/blink/renderer/platform/loader/fetch/resource_loader.h
+@@ -220,6 +220,7 @@ class PLATFORM_EXPORT ResourceLoader final
+   void DidStartLoadingResponseBodyInternal(BytesConsumer& bytes_consumer);
+ 
+   void CancelTimerFired(TimerBase*);
++  void CancelIfUnused();
+ 
+   void OnProgress(uint64_t delta) override;
+   void FinishedCreatingBlob(const scoped_refptr<BlobDataHandle>&);

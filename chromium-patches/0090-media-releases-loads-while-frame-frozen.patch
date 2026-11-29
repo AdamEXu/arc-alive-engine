@@ -1,0 +1,193 @@
+diff --git a/third_party/blink/renderer/platform/media/multi_buffer.cc b/third_party/blink/renderer/platform/media/multi_buffer.cc
+index 1846dcefef5..3a0ccc76e71 100644
+--- a/third_party/blink/renderer/platform/media/multi_buffer.cc
++++ b/third_party/blink/renderer/platform/media/multi_buffer.cc
+@@ -252,6 +252,22 @@ void MultiBuffer::CleanupWriters(const BlockId& pos) {
+   }
+ }
+ 
++void MultiBuffer::ReleaseWriterLoadsWhileFrozen() {
++  for (auto& writer : writer_index_) {
++    writer.second->ReleaseLoadWhileFrozen();
++  }
++}
++
++void MultiBuffer::ResumeWriterLoadsAfterFrozen() {
++  std::vector<DataProvider*> writers;
++  for (auto& writer : writer_index_) {
++    writers.push_back(writer.second.get());
++  }
++  for (DataProvider* writer : writers) {
++    writer->ResumeLoadAfterFrozen();
++  }
++}
++
+ bool MultiBuffer::Contains(const BlockId& pos) const {
+   DCHECK(present_[pos] == 0 || present_[pos] == 1)
+       << " pos = " << pos << " present_[pos] " << present_[pos];
+diff --git a/third_party/blink/renderer/platform/media/multi_buffer.h b/third_party/blink/renderer/platform/media/multi_buffer.h
+index 12257394ceb..9884241535a 100644
+--- a/third_party/blink/renderer/platform/media/multi_buffer.h
++++ b/third_party/blink/renderer/platform/media/multi_buffer.h
+@@ -129,6 +129,11 @@ class PLATFORM_EXPORT MultiBuffer {
+     // Ask the data provider to stop giving us data.
+     // It's ok if the effect is not immediate.
+     virtual void SetDeferred(bool deferred) = 0;
++
++    // Unread data of a frozen frame would hold the receive window of a shared
++    // HTTP/2 or HTTP/3 connection until the frame is unfrozen.
++    virtual void ReleaseLoadWhileFrozen() {}
++    virtual void ResumeLoadAfterFrozen() {}
+   };
+ 
+   // MultiBuffers use a global shared LRU to free memory.
+@@ -244,6 +249,9 @@ class PLATFORM_EXPORT MultiBuffer {
+   // url.
+   void CleanupWriters(const BlockId& pos);
+ 
++  void ReleaseWriterLoadsWhileFrozen();
++  void ResumeWriterLoadsAfterFrozen();
++
+   // Returns true if block |pos| is available in the cache.
+   bool Contains(const BlockId& pos) const;
+ 
+diff --git a/third_party/blink/renderer/platform/media/multi_buffer_data_source.cc b/third_party/blink/renderer/platform/media/multi_buffer_data_source.cc
+index efb5aaa6f6a..80b7d0fe3fe 100644
+--- a/third_party/blink/renderer/platform/media/multi_buffer_data_source.cc
++++ b/third_party/blink/renderer/platform/media/multi_buffer_data_source.cc
+@@ -358,6 +358,16 @@ void MultiBufferDataSource::StopPreloading() {
+   }
+ }
+ 
++void MultiBufferDataSource::ReleaseLoadsWhileFrozen() {
++  DCHECK(render_task_runner_->BelongsToCurrentThread());
++  url_data_->multibuffer()->ReleaseWriterLoadsWhileFrozen();
++}
++
++void MultiBufferDataSource::ResumeLoadsAfterFrozen() {
++  DCHECK(render_task_runner_->BelongsToCurrentThread());
++  url_data_->multibuffer()->ResumeWriterLoadsAfterFrozen();
++}
++
+ int64_t MultiBufferDataSource::GetMemoryUsage() {
+   // TODO(hubbe): Make more accurate when url_data_ is shared.
+   return base::checked_cast<int64_t>(url_data_->CachedSize())
+diff --git a/third_party/blink/renderer/platform/media/multi_buffer_data_source.h b/third_party/blink/renderer/platform/media/multi_buffer_data_source.h
+index 3de117a1b24..38c320eecef 100644
+--- a/third_party/blink/renderer/platform/media/multi_buffer_data_source.h
++++ b/third_party/blink/renderer/platform/media/multi_buffer_data_source.h
+@@ -141,6 +141,9 @@ class PLATFORM_EXPORT MultiBufferDataSource
+ 
+   void StopPreloading() override;
+ 
++  void ReleaseLoadsWhileFrozen();
++  void ResumeLoadsAfterFrozen();
++
+   int64_t GetMemoryUsage() override;
+ 
+   bool DidRedirect() const override { return did_redirect_; }
+diff --git a/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.cc b/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.cc
+index 438a394cc05..7f81fc79459 100644
+--- a/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.cc
++++ b/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.cc
+@@ -215,6 +215,25 @@ void ResourceMultiBufferDataProvider::SetDeferred(bool deferred) {
+   }
+ }
+ 
++void ResourceMultiBufferDataProvider::ReleaseLoadWhileFrozen() {
++  if (!active_loader_ || was_fetched_via_service_worker_ ||
++      !url_data_->range_supported()) {
++    return;
++  }
++  active_loader_.reset();
++  load_released_while_frozen_ = true;
++}
++
++void ResourceMultiBufferDataProvider::ResumeLoadAfterFrozen() {
++  if (!load_released_while_frozen_) {
++    return;
++  }
++  load_released_while_frozen_ = false;
++  if (!active_loader_) {
++    Start();
++  }
++}
++
+ /////////////////////////////////////////////////////////////////////////////
+ // WebAssociatedURLLoaderClient implementation.
+ 
+diff --git a/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.h b/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.h
+index c4c5ee48dbb..726cca8d01b 100644
+--- a/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.h
++++ b/third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.h
+@@ -78,6 +78,8 @@ class PLATFORM_EXPORT ResourceMultiBufferDataProvider
+   int64_t AvailableBytes() const override;
+   scoped_refptr<media::DataBuffer> Read() override;
+   void SetDeferred(bool defer) override;
++  void ReleaseLoadWhileFrozen() override;
++  void ResumeLoadAfterFrozen() override;
+ 
+   // WebAssociatedURLLoaderClient implementation.
+   bool WillFollowRedirect(const WebURL& new_url,
+@@ -158,6 +160,8 @@ class PLATFORM_EXPORT ResourceMultiBufferDataProvider
+   // service worker.
+   bool was_fetched_via_service_worker_ = false;
+ 
++  bool load_released_while_frozen_ = false;
++
+   size_t total_bytes_received_ = 0;
+ 
+   const scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.cc b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+index eb6d6f364d2..0df05496970 100644
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.cc
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+@@ -996,6 +996,7 @@ void WebMediaPlayerImpl::DoLoad(LoadType load_type,
+       blink::BindRepeating(&WebMediaPlayerImpl::NotifyDownloading, weak_this_));
+ 
+   auto* mb_data_source = data_source.get();
++  mb_data_source_ = mb_data_source;
+   demuxer_manager_->SetDataSource(std::move(data_source));
+ 
+   mb_data_source->SetTaintedCallback(blink::BindRepeating(
+@@ -1113,6 +1114,9 @@ void WebMediaPlayerImpl::OnFrozen() {
+   // should kick off release of all media resources.
+   if (demuxer_manager_->HasDataSource()) {
+     demuxer_manager_->StopPreloading();
++    if (mb_data_source_) {
++      mb_data_source_->ReleaseLoadsWhileFrozen();
++    }
+   }
+ 
+   was_suspended_for_frame_closed_or_frozen_ = true;
+@@ -2690,6 +2694,10 @@ void WebMediaPlayerImpl::OnPageShown() {
+ 
+   was_suspended_for_frame_closed_or_frozen_ = false;
+ 
++  if (mb_data_source_ && demuxer_manager_->HasDataSource()) {
++    mb_data_source_->ResumeLoadsAfterFrozen();
++  }
++
+   if (watch_time_reporter_)
+     watch_time_reporter_->OnShown();
+ 
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.h b/third_party/blink/renderer/platform/media/web_media_player_impl.h
+index 0edfce33150..97a33c1dcef 100644
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.h
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.h
+@@ -93,6 +93,7 @@ class BufferedDataSourceHostImpl;
+ class FrameScheduler;
+ class PowerStatusHelper;
+ class KURL;
++class MultiBufferDataSource;
+ class SecurityOrigin;
+ class ThreadSafeBrowserInterfaceBrokerProxy;
+ class UrlIndex;
+@@ -886,6 +887,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
+ 
+   // Manages the lifetime of the DataSource, and soon the Demuxer.
+   std::unique_ptr<media::DemuxerManager> demuxer_manager_;
++  raw_ptr<MultiBufferDataSource> mb_data_source_ = nullptr;
+ 
+   raw_ptr<const base::TickClock> tick_clock_ = nullptr;
+ 

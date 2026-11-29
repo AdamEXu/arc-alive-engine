@@ -90,6 +90,7 @@ static void FlowExpectLoad(ArcWebContents* tab, NSString* title, NSString* what,
 static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t done) {
   BOOL h3 = [mode hasPrefix:@"h3"];
   BOOL freeze = [mode hasSuffix:@"frozen"];
+  NSString* tabPage = [mode containsString:@"slow"] ? @"slowtab" : @"tab";
   NSTimeInterval limit = freeze ? kFlowLoadLimit : kFlowHiddenLoadLimit;
   NSString* origin =
       h3 ? [NSString stringWithFormat:@"https://flow3.test:%d", kFlowH3Port]
@@ -125,7 +126,8 @@ static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t don
         [content addSubview:tab.nativeView];
         [tab.navigationController
                        load:[NSURL URLWithString:[NSString stringWithFormat:
-                                                      @"%@/tab%d.html", origin, n]]
+                                                      @"%@/%@%d.html", origin,
+                                                      tabPage, n]]
             initiatorOrigin:nil];
         [tabs addObject:tab];
       }
@@ -218,10 +220,46 @@ static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t don
           });
     },
     ^(dispatch_block_t next) {
+      [docTab.nativeView removeFromSuperview];
       for (ArcFreezingVoteToken* vote in votes) {
         [vote clearVote];
       }
-      [docTab.nativeView removeFromSuperview];
+      ArcWebContents* shown = tabs.firstObject;
+      shown.nativeView.frame = content.bounds;
+      [content addSubview:shown.nativeView];
+      NSString* times = @"JSON.stringify([...document.querySelectorAll('video')]"
+                        @".map(v => v.currentTime))";
+      HostAfter(1, ^{
+        HostEval(shown, @"document.querySelectorAll('video').forEach(v => v.play()); 'ok'",
+                 ^(NSString* played) {
+        HostEval(shown, times, ^(NSString* before) {
+          HostAfter(4, ^{
+            HostEval(shown, times, ^(NSString* after) {
+              NSArray* a = [NSJSONSerialization
+                  JSONObjectWithData:[before dataUsingEncoding:NSUTF8StringEncoding] ?: NSData.data
+                             options:0
+                               error:nil];
+              NSArray* b = [NSJSONSerialization
+                  JSONObjectWithData:[after dataUsingEncoding:NSUTF8StringEncoding] ?: NSData.data
+                             options:0
+                               error:nil];
+              BOOL advanced = a.count > 0 && a.count == b.count;
+              for (NSUInteger i = 0; advanced && i < a.count; i++) {
+                advanced = [b[i] doubleValue] > [a[i] doubleValue];
+              }
+              HostExpect(advanced,
+                         @"shared_connection %@: videos of a tab shown again play on "
+                         @"(%@ -> %@)",
+                         mode, before, after);
+              [shown.nativeView removeFromSuperview];
+              next();
+            });
+          });
+        });
+        });
+      });
+    },
+    ^(dispatch_block_t next) {
       [docTab close];
       for (ArcWebContents* tab in tabs) {
         [tab close];
@@ -360,8 +398,10 @@ HOST_SCENARIO(shared_connection) {
   host.window.level = NSFloatingWindowLevel;
   [host.window orderFrontRegardless];
 
+  // No h3-hidden by default: quic_server answers without Range support, and
+  // Chromium keeps a non-resumable media download deferred while hidden.
   NSArray<NSString*>* modes = [HostOption(@"host-flow-modes",
-                                          @"h2-frozen,h3-frozen,h2-hidden,h3-hidden,teardown")
+                                          @"h2-frozen,h2-slow-frozen,h3-frozen,h2-hidden,teardown")
       componentsSeparatedByString:@","];
   NSMutableArray<FlowStep>* steps = [NSMutableArray array];
   [steps addObject:^(dispatch_block_t next) {

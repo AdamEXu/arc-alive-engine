@@ -66,11 +66,11 @@ func logf(format string, args ...any) {
 	fmt.Fprintf(logFile, "%s %s\n", time.Now().Format("15:04:05.000"), fmt.Sprintf(format, args...))
 }
 
-func tabPage(n int, prefix string) string {
+func tabPage(n int, prefix string, videoDir string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "<!doctype html><title>flow tab %d</title><body style='margin:0'>", n)
 	for i := 1; i <= *perTab; i++ {
-		fmt.Fprintf(&b, "<video autoplay muted loop playsinline width=240 src='%s/v/%d-%d.webm'></video>", prefix, n, i)
+		fmt.Fprintf(&b, "<video autoplay muted loop playsinline width=240 src='%s/%s/%d-%d.webm'></video>", prefix, videoDir, n, i)
 	}
 	b.WriteString("<script>window.flowState = () => JSON.stringify([...document.querySelectorAll('video')]" +
 		".map(v => ({p: v.paused, r: v.readyState, t: Math.round(v.currentTime * 10) / 10," +
@@ -150,7 +150,7 @@ func writeQuicCache() error {
 	}
 	for n := 1; n <= *tabs; n++ {
 		if err := write(fmt.Sprintf("tab%d.html", n), fmt.Sprintf("/tab%d.html", n),
-			"text/html", []byte(tabPage(n, ""))); err != nil {
+			"text/html", []byte(tabPage(n, "", "v"))); err != nil {
 			return err
 		}
 		for i := 1; i <= *perTab; i++ {
@@ -190,7 +190,7 @@ func parseRange(header string, size int64) (int64, int64, bool) {
 	return start, end, true
 }
 
-func serveVideo(w http.ResponseWriter, r *http.Request) {
+func serveVideo(w http.ResponseWriter, r *http.Request, slow bool) {
 	size := int64(len(body))
 	start, end, partial := parseRange(r.Header.Get("Range"), size)
 	h := w.Header()
@@ -219,6 +219,9 @@ func serveVideo(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 		off += n
+		if slow {
+			time.Sleep(100 * time.Millisecond)
+		}
 		mu.Lock()
 		s.bytes += n
 		s.lastWrite = time.Now()
@@ -253,7 +256,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	switch {
 	case strings.HasPrefix(path, "/v/"):
-		serveVideo(w, r)
+		serveVideo(w, r, false)
+		return
+	case strings.HasPrefix(path, "/s/"):
+		serveVideo(w, r, true)
 		return
 	case path == "/stats":
 		serveStats(w, r)
@@ -267,7 +273,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	var page string
 	var n int
 	if _, err := fmt.Sscanf(path, "/tab%d.html", &n); err == nil {
-		page = tabPage(n, "")
+		page = tabPage(n, "", "v")
+	} else if _, err := fmt.Sscanf(path, "/slowtab%d.html", &n); err == nil {
+		page = tabPage(n, "", "s")
 	} else if _, err := fmt.Sscanf(path, "/doc%d.html", &n); err == nil {
 		page = docPage(n)
 	} else {
