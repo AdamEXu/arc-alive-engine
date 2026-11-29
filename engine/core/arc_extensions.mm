@@ -1826,7 +1826,7 @@ void BrowserExecuteExtensionAction(ArcBrowser* browser, id extensionId) {
   }
   GURL popup_url = action->GetPopupUrl(TabIdFor(web_contents));
   ArcWebContents* popup_contents =
-      [browser.context arc_createWebContents:nil browser:browser];
+      [browser.context arc_createNonTabWebContentsForBrowser:browser];
   content::WebContents* popup_web_contents = popup_contents.arc_webContents;
   if (!popup_web_contents) {
     return;

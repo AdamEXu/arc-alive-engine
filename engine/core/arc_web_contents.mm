@@ -11,6 +11,7 @@
 #import "arc/core/arc_embedder_tab.h"
 #import "arc/core/arc_engine.h"
 #import "arc/core/arc_br_browser.h"
+#import "arc/core/arc_ext_windows.h"
 #import "arc/core/arc_extensions.h"
 #import "arc/core/arc_internal.h"
 #include "arc/core/arc_navigation_values.h"
@@ -89,6 +90,8 @@
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/prefs/prefs_tab_helper.h"
+#include "components/sessions/content/session_tab_helper.h"
 #include "components/sessions/core/session_id.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
 #include "content/public/browser/navigation_controller.h"
@@ -1278,6 +1281,26 @@ class WebContentsBridge : public content::WebContentsObserver,
   return [WrapperRegistry() objectForKey:[NSValue valueWithPointer:webContents]];
 }
 
+// Integration report 024: an extension popup is not a tab. Like Chrome's
+// ExtensionViewHost it gets no tab helpers, so it has no tab id, and its
+// sessionId is -1 as on stock.
+- (instancetype)initArcNonTabWithWebContents:
+                    (std::unique_ptr<content::WebContents>)webContents
+                                     context:(ArcBrowserContext*)context
+                                     browser:(ArcBrowser*)browser {
+  content::WebContents* contents = webContents.get();
+  if ((self = [self initArcWithContents:contents context:context browser:browser])) {
+    _ownedWebContents = std::move(webContents);
+    _sessionId = [[ArcSessionID alloc] initArcWithSessionID:SessionID::InvalidValue()];
+    PrefsTabHelper::CreateForWebContents(contents);
+    arc::AttachWebContentsFeatures(contents);
+    arc::AttachEffects(contents);
+    arc::InstallPermissionPrompt(contents);
+    _bridge->ObserveHelpers();
+  }
+  return self;
+}
+
 - (instancetype)initArcWithWebContents:
                     (std::unique_ptr<content::WebContents>)webContents
                                 context:(ArcBrowserContext*)context
@@ -1289,6 +1312,7 @@ class WebContentsBridge : public content::WebContentsObserver,
     // gesture and leaves the decision to the app's navigation policy, so
     // Chrome's popup blocker (consulted only when it exists) is not created.
     _embedderTab = ArcTabHelpersAdoption::Adopt(contents);
+    [self arc_adoptTabIdAsSessionId];
     arc::InstallPermissionPrompt(contents);
     _bridge->ObserveHelpers();
     if (auto* zoom = zoom::ZoomController::FromWebContents(contents)) {
@@ -1639,6 +1663,14 @@ class WebContentsBridge : public content::WebContentsObserver,
   self.canGoForward = index >= 0 && index < controller.GetEntryCount() - 1;
 }
 
+// Integration report 024: extension tab ids are the contents' session ids.
+- (void)arc_adoptTabIdAsSessionId {
+  SessionID tab_id = sessions::SessionTabHelper::IdForTab(_contents.get());
+  if (tab_id.is_valid()) {
+    _sessionId = [[ArcSessionID alloc] initArcWithSessionID:tab_id];
+  }
+}
+
 - (void)arc_setSessionId:(ArcSessionID*)sessionId {
   _sessionId = sessionId;
 }
@@ -1909,7 +1941,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   [self arc_emit:^{
     ArcBrowser* browser = self->_browser;
     id<ArcBrowserDelegate> delegate = browser.arc_delegate;
-    if ([delegate respondsToSelector:@selector(browser:
+    if (self.sessionId.identifier >= 0 &&
+        [delegate respondsToSelector:@selector(browser:
                                          extensionGroupIdForTabWithSessionId:)]) {
       self->_extensionGroupId = [delegate browser:browser
              extensionGroupIdForTabWithSessionId:self.sessionId.identifier];
@@ -2040,6 +2073,7 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (void)arc_visibilityChanged:(content::Visibility)visibility {
   self.visibility = static_cast<NSInteger>(visibility);
   [self arc_updateFrozenState];
+  arc::ExtensionWindowsTabVisibilityChanged(_browser, self);
 }
 
 - (void)arc_themeColorChanged {

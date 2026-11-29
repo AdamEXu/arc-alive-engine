@@ -17,6 +17,11 @@ void ExtensionWindowsBrowserClosed(ArcBrowser* browser);
 // tabs.onDetached / onAttached when it moves between browsers.
 void ExtensionWindowsTabAdded(ArcBrowser* browser, ArcWebContents* contents);
 
+// A tab of `browser` changed visibility: tabs.onActivated when the browser's
+// visible tab is a different one.
+void ExtensionWindowsTabVisibilityChanged(ArcBrowser* browser,
+                                          ArcWebContents* contents);
+
 // A contents left `browser`. Sends tabs.onRemoved once the contents is
 // closed; a move to another browser is reported by the next TabAdded.
 void ExtensionWindowsTabRemoved(ArcBrowser* browser, ArcWebContents* contents);

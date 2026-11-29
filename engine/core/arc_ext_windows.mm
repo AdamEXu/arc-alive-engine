@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -11,15 +12,22 @@
 #import "arc/core/arc_internal.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
+#include "base/scoped_observation.h"
 #include "base/values.h"
 #include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/extensions/window_controller.h"
 #include "chrome/browser/extensions/window_controller_list.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/extensions/api/tabs.h"
+#include "components/favicon/content/content_favicon_driver.h"
+#include "components/favicon/core/favicon_driver_observer.h"
 #include "components/sessions/content/session_tab_helper.h"
+#include "content/public/browser/favicon_status.h"
+#include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_observer.h"
 #include "extensions/browser/event_router.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/mojom/context_type.mojom.h"
@@ -31,11 +39,24 @@
 
 namespace {
 
+// An extension popup, or another window the app parents to a browser window,
+// keeps that browser focused for extensions, as on stock.
+NSWindow* BrowserWindowOwning(NSWindow* window) {
+  NSWindow* candidate = window;
+  while (candidate.parentWindow || candidate.sheetParent) {
+    candidate = candidate.parentWindow ?: candidate.sheetParent;
+  }
+  return candidate;
+}
+
 class EngineBaseWindow final : public ui::BaseWindow {
  public:
   explicit EngineBaseWindow(ArcBrowser* browser) : browser_(browser) {}
 
-  bool IsActive() const override { return Window().isKeyWindow; }
+  bool IsActive() const override {
+    NSWindow* window = Window();
+    return window && BrowserWindowOwning(NSApp.keyWindow) == window;
+  }
   bool IsMaximized() const override { return Window().isZoomed; }
   bool IsMinimized() const override { return Window().isMiniaturized; }
   bool IsFullscreen() const override {
@@ -225,16 +246,27 @@ class EngineWindowController : public extensions::WindowController {
 @implementation EngineExtensionWindow
 @end
 
-@interface EngineExtensionTabRecord : NSObject
+namespace {
+
+class EngineTabObserver;
+
+}  // namespace
+
+@interface EngineExtensionTabRecord : NSObject {
+ @public
+  std::unique_ptr<EngineTabObserver> observer;
+}
 @property(nonatomic) int tabId;
 @property(nonatomic) int windowId;
 @property(nonatomic) Profile* profile;
 @end
 
-@implementation EngineExtensionTabRecord
-@synthesize tabId = _tabId;
-@synthesize windowId = _windowId;
-@synthesize profile = _profile;
+@interface EngineExtensionWindowState : NSObject
+@property(nonatomic) int activeTabId;
+@end
+
+@implementation EngineExtensionWindowState
+@synthesize activeTabId = _activeTabId;
 @end
 
 namespace {
@@ -295,6 +327,164 @@ bool WillDispatchTabCreated(
   return true;
 }
 
+bool WillDispatchTabUpdated(
+    base::WeakPtr<content::WebContents> contents,
+    const std::set<std::string>& changed,
+    content::BrowserContext* context,
+    extensions::mojom::ContextType target_context,
+    const extensions::Extension* extension,
+    const base::DictValue* listener_filter,
+    std::optional<base::ListValue>& event_args_out,
+    extensions::mojom::EventFilteringInfoPtr& event_filtering_info_out,
+    bool* dispatch_separate_event_out) {
+  if (!contents) {
+    return false;
+  }
+  ArcWebContents* tab = [ArcWebContents arc_wrapperForWebContents:contents.get()];
+  EngineWindowController* controller = ControllerFor(tab.arc_browser);
+  int index = controller ? controller->IndexOf(contents.get()) : -1;
+  bool active = controller && controller->GetActiveTab() == contents.get();
+  base::DictValue tab_value = EngineWindowController::TabValue(
+      contents.get(), extension, target_context, index, active);
+  base::DictValue changed_values;
+  for (const std::string& name : changed) {
+    if (const base::Value* value = tab_value.Find(name)) {
+      changed_values.Set(name, value->Clone());
+    }
+  }
+  base::ListValue args;
+  args.Append(extensions::ExtensionTabUtil::GetTabId(contents.get()));
+  args.Append(std::move(changed_values));
+  args.Append(std::move(tab_value));
+  event_args_out = std::move(args);
+  return true;
+}
+
+void SendTabUpdated(content::WebContents* contents,
+                    std::set<std::string> changed) {
+  Broadcast(Profile::FromBrowserContext(contents->GetBrowserContext()),
+            extensions::events::TABS_ON_UPDATED, "tabs.onUpdated",
+            base::ListValue(),
+            base::BindRepeating(&WillDispatchTabUpdated,
+                                contents->GetWeakPtr(), std::move(changed)));
+}
+
+// The parts of Chrome's TabsEventRouter::TabEntry that need no TabInterface.
+class EngineTabObserver final : public content::WebContentsObserver,
+                                public favicon::FaviconDriverObserver {
+ public:
+  explicit EngineTabObserver(content::WebContents* contents)
+      : content::WebContentsObserver(contents), url_(contents->GetURL()) {
+    if (auto* driver =
+            favicon::ContentFaviconDriver::FromWebContents(contents)) {
+      favicon_observation_.Observe(driver);
+    }
+  }
+
+  void NavigationEntryCommitted(
+      const content::LoadCommittedDetails& details) override {
+    complete_waiting_on_load_ = true;
+    std::set<std::string> changed = {"status"};
+    AddUrlIfChanged(changed);
+    SendTabUpdated(web_contents(), std::move(changed));
+  }
+
+  void DidStopLoading() override {
+    if (!complete_waiting_on_load_) {
+      return;
+    }
+    complete_waiting_on_load_ = false;
+    std::set<std::string> changed = {"status"};
+    AddUrlIfChanged(changed);
+    SendTabUpdated(web_contents(), std::move(changed));
+  }
+
+  void TitleWasSet(content::NavigationEntry* entry) override {
+    SendTabUpdated(web_contents(), {"title"});
+  }
+
+  void DidUpdateAudioMutingState(bool muted) override {
+    SendTabUpdated(web_contents(), {"mutedInfo"});
+  }
+
+  void WebContentsDestroyed() override { favicon_observation_.Reset(); }
+
+  void OnFaviconUpdated(favicon::FaviconDriver* driver,
+                        NotificationIconType icon_type,
+                        const GURL& icon_url,
+                        bool icon_url_changed,
+                        const gfx::Image& image) override {
+    content::NavigationEntry* entry =
+        web_contents()
+            ? web_contents()->GetController().GetVisibleEntry()
+            : nullptr;
+    if (icon_type == NON_TOUCH_16_DIP && icon_url_changed && entry &&
+        entry->GetFavicon().valid) {
+      SendTabUpdated(web_contents(), {"favIconUrl"});
+    }
+  }
+
+ private:
+  void AddUrlIfChanged(std::set<std::string>& changed) {
+    if (web_contents()->GetURL() != url_) {
+      url_ = web_contents()->GetURL();
+      changed.insert("url");
+    }
+  }
+
+  GURL url_;
+  bool complete_waiting_on_load_ = false;
+  base::ScopedObservation<favicon::FaviconDriver,
+                          favicon::FaviconDriverObserver>
+      favicon_observation_{this};
+};
+
+NSMapTable<ArcBrowser*, EngineExtensionWindowState*>* WindowStates() {
+  static NSMapTable<ArcBrowser*, EngineExtensionWindowState*>* states =
+      [NSMapTable weakToStrongObjectsMapTable];
+  return states;
+}
+
+void SendActiveTabIfChanged(ArcBrowser* browser) {
+  EngineWindowController* controller = ControllerFor(browser);
+  content::WebContents* active = controller ? controller->GetActiveTab() : nullptr;
+  if (!active ||
+      active->GetVisibility() != content::Visibility::VISIBLE) {
+    return;
+  }
+  int tab_id = extensions::ExtensionTabUtil::GetTabId(active);
+  EngineExtensionWindowState* state = [WindowStates() objectForKey:browser];
+  if (!state) {
+    state = [[EngineExtensionWindowState alloc] init];
+    [WindowStates() setObject:state forKey:browser];
+  }
+  if (tab_id < 0 || state.activeTabId == tab_id) {
+    return;
+  }
+  state.activeTabId = tab_id;
+  Profile* profile = Profile::FromBrowserContext(active->GetBrowserContext());
+  int window_id = controller->GetWindowId();
+  for (const char* name : {"tabs.onSelectionChanged", "tabs.onActiveChanged"}) {
+    base::DictValue select;
+    select.Set("windowId", window_id);
+    base::ListValue args;
+    args.Append(tab_id);
+    args.Append(std::move(select));
+    Broadcast(profile,
+              std::string(name) == "tabs.onActiveChanged"
+                  ? extensions::events::TABS_ON_ACTIVE_CHANGED
+                  : extensions::events::TABS_ON_SELECTION_CHANGED,
+              name, std::move(args));
+  }
+  base::DictValue info;
+  info.Set("tabId", tab_id);
+  info.Set("windowId", window_id);
+  base::ListValue args;
+  args.Append(std::move(info));
+  Broadcast(profile, extensions::events::TABS_ON_ACTIVATED, "tabs.onActivated",
+            std::move(args));
+}
+
 void SendFocusChange(ArcBrowser* browser, bool focused) {
   if (EngineWindowController* controller = ControllerFor(browser)) {
     controller->NotifyWindowFocusChanged(focused);
@@ -302,6 +492,7 @@ void SendFocusChange(ArcBrowser* browser, bool focused) {
 }
 
 ArcBrowser* BrowserForWindow(NSWindow* window) {
+  window = BrowserWindowOwning(window);
   for (ArcBrowser* browser in Windows().keyEnumerator) {
     if (window && browser.arc_window == window) {
       return browser;
@@ -311,6 +502,12 @@ ArcBrowser* BrowserForWindow(NSWindow* window) {
 }
 
 }  // namespace
+
+@implementation EngineExtensionTabRecord
+@synthesize tabId = _tabId;
+@synthesize windowId = _windowId;
+@synthesize profile = _profile;
+@end
 
 @interface EngineExtensionWindowFocusObserver : NSObject
 @end
@@ -374,6 +571,7 @@ void ExtensionWindowsBrowserOpened(ArcBrowser* browser) {
 void ExtensionWindowsBrowserClosed(ArcBrowser* browser) {
   if (browser) {
     [Windows() removeObjectForKey:browser];
+    [WindowStates() removeObjectForKey:browser];
   }
 }
 
@@ -419,12 +617,21 @@ void ExtensionWindowsTabAdded(ArcBrowser* browser, ArcWebContents* tab) {
   record.tabId = tab_id.id();
   record.windowId = window_id;
   record.profile = profile;
+  record->observer = std::make_unique<EngineTabObserver>(contents);
   [KnownTabs() setObject:record forKey:tab];
   Broadcast(profile, extensions::events::TABS_ON_CREATED, "tabs.onCreated",
             base::ListValue(),
             base::BindRepeating(&WillDispatchTabCreated,
                                 contents->GetWeakPtr(), index,
                                 controller->GetActiveTab() == contents));
+  SendActiveTabIfChanged(browser);
+}
+
+void ExtensionWindowsTabVisibilityChanged(ArcBrowser* browser,
+                                          ArcWebContents* tab) {
+  if (browser && [KnownTabs() objectForKey:tab] && !arc::IsShuttingDown()) {
+    SendActiveTabIfChanged(browser);
+  }
 }
 
 void ExtensionWindowsTabRemoved(ArcBrowser* browser, ArcWebContents* tab) {

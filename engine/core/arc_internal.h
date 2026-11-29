@@ -38,6 +38,7 @@ class WebContents;
 @property(nonatomic, readonly) id<ArcBrowserContextDelegate> arc_delegate;
 - (ArcWebContents*)arc_createWebContents:(ArcWebContentsConfiguration*)config
                                  browser:(ArcBrowser*)browser;
+- (ArcWebContents*)arc_createNonTabWebContentsForBrowser:(ArcBrowser*)browser;
 @end
 
 @interface ArcBrowserContextID ()
@@ -86,6 +87,10 @@ class WebContents;
 @property(nonatomic, readonly) BOOL arc_isUntracked;
 - (void)arc_closeNotifyingDelegate;
 - (void)arc_setSessionId:(ArcSessionID*)sessionId;
+- (instancetype)initArcNonTabWithWebContents:
+                    (std::unique_ptr<content::WebContents>)webContents
+                                     context:(ArcBrowserContext*)context
+                                     browser:(ArcBrowser*)browser;
 // Takes url and title from the entry about to load, before it commits.
 - (void)arc_seedFromPendingEntry;
 @end

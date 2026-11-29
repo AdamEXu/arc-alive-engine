@@ -292,6 +292,20 @@ ProfileAttributesEntry* AttributesEntryForProfile(Profile* profile) {
   return webContents;
 }
 
+- (ArcWebContents*)arc_createNonTabWebContentsForBrowser:(ArcBrowser*)browser {
+  if (!_profile) {
+    return nil;
+  }
+  content::WebContents::CreateParams params(_profile.get());
+  params.initially_hidden = YES;
+  ArcWebContents* webContents = [[ArcWebContents alloc]
+      initArcNonTabWithWebContents:content::WebContents::Create(params)
+                           context:self
+                           browser:browser];
+  [webContents arc_applyConfiguration:nil];
+  return webContents;
+}
+
 - (BOOL)isEqual:(id)other {
   if (self == other) {
     return YES;
