@@ -1,5 +1,32 @@
 # arc-alive engine release notes
 
+## 159.0.8154.34 r11, 2026-11-29
+
+Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- The bundled uBlock Origin is no longer added to a profile that already has full uBlock Origin (integration report 027, defect 1). Besides the Chrome Web Store and GitHub CRX ids, the Edge Add-ons id `odfafepnkmbhccpbejgmiehpchacaeak` counts, and so does any unpacked, sideloaded or `--load-extension` copy whose manifest is uBlock Origin's (name "uBlock Origin", author Raymond Hill, toolbar title "uBlock Origin"), enabled or disabled. uBlock Origin Lite and unrelated extensions with similar names do not count. The skip and its reason are recorded in `ArcAlive Bundled Extensions.json`, and the bundled copy is not added later even if that copy is removed. Profiles where r10 already added it next to another copy keep both.
+- `arc://extensions` Safety Check no longer recommends removing the bundled uBlock Origin as "can't verify where this extension comes from" (defect 2). Upstream flags every non-component extension that does not update from the Chrome Web Store as off-store, so no install location keeps a removable extension out of it; the engine records that off-store warning as reviewed for the bundled id only, as the Keep button does. Malware, policy and unwanted-software findings would still show, and other off-store and unpacked extensions are flagged as before.
+
+### Changed
+
+- When the bundled uBlock Origin is present and on in a profile with uBlock Origin Lite turned on, Lite is disabled once (never removed), so the profile runs one blocker. The outcome is recorded, so a user who turns Lite back on keeps it on through later engines. A profile where the bundled copy was skipped keeps Lite as it is. Profiles that got the bundled copy from r10 next to Lite have Lite turned off once on their first r11 launch.
+
+### Test infrastructure
+
+- `bundled_ubo` (77 checks over 16 launches, was 26) adds one fresh profile per case: an extension under a known store id (named to the engine with the test-only `--arc-alive-test-other-ublock-ids`, as the Web Store no longer serves uBO's CRX and its key), a sideloaded uBlock Origin then removed with a newer engine following, a disabled sideloaded one, uBlock Origin Lite under its real id across an engine update, and two similarly named unrelated extensions with the `developerPrivate` Safety Check data `arc://extensions` renders. On r10 the same run has 11 failures.
+
+### Validation
+
+- Official PGO build succeeded.
+- `tests/check_framework.py`: 0 failures.
+- Full official host run: all 36 groups, 1198 checks, 0 failures apart from one `idle_ext` reading (browser 6.05 % CPU while idle); `idle_ext` then passed twice (0.32 %).
+
+### Package
+
+- Framework binary SHA-256: `4f2103fbc3d55e6648fc3d7cc031a80aa30fc3d992b423eafa41fda2e6fd7738`
+
 ## 159.0.8154.34 r10, 2026-11-29
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
