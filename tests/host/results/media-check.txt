@@ -1,63 +1,63 @@
-[host 1034.492] CHECK ok   fullscreen trigger key can be sent
-[host 1034.495] <- didChangeFullscreenState: 1 by 2
-[host 1034.600] CHECK ok   page full screen starts
-[host 1034.600] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (1, 2) for page full screen
-[host 1034.600] <- didChangeFullscreenState: 0 by 0
-[host 1034.600] CHECK ok   Esc leaves page full screen
-[host 1034.600] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for the Esc exit
-[host 1034.601] CHECK ok   the page does not receive the Esc keydown ("0")
-[host 1035.197] <- didChangeFullscreenState: 1 by 1
-[host 1035.276] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (1, 1) for window full screen
-[host 1035.838] <- didChangeFullscreenState: 0 by 0
-[host 1035.943] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for window full screen exit
-[host 1036.158] tone video paused,readyState,time,error: "false,4,1.7,"
-[host 1036.259] CHECK ok   host-routed fullscreen test page loads
-[host 1036.260] CHECK ok   host-routed fullscreen trigger key can be sent
-[host 1036.261] <- didChangeFullscreenState: 1 by 2
-[host 1036.370] CHECK ok   host-routed page full screen starts
-[host 1036.694] <- didChangeFullscreenState: 0 by 0
-[host 1036.694] CHECK ok   host-routed Esc leaves page full screen
-[host 1036.695] CHECK ok   the page does not receive the host-routed Esc keydown ("0")
-[host 1037.534] <- didCreateNewBrowser: type 3
-[host 1037.539] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x13c015572c0>[number of indexes: 1 (in 1 ranges), indexes: (11)]
-[host 1037.637] CHECK ok   Document PiP is announced as an engine-created browser of type 3 (3)
-[host 1037.637] CHECK ok   Document PiP is delivered to the opener with disposition 4 ((
-[host 1037.637] CHECK ok   Document PiP first asks decidePolicyForNavigationAction: with about:blank, type 4 and disposition 4
-[host 1037.637] CHECK ok   browserCreateParams.pipSize is the requested 400x300 ({400, 300})
-[host 1037.637] CHECK ok   documentPictureInPicture.requestWindow resolves ("opened")
-[host 1037.637] <- didCloseBrowser: FBBC139C-2FD6-43F9-A7AB-F48AF9457BA5
-[host 1037.641] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x13c0434e520>(no indexes)
-[host 1037.966] CHECK ok   Document PiP opener-close page loads
-[host 1038.489] <- didCreateNewBrowser: type 3
-[host 1038.494] CHECK ok   Document PiP opener-close creates a browser
-[host 1038.495] <- didCloseBrowser: 8D347B6B-AC64-4474-841D-E0A56D2CAECC
-[host 1038.497] CHECK ok   Document PiP opener close sends no type 3 browser close
-[host 1038.719] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x13c0434fb10>[number of indexes: 1 (in 1 ranges), indexes: (3)]
-[host 1038.719] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x13c0434e880>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
-[host 1038.819] <- didChangeMediaSessionState: 0
-[host 1038.819] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x13c02836960>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)]
-[host 1038.925] CHECK ok   video plays again for the close-in-PiP check
-[host 1038.925] CHECK ok   requestPictureInPicture: returns YES for the close check
-[host 1038.926] <- pipVideoResolutionChanged: {160, 120}
-[host 1039.035] CHECK ok   PiP is active when the contents closes
-[host 1039.244] CHECK ok   media callbacks arrive on the main thread
-[host 1039.246] KVO visibility = 2
-[host 1039.246] <- didCloseBrowser: 5523D789-2BE6-439C-8619-74B2D3FF5146
-[host 1039.251] CHECK ok   closing a contents in PiP sends close, hide, then controller destroyed ((
-[host 1039.251] CHECK ok   PiP close, hide and controller destruction precede didCloseBrowser:
-[host 1039.251] scenario media: done
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,13434654570427047739,8673490315210639603,262144 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=25
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,9092258657597138539,7017115211728395289,524288 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=25
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13221328327624616803,7248273727605638813,524288 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1021197536 --shared-files --metrics-shmem-handle=1752395122,r,8284862865957146820,15455416202583913696,1572864 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 1039.292] child: (Browser Helper ()
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1021235167 --shared-files --metrics-shmem-handle=1752395122,r,18166448873217030966,9434243024690507218,1572864 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=79
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --use-fake-device-for-media-stream --message-loop-type-ui --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,12344097333256138467,18322570015997830482,524288 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=131
-[host 1039.292] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=1037852701 --shared-files --metrics-shmem-handle=1752395122,r,15980418630419299827,5808628031581418913,1572864 --field-trial-handle=1718379636,r,6639993952881861128,5362899970152840814,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10999110729393353386,14281661471664170777,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=133
-[host 1039.292] child: /bin/ps -axo ppid=,command=
-[host 1039.292] scenarios finished, 0 check(s) failed
-[host 1039.819] tryToTerminate: -> 2
-[host 1039.851] tryToTerminate: deferred decision 1
+[host 711.618] CHECK ok   fullscreen trigger key can be sent
+[host 711.619] <- didChangeFullscreenState: 1 by 2
+[host 711.719] CHECK ok   page full screen starts
+[host 711.719] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (1, 2) for page full screen
+[host 711.719] <- didChangeFullscreenState: 0 by 0
+[host 711.719] CHECK ok   Esc leaves page full screen
+[host 711.719] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for the Esc exit
+[host 711.720] CHECK ok   the page does not receive the Esc keydown ("0")
+[host 712.364] <- didChangeFullscreenState: 1 by 1
+[host 712.409] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (1, 1) for window full screen
+[host 712.987] <- didChangeFullscreenState: 0 by 0
+[host 713.075] CHECK ok   browser:didChangeFullscreenState:initiatedBy: reports (0, 0) for window full screen exit
+[host 713.288] tone video paused,readyState,time,error: "false,4,1.7,"
+[host 713.392] CHECK ok   host-routed fullscreen test page loads
+[host 713.392] CHECK ok   host-routed fullscreen trigger key can be sent
+[host 713.393] <- didChangeFullscreenState: 1 by 2
+[host 713.501] CHECK ok   host-routed page full screen starts
+[host 713.815] <- didChangeFullscreenState: 0 by 0
+[host 713.815] CHECK ok   host-routed Esc leaves page full screen
+[host 713.815] CHECK ok   the page does not receive the host-routed Esc keydown ("0")
+[host 714.648] <- didCreateNewBrowser: type 3
+[host 714.653] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400ee0780>[number of indexes: 1 (in 1 ranges), indexes: (11)]
+[host 714.743] CHECK ok   Document PiP is announced as an engine-created browser of type 3 (3)
+[host 714.743] CHECK ok   Document PiP is delivered to the opener with disposition 4 ((
+[host 714.743] CHECK ok   Document PiP first asks decidePolicyForNavigationAction: with about:blank, type 4 and disposition 4
+[host 714.743] CHECK ok   browserCreateParams.pipSize is the requested 400x300 ({400, 300})
+[host 714.745] CHECK ok   documentPictureInPicture.requestWindow resolves ("opened")
+[host 714.745] <- didCloseBrowser: 7373C58F-FB64-46C0-9563-03DF4344DC5C
+[host 714.752] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x12400eb43e0>(no indexes)
+[host 715.063] CHECK ok   Document PiP opener-close page loads
+[host 715.581] <- didCreateNewBrowser: type 3
+[host 715.681] CHECK ok   Document PiP opener-close creates a browser
+[host 715.683] <- didCloseBrowser: 95678760-88A1-43C9-8E71-0EB4D5908776
+[host 715.685] CHECK ok   Document PiP opener close sends no type 3 browser close
+[host 715.895] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124043daa10>[number of indexes: 1 (in 1 ranges), indexes: (3)]
+[host 715.895] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124023371a0>[number of indexes: 2 (in 1 ranges), indexes: (2-3)]
+[host 715.993] <- didChangeMediaSessionState: 0
+[host 715.993] <- didChangeAvailableMediaActions: <NSMutableIndexSet: 0x124040b5cd0>[number of indexes: 12 (in 3 ranges), indexes: (0-5 7-11 21)]
+[host 716.101] CHECK ok   video plays again for the close-in-PiP check
+[host 716.101] CHECK ok   requestPictureInPicture: returns YES for the close check
+[host 716.101] <- pipVideoResolutionChanged: {160, 120}
+[host 716.210] CHECK ok   PiP is active when the contents closes
+[host 716.417] CHECK ok   media callbacks arrive on the main thread
+[host 716.418] KVO visibility = 2
+[host 716.419] <- didCloseBrowser: 6E38BC06-095F-4974-AB75-289B275818D9
+[host 716.422] CHECK ok   closing a contents in PiP sends close, hide, then controller destroyed ((
+[host 716.422] CHECK ok   PiP close, hide and controller destruction precede didCloseBrowser:
+[host 716.422] scenario media: done
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15389799741383465395,12528677041711535457,262144 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,5464654220432189715,9346580049532598807,524288 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16462701559095796568,299865933736680085,524288 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=698364027 --shared-files --metrics-shmem-handle=1752395122,r,10958399906637859367,4385472315142106721,1572864 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 716.461] child: <defunct>
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=698406623 --shared-files --metrics-shmem-handle=1752395122,r,15988297910225605695,8175238586143503743,1572864 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=79
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --use-fake-device-for-media-stream --message-loop-type-ui --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,9089896529461927621,14882782271570086185,524288 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=131
+[host 716.461] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=714954692 --shared-files --metrics-shmem-handle=1752395122,r,5705314237018873060,12407149964711950101,1572864 --field-trial-handle=1718379636,r,11118636966408288039,2475195501998065504,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10049006658750328635,18093333139790289234,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=133
+[host 716.461] child: /bin/ps -axo ppid=,command=
+[host 716.461] scenarios finished, 0 check(s) failed
+[host 716.974] tryToTerminate: -> 2
+[host 717.004] tryToTerminate: deferred decision 1
 85 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1795973682" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1795989789" / Arc exists

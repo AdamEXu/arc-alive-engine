@@ -1,63 +1,63 @@
-[host 1294.540] CHECK ok   session_restore shows no window ((
-[host 1294.541] CHECK ok   session_restore leaves no Chromium browser ({
-[host 1294.599] CHECK ok   probe settings_link ran (ran)
-[host 1294.616] <- browser:didCreateNewWebContents:isActive: 1
-[host 1298.286] CHECK ok   settings_link shows no window ((
-[host 1298.286] CHECK ok   settings_link leaves no Chromium browser ({
-[host 1298.286] settings_link opened app tab arc://settings/people
-[host 1298.295] CHECK ok   probe signin_promo ran (ran)
-[host 1301.997] CHECK ok   signin_promo shows no window ((
-[host 1301.998] CHECK ok   signin_promo leaves no Chromium browser ({
-[host 1302.048] CHECK ok   probe singleton_tab ran (ran)
-[host 1302.059] <- browser:didCreateNewWebContents:isActive: 1
-[host 1305.655] CHECK ok   singleton_tab shows no window ((
-[host 1305.655] CHECK ok   singleton_tab leaves no Chromium browser ({
-[host 1305.656] CHECK ok   singleton_tab opens its page as an app tab (1 new)
-[host 1305.656] singleton_tab opened app tab https://example.com/?native-window-probe
-[host 1305.663] CHECK ok   probe tab_restore_window ran (ran)
-[host 1309.404] CHECK ok   tab_restore_window shows no window ((
-[host 1309.404] CHECK ok   tab_restore_window leaves no Chromium browser ({
-[host 1309.404] native window state {
-[host 1309.404] CHECK ok   the engine took over the probes' Chromium browsers ({
-[host 1309.404] CHECK ok   Chromium's session service is not running
-[host 1309.444] CHECK ok   Chromium wrote no Session_/Apps_ files during the run ((
-[host 1309.447] scenario native_windows: done
-[host 1309.447] scenario file_chooser: start
-[host 1309.448] KVO isLoading = 1
-[host 1309.448] KVO loadProgress = 0.1
-[host 1309.450] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
-[host 1309.454] KVO url = data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0; ... cript%3E
-[host 1309.454] KVO title = data:text/html,<title>Upload</title><input id=f type=file multiple style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'><script>window.events=%5B%5D;f.addEventListener('cancel',()=>events.push('cancel'));f.addEventListener('change',()=>events.push('change'));</script>
-[host 1309.456] KVO canGoBack = 1
-[host 1309.456] KVO navigationID = 7
-[host 1309.456] <- didCommitNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E (200)
-[host 1309.456] KVO loadProgress = 0.2001258850097656
-[host 1309.456] KVO canGoBack = 1
-[host 1309.457] KVO title = Upload
-[host 1309.459] KVO canGoBack = 1
-[host 1309.460] KVO loadProgress = 1
-[host 1309.460] KVO loadProgress = 1
-[host 1309.460] KVO loadProgress = 1
-[host 1309.460] KVO isLoading = 0
-[host 1309.460] <- didFinishNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
-[host 1309.478] KVO isReadyToDisplay = 1
-[host 1309.560] CHECK ok   upload page loads
-[host 1310.472] KVO canGoBack = 1
-[host 1311.183] CHECK ok   clicking the file input shows an open panel as a sheet of the tab's window (sheet <NSOpenPanel: 0x10c04124d80>)
-[host 1311.183] CHECK ok   no open panel appears on another window
-[host 1311.183] CHECK ok   the panel allows several files for <input multiple>
-[host 1311.580] CHECK ok   cancelling the panel reaches the page as a cancel event (cancel)
-[host 1311.580] CHECK ok   the panel is gone after cancelling
-[host 1311.580] scenario file_chooser: done
-[host 1311.670] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15643269200424467279,3274772917185254733,262144 --field-trial-handle=1718379636,r,9327548952195941031,4237041365409508820,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4544514284741066992,2577460371143513067,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 1311.670] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,18245595165252396819,2987706195915485644,524288 --field-trial-handle=1718379636,r,9327548952195941031,4237041365409508820,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4544514284741066992,2577460371143513067,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
-[host 1311.670] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,8542481822794353909,7834328988216235074,524288 --field-trial-handle=1718379636,r,9327548952195941031,4237041365409508820,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4544514284741066992,2577460371143513067,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 1311.670] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=33 --launch-time-ticks=1302057434 --shared-files --metrics-shmem-handle=1752395122,r,2490181035408856899,16872062740362946875,1572864 --field-trial-handle=1718379636,r,9327548952195941031,4237041365409508820,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4544514284741066992,2577460371143513067,4 --trace-process-track-uuid=3190709017234252511 --enable-logging=stderr --v=0 --seatbelt-client=121
-[host 1311.670] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=34 --launch-time-ticks=1309447293 --shared-files --metrics-shmem-handle=1752395122,r,4003814161312218889,15446390959427237645,1572864 --field-trial-handle=1718379636,r,9327548952195941031,4237041365409508820,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4544514284741066992,2577460371143513067,4 --trace-process-track-uuid=3190709018171294360 --enable-logging=stderr --v=0 --seatbelt-client=121
-[host 1311.670] child: /bin/ps -axo ppid=,command=
-[host 1311.670] scenarios finished, 0 check(s) failed
-[host 1312.199] tryToTerminate: -> 2
-[host 1312.234] tryToTerminate: deferred decision 1
+[host 969.804] CHECK ok   session_restore shows no window ((
+[host 969.804] CHECK ok   session_restore leaves no Chromium browser ({
+[host 969.876] CHECK ok   probe settings_link ran (ran)
+[host 969.899] <- browser:didCreateNewWebContents:isActive: 1
+[host 973.500] CHECK ok   settings_link shows no window ((
+[host 973.500] CHECK ok   settings_link leaves no Chromium browser ({
+[host 973.500] settings_link opened app tab arc://settings/people
+[host 973.507] CHECK ok   probe signin_promo ran (ran)
+[host 977.168] CHECK ok   signin_promo shows no window ((
+[host 977.168] CHECK ok   signin_promo leaves no Chromium browser ({
+[host 977.216] CHECK ok   probe singleton_tab ran (ran)
+[host 977.235] <- browser:didCreateNewWebContents:isActive: 1
+[host 980.755] CHECK ok   singleton_tab shows no window ((
+[host 980.755] CHECK ok   singleton_tab leaves no Chromium browser ({
+[host 980.755] CHECK ok   singleton_tab opens its page as an app tab (1 new)
+[host 980.755] singleton_tab opened app tab https://example.com/?native-window-probe
+[host 980.764] CHECK ok   probe tab_restore_window ran (ran)
+[host 984.329] CHECK ok   tab_restore_window shows no window ((
+[host 984.329] CHECK ok   tab_restore_window leaves no Chromium browser ({
+[host 984.329] native window state {
+[host 984.329] CHECK ok   the engine took over the probes' Chromium browsers ({
+[host 984.329] CHECK ok   Chromium's session service is not running
+[host 984.357] CHECK ok   Chromium wrote no Session_/Apps_ files during the run ((
+[host 984.360] scenario native_windows: done
+[host 984.360] scenario file_chooser: start
+[host 984.362] KVO isLoading = 1
+[host 984.362] KVO loadProgress = 0.1
+[host 984.364] <- didStartProvisionalNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
+[host 984.368] KVO url = data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0; ... cript%3E
+[host 984.368] KVO title = data:text/html,<title>Upload</title><input id=f type=file multiple style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'><script>window.events=%5B%5D;f.addEventListener('cancel',()=>events.push('cancel'));f.addEventListener('change',()=>events.push('change'));</script>
+[host 984.370] KVO canGoBack = 1
+[host 984.370] KVO navigationID = 7
+[host 984.370] <- didCommitNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E (200)
+[host 984.371] KVO loadProgress = 0.2001258850097656
+[host 984.371] KVO title = Upload
+[host 984.372] KVO canGoBack = 1
+[host 984.372] KVO canGoBack = 1
+[host 984.377] KVO loadProgress = 1
+[host 984.377] KVO loadProgress = 1
+[host 984.377] KVO loadProgress = 1
+[host 984.377] KVO isLoading = 0
+[host 984.377] <- didFinishNavigation: data:text/html,%3Ctitle%3EUpload%3C/title%3E%3Cinput%20id=f%20type=file%20multiple%20style='position:fixed;left:0;top:0;width:100%25;height:80px;margin:0'%3E%3Cscript%3Ewindow.events=%5B%5D;f.addEventListener('cancel',()=%3Eevents.push('cancel'));f.addEventListener('change',()=%3Eevents.push('change'));%3C/script%3E
+[host 984.394] KVO isReadyToDisplay = 1
+[host 984.467] CHECK ok   upload page loads
+[host 985.381] KVO canGoBack = 1
+[host 986.269] CHECK ok   clicking the file input shows an open panel as a sheet of the tab's window (sheet <NSOpenPanel: 0x12c0296b680>)
+[host 986.269] CHECK ok   no open panel appears on another window
+[host 986.269] CHECK ok   the panel allows several files for <input multiple>
+[host 986.653] CHECK ok   cancelling the panel reaches the page as a cancel event (cancel)
+[host 986.653] CHECK ok   the panel is gone after cancelling
+[host 986.653] scenario file_chooser: done
+[host 986.746] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,2877570868090082282,9880796971502080345,262144 --field-trial-handle=1718379636,r,17693767207788378269,5684090627642318093,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2003661919730338120,14618296461770859200,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 986.746] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,15271131881912141393,17209961902695161549,524288 --field-trial-handle=1718379636,r,17693767207788378269,5684090627642318093,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2003661919730338120,14618296461770859200,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 986.746] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,18078279463921488040,7383027811448780721,524288 --field-trial-handle=1718379636,r,17693767207788378269,5684090627642318093,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2003661919730338120,14618296461770859200,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 986.746] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=33 --launch-time-ticks=977232766 --shared-files --metrics-shmem-handle=1752395122,r,8446730312798997143,14694399852638620621,1572864 --field-trial-handle=1718379636,r,17693767207788378269,5684090627642318093,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2003661919730338120,14618296461770859200,4 --trace-process-track-uuid=3190709017234252511 --enable-logging=stderr --v=0 --seatbelt-client=126
+[host 986.746] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=34 --launch-time-ticks=984360765 --shared-files --metrics-shmem-handle=1752395122,r,18325881871850242918,10239992161536746041,1572864 --field-trial-handle=1718379636,r,17693767207788378269,5684090627642318093,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2003661919730338120,14618296461770859200,4 --trace-process-track-uuid=3190709018171294360 --enable-logging=stderr --v=0 --seatbelt-client=126
+[host 986.746] child: /bin/ps -axo ppid=,command=
+[host 986.746] scenarios finished, 0 check(s) failed
+[host 987.270] tryToTerminate: -> 2
+[host 987.302] tryToTerminate: deferred decision 1
 94 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1795973880" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1795989988" / Arc exists
