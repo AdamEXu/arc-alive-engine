@@ -1,12 +1,14 @@
 // Native accessibility text queries with stale input: text markers, marker
 // ranges and NSRanges captured before the page shortens its text are passed
 // back to the parameterized attributes of the web area. Covers the crash in
-// AXPosition word boundary code (chromium-patches/0093): the host and the
+// AXPosition word boundary code (chromium-patches/0093-ax-text-offsets-never-trap.patch): the host and the
 // renderer stay alive and every call returns nil or a sane value.
 
 #import "host.h"
 
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
+#import <ApplicationServices/ApplicationServices.h>
 
 static NSString* const kAXRangesPage =
     @"<!doctype html><html><head><meta charset=utf-8><title>AXRanges</title>"
@@ -14,6 +16,8 @@ static NSString* const kAXRangesPage =
     @"<p id=a>alpha bravo charlie delta echo foxtrot golf hotel india juliet "
     @"kilo lima mike november oscar papa quebec romeo sierra tango</p>"
     @"<p id=b></p>"
+    @"<pre id=c>line one\nline two \\uD83D\\uDE00\n\nline four</pre>"
+    @"<p id=d dir=rtl>\\u05E9\\u05DC\\u05D5\\u05DD \\u05E2\\u05D5\\u05DC\\u05DD abc</p>"
     @"<script>"
     @"const a = document.getElementById('a');"
     @"const b = document.getElementById('b');"
@@ -27,12 +31,23 @@ static NSString* const kAXRangesPage =
     @"window.restore = () => {"
     @"  a.firstChild.data = longA; b.textContent = longB; return 'long';"
     @"};"
-    @"let timer = 0, flip = false;"
+    @"let timer = 0, flip = false, seed = 7;"
+    @"const rand = n => { seed = (seed * 1103515245 + 12345) % 2147483648;"
+    @"  return seed % n; };"
+    @"const corpus = longA + ' ' + longB + document.getElementById('c').textContent"
+    @"  + document.getElementById('d').textContent;"
+    @"const slice = () => { const i = rand(corpus.length);"
+    @"  return corpus.slice(i, i + rand(80)); };"
     @"window.toggle = (on) => {"
     @"  clearInterval(timer);"
     @"  if (on) timer = setInterval(() => {"
     @"    flip = !flip; flip ? shorten() : restore();"
     @"    if (flip) b.remove(); else document.body.insertBefore(b, a.nextSibling);"
+    @"    for (const id of ['c', 'd']) {"
+    @"      const node = document.getElementById(id);"
+    @"      if (rand(2)) node.textContent = slice();"
+    @"    }"
+    @"    if (rand(3) == 0) a.firstChild.data = slice() || 'x';"
     @"  }, 25);"
     @"  return 'toggled';"
     @"};"
@@ -90,6 +105,7 @@ static NSArray<NSString*>* AXRNSRangeAttributes(void) {
 @property(nonatomic, strong) NSMutableArray* staleMarkers;
 @property(nonatomic, strong) NSMutableArray* staleRanges;
 @property(nonatomic, strong) NSMutableArray* staleElements;
+@property(nonatomic) uint64_t seed;
 @end
 
 @implementation AXRangesProbe
@@ -102,6 +118,89 @@ static NSArray<NSString*>* AXRNSRangeAttributes(void) {
     _maxLength = 4096;
   }
   return self;
+}
+
+- (NSUInteger)random:(NSUInteger)bound {
+  _seed = _seed * 6364136223846793005ULL + 1442695040888963407ULL;
+  return bound ? (NSUInteger)((_seed >> 33) % bound) : 0;
+}
+
+// Random NSRanges (in range, past the end, overflowing) and random pairs of
+// markers collected at different text states.
+- (void)fuzz:(id)webArea elements:(NSArray*)elements markers:(NSArray*)markers {
+  NSMutableArray* targets = [elements mutableCopy];
+  [targets addObject:webArea];
+  NSArray<NSString*>* rangeAttributes = AXRNSRangeAttributes();
+  int nsRangeRounds = HostOption(@"host-ax-skip-nsrange-fuzz", nil) ? 0 : 40;
+  for (int i = 0; i < nsRangeRounds; ++i) {
+    NSUInteger location = [self random:4] == 0 ? NSUIntegerMax - [self random:8]
+                                               : [self random:300];
+    NSUInteger length = [self random:4] == 0 ? NSUIntegerMax : [self random:120];
+    id target = targets[[self random:targets.count]];
+    [self query:target
+        attribute:rangeAttributes[[self random:rangeAttributes.count]]
+        parameter:[NSValue valueWithRange:NSMakeRange(location, length)]];
+  }
+  if (markers.count < 2) {
+    return;
+  }
+  NSArray<NSString*>* markerAttributes = AXRMarkerAttributes();
+  NSArray<NSString*>* rangeOfMarkers = AXRMarkerRangeAttributes();
+  int forgedRounds = HostOption(@"host-ax-skip-forged-markers", nil) ? 0 : 20;
+  for (int i = 0; i < forgedRounds; ++i) {
+    id forged = [self forgedMarkerFrom:markers[[self random:markers.count]]
+                                  with:markers[[self random:markers.count]]];
+    if (forged) {
+      [self query:webArea
+          attribute:markerAttributes[[self random:markerAttributes.count]]
+          parameter:forged];
+    }
+  }
+  for (int i = 0; i < 40; ++i) {
+    id first = markers[[self random:markers.count]];
+    id second = markers[[self random:markers.count]];
+    [self query:webArea
+        attribute:markerAttributes[[self random:markerAttributes.count]]
+        parameter:first];
+    id range = [self query:webArea
+                 attribute:@"AXTextMarkerRangeForUnorderedTextMarkers"
+                 parameter:@[ first, second ]];
+    if (range) {
+      [self query:webArea
+          attribute:rangeOfMarkers[[self random:rangeOfMarkers.count]]
+          parameter:range];
+    }
+  }
+}
+
+// A marker is opaque bytes to a client, which can hand back any bytes: mix
+// two markers and overwrite random 32-bit fields with small or extreme values.
+- (id)forgedMarkerFrom:(id)marker with:(id)other {
+  if (CFGetTypeID((__bridge CFTypeRef)marker) != AXTextMarkerGetTypeID() ||
+      CFGetTypeID((__bridge CFTypeRef)other) != AXTextMarkerGetTypeID()) {
+    return nil;
+  }
+  AXTextMarkerRef a = (__bridge AXTextMarkerRef)marker;
+  AXTextMarkerRef b = (__bridge AXTextMarkerRef)other;
+  CFIndex length = AXTextMarkerGetLength(a);
+  if (length < 8 || length != AXTextMarkerGetLength(b)) {
+    return nil;
+  }
+  NSMutableData* bytes = [NSMutableData dataWithBytes:AXTextMarkerGetBytePtr(a)
+                                               length:(NSUInteger)length];
+  uint8_t* data = (uint8_t*)bytes.mutableBytes;
+  const UInt8* source = AXTextMarkerGetBytePtr(b);
+  NSUInteger split = [self random:(NSUInteger)length];
+  memcpy(data + split, source + split, (size_t)length - split);
+  int32_t values[] = {0, 1, -1, -2, 2, 7, 64, 1000, INT32_MAX, INT32_MIN};
+  for (NSUInteger i = 0, n = 1 + [self random:3]; i < n; ++i) {
+    NSUInteger field = [self random:(NSUInteger)length / 4] * 4;
+    int32_t value = [self random:2] ? values[[self random:10]]
+                                    : (int32_t)[self random:200];
+    memcpy(data + field, &value, sizeof(value));
+  }
+  return CFBridgingRelease(
+      AXTextMarkerCreate(kCFAllocatorDefault, data, length));
 }
 
 - (void)webContentsProcessGone:(ArcWebContents*)webContents {
@@ -401,17 +500,20 @@ HOST_SCENARIO(ax_ranges) {
                            (long)probe.calls, (long)probe.exceptions);
 
                 HostEval(contents, @"toggle(true)", ^(NSString* toggled) {
-                  NSDate* until = [NSDate dateWithTimeIntervalSinceNow:4];
+                  NSDate* until = [NSDate dateWithTimeIntervalSinceNow:10];
+                  probe.seed = 20261129;
+                  NSMutableArray* pool = [probe.staleMarkers mutableCopy];
                   __block NSInteger rounds = 0;
                   HostWaitUntil(
-                      6,
+                      14,
                       ^BOOL {
                         id area = AXRWebArea(contents) ?: webArea;
                         NSMutableArray* elements =
                             [probe.staleElements mutableCopy];
                         NSMutableArray* markers =
                             [probe.staleMarkers mutableCopy];
-                        for (NSString* prefix in @[ @"al", @"\U0001F600" ]) {
+                        for (NSString* prefix in @[ @"al", @"\U0001F600", @"line",
+                                                    @"\u05E9" ]) {
                           id element = AXRStaticText(area, prefix);
                           if (element) {
                             [elements addObject:element];
@@ -422,6 +524,11 @@ HOST_SCENARIO(ax_ranges) {
                             elements:elements
                              markers:markers
                               ranges:probe.staleRanges];
+                        [pool addObjectsFromArray:markers];
+                        if (pool.count > 400) {
+                          [pool removeObjectsInRange:NSMakeRange(0, pool.count - 400)];
+                        }
+                        [probe fuzz:area elements:elements markers:pool];
                         ++rounds;
                         return [until timeIntervalSinceNow] <= 0;
                       },

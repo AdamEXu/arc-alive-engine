@@ -1,0 +1,264 @@
+diff --git a/ui/accessibility/ax_position.h b/ui/accessibility/ax_position.h
+index 74927845292..2e3c02e00c6 100644
+--- a/ui/accessibility/ax_position.h
++++ b/ui/accessibility/ax_position.h
+@@ -433,7 +433,8 @@ class AXPosition {
+     const size_t max_text_offset = text.size();
+     DCHECK_LE(text_offset_, static_cast<int>(max_text_offset)) << text;
+     std::u16string annotated_text;
+-    if (text_offset_ == static_cast<int>(max_text_offset)) {
++    if (text_offset_ < 0 ||
++        static_cast<size_t>(text_offset_) >= max_text_offset) {
+       annotated_text = text + u"<>";
+     } else {
+       // TODO(aleventhal) This extra casting is only necessary to satisfy a
+@@ -3292,8 +3293,10 @@ class AXPosition {
+       //
+       // TODO(nektar): Remove this workaround as soon as the source of the bug
+       // is identified.
++      const std::u16string text = text_position->GetText();
+       if (text_position->text_offset_ < 0 ||
+-          text_position->text_offset_ > text_position->MaxTextOffset()) {
++          text_position->text_offset_ > text_position->MaxTextOffset() ||
++          static_cast<size_t>(text_position->text_offset_) > text.length()) {
+         SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
+         return CreateNullPosition();
+       }
+@@ -3302,8 +3305,7 @@ class AXPosition {
+                base::NotFatalUntil::M163);
+       while (!text_position->AtStartOfAnchor() &&
+              (!gfx::IsValidCodePointIndex(
+-                  text_position->GetText(),
+-                  static_cast<size_t>(text_position->text_offset_)) ||
++                  text, static_cast<size_t>(text_position->text_offset_)) ||
+               (grapheme_iterator &&
+                !grapheme_iterator->IsGraphemeBoundary(
+                    static_cast<size_t>(text_position->text_offset_))))) {
+@@ -3349,8 +3351,10 @@ class AXPosition {
+       //
+       // TODO(nektar): Remove this workaround as soon as the source of the bug
+       // is identified.
++      const std::u16string text = text_position->GetText();
+       if (text_position->text_offset_ < 0 ||
+-          text_position->text_offset_ > text_position->MaxTextOffset()) {
++          text_position->text_offset_ > text_position->MaxTextOffset() ||
++          static_cast<size_t>(text_position->text_offset_) > text.length()) {
+         SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
+         return CreateNullPosition();
+       }
+@@ -3359,8 +3363,7 @@ class AXPosition {
+                base::NotFatalUntil::M163);
+       while (!text_position->AtEndOfAnchor() &&
+              (!gfx::IsValidCodePointIndex(
+-                  text_position->GetText(),
+-                  static_cast<size_t>(text_position->text_offset_)) ||
++                  text, static_cast<size_t>(text_position->text_offset_)) ||
+               (grapheme_iterator &&
+                !grapheme_iterator->IsGraphemeBoundary(
+                    static_cast<size_t>(text_position->text_offset_))))) {
+diff --git a/ui/accessibility/ax_text_utils.cc b/ui/accessibility/ax_text_utils.cc
+index 22807195cfb..fe5d3ec88c4 100644
+--- a/ui/accessibility/ax_text_utils.cc
++++ b/ui/accessibility/ax_text_utils.cc
+@@ -54,6 +54,7 @@ size_t FindAccessibleTextBoundary(std::u16string_view text,
+   CHECK_NE(boundary, ax::mojom::TextBoundary::kNone, base::NotFatalUntil::M163);
+   size_t text_size = text.size();
+   CHECK_LE(start_offset, text_size, base::NotFatalUntil::M163);
++  start_offset = std::min(start_offset, text_size);
+   CHECK_NE(direction, ax::mojom::MoveDirection::kNone,
+            base::NotFatalUntil::M163);
+ 
+diff --git a/ui/accessibility/platform/ax_platform_node_cocoa.mm b/ui/accessibility/platform/ax_platform_node_cocoa.mm
+index 74d023aaf00..c1d0cc4f842 100644
+--- a/ui/accessibility/platform/ax_platform_node_cocoa.mm
++++ b/ui/accessibility/platform/ax_platform_node_cocoa.mm
+@@ -7,6 +7,7 @@
+ #include <ApplicationServices/ApplicationServices.h>
+ #import <Cocoa/Cocoa.h>
+ 
++#include <limits>
+ #include <optional>
+ 
+ #include "base/apple/bridging.h"
+@@ -2735,7 +2736,7 @@ - (id)AXAttributedStringForRange:(id)parameter {
+     textContent = _node->GetTextContentUTF16();
+   }
+ 
+-  if (NSMaxRange(range) > textContent.length()) {
++  if (!ui::IsNSRangeWithin(range, textContent.length())) {
+     return nil;
+   }
+ 
+@@ -2993,6 +2994,9 @@ - (void)setAccessibilityValue:(id)value {
+     // NSObject accessibility implementation supported this, but can it actually
+     // occur?
+     NSRange range = valueValue.rangeValue;
++    if (!ui::IsNSRangeWithin(range, std::numeric_limits<int>::max())) {
++      return;
++    }
+     data.anchor_offset = range.location;
+     data.focus_offset = NSMaxRange(range);
+   }
+@@ -3640,6 +3644,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
+     return;
+   }
+ 
++  if (!ui::IsNSRangeWithin(range, std::numeric_limits<int>::max())) {
++    return;
++  }
+   ui::AXActionData data;
+   data.action = ax::mojom::Action::kSetSelection;
+   data.anchor_offset = range.location;
+@@ -3670,7 +3677,11 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
+   if (![self instanceActive]) {
+     return nil;
+   }
+-  return [[self getAXValueAsString] substringWithRange:range];
++  NSString* value = [self getAXValueAsString];
++  if (!ui::IsNSRangeWithin(range, value.length)) {
++    return nil;
++  }
++  return [value substringWithRange:range];
+ }
+ 
+ - (NSInteger)accessibilityLineForIndex:(NSInteger)index {
+diff --git a/ui/accessibility/platform/ax_utils_mac.h b/ui/accessibility/platform/ax_utils_mac.h
+index 62ffe0a8688..5a4212daeaa 100644
+--- a/ui/accessibility/platform/ax_utils_mac.h
++++ b/ui/accessibility/platform/ax_utils_mac.h
+@@ -69,6 +69,11 @@ COMPONENT_EXPORT(AX_PLATFORM) id AXTextMarkerRangeEnd(id text_marker_range);
+ COMPONENT_EXPORT(AX_PLATFORM)
+ std::optional<NSRange> NSValueGetRange(id value);
+ 
++// Whether `range` lies within [0, `length`]. Assistive technology can pass any
++// NSRange, and NSMaxRange() wraps around for large locations.
++COMPONENT_EXPORT(AX_PLATFORM)
++bool IsNSRangeWithin(NSRange range, NSUInteger length);
++
+ // If `value` is an `NSValue` that contains a value of the type `NSSize`,
+ // returns that size value, otherwise returns `std::nullopt`.
+ COMPONENT_EXPORT(AX_PLATFORM)
+diff --git a/ui/accessibility/platform/ax_utils_mac.mm b/ui/accessibility/platform/ax_utils_mac.mm
+index 63676a6808a..9d6c4ad86c0 100644
+--- a/ui/accessibility/platform/ax_utils_mac.mm
++++ b/ui/accessibility/platform/ax_utils_mac.mm
+@@ -9,10 +9,14 @@
+ #include <string.h>
+ 
+ #include <optional>
++#include <string>
++#include <string_view>
+ 
+ #include "base/apple/foundation_util.h"
+ #include "base/apple/scoped_cftyperef.h"
+ #include "base/compiler_specific.h"
++#include "base/json/values_util.h"
++#include "base/values.h"
+ #include "ui/accessibility/ax_range.h"
+ #include "ui/accessibility/platform/ax_platform_node_base.h"
+ #include "ui/accessibility/platform/ax_platform_node_cocoa.h"
+@@ -51,9 +55,24 @@ bool IsAXTextMarkerRange(id object) {
+     return AXNodePosition::CreateNullPosition();
+   }
+ 
+-  return AXNodePosition::Unserialize(
+-      *reinterpret_cast<const AXPlatformNodeDelegate::SerializedPosition*>(
+-          source_buffer));
++  // A text marker is opaque bytes that any assistive technology can hand back,
++  // so every field is untrusted.
++  AXPlatformNodeDelegate::SerializedPosition serialized;
++  UNSAFE_BUFFERS(memcpy(&serialized, source_buffer, sizeof(serialized)));
++  if (serialized.kind != AXPositionKind::TREE_POSITION &&
++      serialized.kind != AXPositionKind::TEXT_POSITION) {
++    return AXNodePosition::CreateNullPosition();
++  }
++  const std::string_view tree_id_bytes(serialized.tree_id,
++                                       sizeof(serialized.tree_id));
++  const size_t tree_id_length = tree_id_bytes.find('\0');
++  if (tree_id_length == std::string_view::npos ||
++      (tree_id_length &&
++       !base::ValueToUnguessableToken(
++           base::Value(std::string(tree_id_bytes.substr(0, tree_id_length)))))) {
++    return AXNodePosition::CreateNullPosition();
++  }
++  return AXNodePosition::Unserialize(serialized);
+ }
+ 
+ AXPlatformNodeDelegate::AXRange AXTextMarkerRangeToAXRange(
+@@ -150,6 +169,10 @@ id AXTextMarkerRangeEnd(id text_marker_range) {
+   return valueValue.rangeValue;
+ }
+ 
++bool IsNSRangeWithin(NSRange range, NSUInteger length) {
++  return range.location <= length && range.length <= length - range.location;
++}
++
+ std::optional<NSSize> NSValueGetSize(id value) {
+   NSValue* valueValue = base::apple::ObjCCast<NSValue>(value);
+   if (!valueValue) {
+diff --git a/ui/accessibility/platform/browser_accessibility_cocoa.mm b/ui/accessibility/platform/browser_accessibility_cocoa.mm
+index 660733b521b..0cf246659fb 100644
+--- a/ui/accessibility/platform/browser_accessibility_cocoa.mm
++++ b/ui/accessibility/platform/browser_accessibility_cocoa.mm
+@@ -13,6 +13,7 @@
+ 
+ #include <algorithm>
+ #include <iterator>
++#include <limits>
+ #include <map>
+ #include <memory>
+ #include <optional>
+@@ -1678,6 +1679,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
+   if (![self instanceActive])
+     return;
+ 
++  if (!ui::IsNSRangeWithin(range, std::numeric_limits<int>::max())) {
++    return;
++  }
+   BrowserAccessibilityManager* manager = _owner->manager();
+   manager->SetSelection(BrowserAccessibility::AXRange(
+       _owner->CreateTextPositionAt(range.location)->AsDomSelectionPosition(),
+@@ -2019,6 +2023,9 @@ - (NSString*)methodNameForAttribute:(NSString*)attribute {
+ - (NSRect)frameForRange:(NSRange)range {
+   if (!_owner->IsText() && !_owner->IsAtomicTextField())
+     return CGRectNull;
++  if (!ui::IsNSRangeWithin(range, std::numeric_limits<int>::max())) {
++    return CGRectNull;
++  }
+   gfx::Rect rect = _owner->GetUnclippedRootFrameInnerTextRangeBoundsRect(
+       range.location, NSMaxRange(range));
+   return [self rectInScreen:rect];
+@@ -2058,14 +2065,14 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
+ 
+   if (ui::IsNameExposedInAXValueForRole([self internalRole])) {
+     NSString* value = [self getAXValueAsString];
+-    if (NSMaxRange(range) > [value length]) {
++    if (!ui::IsNSRangeWithin(range, [value length])) {
+       return nil;
+     }
+     return [value substringWithRange:range];
+   }
+ 
+   std::u16string textContent = _owner->GetTextContentUTF16();
+-  if (NSMaxRange(range) > textContent.length()) {
++  if (!ui::IsNSRangeWithin(range, textContent.length())) {
+     return nil;
+   }
+ 
+diff --git a/ui/gfx/utf16_indexing.cc b/ui/gfx/utf16_indexing.cc
+index a63414dc306..776be8071a5 100644
+--- a/ui/gfx/utf16_indexing.cc
++++ b/ui/gfx/utf16_indexing.cc
+@@ -12,8 +12,10 @@
+ namespace gfx {
+ 
+ bool IsValidCodePointIndex(std::u16string_view s, size_t index) {
+-  return index == 0 || index == s.length() ||
+-    !(CBU16_IS_TRAIL(s[index]) && CBU16_IS_LEAD(s[index - 1]));
++  if (index == 0 || index >= s.length()) {
++    return index <= s.length();
++  }
++  return !(CBU16_IS_TRAIL(s[index]) && CBU16_IS_LEAD(s[index - 1]));
+ }
+ 
+ ptrdiff_t UTF16IndexToOffset(std::u16string_view s, size_t base, size_t pos) {
