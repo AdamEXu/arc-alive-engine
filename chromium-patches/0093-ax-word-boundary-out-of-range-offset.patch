@@ -1,0 +1,48 @@
+diff --git a/ui/accessibility/ax_position.h b/ui/accessibility/ax_position.h
+index 7492784529..8cf801c469 100644
+--- a/ui/accessibility/ax_position.h
++++ b/ui/accessibility/ax_position.h
+@@ -3292,8 +3292,10 @@ class AXPosition {
+       //
+       // TODO(nektar): Remove this workaround as soon as the source of the bug
+       // is identified.
++      const std::u16string text = text_position->GetText();
+       if (text_position->text_offset_ < 0 ||
+-          text_position->text_offset_ > text_position->MaxTextOffset()) {
++          text_position->text_offset_ > text_position->MaxTextOffset() ||
++          static_cast<size_t>(text_position->text_offset_) > text.length()) {
+         SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
+         return CreateNullPosition();
+       }
+@@ -3302,8 +3304,7 @@ class AXPosition {
+                base::NotFatalUntil::M163);
+       while (!text_position->AtStartOfAnchor() &&
+              (!gfx::IsValidCodePointIndex(
+-                  text_position->GetText(),
+-                  static_cast<size_t>(text_position->text_offset_)) ||
++                  text, static_cast<size_t>(text_position->text_offset_)) ||
+               (grapheme_iterator &&
+                !grapheme_iterator->IsGraphemeBoundary(
+                    static_cast<size_t>(text_position->text_offset_))))) {
+@@ -3349,8 +3350,10 @@ class AXPosition {
+       //
+       // TODO(nektar): Remove this workaround as soon as the source of the bug
+       // is identified.
++      const std::u16string text = text_position->GetText();
+       if (text_position->text_offset_ < 0 ||
+-          text_position->text_offset_ > text_position->MaxTextOffset()) {
++          text_position->text_offset_ > text_position->MaxTextOffset() ||
++          static_cast<size_t>(text_position->text_offset_) > text.length()) {
+         SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
+         return CreateNullPosition();
+       }
+@@ -3359,8 +3362,7 @@ class AXPosition {
+                base::NotFatalUntil::M163);
+       while (!text_position->AtEndOfAnchor() &&
+              (!gfx::IsValidCodePointIndex(
+-                  text_position->GetText(),
+-                  static_cast<size_t>(text_position->text_offset_)) ||
++                  text, static_cast<size_t>(text_position->text_offset_)) ||
+               (grapheme_iterator &&
+                !grapheme_iterator->IsGraphemeBoundary(
+                    static_cast<size_t>(text_position->text_offset_))))) {
