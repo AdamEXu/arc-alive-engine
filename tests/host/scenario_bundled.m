@@ -441,12 +441,254 @@ static void Phase4(HostDelegate* host, ArcBrowserContextExtensions* extensions,
   });
 }
 
+#pragma mark - bundled_ubo coexistence
+
+static NSString* const kUBlockLiteId = @"ddkjiahejlhfcafbddmgiahcphecmpfh";
+
+static NSArray<NSString*>* SetupIds(void) {
+  NSString* text = [NSString stringWithContentsOfFile:HostOption(@"host-bundled-ids", @"")
+                                             encoding:NSUTF8StringEncoding
+                                                error:nil];
+  NSMutableArray<NSString*>* ids = [NSMutableArray array];
+  for (NSString* line in [text componentsSeparatedByString:@"\n"]) {
+    if (line.length == 32) {
+      [ids addObject:line];
+    }
+  }
+  return ids;
+}
+
+static void InstallEach(ArcBrowserContextExtensions* extensions,
+                        NSArray<NSString*>* dirs, NSMutableArray<NSString*>* ids,
+                        dispatch_block_t done) {
+  if (dirs.count == 0) {
+    done();
+    return;
+  }
+  NSString* dir = dirs.firstObject;
+  NSArray<NSString*>* rest = [dirs subarrayWithRange:NSMakeRange(1, dirs.count - 1)];
+  __block NSString* installedId = nil;
+  __block NSUInteger installResult = NSUIntegerMax;
+  [extensions installExtensionFromUnpackedPath:dir
+                                    completion:^(NSString* installed, NSUInteger result) {
+                                      installedId = installed ?: @"";
+                                      installResult = result;
+                                    }];
+  HostWaitUntil(
+      20,
+      ^BOOL {
+        return installedId != nil;
+      },
+      ^(BOOL finished) {
+        HostExpect(installedId.length == 32 && installResult == 0,
+                   @"setup installs %@ unpacked (%@, result %lu)",
+                   dir.lastPathComponent, installedId, (unsigned long)installResult);
+        if (installedId.length == 32) {
+          [ids addObject:installedId];
+        }
+        InstallEach(extensions, rest, ids, done);
+      });
+}
+
+// Fills a profile before any bundled copy exists (the phase runs with an empty
+// bundled-extensions dir).
+static void PhaseSetup(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                       dispatch_block_t done) {
+  NSArray<NSString*>* dirs =
+      [HostOption(@"host-bundled-setup", @"") componentsSeparatedByString:@","];
+  NSMutableArray<NSString*>* ids = [NSMutableArray array];
+  InstallEach(extensions, dirs, ids, ^{
+    if ([HostOption(@"host-bundled-setup-disable", @"0") isEqualToString:@"1"]) {
+      for (NSString* extensionId in ids) {
+        [extensions disableExtension:extensionId];
+      }
+    }
+    [[ids componentsJoinedByString:@"\n"] writeToFile:HostOption(@"host-bundled-ids", @"")
+                                           atomically:YES
+                                             encoding:NSUTF8StringEncoding
+                                                error:nil];
+    HostAfter(3, ^{
+      HostExpect(FindExtension(extensions, kUBlockId) == nil,
+                 @"no bundled uBlock Origin during setup");
+      done();
+    });
+  });
+}
+
+static void PhaseSkip(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                      dispatch_block_t done) {
+  BOOL expectDisabled =
+      [HostOption(@"host-bundled-setup-disable", @"0") isEqualToString:@"1"];
+  NSString* label = [HostOption(@"host-bundled-label", @"another uBlock Origin")
+      stringByReplacingOccurrencesOfString:@"_"
+                                withString:@" "];
+  HostAfter(20, ^{
+    HostExpect(FindExtension(extensions, kUBlockId) == nil &&
+                   ![g_bundled.events containsObject:[@"install:" stringByAppendingString:kUBlockId]],
+               @"the bundled uBlock Origin is not added next to %@", label);
+    for (NSString* extensionId in SetupIds()) {
+      ArcExtensionInfo* info = FindExtension(extensions, extensionId);
+      HostExpect(info != nil && info.enabled == !expectDisabled,
+                 @"%@ (%@) is still installed and %@", label, extensionId,
+                 expectDisabled ? @"disabled" : @"enabled");
+    }
+    if (![HostOption(@"host-bundled-remove-setup", @"0") isEqualToString:@"1"]) {
+      done();
+      return;
+    }
+    for (NSString* extensionId in SetupIds()) {
+      [extensions uninstallExtension:extensionId];
+    }
+    HostWaitUntil(
+        10,
+        ^BOOL {
+          for (NSString* extensionId in SetupIds()) {
+            if (FindExtension(extensions, extensionId)) {
+              return NO;
+            }
+          }
+          return YES;
+        },
+        ^(BOOL removed) {
+          HostExpect(removed, @"%@ is removed", label);
+          HostAfter(2, done);
+        });
+  });
+}
+
+static void PhaseLiteFirst(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                           dispatch_block_t done) {
+  WaitForUBlock(extensions, @"1.77.4", ^(ArcExtensionInfo* info) {
+    HostExpect(info.enabled,
+               @"with only uBlock Origin Lite installed, the bundled uBlock "
+               @"Origin is added");
+    HostWaitUntil(
+        10,
+        ^BOOL {
+          return !FindExtension(extensions, kUBlockLiteId).enabled;
+        },
+        ^(BOOL disabled) {
+          ArcExtensionInfo* lite = FindExtension(extensions, kUBlockLiteId);
+          HostExpect(lite != nil && disabled,
+                     @"uBlock Origin Lite is disabled, not removed (installed %d)",
+                     lite != nil);
+          [extensions enableExtension:kUBlockLiteId];
+          HostWaitUntil(
+              10,
+              ^BOOL {
+                return FindExtension(extensions, kUBlockLiteId).enabled;
+              },
+              ^(BOOL enabled) {
+                HostExpect(enabled, @"the user can turn uBlock Origin Lite back on");
+                HostAfter(2, done);
+              });
+        });
+  });
+}
+
+static void PhaseLiteUpdate(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                            dispatch_block_t done) {
+  WaitForUBlock(extensions, @"1.77.4.1", ^(ArcExtensionInfo* info) {
+    HostExpect(info.enabled, @"the bundled uBlock Origin updates to 1.77.4.1");
+    HostAfter(5, ^{
+      HostExpect(FindExtension(extensions, kUBlockLiteId).enabled,
+                 @"uBlock Origin Lite, turned back on by the user, stays on "
+                 @"after the engine update");
+      done();
+    });
+  });
+}
+
+// Runs the same developerPrivate call chrome://extensions (arc://extensions)
+// renders its Safety Check review panel from.
+static void CheckSafetyCheck(HostDelegate* host, NSArray<NSString*>* unknownIds,
+                             dispatch_block_t next) {
+  ArcWebContents* page = host.webContents;
+  Load(page, @"chrome://extensions/");
+  HostWaitForScript(
+      page, @"String(typeof chrome.developerPrivate?.getExtensionsInfo === 'function')",
+      @"true", 20, ^(NSString* ready) {
+        HostExpect([ready isEqualToString:@"true"],
+                   @"chrome://extensions exposes developerPrivate");
+        HostEval(
+            page,
+            @"window.arcSafety = 'pending';"
+            @"chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode: false})"
+            @".then(() => chrome.developerPrivate.getExtensionsInfo("
+            @"{includeDisabled: true, includeTerminated: true}))"
+            @".then(list => window.arcSafety = JSON.stringify(Object.fromEntries("
+            @"list.map(e => [e.id, e.safetyCheckText ? e.safetyCheckText.panelString || 'flagged' : '']))),"
+            @"e => window.arcSafety = 'error ' + e); 'started'",
+            ^(NSString* started) {
+              HostWaitForScript(
+                  page, @"String(window.arcSafety !== 'pending')", @"true", 20,
+                  ^(NSString* last) {
+                    HostEval(page, @"String(window.arcSafety)", ^(NSString* json) {
+                      NSDictionary* panels = [NSJSONSerialization
+                          JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
+                                     options:0
+                                       error:nil];
+                      HostExpect([panels isKindOfClass:NSDictionary.class] &&
+                                     panels[kUBlockId] != nil,
+                                 @"Safety Check lists the extensions (%@)", json);
+                      HostExpect([panels[kUBlockId] length] == 0,
+                                 @"Safety Check does not flag the bundled uBlock "
+                                 @"Origin (%@)",
+                                 panels[kUBlockId]);
+                      for (NSString* extensionId in unknownIds) {
+                        HostExpect([panels[extensionId] length] > 0,
+                                   @"Safety Check still flags an unknown unpacked "
+                                   @"extension %@ (%@)",
+                                   extensionId, panels[extensionId]);
+                      }
+                      next();
+                    });
+                  });
+            });
+      });
+}
+
+static void PhaseSimilar(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                         dispatch_block_t done) {
+  WaitForUBlock(extensions, @"1.77.4", ^(ArcExtensionInfo* info) {
+    HostExpect(info.enabled,
+               @"extensions named like uBlock Origin but not it do not stop the "
+               @"bundled install");
+    for (NSString* extensionId in SetupIds()) {
+      HostExpect(FindExtension(extensions, extensionId).enabled,
+                 @"the similarly named extension %@ is left on", extensionId);
+    }
+    CheckSafetyCheck(host, SetupIds(), done);
+  });
+}
+
 HOST_SCENARIO(bundled_ubo) {
-  int phase = HostOption(@"host-bundled-phase", @"1").intValue;
+  NSString* phaseName = HostOption(@"host-bundled-phase", @"1");
+  int phase = phaseName.intValue;
   Start(host, ^(ArcBrowserContextExtensions* extensions) {
     dispatch_block_t finish = ^{
       Finish(host, done);
     };
+    if ([phaseName isEqualToString:@"setup"]) {
+      PhaseSetup(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"skip"]) {
+      PhaseSkip(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"lite1"]) {
+      PhaseLiteFirst(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"lite2"]) {
+      PhaseLiteUpdate(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"similar"]) {
+      PhaseSimilar(host, extensions, finish);
+      return;
+    }
     switch (phase) {
       case 1:
         Phase1(host, extensions, finish);

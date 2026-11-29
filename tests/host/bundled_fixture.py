@@ -6,8 +6,15 @@
       release with only its manifest version changed, and a
       bundled-extensions.json for it (what --arc-alive-bundled-extensions-dir
       reads), as an engine carrying that version would ship it.
+  bundled_fixture.py extensions <framework bundled-extensions dir> <out>
+      writes unpacked extensions for the coexistence phases: a sideloaded
+      uBlock Origin (the framework's release), uBlock Origin Lite under its
+      Web Store id, a plain extension, and two unrelated extensions whose
+      names resemble uBlock Origin's
   bundled_fixture.py state <profile dir> <extension id> <key> <value>
       checks one value of the engine's per-profile record
+  bundled_fixture.py state-contains <profile dir> <extension id> <key> <text>
+      checks that a string value of that record contains <text>
 """
 import hashlib
 import json
@@ -39,6 +46,43 @@ def make(source_dir, out, versions):
         print("made", path)
 
 
+UBLOCK_LITE_KEY = (
+    "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqJE6DLdtfHXfeaGDSKdUuCvvb3pYEp"
+    "H7jsuYMdExgIqmKRux2dknlJAnYkamBMcirGBfwCFjqE++TAkCs8AcrYLOGRRMt8oa7DXuFWzg"
+    "tQpkwigI1+dnIuYLzERLQx/O02/p//fHdDQfxWKvySnN+VHdINOHsUD6OcoC5I7CXIBSrateRp"
+    "RGpFxxR6F4nWvK3aq2j3L6A/qRg+pr0QVqL8p1TOJG+vSh234YHnsO9Dsys+VNbT0k0n8enCm/"
+    "VsOCMjihgHpmftd1bSfSr8s1IwBuFdaLVQKghyDn1PvhFNBkuAXu+J/z0/o5Nio+/bIz406ECI"
+    "9Qtkr9kqVboFDtzwIDAQAB")
+
+
+def write_extension(path, manifest):
+    os.makedirs(path, exist_ok=True)
+    with open(os.path.join(path, "manifest.json"), "w") as f:
+        json.dump(dict(manifest, version=manifest.get("version", "1.0")), f, indent=2)
+
+
+def extensions(source_dir, out):
+    config = json.load(open(os.path.join(source_dir, "bundled-extensions.json")))
+    entry = next(e for e in config["extensions"] if e["name"] == "ublock-origin")
+    sideload = os.path.join(out, "sideload")
+    with zipfile.ZipFile(os.path.join(source_dir, entry["file"])) as src:
+        src.extractall(sideload)
+    write_extension(os.path.join(out, "lite"), {
+        "manifest_version": 3, "name": "uBlock Origin Lite", "short_name": "uBO Lite",
+        "author": "Raymond Hill", "version": "2026.1124.1811", "key": UBLOCK_LITE_KEY,
+        "action": {}})
+    write_extension(os.path.join(out, "plain"), {
+        "manifest_version": 3, "name": "Arc Alive store copy fixture"})
+    write_extension(os.path.join(out, "similar-tools"), {
+        "manifest_version": 3, "name": "uBlock Origin Tools", "author": "Someone Else",
+        "action": {"default_title": "uBlock Origin Tools"}})
+    write_extension(os.path.join(out, "similar-name"), {
+        "manifest_version": 3, "name": "uBlock Origin", "author": "Someone Else",
+        "homepage_url": "https://example.com/not-ublock",
+        "action": {"default_title": "uBlock Origin"}})
+    print("sideload root", os.path.join(sideload, entry["root"]))
+
+
 def state(profile, extension_id, key, value):
     path = os.path.join(profile, "ArcAlive Bundled Extensions.json")
     try:
@@ -51,8 +95,23 @@ def state(profile, extension_id, key, value):
     return 0 if ok else 1
 
 
+def state_contains(profile, extension_id, key, text):
+    path = os.path.join(profile, "ArcAlive Bundled Extensions.json")
+    try:
+        record = json.load(open(path)).get(extension_id, {})
+    except (OSError, ValueError):
+        record = {}
+    ok = text in str(record.get(key, ""))
+    print("%s  bundled state %s contains %s (%s)" % ("ok   " if ok else "FAIL ", key, text, record))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "make":
         make(sys.argv[2], sys.argv[3], sys.argv[4:])
+    elif sys.argv[1] == "extensions":
+        extensions(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "state-contains":
+        sys.exit(state_contains(*sys.argv[2:6]))
     elif sys.argv[1] == "state":
         sys.exit(state(*sys.argv[2:6]))
