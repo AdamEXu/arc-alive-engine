@@ -122,7 +122,14 @@ std::unique_ptr<content::ScopedAccessibilityMode>& ScreenReaderAccessibility() {
 
 // Only real mode changes are reported, so an observer that toggles the mode
 // again from its callback cannot loop.
+bool g_accessibility_state_exists = false;
+bool g_screen_reader_requested_early = false;
+bool g_basic_requested_early = false;
+
 void NotifyAccessibilityMode() {
+  if (!g_accessibility_state_exists) {
+    return;
+  }
   ArcPostToMain(^{
     static base::NoDestructor<std::string> last_reported;
     std::string mode =
@@ -1026,6 +1033,19 @@ void NoteUserInteraction() {
   ++g_interval_interactions;
 }
 
+void ApplyEarlyAccessibilityRequests() {
+  g_accessibility_state_exists = true;
+  if (g_screen_reader_requested_early) {
+    SetProcessAccessibility(ScreenReaderAccessibility(), ui::kAXModeComplete);
+  }
+  if (g_basic_requested_early) {
+    SetProcessAccessibility(BasicAccessibility(), ui::kAXModeBasic);
+  }
+  g_screen_reader_requested_early = false;
+  g_basic_requested_early = false;
+  NotifyAccessibilityMode();
+}
+
 void StartAppMiscObservers() {
   GetBatterySaverObserver().Start();
   {
@@ -1080,16 +1100,26 @@ void StartAppMiscObservers() {
 }
 
 - (void)disableAccessibility {
+  g_screen_reader_requested_early = false;
+  g_basic_requested_early = false;
   BasicAccessibility().reset();
   ScreenReaderAccessibility().reset();
   NotifyAccessibilityMode();
 }
 
 - (void)enableAccessibilityForScreenReader {
+  if (!g_accessibility_state_exists) {
+    g_screen_reader_requested_early = true;
+    return;
+  }
   SetProcessAccessibility(ScreenReaderAccessibility(), ui::kAXModeComplete);
 }
 
 - (void)ensureBasicAccessibilityEnabled {
+  if (!g_accessibility_state_exists) {
+    g_basic_requested_early = true;
+    return;
+  }
   SetProcessAccessibility(BasicAccessibility(), ui::kAXModeBasic);
 }
 

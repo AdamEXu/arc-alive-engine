@@ -186,13 +186,22 @@ void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
     [NSApp terminate:nil];
     return;
   }
+  BOOL accessibilityAtBoot = HostOption(@"host-ax-at-boot", nil) != nil ||
+                             NSWorkspace.sharedWorkspace.isVoiceOverEnabled;
+  HostLog(@"accessibility at boot: %d", accessibilityAtBoot);
+  if (accessibilityAtBoot) {
+    [_application enableAccessibilityForScreenReader];
+    HostEarlyAccessibilityReads(_application);
+  } else {
+    [_application disableAccessibility];
+  }
   [_application setFeatureEnabled:0 enabled:NO];
   HostLog(@"isEncryptionAvailable -> %d", _application.isEncryptionAvailable);
   [_application getNonDefaultFlags:^(NSArray* flags) {
     HostLog(@"getNonDefaultFlags: completion with %lu flags",
             (unsigned long)flags.count);
   }];
-  [_application setAccessibilityObserver:nil];
+  [_application setAccessibilityObserver:HostAccessibilityRecorder()];
 
   // Arc looks up its profile from inside -run, before
   // didInitializeBrowserProcess arrives (runtime-observations.md 7.3).

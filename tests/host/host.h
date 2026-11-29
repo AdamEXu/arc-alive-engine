@@ -46,6 +46,13 @@ NSString* HostTestsDir(void);
 void HostWaitUntil(NSTimeInterval timeout, BOOL (^condition)(void),
                    void (^done)(BOOL satisfied));
 
+// Accessibility at boot (scenario_ax_boot.m): the observer the host installs
+// at startup, the modes it reported, and the reads Arc's startup makes after
+// its accessibility call.
+id<ArcAccessibilityObserver> HostAccessibilityRecorder(void);
+NSArray<NSString*>* HostAccessibilityModes(void);
+void HostEarlyAccessibilityReads(ArcBrowserApplication* application);
+
 // Key and menu helpers (scenario_keys_scheme.m).
 NSMenuItem* HostKeyMenuItem(NSString* key, SEL action, id target);
 // Replaces the main menu with one holding `items`; returns the old menu.

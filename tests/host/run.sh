@@ -73,6 +73,7 @@ if [[ -n "$scenarios" ]]; then
            --arc-alive-import-keychain-prefix="arc-alive-import-test-$(date +%s)-")
   fi
   [[ ",$scenarios," == *,native_windows,* ]] && args+=(--arc-alive-native-window-probes)
+  [[ ",$scenarios," == *,ax_boot,* ]] && args+=(--host-ax-at-boot=1 --force-renderer-accessibility)
   [[ ",$scenarios," == *,save_page,* ]] &&
     args+=(--arc-alive-test-select-file="$out/save-page-select-file")
   [[ ",$scenarios," == *,boosts,* ]] &&

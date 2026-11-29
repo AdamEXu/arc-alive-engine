@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#import "arc/core/arc_app_misc.h"
 #import "arc/core/arc_internal.h"
 #include "arc/core/arc_test_select_file.h"
 #include "base/check.h"
@@ -114,6 +115,10 @@ class ArcBrowserMainExtraParts : public ChromeBrowserMainExtraParts,
   void PostCreateThreads() override {
     EngineKeepAlive() = std::make_unique<ScopedKeepAlive>(
         KeepAliveOrigin::APP_CONTROLLER, KeepAliveRestartOption::DISABLED);
+  }
+
+  void PostCreateMainMessageLoop() override {
+    ApplyEarlyAccessibilityRequests();
   }
 
   void PostBrowserStart() override {
