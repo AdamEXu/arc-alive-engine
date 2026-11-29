@@ -1,5 +1,6 @@
 #import "arc/core/arc_bundled_extensions.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <string>
@@ -23,22 +24,31 @@
 #include "base/one_shot_event.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
+#include "base/strings/string_util.h"
+#include "base/strings/strcat.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/supports_user_data.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/values.h"
 #include "base/version.h"
+#include "chrome/browser/extensions/api/developer_private/developer_private_api.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
+#include "chrome/common/extensions/api/developer_private.h"
 #include "components/crx_file/id_util.h"
 #include "crypto/hash.h"
 #include "extensions/browser/crx_installer.h"
+#include "extensions/browser/disable_reason.h"
+#include "extensions/browser/extension_prefs.h"
+#include "extensions/browser/extension_registrar.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_observer.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/install/crx_install_error.h"
 #include "extensions/common/extension.h"
+#include "extensions/common/manifest.h"
 #include "extensions/common/mojom/manifest.mojom-shared.h"
 #include "third_party/zlib/google/zip.h"
 
@@ -51,6 +61,10 @@ constexpr char kStateFile[] = "ArcAlive Bundled Extensions.json";
 constexpr char kTempPrefix[] = "ArcAlive Bundled ";
 constexpr char kInstalledVersionKey[] = "installed_version";
 constexpr char kRemovedKey[] = "removed";
+constexpr char kSkippedKey[] = "skipped";
+constexpr char kUBlockLiteKey[] = "ublock_lite";
+constexpr char kUBlockLiteId[] = "ddkjiahejlhfcafbddmgiahcphecmpfh";
+constexpr char kTestOtherCopiesSwitch[] = "arc-alive-test-other-ublock-ids";
 // Bundled extensions update only with the engine. Chromium's extension updater
 // asks the Web Store about any extension without an update URL and skips data:
 // URLs, so the installed manifest gets one.
@@ -72,10 +86,10 @@ const KnownExtension& UBlockOrigin() {
       "oSFMEJHJVE+QCHzkKZ8rrSkyC5tGuKY9HibGxYdHhu8u+hLbSi9iAv9BFNetR8JgARNaKalfY"
       "3TWC66jTazrmS3GXaTiUOCKKAD2aWErGwHawOugE794vbQDkQajJRCxFXqRJ17s655zCP4R1u"
       "DqKbrrV/C/9fOjcUfdyewIDAQAB",
-      // A copy the user installed from the Chrome Web Store or from uBlock
-      // Origin's GitHub releases keeps working with its own settings, so the
-      // bundled one is not added next to it.
-      {"cjpalhdlnbpafiamejdnhcphjbkeiagm", "fkgkibajhfbepljeaefdnfnegdcjomkh"},
+      // Chrome Web Store, uBlock Origin's GitHub release CRX, Edge Add-ons.
+      // Copies under any other id are recognized by IsUBlockOrigin().
+      {"cjpalhdlnbpafiamejdnhcphjbkeiagm", "fkgkibajhfbepljeaefdnfnegdcjomkh",
+       "odfafepnkmbhccpbejgmiehpchacaeak"},
   });
   return *kUBlockOrigin;
 }
@@ -94,7 +108,86 @@ struct Bundled {
 struct Loaded {
   std::vector<Bundled> bundled;
   base::DictValue state;
+  std::optional<std::string> command_line_copy;
 };
+
+bool IsUBlockOriginManifest(const std::string& name,
+                            const base::DictValue& manifest) {
+  if (name != "uBlock Origin") {
+    return false;
+  }
+  const std::string* author = manifest.FindString("author");
+  if (!author || !base::StartsWith(*author, "Raymond Hill")) {
+    return false;
+  }
+  for (const char* action : {"browser_action", "action"}) {
+    const std::string* title =
+        manifest.FindStringByDottedPath(base::StrCat({action, ".default_title"}));
+    if (title && *title == "uBlock Origin") {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool IsUBlockOrigin(const extensions::Extension& extension) {
+  return IsUBlockOriginManifest(extension.name(),
+                                extension.manifest()->available_values());
+}
+
+// --load-extension copies may still be loading when the bundled copy is
+// considered, so their manifests are read directly.
+std::optional<std::string> FindCommandLineCopy() {
+  const base::CommandLine* command_line =
+      base::CommandLine::ForCurrentProcess();
+  if (!command_line->HasSwitch("load-extension")) {
+    return std::nullopt;
+  }
+  for (const std::string& path : base::SplitString(
+           command_line->GetSwitchValueNative("load-extension"), ",",
+           base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+    std::string json;
+    if (!base::ReadFileToString(
+            base::FilePath(path).Append("manifest.json"), &json)) {
+      continue;
+    }
+    std::optional<base::DictValue> manifest =
+        base::JSONReader::ReadDict(json, base::JSON_PARSE_RFC);
+    const std::string* name = manifest ? manifest->FindString("name") : nullptr;
+    if (name && IsUBlockOriginManifest(*name, *manifest)) {
+      return base::StrCat(
+          {"uBlock Origin is loaded from the command line from ", path});
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<std::string> FindOtherCopy(
+    const extensions::ExtensionRegistry& registry,
+    const Bundled& bundled) {
+  std::vector<std::string> ids = bundled.other_copies;
+  const base::CommandLine* command_line =
+      base::CommandLine::ForCurrentProcess();
+  if (command_line->HasSwitch(kTestOtherCopiesSwitch)) {
+    for (const std::string& id : base::SplitString(
+             command_line->GetSwitchValueASCII(kTestOtherCopiesSwitch), ",",
+             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+      ids.push_back(id);
+    }
+  }
+  for (const auto& extension : registry.GenerateInstalledExtensionsSet()) {
+    if (extension->id() == bundled.id) {
+      continue;
+    }
+    bool known_id = std::find(ids.begin(), ids.end(), extension->id()) != ids.end();
+    if (known_id || IsUBlockOrigin(*extension)) {
+      return base::StrCat({"uBlock Origin ", extension->VersionString(),
+                           " is already installed as ", extension->id(),
+                           known_id ? " (store id)" : " (matched by manifest)"});
+    }
+  }
+  return std::nullopt;
+}
 
 base::FilePath BundledDir() {
   const base::CommandLine* command_line =
@@ -123,6 +216,8 @@ Loaded Load(const base::FilePath& dir, const base::FilePath& profile_path) {
       loaded.state = std::move(*state);
     }
   }
+
+  loaded.command_line_copy = FindCommandLineCopy();
 
   std::string config_json;
   if (!base::ReadFileToString(dir.Append(kConfigFile), &config_json)) {
@@ -266,6 +361,7 @@ class BundledExtensions : public base::SupportsUserData::Data,
     loaded_ = true;
     bundled_ = std::move(loaded.bundled);
     state_ = std::move(loaded.state);
+    command_line_copy_ = std::move(loaded.command_line_copy);
     for (const Bundled& bundled : bundled_) {
       Consider(bundled);
     }
@@ -274,7 +370,8 @@ class BundledExtensions : public base::SupportsUserData::Data,
   void Consider(const Bundled& bundled) {
     auto* registry = extensions::ExtensionRegistry::Get(profile_);
     base::DictValue* entry = state_.EnsureDict(bundled.id);
-    if (entry->FindBool(kRemovedKey).value_or(false)) {
+    if (entry->FindBool(kRemovedKey).value_or(false) ||
+        entry->FindString(kSkippedKey)) {
       return;
     }
     const extensions::Extension* installed =
@@ -285,16 +382,23 @@ class BundledExtensions : public base::SupportsUserData::Data,
         SaveState();
         return;
       }
-      for (const std::string& other : bundled.other_copies) {
-        if (registry->GetInstalledExtension(other)) {
-          LOG(WARNING) << "ArcCore: not installing bundled " << bundled.name
-                       << " next to the installed copy " << other;
-          return;
-        }
+      std::optional<std::string> other = FindOtherCopy(*registry, bundled);
+      if (!other) {
+        other = command_line_copy_;
+      }
+      if (other) {
+        LOG(WARNING) << "ArcCore: not installing bundled " << bundled.name
+                     << ": " << *other;
+        entry->Set(kSkippedKey, *other);
+        SaveState();
+        return;
       }
       Install(bundled, /*update=*/false);
       return;
     }
+    MarkReviewed(bundled.id);
+    HandleUBlockLite(bundled,
+                     registry->enabled_extensions().Contains(bundled.id));
     if (installed->version() < bundled.version) {
       Install(bundled, /*update=*/true);
       return;
@@ -304,6 +408,47 @@ class BundledExtensions : public base::SupportsUserData::Data,
       entry->Set(kInstalledVersionKey, installed->VersionString());
       SaveState();
     }
+  }
+
+  // Safety Check flags every extension that does not update from the Web
+  // Store as off-store. Recording the off-store warning as already reviewed,
+  // as its Keep button does, clears only that level for this id: malware,
+  // policy and unwanted-software findings still show.
+  void MarkReviewed(const std::string& id) {
+    namespace developer = extensions::api::developer_private;
+    auto* prefs = extensions::ExtensionPrefs::Get(profile_);
+    int acknowledged = 0;
+    prefs->ReadPrefAsInteger(
+        id, extensions::kPrefAcknowledgeSafetyCheckWarningReason, &acknowledged);
+    if (acknowledged ==
+        static_cast<int>(developer::SafetyCheckWarningReason::kNone)) {
+      prefs->SetIntegerPref(
+          id, extensions::kPrefAcknowledgeSafetyCheckWarningReason,
+          static_cast<int>(developer::SafetyCheckWarningReason::kOffstore));
+    }
+  }
+
+  // Decided once per profile, the first time the bundled copy is present.
+  void HandleUBlockLite(const Bundled& bundled, bool bundled_enabled) {
+    base::DictValue* entry = state_.EnsureDict(bundled.id);
+    if (entry->FindString(kUBlockLiteKey)) {
+      return;
+    }
+    auto* registry = extensions::ExtensionRegistry::Get(profile_);
+    const char* outcome = "not installed";
+    if (registry->GetInstalledExtension(kUBlockLiteId)) {
+      if (!registry->enabled_extensions().Contains(kUBlockLiteId)) {
+        outcome = "already off";
+      } else if (!bundled_enabled) {
+        outcome = "left on";
+      } else {
+        extensions::ExtensionRegistrar::Get(profile_)->DisableExtension(
+            kUBlockLiteId, {extensions::disable_reason::DISABLE_USER_ACTION});
+        outcome = "disabled";
+      }
+    }
+    entry->Set(kUBlockLiteKey, outcome);
+    SaveState();
   }
 
   void Install(const Bundled& bundled, bool update) {
@@ -364,7 +509,9 @@ class BundledExtensions : public base::SupportsUserData::Data,
     state_.EnsureDict(bundled.id)
         ->Set(kInstalledVersionKey, bundled.version.GetString());
     SaveState();
+    MarkReviewed(bundled.id);
     if (!update) {
+      HandleUBlockLite(bundled, /*bundled_enabled=*/true);
       ToolbarActionsModel* model = ToolbarActionsModel::Get(profile_);
       if (model && model->actions_initialized() &&
           model->HasAction(bundled.id) && !model->IsActionPinned(bundled.id)) {
@@ -394,6 +541,7 @@ class BundledExtensions : public base::SupportsUserData::Data,
   bool loaded_ = false;
   std::vector<Bundled> bundled_;
   base::DictValue state_;
+  std::optional<std::string> command_line_copy_;
   base::ScopedObservation<extensions::ExtensionRegistry,
                           extensions::ExtensionRegistryObserver>
       registry_observation_{this};
