@@ -41,6 +41,8 @@ var (
 	tabs     = flag.Int("tabs", 4, "number of tab pages")
 	perTab   = flag.Int("videos", 4, "videos per tab page")
 	docCount = flag.Int("docs", 20, "number of document pages")
+	statPort = flag.Int("statsport", 0, "plain HTTP port on 127.0.0.1 for /stats")
+	certOnly = flag.Bool("certonly", false, "write the certificate and spki.txt to -dir and exit")
 )
 
 type stream struct {
@@ -117,6 +119,21 @@ func generateCertificate() (tls.Certificate, error) {
 		return tls.Certificate{}, err
 	}
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, nil
+}
+
+func loadOrGenerateCertificate() (tls.Certificate, error) {
+	certPath, keyPath := filepath.Join(*dir, "cert.pem"), filepath.Join(*dir, "key.pkcs8")
+	certPEM, certErr := os.ReadFile(certPath)
+	keyDER, keyErr := os.ReadFile(keyPath)
+	if certErr != nil || keyErr != nil {
+		return generateCertificate()
+	}
+	block, _ := pem.Decode(certPEM)
+	key, err := x509.ParsePKCS8PrivateKey(keyDER)
+	if block == nil || err != nil {
+		return generateCertificate()
+	}
+	return tls.Certificate{Certificate: [][]byte{block.Bytes}, PrivateKey: key}, nil
 }
 
 func writeQuicCache() error {
@@ -241,6 +258,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	case path == "/stats":
 		serveStats(w, r)
 		return
+	case path == "/hang.html":
+		logf("%s hang start", r.Proto)
+		<-r.Context().Done()
+		logf("%s hang end", r.Proto)
+		return
 	}
 	var page string
 	var n int
@@ -260,6 +282,13 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 func main() {
 	flag.Parse()
+	if *certOnly && *dir != "" {
+		os.MkdirAll(*dir, 0o755)
+		if _, err := generateCertificate(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *dir == "" || *video == "" || *h2Port == 0 {
 		log.Fatal("usage: flow_server -dir D -video V -h2port P [-h3port Q -quic BIN]")
 	}
@@ -271,7 +300,7 @@ func main() {
 	if logFile, err = os.Create(filepath.Join(*dir, "server.log")); err != nil {
 		log.Fatal(err)
 	}
-	cert, err := generateCertificate()
+	cert, err := loadOrGenerateCertificate()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -310,6 +339,13 @@ func main() {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *h2Port))
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *statPort != 0 {
+		statsLn, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *statPort))
+		if err != nil {
+			log.Fatal(err)
+		}
+		go http.Serve(statsLn, http.HandlerFunc(serveStats))
 	}
 	os.WriteFile(filepath.Join(*dir, "ready"), []byte("1"), 0o644)
 	server := &http.Server{

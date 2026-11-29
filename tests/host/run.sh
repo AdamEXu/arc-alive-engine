@@ -79,6 +79,16 @@ if [[ -n "$scenarios" ]]; then
     args+=(--custom-boost-ide=http://127.0.0.1:19791/boost_ide --host-boost-port=19791)
   [[ ",$scenarios," == *,soak* ]] && args+=("--host-resolver-rules=MAP *.test 127.0.0.1")
   [[ ",$scenarios," == *,wc_core,* ]] && args+=("--host-resolver-rules=MAP arcalive.test 127.0.0.1")
+  if [[ ",$scenarios," == *,shared_connection,* ]]; then
+    flow_dir="$out/flow"
+    python3 -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$flow_dir"
+    "$host_app/Contents/Resources/flow/flow_server" -certonly -dir "$flow_dir"
+    args+=(--autoplay-policy=no-user-gesture-required
+           "--host-resolver-rules=MAP flow.test 127.0.0.1, MAP flow3.test 127.0.0.1"
+           --origin-to-force-quic-on=flow3.test:19444
+           "--ignore-certificate-errors-spki-list=$(cat "$flow_dir/spki.txt")"
+           --host-flow-dir="$flow_dir")
+  fi
 else
   args+=(--host-screenshot="$out/screenshot.png" --host-quit-after=8)
 fi

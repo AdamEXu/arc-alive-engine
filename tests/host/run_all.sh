@@ -11,7 +11,7 @@ if [[ ${#groups[@]} -eq 0 ]]; then
           extensions,toolbar_idle toolbar_idle
           media translate capture external_protocol wc_misc notifications
           passwords app_services background little_arc_close key_handoff,arc_scheme boosts native_windows,file_chooser content_scripts
-          idle idle_ext soak_short widevine)
+          shared_connection idle idle_ext soak_short widevine)
 fi
 mkdir -p "$here/results"
 summary=()
