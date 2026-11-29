@@ -7,7 +7,8 @@ source "$(dirname "$0")/env.sh"
 cd "$CHROMIUM_SRC"
 for patch in "$ARC_ALIVE_ROOT"/chromium-patches/*.patch; do
   git apply --numstat "$patch" | cut -f3 | while read -r file; do
-    git checkout -- "$file"
+    repo="$(git -C "$(dirname "$file")" rev-parse --show-toplevel)"
+    git -C "$repo" checkout -- "$CHROMIUM_SRC/$file"
   done
 done
 if [[ -L arc ]]; then

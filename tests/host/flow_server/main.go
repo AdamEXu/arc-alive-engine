@@ -78,6 +78,40 @@ func tabPage(n int, prefix string, videoDir string) string {
 	return b.String()
 }
 
+// Like the owner's site: one video in the viewport plays, the others sit below
+// it and are played briefly by the page, then paused by its script while they
+// are out of the viewport.
+func pausedTabPage(n int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html><title>flow tab %d</title><body style='margin:0'>", n)
+	for i := 1; i <= *perTab; i++ {
+		if i == 2 {
+			b.WriteString("<div style='height:4000px'></div>")
+		}
+		fmt.Fprintf(&b, "<video muted loop playsinline preload=auto width=240 src='/v/%d-%d.webm'></video>", n, i)
+	}
+	b.WriteString("<script>const io = new IntersectionObserver(es => es.forEach(e => " +
+		"e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()));" +
+		"document.querySelectorAll('video').forEach((v, i) => { if (i) " +
+		"{ v.play().then(() => setTimeout(() => { v.pause(); io.observe(v); }, 300)).catch(() => io.observe(v)); }" +
+		" else io.observe(v); });" +
+		"window.flowState = () => JSON.stringify([...document.querySelectorAll('video')]" +
+		".map(v => ({p: v.paused, r: v.readyState, t: Math.round(v.currentTime * 10) / 10})));</script>")
+	return b.String()
+}
+
+// No media: the page starts large downloads and reads only their first chunk.
+func fetchTabPage(n int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html><title>flow tab %d</title><p>fetch tab %d<script>window.readers = [];"+
+		"window.firstChunks = 0;", n, n)
+	fmt.Fprintf(&b, "for (let i = 1; i <= %d; i++) fetch('/v/%d-' + i + '.webm').then(r => "+
+		"{ const rd = r.body.getReader(); window.readers.push(rd); return rd.read(); })"+
+		".then(() => window.firstChunks++);", *perTab, n)
+	b.WriteString("</script>")
+	return b.String()
+}
+
 func docPage(n int) string {
 	return fmt.Sprintf("<!doctype html><title>flow doc %d</title><p>document %d", n, n)
 }
@@ -151,6 +185,14 @@ func writeQuicCache() error {
 	for n := 1; n <= *tabs; n++ {
 		if err := write(fmt.Sprintf("tab%d.html", n), fmt.Sprintf("/tab%d.html", n),
 			"text/html", []byte(tabPage(n, "", "v"))); err != nil {
+			return err
+		}
+		if err := write(fmt.Sprintf("ptab%d.html", n), fmt.Sprintf("/ptab%d.html", n),
+			"text/html", []byte(pausedTabPage(n))); err != nil {
+			return err
+		}
+		if err := write(fmt.Sprintf("ftab%d.html", n), fmt.Sprintf("/ftab%d.html", n),
+			"text/html", []byte(fetchTabPage(n))); err != nil {
 			return err
 		}
 		for i := 1; i <= *perTab; i++ {
@@ -274,6 +316,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	var n int
 	if _, err := fmt.Sscanf(path, "/tab%d.html", &n); err == nil {
 		page = tabPage(n, "", "v")
+	} else if _, err := fmt.Sscanf(path, "/ptab%d.html", &n); err == nil {
+		page = pausedTabPage(n)
+	} else if _, err := fmt.Sscanf(path, "/ftab%d.html", &n); err == nil {
+		page = fetchTabPage(n)
 	} else if _, err := fmt.Sscanf(path, "/slowtab%d.html", &n); err == nil {
 		page = tabPage(n, "", "s")
 	} else if _, err := fmt.Sscanf(path, "/doc%d.html", &n); err == nil {

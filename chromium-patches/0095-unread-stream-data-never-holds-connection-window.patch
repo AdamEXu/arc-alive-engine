@@ -1,0 +1,194 @@
+diff --git a/net/spdy/spdy_session.cc b/net/spdy/spdy_session.cc
+index 47b78cf052..7e5a826b33 100644
+--- a/net/spdy/spdy_session.cc
++++ b/net/spdy/spdy_session.cc
+@@ -76,6 +76,8 @@ namespace net {
+ 
+ namespace {
+ 
++constexpr size_t kMaxUnreadStreamDataCredit = 128 * 1024 * 1024;
++
+ constexpr net::NetworkTrafficAnnotationTag
+     kSpdySessionCommandsTrafficAnnotation =
+         net::DefineNetworkTrafficAnnotation("spdy_session_control", R"(
+@@ -3026,8 +3028,21 @@ void SpdySession::OnStreamFrameData(spdy::SpdyStreamId stream_id,
+         base::as_byte_span(UNSAFE_TODO(base::span(data, len))));
+ 
+     DecreaseRecvWindowSize(static_cast<int32_t>(len));
+-    buffer->AddConsumeCallback(base::BindRepeating(
+-        &SpdySession::OnReadBufferConsumed, weak_factory_.GetWeakPtr()));
++    // Data a stream's consumer does not read must not hold the session
++    // window: other streams of the session would stall behind it, and a
++    // server cannot even answer new requests with a body. Per-stream flow
++    // control still bounds what each stream buffers.
++    if (availability_state_ != STATE_DRAINING &&
++        unread_stream_data_credit_ + len <= kMaxUnreadStreamDataCredit) {
++      unread_stream_data_credit_ += len;
++      IncreaseRecvWindowSize(static_cast<int32_t>(len));
++      buffer->AddConsumeCallback(
++          base::BindRepeating(&SpdySession::OnCreditedReadBufferConsumed,
++                              weak_factory_.GetWeakPtr()));
++    } else {
++      buffer->AddConsumeCallback(base::BindRepeating(
++          &SpdySession::OnReadBufferConsumed, weak_factory_.GetWeakPtr()));
++    }
+   } else {
+     DCHECK_EQ(len, 0u);
+   }
+@@ -3382,6 +3397,13 @@ void SpdySession::OnReadBufferConsumed(
+   IncreaseRecvWindowSize(static_cast<int32_t>(consume_size));
+ }
+ 
++void SpdySession::OnCreditedReadBufferConsumed(
++    size_t consume_size,
++    SpdyBuffer::ConsumeSource consume_source) {
++  DCHECK_LE(consume_size, unread_stream_data_credit_);
++  unread_stream_data_credit_ -= std::min(consume_size, unread_stream_data_credit_);
++}
++
+ void SpdySession::IncreaseRecvWindowSize(int32_t delta_window_size) {
+   DCHECK_GE(session_unacked_recv_window_bytes_, 0);
+   DCHECK_GE(session_recv_window_size_, session_unacked_recv_window_bytes_);
+diff --git a/net/spdy/spdy_session.h b/net/spdy/spdy_session.h
+index 276eac8336..6aa072b3fd 100644
+--- a/net/spdy/spdy_session.h
++++ b/net/spdy/spdy_session.h
+@@ -1007,6 +1007,11 @@ class NET_EXPORT SpdySession
+   void OnReadBufferConsumed(size_t consume_size,
+                             SpdyBuffer::ConsumeSource consume_source);
+ 
++  // Called when a SpdyBuffer whose bytes were counted as consumed at the
++  // session level on arrival (see OnStreamFrameData) is consumed.
++  void OnCreditedReadBufferConsumed(size_t consume_size,
++                                    SpdyBuffer::ConsumeSource consume_source);
++
+   // Called by OnReadBufferConsume to increase this session's receive
+   // window size by |delta_window_size|, which must be at least 1 and
+   // must not cause this session's receive window size to overflow,
+@@ -1268,6 +1273,10 @@ class NET_EXPORT SpdySession
+   // are sent.  Zero unless session flow control is turned on.
+   int32_t session_unacked_recv_window_bytes_ = 0;
+ 
++  // Received bytes that were counted as consumed at the session level when
++  // they arrived and that their stream has not read yet.
++  size_t unread_stream_data_credit_ = 0;
++
+   // Time of the last WINDOW_UPDATE for the receive window.
+   base::TimeTicks last_recv_window_update_;
+ 
+diff --git a/net/third_party/quiche/src/quiche/quic/core/quic_session.cc b/net/third_party/quiche/src/quiche/quic/core/quic_session.cc
+index 63dce1db1..46d1171e6 100644
+--- a/net/third_party/quiche/src/quiche/quic/core/quic_session.cc
++++ b/net/third_party/quiche/src/quiche/quic/core/quic_session.cc
+@@ -763,6 +763,22 @@ void QuicSession::OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame) {
+   }
+ }
+ 
++QuicByteCount QuicSession::TakeUnreadStreamDataCredit(QuicByteCount bytes) {
++  constexpr QuicByteCount kMaxUnreadStreamDataCredit = 128 * 1024 * 1024;
++  if (perspective_ != Perspective::IS_CLIENT) {
++    return 0;
++  }
++  QuicByteCount credit = std::min(
++      bytes, kMaxUnreadStreamDataCredit - unread_stream_data_credit_);
++  unread_stream_data_credit_ += credit;
++  return credit;
++}
++
++void QuicSession::ReturnUnreadStreamDataCredit(QuicByteCount bytes) {
++  QUICHE_DCHECK_LE(bytes, unread_stream_data_credit_);
++  unread_stream_data_credit_ -= std::min(bytes, unread_stream_data_credit_);
++}
++
+ void QuicSession::OnBlockedFrame(const QuicBlockedFrame& frame) {
+   if (frame.stream_id == QuicUtils::GetInvalidStreamId(transport_version())) {
+     QUIC_CODE_COUNT(quic_data_blocked_frame_received);
+diff --git a/net/third_party/quiche/src/quiche/quic/core/quic_session.h b/net/third_party/quiche/src/quiche/quic/core/quic_session.h
+index ed584a7c1..3ca2b4e3d 100644
+--- a/net/third_party/quiche/src/quiche/quic/core/quic_session.h
++++ b/net/third_party/quiche/src/quiche/quic/core/quic_session.h
+@@ -689,6 +689,14 @@ class QUICHE_EXPORT QuicSession
+ 
+   QuicFlowController* flow_controller() { return &flow_controller_; }
+ 
++  // On the client, stream data counts as consumed at the connection level when
++  // it reaches its stream, up to a session-wide limit, so that streams whose
++  // consumer stops reading cannot exhaust the connection window and stall the
++  // other streams; per-stream flow control still bounds each stream's unread
++  // data. Returns the part of |bytes| granted.
++  QuicByteCount TakeUnreadStreamDataCredit(QuicByteCount bytes);
++  void ReturnUnreadStreamDataCredit(QuicByteCount bytes);
++
+   // Returns true if connection is flow controller blocked.
+   bool IsConnectionFlowControlBlocked() const;
+ 
+@@ -1207,6 +1215,8 @@ class QUICHE_EXPORT QuicSession
+   // Used for connection-level flow control.
+   QuicFlowController flow_controller_;
+ 
++  QuicByteCount unread_stream_data_credit_ = 0;
++
+   QuicControlFrameManager control_frame_manager_;
+ 
+   // The buffer used to queue the DATAGRAM frames.
+diff --git a/net/third_party/quiche/src/quiche/quic/core/quic_stream.cc b/net/third_party/quiche/src/quiche/quic/core/quic_stream.cc
+index dbd55a5c9..de4e8cb63 100644
+--- a/net/third_party/quiche/src/quiche/quic/core/quic_stream.cc
++++ b/net/third_party/quiche/src/quiche/quic/core/quic_stream.cc
+@@ -514,6 +514,10 @@ void QuicStream::OnStreamFrame(const QuicStreamFrame& frame) {
+   QuicByteCount frame_payload_size = frame.data_length;
+   stream_bytes_read_ += frame_payload_size;
+ 
++  const QuicStreamOffset highest_before =
++      flow_controller_.has_value()
++          ? flow_controller_->highest_received_byte_offset()
++          : 0;
+   // Flow control is interested in tracking highest received offset.
+   // Only interested in received frames that carry data.
+   if (frame_payload_size > 0 &&
+@@ -529,6 +533,14 @@ void QuicStream::OnStreamFrame(const QuicStreamFrame& frame) {
+                            "Flow control violation after increasing offset");
+       return;
+     }
++    if (stream_contributes_to_connection_flow_control_) {
++      QuicByteCount credit = session_->TakeUnreadStreamDataCredit(
++          flow_controller_->highest_received_byte_offset() - highest_before);
++      if (credit > 0) {
++        connection_credit_ += credit;
++        connection_flow_controller_->AddBytesConsumed(credit);
++      }
++    }
+   }
+ 
+   sequencer_.OnStreamFrame(frame);
+@@ -1188,7 +1200,14 @@ void QuicStream::AddBytesConsumed(QuicByteCount bytes) {
+   }
+ 
+   if (stream_contributes_to_connection_flow_control_) {
+-    connection_flow_controller_->AddBytesConsumed(bytes);
++    QuicByteCount credited = std::min(bytes, connection_credit_);
++    if (credited > 0) {
++      connection_credit_ -= credited;
++      session_->ReturnUnreadStreamDataCredit(credited);
++    }
++    if (bytes > credited) {
++      connection_flow_controller_->AddBytesConsumed(bytes - credited);
++    }
+   }
+   MaybeCloseStreamWithBufferedReset();
+ }
+diff --git a/net/third_party/quiche/src/quiche/quic/core/quic_stream.h b/net/third_party/quiche/src/quiche/quic/core/quic_stream.h
+index e9be2d5d5..a10e16995 100644
+--- a/net/third_party/quiche/src/quiche/quic/core/quic_stream.h
++++ b/net/third_party/quiche/src/quiche/quic/core/quic_stream.h
+@@ -610,6 +610,10 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
+   // The connection level flow controller. Not owned.
+   QuicFlowController* connection_flow_controller_;
+ 
++  // Received bytes of this stream already counted as consumed by
++  // |connection_flow_controller_| (QuicSession::TakeUnreadStreamDataCredit).
++  QuicByteCount connection_credit_ = 0;
++
+ #ifndef NDEBUG
+   // A counter incremented when OnCanWrite() is called and no progress is made.
+   // For debugging only.

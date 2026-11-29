@@ -11,7 +11,6 @@ static const int kFlowH3Port = 19444;
 static const int kFlowStatsPort = 19445;
 static const int kFlowTabs = 3;
 static const NSTimeInterval kFlowLoadLimit = 10;
-static const NSTimeInterval kFlowHiddenLoadLimit = 20;
 static const NSTimeInterval kFlowLoadWait = 40;
 
 @interface FlowTabRecorder : NSObject
@@ -66,8 +65,6 @@ static NSString* FlowStats(void) {
              ?: @"?";
 }
 
-// Without a freezing vote, Chromium's own release of hidden paused media
-// (pause when hidden, suspend after the idle timeout) bounds the wait.
 static void FlowExpectLoad(ArcWebContents* tab, NSString* title, NSString* what,
                            NSTimeInterval limit, dispatch_block_t next) {
   NSDate* start = [NSDate date];
@@ -90,8 +87,13 @@ static void FlowExpectLoad(ArcWebContents* tab, NSString* title, NSString* what,
 static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t done) {
   BOOL h3 = [mode hasPrefix:@"h3"];
   BOOL freeze = [mode hasSuffix:@"frozen"];
-  NSString* tabPage = [mode containsString:@"slow"] ? @"slowtab" : @"tab";
-  NSTimeInterval limit = freeze ? kFlowLoadLimit : kFlowHiddenLoadLimit;
+  BOOL paused = [mode containsString:@"paused"];
+  BOOL fetches = [mode containsString:@"fetch"];
+  NSString* tabPage = [mode containsString:@"slow"] ? @"slowtab"
+                      : paused                      ? @"ptab"
+                      : fetches                     ? @"ftab"
+                                                    : @"tab";
+  NSTimeInterval limit = kFlowLoadLimit;
   NSString* origin =
       h3 ? [NSString stringWithFormat:@"https://flow3.test:%d", kFlowH3Port]
          : [NSString stringWithFormat:@"https://flow.test:%d", kFlowH2Port];
@@ -148,8 +150,13 @@ static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t don
     },
     ^(dispatch_block_t next) {
       NSString* playing =
-          @"[...document.querySelectorAll('video')].every(v => !v.paused && "
-          @"v.readyState >= 3) ? 'yes' : 'no'";
+          paused    ? @"(() => { const v = [...document.querySelectorAll('video')]; "
+                      @"return !v[0].paused && v[0].readyState >= 3 && "
+                      @"v.slice(1).every(o => o.paused && o.readyState >= 2) ? 'yes' : 'no'; })()"
+          : fetches ? @"window.firstChunks === window.readers.length && "
+                      @"window.readers.length > 0 ? 'yes' : 'no'"
+                    : @"[...document.querySelectorAll('video')].every(v => !v.paused && "
+                      @"v.readyState >= 3) ? 'yes' : 'no'";
       __block NSUInteger waiting = tabs.count;
       __block BOOL allPlaying = YES;
       for (ArcWebContents* tab in tabs) {
@@ -227,10 +234,27 @@ static void FlowRunMode(HostDelegate* host, NSString* mode, dispatch_block_t don
       ArcWebContents* shown = tabs.firstObject;
       shown.nativeView.frame = content.bounds;
       [content addSubview:shown.nativeView];
-      NSString* times = @"JSON.stringify([...document.querySelectorAll('video')]"
-                        @".map(v => v.currentTime))";
+      if (fetches) {
+        HostEval(shown,
+                 @"window.more = 0; Promise.all(window.readers.map(r => r.read()))"
+                 @".then(() => window.more = 1); 'ok'",
+                 ^(NSString* started) {
+                   HostWaitForScript(shown, @"String(window.more)", @"1", 10, ^(NSString* last) {
+                     HostExpect([last isEqualToString:@"1"],
+                                @"shared_connection %@: held downloads of a tab shown again "
+                                @"read on (%@)",
+                                mode, last);
+                     [shown.nativeView removeFromSuperview];
+                     next();
+                   });
+                 });
+        return;
+      }
+      NSString* times = paused ? @"JSON.stringify([document.querySelector('video').currentTime])"
+                               : @"JSON.stringify([...document.querySelectorAll('video')]"
+                                 @".map(v => v.currentTime))";
       HostAfter(1, ^{
-        HostEval(shown, @"document.querySelectorAll('video').forEach(v => v.play()); 'ok'",
+        HostEval(shown, paused ? @"'ok'" : @"document.querySelectorAll('video').forEach(v => v.play()); 'ok'",
                  ^(NSString* played) {
         HostEval(shown, times, ^(NSString* before) {
           HostAfter(4, ^{
@@ -398,10 +422,11 @@ HOST_SCENARIO(shared_connection) {
   host.window.level = NSFloatingWindowLevel;
   [host.window orderFrontRegardless];
 
-  // No h3-hidden by default: quic_server answers without Range support, and
-  // Chromium keeps a non-resumable media download deferred while hidden.
+  // quic_server answers without Range support, so Chromium keeps the HTTP/3
+  // media downloads of hidden tabs deferred instead of releasing them.
   NSArray<NSString*>* modes = [HostOption(@"host-flow-modes",
-                                          @"h2-frozen,h2-slow-frozen,h3-frozen,h2-hidden,teardown")
+                                          @"h2-frozen,h2-slow-frozen,h3-frozen,h2-hidden,h3-hidden,"
+                                          @"h2-paused,h3-paused,h2-fetch,h3-fetch,teardown")
       componentsSeparatedByString:@","];
   NSMutableArray<FlowStep>* steps = [NSMutableArray array];
   [steps addObject:^(dispatch_block_t next) {
@@ -433,5 +458,162 @@ HOST_SCENARIO(shared_connection) {
     host.webContents.nativeView.hidden = NO;
     host.window.level = NSNormalWindowLevel;
     done();
+  });
+}
+
+// Report 025 section 1 against the real site (opt-in, needs the internet):
+// keeps --host-real-background tabs of --host-real-url hidden but not frozen,
+// each shown for a while first as a user switching tabs would, then
+// alternates a new-tab load and a close plus restore of it, showing an older
+// background tab in between. A load that does not display within
+// kRealLoadLimit is a white page.
+static const NSTimeInterval kRealLoadLimit = 10;
+
+HOST_SCENARIO(real_site) {
+  NSURL* url = [NSURL URLWithString:HostOption(@"host-real-url", @"https://aster.aryan.am/")];
+  NSInteger background = HostOption(@"host-real-background", @"3").integerValue;
+  NSInteger loads = HostOption(@"host-real-loads", @"24").integerValue;
+  ArcBrowser* browser = [host.application createBrowser:host.context
+                                           withDelegate:nil
+                                              forWindow:NSUUID.UUID.UUIDString];
+  [browser setWindow:host.window];
+  FlowBrowserDelegate* delegate = [[FlowBrowserDelegate alloc] init];
+  [browser setDelegate:(id<ArcBrowserDelegate>)delegate];
+  NSView* content = host.window.contentView;
+  host.webContents.nativeView.hidden = YES;
+  NSMutableArray<ArcWebContents*>* hidden = [NSMutableArray array];
+  NSMutableArray<NSString*>* results = [NSMutableArray array];
+  __block NSInteger white = 0;
+  __block NSInteger measured = 0;
+  FlowTabRecorder* recorder = [[FlowTabRecorder alloc] init];
+
+  void (^show)(ArcWebContents*) = ^(ArcWebContents* tab) {
+    tab.nativeView.frame = content.bounds;
+    [content addSubview:tab.nativeView];
+  };
+  void (^measure)(ArcWebContents*, NSString*, dispatch_block_t) =
+      ^(ArcWebContents* tab, NSString* what, dispatch_block_t next) {
+        NSDate* start = [NSDate date];
+        HostWaitUntil(
+            kRealLoadLimit,
+            ^BOOL {
+              return tab.isReadyToDisplay && tab.url != nil;
+            },
+            ^(BOOL ready) {
+              NSTimeInterval elapsed = -start.timeIntervalSinceNow;
+              measured++;
+              if (!ready) {
+                white++;
+              }
+              NSString* line = [NSString
+                  stringWithFormat:@"%ld %@: %@ after %.1f s (loading %d, progress %.2f, "
+                                   @"%lu hidden tabs)",
+                                   (long)measured, what, ready ? @"shown" : @"WHITE", elapsed,
+                                   tab.isLoading, tab.loadProgress,
+                                   (unsigned long)hidden.count];
+              [results addObject:line];
+              HostLog(@"real_site %@", line);
+              if (ready) {
+                next();
+                return;
+              }
+              HostWaitUntil(
+                  60, ^BOOL { return tab.isReadyToDisplay; },
+                  ^(BOOL later) {
+                    HostLog(@"real_site %ld: %@ %.1f s after the start", (long)measured,
+                            later ? @"shown" : @"still white", -start.timeIntervalSinceNow);
+                    next();
+                  });
+            });
+      };
+  void (^hide)(ArcWebContents*) = ^(ArcWebContents* tab) {
+    [tab.nativeView removeFromSuperview];
+    [hidden addObject:tab];
+    while ((NSInteger)hidden.count > background) {
+      [hidden.firstObject close];
+      [hidden removeObjectAtIndex:0];
+    }
+  };
+
+  NSMutableArray<FlowStep>* steps = [NSMutableArray array];
+  for (NSInteger n = 0; n < background; n++) {
+    [steps addObject:^(dispatch_block_t next) {
+      ArcWebContents* tab =
+          [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+      show(tab);
+      [tab.navigationController load:url initiatorOrigin:nil];
+      HostWaitUntil(
+          30, ^BOOL { return tab.isReadyToDisplay && !tab.isLoading; },
+          ^(BOOL ready) {
+            HostLog(@"real_site background tab %ld ready %d", (long)n + 1, ready);
+            HostAfter(6, ^{
+              hide(tab);
+              next();
+            });
+          });
+    }];
+  }
+  for (NSInteger cycle = 0; cycle < (loads + 1) / 2; cycle++) {
+    __block ArcWebContents* tab = nil;
+    [steps addObject:^(dispatch_block_t next) {
+      ArcWebContents* older = hidden[cycle % hidden.count];
+      show(older);
+      HostAfter(2, ^{
+        [older.nativeView removeFromSuperview];
+        tab = [browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+        [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)recorder];
+        show(tab);
+        [tab.navigationController load:url initiatorOrigin:nil];
+        measure(tab, @"new tab", ^{
+          HostAfter(4, next);
+        });
+      });
+    }];
+    [steps addObject:^(dispatch_block_t next) {
+      recorder.closedId = 0;
+      delegate.restored = nil;
+      [tab.nativeView removeFromSuperview];
+      [tab close];
+      HostAfter(1, ^{
+        if (recorder.closedId <= 0) {
+          HostLog(@"real_site: no session id for the closed tab");
+          next();
+          return;
+        }
+        [browser restoreWebContentsWithSessionId:
+                     [[ArcSessionID alloc] initWithID:recorder.closedId]];
+        HostWaitUntil(
+            5, ^BOOL { return delegate.restored != nil; },
+            ^(BOOL restored) {
+              if (!restored) {
+                HostLog(@"real_site: restore did not create a contents");
+                next();
+                return;
+              }
+              ArcWebContents* again = delegate.restored;
+              show(again);
+              measure(again, @"reopened tab", ^{
+                HostAfter(3, ^{
+                  hide(again);
+                  next();
+                });
+              });
+            });
+      });
+    }];
+  }
+  FlowRunSteps(steps, 0, ^{
+    HostExpect(measured >= loads && white == 0,
+               @"real_site %@: %ld loads, %ld white pages (limit %.0f s, %ld hidden tabs)\n%@",
+               url.host, (long)measured, (long)white, kRealLoadLimit, (long)background,
+               [results componentsJoinedByString:@"\n"]);
+    for (ArcWebContents* tab in hidden) {
+      [tab close];
+    }
+    [browser tryToCloseSkipBeforeUnloadHandlers:YES
+                                       callback:^(NSInteger result) {
+                                       }];
+    host.webContents.nativeView.hidden = NO;
+    HostAfter(2, done);
   });
 }
