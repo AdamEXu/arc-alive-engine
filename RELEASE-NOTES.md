@@ -1,5 +1,30 @@
 # arc-alive engine release notes
 
+## 159.0.8154.34 r10, 2026-11-29
+
+Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
+
+### Added
+
+- Manifest V2 extensions work again (patch 0096, based on ungoogled-chromium's `extensions-manifestv2.patch`): they install, run and keep their blocking `webRequest`, with no deprecation warning or notice. MV2 extensions an earlier engine disabled for their manifest version are re-enabled at startup.
+- Full uBlock Origin 1.77.4 is built in (`Resources/bundled-extensions/`, the unmodified official `uBlock0_1.77.4.chromium.zip`, SHA-256 `fe5c6ed9c6edfaf0dce1cff875b2629f647be40b8ac571c1a5f8fece8d22e5c4`). Each profile gets it on first run as an ordinary, pinned extension (id `lgcmfmbjfpdmlpamhngpdpbdakjgmibd`) with its toolbar button, popup, dashboard and per-site switches. It updates only with the engine, in place and with settings kept. Disabling it sticks across engine updates, and once removed it is never reinstalled. A uBlock Origin the profile already has from the Chrome Web Store or uBO's GitHub releases is left as it is, and the bundled one is not added. uBO updates its filter lists itself from its usual hosts, as by default.
+- uBlock Origin's GPLv3 license, its components' license files and its source location ship in `Resources/licenses/uBlock-Origin/`, in `uBlock-Origin/` next to the framework and in `NOTICE`.
+
+### Test infrastructure
+
+- New `mv2` group: an unpacked MV2 extension's persistent background page cancels and redirects requests with blocking `webRequest`. On r9 its install is refused.
+- New `bundled_ubo` group (`tests/host/run_bundled.sh`): four launches on one fresh profile with newer bundled versions (`--arc-alive-bundled-extensions-dir`): install, pin, an EasyList ad host blocked on a local page, a site trusted from the popup, the dashboard and trusted-sites pane; an update keeping that site trusted; a disabled copy updated and still disabled; a removed copy not reinstalled.
+
+### Validation
+
+- Official PGO build succeeded.
+- `tests/check_framework.py`: 0 failures, including the bundled release's SHA-256, its listing and its license files.
+- Full official host run: all 36 groups, 1146 checks, 0 failures (`mv2` 8, `bundled_ubo` 26 over four launches).
+
+### Package
+
+- Framework binary SHA-256: `3a551b23f10e7390522573ad065b65ced0a8abed55c5c8311dfefcc19835ff76`
+
 ## 159.0.8154.34 r9, 2026-11-29
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.

@@ -16,12 +16,25 @@ Only Apple Silicon (arm64) is supported; `ArcCore.framework` has no x86_64 slice
 - `engine/`: the ArcCore sources, seen by Chromium as `//arc` (symlink). `engine/api/ArcCore.h` and `engine/gen/` are generated from `spec/arccore-interface.md` by `tools/gen_api.py`; hand-written classes live in `engine/core/`.
 - `chromium-patches/`: every change to upstream Chromium, applied by `scripts/setup_chromium.sh` and reverted by `scripts/reset_chromium.sh`.
 - `scripts/build.sh` builds `ArcCore.framework` (`build/args.gn`, a fast development configuration), `scripts/package.sh` strips local symbols, signs a copy into `out/dist/` and ships the project and Chromium license files both next to the framework and in its `Resources/licenses/`. Release packages use the official configuration: fetch Chromium's public PGO profile as described in `build/args.official.gn`, then `ARC_ARGS=build/args.official.gn OUT_DIR=out/OfficialPGO scripts/build.sh` and `OUT_DIR=out/OfficialPGO scripts/package.sh` (about 2.5 hours from scratch on a 14-core, 36 GB Mac; a one-file change relinks in about 2 minutes).
+- `bundled-extensions/`: extensions shipped inside the framework, pinned by version and SHA-256 (see below).
 - `tests/host/`: a small app that links the framework and drives the boot path the way the spec says Arc does (`build.sh`, then `run.sh`). Windowed tests (`tests/host`, `tests/large_profile`, `tests/stock_profile`) run only inside a test VM: `scripts/remote_test.sh <command>` copies the built host and `out/dist/` to the VM, runs there and copies the results back; the scripts refuse to start outside a VM.
 - `spec-questions.md`: questions for the spec team, referenced from TODOs in the code.
 
 ## Test-only file-dialog control
 
 The `save_page` host scenario runs the engine with `--arc-alive-test-select-file=<control file>`. The control file is read each time Chromium opens a file dialog: `real` shows the native panel, `cancel` cancels the dialog, and an absolute path accepts a save dialog with that target. Without the switch the engine always uses the native dialog path; the switch is for the test host and must not be passed by production launches.
+
+## Bundled uBlock Origin
+
+The engine ships full uBlock Origin (Manifest V2, not Lite) inside `ArcCore.framework/Resources/bundled-extensions/`. The release is pinned in `bundled-extensions/ublock-origin.json` (version, download URL, SHA-256 of the official `uBlock0_<version>.chromium.zip`); `scripts/fetch_bundled_extensions.py` downloads and verifies it and `scripts/package.sh` ships it unmodified. Patch 0096 keeps Manifest V2 extensions loadable.
+
+- **First run of a profile:** once the extension system is ready, the engine installs it as an ordinary extension (id `lgcmfmbjfpdmlpamhngpdpbdakjgmibd`) and pins its toolbar button. Arc shows it like any installed extension: toolbar button and popup, its dashboard and settings, per-site switches.
+- **Updates:** only with engine releases. When the framework carries a newer version than the profile has, the engine updates it in place under the same id, so its settings, trusted sites and filter-list choices stay. The installed copy gets a `data:` update URL, so Chromium's extension updater never checks the Web Store or anywhere else for it.
+- **Off or removed:** the user can disable or remove it like any extension. A disabled copy stays disabled through engine updates (it is still updated in place). A removal is recorded in `<profile>/ArcAlive Bundled Extensions.json`, and no later engine installs it again.
+- **Existing copies:** if the profile already has uBlock Origin from the Chrome Web Store (`cjpalhdlnbpafiamejdnhcphjbkeiagm`) or from uBO's GitHub releases (`fkgkibajhfbepljeaefdnfnegdcjomkh`), that copy keeps running (Manifest V2 is enabled again) and the bundled one is not added.
+- **Filter lists:** uBlock Origin keeps its default behavior. It starts from the lists packaged in the release and then updates them itself from its usual hosts (jsDelivr, GitHub and uBO's own mirrors), on its own schedule. The engine neither proxies nor blocks these requests; users can turn auto-update off in uBO's settings. This is separate from the extension's code, which changes only with the engine.
+
+uBlock Origin is GPLv3; its license, its bundled components' license files and its source location are in `Resources/licenses/uBlock-Origin/`, in `uBlock-Origin/` next to the framework, and in `NOTICE`.
 
 ## Translation
 

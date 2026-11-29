@@ -42,6 +42,18 @@ DIST_DIR=$PWD/out/candidate scripts/update_chromium.sh --vm
 rm -rf out/dist && ditto out/candidate out/dist
 ```
 
+## Manifest V2 and the bundled uBlock Origin
+
+Patch 0096 is the only thing that keeps Manifest V2 extensions (and so uBlock Origin) working. Upstream keeps removing MV2 code, so on every update check:
+
+1. `extensions/browser/manifest_v2_handler.cc`: `ShouldDisableLegacyExtensions()` must still be the gate for `DisableAffectedExtensions()`, `ShouldBlockExtensionInstallation()` and `ShouldBlockExtensionEnable()`. `git grep -n "IsExtensionAffected\|ShouldBlockExtension\|DISABLE_UNSUPPORTED_MANIFEST_VERSION" chrome extensions` lists every caller; a new caller that disables or refuses an extension needs the same treatment.
+2. `extensions/common/extension.cc`: `IsManifestSupported()` still accepts manifest version 2 (`kMinimumSupportedManifestVersion`), and no new MV2 warning is added there.
+3. `extensions/common/api/_permission_features.json`: `webRequestBlocking` still has an entry with `"max_manifest_version": 2`, and `webRequest`'s blocking listeners still exist in `extensions/browser/api/web_request/`.
+4. MV2 background pages still load: `background.page` and `background.scripts` with `persistent` in `extensions/common/manifest_handlers/background_info.cc`, and `browser_action` in `extensions/common/api/extension_action/action_info.cc`.
+5. Run the `mv2` and `bundled_ubo` host groups. On a build without patch 0096, `mv2` fails at install.
+
+To move the bundled uBlock Origin to a newer release: `scripts/fetch_bundled_extensions.py --pin <version>` (it checks the download against the SHA-256 GitHub publishes and rewrites `bundled-extensions/ublock-origin.json`), check that the release is still Manifest V2 and its `minimum_chrome_version` is met, compare its `permissions` with the previous release's (a new permission leaves the extension disabled until the user accepts it, as for any update), package, run `tests/check_framework.py` and the `bundled_ubo` group, and commit the pin. Never change the public key in `engine/core/arc_bundled_extensions.mm`: it fixes the extension id that users' settings are stored under.
+
 ## Resume after a patch conflict
 
 The script stops with exit code 3 and lists each failing patch, its conflicted files and the conflict marker lines. Patches that applied cleanly stay applied.
