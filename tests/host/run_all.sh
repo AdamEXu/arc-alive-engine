@@ -11,17 +11,23 @@ if [[ ${#groups[@]} -eq 0 ]]; then
           extensions,toolbar_idle toolbar_idle
           media translate capture external_protocol wc_misc notifications
           passwords app_services background little_arc_close key_handoff,arc_scheme boosts native_windows,file_chooser content_scripts
-          shared_connection ext_tabs idle idle_ext soak_short widevine ax_ranges ax_boot)
+          shared_connection ext_tabs idle idle_ext soak_short widevine ax_ranges ax_boot
+          mv2 bundled_ubo)
 fi
 mkdir -p "$here/results"
 summary=()
 any_failed=0
 for group in "${groups[@]}"; do
   name="${group//,/_}"
-  "$here/run.sh" https://example.com "$group" > "$here/results/$name-check.txt" 2>&1
-  status=$?
-  cp "$root/out/host/run.log" "$here/results/$name-run.log"
-  counts="$(grep -m1 'host checks' "$here/results/$name-check.txt")"
+  if [[ "$group" == bundled_ubo ]]; then
+    "$here/run_bundled.sh" > "$here/results/$name-check.txt" 2>&1
+    status=$?
+  else
+    "$here/run.sh" https://example.com "$group" > "$here/results/$name-check.txt" 2>&1
+    status=$?
+    cp "$root/out/host/run.log" "$here/results/$name-run.log"
+  fi
+  counts="$(grep 'host checks' "$here/results/$name-check.txt" | tail -n 1)"
   [[ $status -eq 0 ]] || any_failed=1
   summary+=("$([[ $status -eq 0 ]] && echo PASS || echo FAIL)  $group: $counts")
 done

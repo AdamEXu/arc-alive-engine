@@ -15,7 +15,7 @@ out="$root/out/host"
 host_app="${HOST_APP:-$out/ArcAliveTestHost.app}"
 url="${1:-https://example.com}"
 scenarios="${2:-}"
-profile="$out/profile"
+profile="${HOST_PROFILE:-$out/profile}"
 mkdir -p "$profile"
 
 # Reset the clean-exit markers so that check_run.py sees this run's values.
@@ -40,7 +40,8 @@ EOF
 # engine creates and then reads (removed afterwards); an item made by another
 # binary, including an earlier ad-hoc build of the host, would raise a
 # Keychain access prompt. KEYCHAIN=real: a persistent item, for a host signed
-# with a stable identity. KEYCHAIN=mock: Chromium's mock key.
+# with a stable identity. KEYCHAIN=mock: Chromium's mock key. KEYCHAIN=keep:
+# like create, but the item named by KEYCHAIN_SERVICE stays for the next run.
 keychain_mode="${KEYCHAIN:-create}"
 service="arc-alive Test Safe Storage"
 # The VM has no audio or camera pass-through, and tests must never reach the
@@ -58,7 +59,17 @@ case "$keychain_mode" in
   create)
     service="arc-alive Test Safe Storage $(date +%s)"
     args+=(--arc-alive-keychain-service="$service") ;;
+  keep)
+    service="$KEYCHAIN_SERVICE"
+    args+=(--arc-alive-keychain-service="$service") ;;
 esac
+# Bundled extensions only where a group tests them, so the shared profile
+# stays as the other groups expect it.
+if [[ ",$scenarios," == *,bundled_ubo,* ]]; then
+  args+=("--host-resolver-rules=MAP *.test 127.0.0.1, MAP ib.adnxs.com 127.0.0.1")
+else
+  args+=(--arc-alive-bundled-extensions-dir="$out/no-bundled-extensions")
+fi
 if [[ -n "$scenarios" ]]; then
   args+=(--host-scenario="$scenarios")
   [[ ",$scenarios," == *,extensions,* || ",$scenarios," == *,idle_ext,* ]] &&
