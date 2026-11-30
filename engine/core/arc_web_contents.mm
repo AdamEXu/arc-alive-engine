@@ -1844,11 +1844,13 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (void)arc_didStartLoading {
   self.isLoading = YES;
   self.loadProgress = 0.1;
+  [self arc_updateFrozenState];
 }
 
 - (void)arc_didStopLoading {
   self.loadProgress = 1.0;
   self.isLoading = NO;
+  [self arc_updateFrozenState];
   [self arc_watchPDFRendering];
   if (_pendingNavigation) {
     ArcNavigation* navigation = _pendingNavigation;
@@ -2614,6 +2616,9 @@ class WebContentsBridge : public content::WebContentsObserver,
 // for it to be frozen. A page is frozen only while not visible (hidden or
 // occluded, as performance_manager's freezing policy decides), asked for by a
 // vote 0 and not held by a vote 1. Content unfreezes a page that is shown.
+// A page that is loading, or has not committed a document yet, is not frozen:
+// its commit would wait in the frozen renderer until the page is shown, which
+// left a restored tab dead in an occluded window (integration report 029).
 - (void)arc_updateFrozenState {
   content::WebContents* contents = self.arc_webContents;
   if (!contents) {
@@ -2623,13 +2628,18 @@ class WebContentsBridge : public content::WebContentsObserver,
     _frozen = NO;
     return;
   }
+  content::NavigationEntry* committed =
+      contents->GetController().GetLastCommittedEntry();
+  BOOL mustRun = contents->IsLoading() ||
+                 contents->GetController().NeedsReload() || !committed ||
+                 committed->IsInitialEntry();
   BOOL keepRunning = NO;
   BOOL freeze = NO;
   for (ArcFreezingVoteToken* token in _freezingVotes) {
     keepRunning |= token.arc_type == 1;
     freeze |= token.arc_type == 0;
   }
-  BOOL frozen = freeze && !keepRunning;
+  BOOL frozen = freeze && !keepRunning && !mustRun;
   if (frozen == _frozen) {
     return;
   }
