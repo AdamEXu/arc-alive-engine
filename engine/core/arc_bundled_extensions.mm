@@ -52,6 +52,7 @@
 #include "extensions/browser/extension_registry_observer.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/install/crx_install_error.h"
+#include "extensions/browser/management_policy.h"
 #include "extensions/browser/uninstall_reason.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/manifest.h"
@@ -223,6 +224,14 @@ const extensions::Extension* FindMigratableCopy(
   return nullptr;
 }
 
+bool IsRunnable(const extensions::ExtensionRegistry& registry,
+                const std::string& id) {
+  return registry.enabled_extensions().Contains(id) ||
+         registry.terminated_extensions().Contains(id);
+}
+
+// Store copies count enabled or disabled; a copy matched only by its manifest
+// counts only while it is on.
 std::optional<std::string> FindOtherCopy(
     const extensions::ExtensionRegistry& registry,
     const Bundled& bundled) {
@@ -234,9 +243,11 @@ std::optional<std::string> FindOtherCopy(
         std::ranges::contains(migratable, extension->id())) {
       continue;
     }
-    bool known_id = std::find(ids.begin(), ids.end(), extension->id()) != ids.end();
-    if (known_id || IsUBlockOrigin(*extension)) {
-      return DescribeCopy(*extension, known_id);
+    if (std::ranges::contains(ids, extension->id())) {
+      return DescribeCopy(*extension, /*known_id=*/true);
+    }
+    if (IsUBlockOrigin(*extension) && IsRunnable(registry, extension->id())) {
+      return DescribeCopy(*extension, /*known_id=*/false);
     }
   }
   return std::nullopt;
@@ -529,7 +540,10 @@ class BundledExtensions : public base::SupportsUserData::Data,
       }
       const extensions::Extension* migratable =
           FindMigratableCopy(*registry, bundled);
-      if (migratable && !other && !migration) {
+      if (migratable && !other && !migration &&
+          !extensions::ExtensionSystem::Get(profile_)
+               ->management_policy()
+               ->MustRemainInstalled(migratable, nullptr)) {
         Migrate(bundled, migratable);
         return;
       }
@@ -549,12 +563,13 @@ class BundledExtensions : public base::SupportsUserData::Data,
       Install(bundled, /*update=*/false);
       return;
     }
+    if (const base::DictValue* migration = entry->FindDict(kMigrationKey);
+        IsMigrationStatus(migration, kInstalled) ||
+        IsMigrationStatus(migration, kStarted)) {
+      CompleteMigration(bundled);
+    }
     if (entry->FindString(kSkippedKey)) {
       return;
-    }
-    if (const base::DictValue* migration = entry->FindDict(kMigrationKey);
-        IsMigrationStatus(migration, kInstalled)) {
-      CompleteMigration(bundled);
     }
     MarkReviewed(bundled.id);
     HandleUBlockLite(bundled,
@@ -717,7 +732,9 @@ class BundledExtensions : public base::SupportsUserData::Data,
     record.Set("from_pinned", std::ranges::contains(prefs->GetPinnedExtensions(),
                                                     from->id()));
     record.Set(kEnabledKey, !user_disabled);
-    state_.EnsureDict(bundled.id)->Set(kMigrationKey, std::move(record));
+    base::DictValue* entry = state_.EnsureDict(bundled.id);
+    entry->Remove(kSkippedKey);
+    entry->Set(kMigrationKey, std::move(record));
     SaveState();
     LOG(WARNING) << "ArcCore: replacing uBlock Origin " << from->id()
                  << " with the bundled copy";
@@ -856,6 +873,13 @@ class BundledExtensions : public base::SupportsUserData::Data,
       return;
     }
     const std::string from = *from_id;
+    auto* registry = extensions::ExtensionRegistry::Get(profile_);
+    if (!registry->GetInstalledExtension(bundled.id)) {
+      migration->Set(kStatusKey, "failed");
+      migration->Set("error", "the bundled copy is not installed");
+      SaveState();
+      return;
+    }
     bool enabled = migration->FindBool(kEnabledKey).value_or(true);
     if (!enabled) {
       extensions::ExtensionRegistrar::Get(profile_)->DisableExtension(
@@ -863,11 +887,12 @@ class BundledExtensions : public base::SupportsUserData::Data,
     }
     auto* prefs = extensions::ExtensionPrefs::Get(profile_);
     extensions::ExtensionIdList pinned = prefs->GetPinnedExtensions();
-    std::erase(pinned, bundled.id);
-    std::ranges::replace(pinned, from, bundled.id);
-    prefs->SetPinnedExtensions(pinned);
-    if (extensions::ExtensionRegistry::Get(profile_)->GetInstalledExtension(
-            from)) {
+    if (std::ranges::contains(pinned, from)) {
+      std::erase(pinned, bundled.id);
+      std::ranges::replace(pinned, from, bundled.id);
+      prefs->SetPinnedExtensions(pinned);
+    }
+    if (registry->GetInstalledExtension(from)) {
       std::u16string error;
       if (!extensions::ExtensionRegistrar::Get(profile_)->UninstallExtension(
               from, extensions::UNINSTALL_REASON_INTERNAL_MANAGEMENT, &error)) {

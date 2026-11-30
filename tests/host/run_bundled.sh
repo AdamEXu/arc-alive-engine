@@ -6,13 +6,15 @@
 #   4  newer again: not reinstalled
 # Then one fresh profile per coexistence case, filled by a "setup" launch with
 # no bundled copy: an extension under a known store id, a sideloaded uBlock
-# Origin (then removed), a disabled sideloaded one, uBlock Origin Lite, and
+# Origin (then removed), a disabled sideloaded one (which no longer stops the
+# bundled install), uBlock Origin Lite, and
 # extensions with similar names (plus the arc://extensions Safety Check).
 # Then the Chrome Web Store copy's migration: real uBlock Origin code under an
 # id named as the store's through --arc-alive-test-webstore-ublock-ids, with
 # settings made through uBlock Origin's own messaging, replaced by the bundled
-# copy when enabled, disabled by the user or disabled as Manifest V2; a
-# simulated failure; and no second migration.
+# copy when enabled (after r12 had recorded it as a reason to skip; then
+# updated by a newer engine), disabled by the user or disabled as Manifest V2;
+# a simulated failure; and no second migration.
 # Phases 2 to 4 point --arc-alive-bundled-extensions-dir at a copy of the
 # framework's release with a higher manifest version (bundled_fixture.py).
 # Logs: tests/host/results/bundled_ubo-<phase>-{check.txt,run.log}.
@@ -91,8 +93,9 @@ check_state state-contains "$work/sideload/User Data/Default" "$ubo_id" skipped 
 
 ids="--host-bundled-ids=$work/disabled.ids"
 launch disabled disabled-setup "--host-bundled-phase=setup --host-bundled-setup=$sideload --host-bundled-setup-disable=1 $ids $empty"
-launch disabled disabled-skip "--host-bundled-phase=skip --host-bundled-setup-disable=1 $ids --host-bundled-label=a_disabled_sideloaded_uBlock_Origin"
-check_state state-contains "$work/disabled/User Data/Default" "$ubo_id" skipped "(matched by manifest)"
+launch disabled disabled-install "--host-bundled-phase=next-to-disabled $ids"
+check_state state "$work/disabled/User Data/Default" "$ubo_id" skipped null
+check_state state "$work/disabled/User Data/Default" "$ubo_id" installed_version '"1.77.4"'
 
 ids="--host-bundled-ids=$work/lite.ids"
 launch lite lite-setup "--host-bundled-phase=setup --host-bundled-setup=$work/ext/lite $ids $empty"
@@ -111,9 +114,14 @@ store_switch() { echo "--arc-alive-test-webstore-ublock-ids=$(first_id "$1")"; }
 
 ids="--host-bundled-ids=$work/migrate.ids"
 launch migrate migrate-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore,$work/ext/plain --host-bundled-configure=1 --host-bundled-pin=1 $ids $empty"
+launch migrate migrate-r12 "--host-bundled-phase=skip $ids --host-bundled-label=a_Web_Store_copy_under_r12 --arc-alive-test-other-ublock-ids=$(first_id migrate)"
+check_state state-contains "$work/migrate/User Data/Default" "$ubo_id" skipped "(store id)"
 launch migrate migrate "--host-bundled-phase=migrate --host-bundled-pin=1 --host-bundled-check-blocking=1 $ids $(store_switch migrate)"
 check_state state "$work/migrate/User Data/Default" "$ubo_id" migration.status '"done"'
+check_state state "$work/migrate/User Data/Default" "$ubo_id" skipped null
 check_state state "$work/migrate/User Data/Default" "$ubo_id" ublock_lite '"not installed"'
+launch migrate migrate-update "--host-bundled-phase=migrate-update $ids $(store_switch migrate) --arc-alive-bundled-extensions-dir=$work/1.77.4.1"
+check_state state "$work/migrate/User Data/Default" "$ubo_id" installed_version '"1.77.4.1"'
 launch migrate migrate-readd "--host-bundled-phase=setup --host-bundled-setup=$webstore --host-bundled-setup-again=1 $ids $empty"
 launch migrate migrate-again "--host-bundled-phase=migrate-again $ids $(store_switch migrate)"
 check_state state "$work/migrate/User Data/Default" "$ubo_id" migration.status '"done"'

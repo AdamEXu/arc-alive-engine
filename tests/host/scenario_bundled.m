@@ -499,10 +499,15 @@ static BOOL Flag(NSString* name) {
 static void RunInUBlock(HostDelegate* host, NSString* extensionId, NSString* script,
                         void (^done)(NSString* result)) {
   ArcWebContents* page = host.webContents;
-  Load(page, [NSString stringWithFormat:@"chrome-extension://%@/dashboard.html",
-                                        extensionId]);
+  NSString* nonce = [NSUUID.UUID.UUIDString substringToIndex:8];
+  Load(page, [NSString stringWithFormat:@"chrome-extension://%@/dashboard.html?arc=%@",
+                                        extensionId, nonce]);
   HostWaitForScript(
-      page, @"String(typeof vAPI === 'object' && !!vAPI && !!vAPI.messaging)", @"true", 30,
+      page,
+      [NSString stringWithFormat:@"String(location.search === '?arc=%@' && "
+                                 @"typeof vAPI === 'object' && !!vAPI && !!vAPI.messaging)",
+                                 nonce],
+      @"true", 30,
       ^(NSString* ready) {
         HostEval(page, [@"window.arcUbo = 'pending';" stringByAppendingString:script],
                  ^(NSString* started) {
@@ -539,7 +544,11 @@ static NSString* const kUBlockSettingsScript =
 static NSString* const kUBlockReadScript =
     @"(async () => {"
     @"  const m = vAPI.messaging;"
-    @"  const lists = await m.send('dashboard', {what: 'getLists'});"
+    @"  let lists;"
+    @"  for (let i = 0; i < 60 && !(lists && lists.available); i++) {"
+    @"    if (i) await new Promise(r => setTimeout(r, 500));"
+    @"    lists = await m.send('dashboard', {what: 'getLists'});"
+    @"  }"
     @"  const filters = await m.send('dashboard', {what: 'readUserFilters'});"
     @"  const wl = await m.send('dashboard', {what: 'getWhitelist'});"
     @"  const rules = await m.send('dashboard', {what: 'getRules'});"
@@ -701,6 +710,38 @@ static void PhaseMigrate(HostDelegate* host, ArcBrowserContextExtensions* extens
                 HostAfter(5, check);
               });
         });
+  });
+}
+
+static void PhaseMigrateUpdate(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                               dispatch_block_t done) {
+  WaitForUBlock(extensions, @"1.77.4.1", ^(ArcExtensionInfo* info) {
+    HostExpect(info.enabled && ![g_bundled.events containsObject:
+                                    [@"install:" stringByAppendingString:kUBlockId]],
+               @"after the migration a newer engine updates the bundled copy in place "
+               @"(1.77.4.1, enabled %d)",
+               info.enabled);
+    HostExpect(FindExtension(extensions, SetupIds().firstObject) == nil,
+               @"the Web Store copy stays removed");
+    ExpectUBlockSettings(host, kUBlockId, @"after the update", ^{
+      ExpectAdsWithin(host.webContents, @"b.test", YES, 90,
+                      @"after the update b.test is still blocked", done);
+    });
+  });
+}
+
+static void PhaseNextToDisabled(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                                dispatch_block_t done) {
+  WaitForUBlock(extensions, @"1.77.4", ^(ArcExtensionInfo* info) {
+    HostExpect(info.enabled,
+               @"a disabled sideloaded uBlock Origin does not stop the bundled install");
+    for (NSString* extensionId in SetupIds()) {
+      ArcExtensionInfo* other = FindExtension(extensions, extensionId);
+      HostExpect(other != nil && !other.enabled,
+                 @"the disabled sideloaded copy (%@) is left installed and off", extensionId);
+    }
+    ExpectAdsWithin(host.webContents, @"b.test", YES, 90,
+                    @"the bundled copy blocks the ad request on b.test", done);
   });
 }
 
@@ -913,6 +954,14 @@ HOST_SCENARIO(bundled_ubo) {
     }
     if ([phaseName isEqualToString:@"migrate-failed"]) {
       PhaseMigrateFailed(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"migrate-update"]) {
+      PhaseMigrateUpdate(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"next-to-disabled"]) {
+      PhaseNextToDisabled(host, extensions, finish);
       return;
     }
     if ([phaseName isEqualToString:@"migrate-again"]) {
