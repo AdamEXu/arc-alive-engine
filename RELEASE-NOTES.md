@@ -1,5 +1,32 @@
 # arc-alive engine release notes
 
+## 159.0.8154.34 r13, 2026-11-29
+
+Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
+
+### Changed
+
+- **uBlock Origin from the Chrome Web Store is replaced by the bundled copy.** The Web Store copy (`cjpalhdlnbpafiamejdnhcphjbkeiagm`) can no longer update. Once per profile, its `chrome.storage.local` and `chrome.storage.sync` data (filter list selection, My filters, My rules, trusted sites, settings, per-site switches and cached lists) is copied to the bundled id and read back to check it, then the bundled copy is installed and the Web Store copy is uninstalled. The bundled copy is disabled only if the user had turned the old one off; a copy disabled as Manifest V2 counts as on. It takes the old copy's pin position (not pinned if the old one was not). If copying or installing fails, the Web Store copy is left untouched and the bundled copy is not added. This also applies to profiles where r11 or r12 had skipped the bundled copy because of a Web Store copy. A Web Store copy installed by policy is left alone. uBlock Origin Lite is disabled once, as before.
+
+### Fixed
+
+- A disabled sideloaded (unpacked) full uBlock Origin no longer stops the bundled copy from being added (integration report 028); only an enabled sideloaded copy counts as an existing uBlock Origin. Store-id copies (uBO's GitHub CRX, Edge Add-ons) still count whether enabled or disabled. Profiles already skipped by r11 or r12 for this reason stay as they are.
+
+### Test infrastructure
+
+- `bundled_ubo` grew from 77 to 225 checks. The migration cases run real uBlock Origin 1.77.4 under an id named as the Web Store's (`--arc-alive-test-webstore-ublock-ids`), configured through uBO's own dashboard messaging (a My filters rule, a trusted site, an extra filter list, a My rules rule, a per-site switch, a dashboard setting), and check every one of them in the bundled copy afterwards, plus blocking, the trusted site and the pin order. Cases: enabled (after an r12-style skip, then updated by a newer engine with settings and blocking kept), user-disabled, disabled as Manifest V2, a simulated copy failure (old copy untouched with its settings, no retry), a Web Store copy re-added after the migration (left alone), and a Web Store copy next to a sideloaded one (no migration). The disabled-sideload case now expects the bundled install.
+- `HostWaitForScript` resends a poll that gets no answer within 2 s and always ends by its deadline.
+
+### Validation
+
+- Official PGO build succeeded.
+- `tests/check_framework.py`: 0 failures.
+- Full official host run: all 37 groups, 1371 checks, 0 failures. (An earlier full run had one `bundled_ubo` failure: a script poll sent while a navigation replaced the page never answered, so the host timed out in phase 2 and phase 3 then found the copy enabled. The group passed on rerun; `HostWaitForScript` now resends an unanswered poll.)
+
+### Package
+
+- Framework binary SHA-256: `a77687dbeea9b4f2d83201b3944e8bbed87d50d9ff7fc47f6cf512ae207e1869`
+
 ## 159.0.8154.34 r12, 2026-11-29
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.

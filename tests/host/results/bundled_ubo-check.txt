@@ -12,8 +12,9 @@ sideload-skip: 4 host checks, 0 failed
 sideload-after-removal: 2 host checks, 0 failed
 ok     bundled state skipped contains (matched by manifest) ({'skipped': 'uBlock Origin 1.77.4 is already installed as eeggdkaffbjbkgojnefbcnfkdjiihpcd (matched by manifest)'})
 disabled-setup: 3 host checks, 0 failed
-disabled-skip: 3 host checks, 0 failed
-ok     bundled state skipped contains (matched by manifest) ({'skipped': 'uBlock Origin 1.77.4 is already installed as eeggdkaffbjbkgojnefbcnfkdjiihpcd (matched by manifest)'})
+disabled-install: 4 host checks, 0 failed
+ok     bundled state skipped = null ({'installed_version': '1.77.4', 'ublock_lite': 'not installed'})
+ok     bundled state installed_version = "1.77.4" ({'installed_version': '1.77.4', 'ublock_lite': 'not installed'})
 lite-setup: 3 host checks, 0 failed
 lite-1: 4 host checks, 0 failed
 lite-2: 3 host checks, 0 failed
@@ -21,4 +22,33 @@ ok     bundled state ublock_lite = "disabled" ({'installed_version': '1.77.4.1',
 similar-setup: 4 host checks, 0 failed
 similar: 9 host checks, 0 failed
 ok     bundled state ublock_lite = "not installed" ({'installed_version': '1.77.4', 'ublock_lite': 'not installed'})
-77 host checks, 0 failed
+migrate-setup: 13 host checks, 0 failed
+migrate-r12: 4 host checks, 0 failed
+ok     bundled state skipped contains (store id) ({'skipped': 'uBlock Origin 1.77.4 is already installed as knipagidbfoebgapbepkdjhhljpjaklk (store id)'})
+migrate: 14 host checks, 0 failed
+ok     bundled state migration.status = "done" ({'installed_version': '1.77.4', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': True, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+ok     bundled state skipped = null ({'installed_version': '1.77.4', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': True, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+ok     bundled state ublock_lite = "not installed" ({'installed_version': '1.77.4', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': True, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+migrate-update: 11 host checks, 0 failed
+ok     bundled state installed_version = "1.77.4.1" ({'installed_version': '1.77.4.1', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': True, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+migrate-readd: 3 host checks, 0 failed
+migrate-again: 3 host checks, 0 failed
+ok     bundled state migration.status = "done" ({'installed_version': '1.77.4.1', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': True, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+migrate-off-setup: 11 host checks, 0 failed
+migrate-off: 12 host checks, 0 failed
+ok     bundled state migration.enabled = false ({'installed_version': '1.77.4', 'migration': {'copied_local': 38, 'copied_sync': 0, 'enabled': False, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [1], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+migrate-mv2-setup: 11 host checks, 0 failed
+migrate-mv2: 11 host checks, 0 failed
+ok     bundled state migration.from_disable_reasons contains 8388608 ({'installed_version': '1.77.4', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [8388608], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+ok     bundled state migration.enabled = true ({'installed_version': '1.77.4', 'migration': {'copied_local': 43, 'copied_sync': 0, 'enabled': True, 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [8388608], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'done'}, 'ublock_lite': 'not installed'})
+migrate-fail-setup: 11 host checks, 0 failed
+migrate-fail: 10 host checks, 0 failed
+ok     bundled state migration.status = "failed" ({'migration': {'enabled': True, 'error': 'local storage simulated failure after writing 21 of 41 keys', 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'failed'}, 'skipped': 'uBlock Origin is already installed as knipagidbfoebgapbepkdjhhljpjaklk (store id); migration failed: local storage simulated failure after writing 21 of 41 keys'})
+ok     bundled state migration.error contains simulated failure ({'migration': {'enabled': True, 'error': 'local storage simulated failure after writing 21 of 41 keys', 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'failed'}, 'skipped': 'uBlock Origin is already installed as knipagidbfoebgapbepkdjhhljpjaklk (store id); migration failed: local storage simulated failure after writing 21 of 41 keys'})
+ok     bundled state skipped contains migration failed ({'migration': {'enabled': True, 'error': 'local storage simulated failure after writing 21 of 41 keys', 'from': 'knipagidbfoebgapbepkdjhhljpjaklk', 'from_disable_reasons': [], 'from_pinned': False, 'from_version': '1.77.4', 'status': 'failed'}, 'skipped': 'uBlock Origin is already installed as knipagidbfoebgapbepkdjhhljpjaklk (store id); migration failed: local storage simulated failure after writing 21 of 41 keys'})
+migrate-fail-again: 10 host checks, 0 failed
+both-setup: 4 host checks, 0 failed
+both-skip: 4 host checks, 0 failed
+ok     bundled state skipped contains (matched by manifest) ({'skipped': 'uBlock Origin 1.77.4 is already installed as eeggdkaffbjbkgojnefbcnfkdjiihpcd (matched by manifest)'})
+ok     bundled state migration = null ({'skipped': 'uBlock Origin 1.77.4 is already installed as eeggdkaffbjbkgojnefbcnfkdjiihpcd (matched by manifest)'})
+225 host checks, 0 failed
