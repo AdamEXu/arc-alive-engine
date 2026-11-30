@@ -1,63 +1,63 @@
-[host 1316.789] <- didStartProvisionalNavigation: https://example.com/
-[host 1316.886] <- didConnectToNetworkProcess
-[host 1316.968] KVO url = https://example.com/
-[host 1316.969] KVO title = example.com
-[host 1316.973] KVO canGoBack = 0
-[host 1316.973] KVO navigationID = 1
-[host 1316.974] <- didCommitNavigation: https://example.com/ (200)
-[host 1316.984] KVO loadProgress = 0.2002751350402832
-[host 1316.990] KVO title = Example Domain
-[host 1316.994] KVO canGoBack = 0
-[host 1317.030] availableBrowserContextAttributes: 1 entries
-[host 1317.030] getBrowserContext:Default -> <ArcBrowserContext: 0x11401b3a800> (Default, "Your Larkspur")
-[host 1317.053] KVO loadProgress = 1
-[host 1317.053] KVO loadProgress = 1
-[host 1317.053] KVO loadProgress = 1
-[host 1317.053] KVO isLoading = 0
-[host 1317.053] <- didFinishNavigation: https://example.com/
-[host 1317.149] KVO isReadyToDisplay = 1
-[host 1318.088] scenario soak_short: start
-[host 1318.100] soak_short: pid 12026, 60 s, 10 tabs
-[host 1318.250] CHECK ok   soak_short: local page server answers
-[host 1318.253] KVO visibility = 0
-[host 1318.254] soak_short: baseline footprint 69.3 MB, resident 186.9 MB, threads 42, ports 504, fds 128, helpers 6 (197.7 MB)
-[host 1323.337] <- didCloseBrowser: 27DBD0FC-35D5-4A7D-9336-B5CB4C2EA1CD
-[host 1328.364] soak_short: cycle 1 closed, footprint 81.6 MB, resident 201.8 MB, threads 41, ports 500, fds 129, helpers 6 (173.1 MB), 49 ops
-[host 1333.496] <- didCloseBrowser: 090DF25A-1C41-4622-84CE-66A45735F5ED
-[host 1338.517] soak_short: cycle 2 closed, footprint 83.0 MB, resident 203.2 MB, threads 41, ports 500, fds 130, helpers 6 (173.5 MB), 98 ops
-[host 1343.934] <- didCloseBrowser: EE1B8362-3CDB-464F-9796-D0E10DB91272
-[host 1348.939] soak_short: cycle 3 closed, footprint 83.3 MB, resident 204.0 MB, threads 41, ports 492, fds 131, helpers 5 (146.7 MB), 147 ops
-[host 1353.920] <- didCloseBrowser: 1D69AD00-A404-422D-9A7B-0BC5D0137D14
-[host 1358.929] soak_short: cycle 4 closed, footprint 83.4 MB, resident 204.2 MB, threads 41, ports 492, fds 131, helpers 5 (147.5 MB), 196 ops
-[host 1363.834] <- didCloseBrowser: 466BC276-B557-4C45-AE50-8AD39E3BF1A0
-[host 1368.861] soak_short: cycle 5 closed, footprint 83.7 MB, resident 204.5 MB, threads 41, ports 493, fds 131, helpers 5 (146.7 MB), 245 ops
-[host 1373.964] <- didCloseBrowser: 263E0F32-6D50-483A-AFE9-54B8FD670F98
-[host 1378.980] soak_short: cycle 6 closed, footprint 78.7 MB, resident 205.2 MB, threads 41, ports 493, fds 131, helpers 5 (143.8 MB), 294 ops
-[host 1378.983] soak_short: wrote /Volumes/Work/arc-alive/tests/host/results/soak_short.csv
-[host 1378.983] soak_short: SOAK 61 s, 6 cycles of 10 tabs, 294 operations; footprint baseline 69.3 MB, warm closed 83.0 MB, last closed 78.7 MB (-4.2 MB), peak 83.7 MB with 5 helpers 146.7 MB; threads 41->41, ports 500->493, fds 130->131, helpers 5 (baseline 6); max main-thread stall 0.147 s
-[host 1378.983] CHECK ok   soak_short: every page load finished (0 failures)
-[host 1378.983] CHECK ok   soak_short: closed tabs beyond the 25 most recent are no longer restorable (0 of 0 still restorable)
-[host 1378.983] CHECK ok   soak_short: every closed tab chosen for restore came back (0 failures)
-[host 1378.983] CHECK ok   soak_short: no ArcWebContents alive after its cycle (max 0)
-[host 1378.983] CHECK ok   soak_short: no ArcBrowser alive after its cycle (max 0)
-[host 1378.983] CHECK ok   soak_short: closed-state footprint after warm-up grows under 20 MB (-4.2 MB over 6 cycles)
-[host 1378.983] CHECK ok   soak_short: thread count flat (41 -> 41)
-[host 1378.983] CHECK ok   soak_short: Mach ports flat (500 -> 493)
-[host 1378.983] CHECK ok   soak_short: file descriptors flat (130 -> 131)
-[host 1378.983] CHECK ok   soak_short: helpers back to baseline after closing (5, baseline 6)
-[host 1378.983] CHECK ok   soak_short: no main-thread stall over 0.5 s (0.147 s)
-[host 1378.989] CHECK ok   soak_short: finished in time
-[host 1378.990] KVO visibility = 2
-[host 1378.990] scenario soak_short: done
-[host 1379.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,17235054686797848663,4453029110661497131,262144 --field-trial-handle=1718379636,r,9031707352997377789,5629210259780832005,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1959686592240520629,8536214859878001578,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 1379.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP *.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,17414555399394140129,84518770400831617,524288 --field-trial-handle=1718379636,r,9031707352997377789,5629210259780832005,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1959686592240520629,8536214859878001578,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
-[host 1379.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP *.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16230705328569907570,7557844369529807488,524288 --field-trial-handle=1718379636,r,9031707352997377789,5629210259780832005,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1959686592240520629,8536214859878001578,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=46
-[host 1379.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1316774116 --shared-files --metrics-shmem-handle=1752395122,r,595101688002860450,1722379808932223827,1572864 --field-trial-handle=1718379636,r,9031707352997377789,5629210259780832005,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1959686592240520629,8536214859878001578,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=93
-[host 1379.018] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=79 --launch-time-ticks=1373852573 --shared-files --metrics-shmem-handle=1752395122,r,12309293200566953303,6321337072318541998,1572864 --field-trial-handle=1718379636,r,9031707352997377789,5629210259780832005,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1959686592240520629,8536214859878001578,4 --trace-process-track-uuid=3190709060338177565 --enable-logging=stderr --v=0 --seatbelt-client=131
-[host 1379.018] child: /bin/ps -axo ppid=,command=
-[host 1379.018] scenarios finished, 0 check(s) failed
-[host 1379.526] tryToTerminate: -> 2
-[host 1379.558] tryToTerminate: deferred decision 1
+[host 845.624] <- didConnectToNetworkProcess
+[host 845.651] KVO url = https://example.com/
+[host 845.651] KVO title = example.com
+[host 845.652] KVO canGoBack = 0
+[host 845.652] KVO navigationID = 1
+[host 845.653] <- didCommitNavigation: https://example.com/ (200)
+[host 845.654] KVO title = Example Domain
+[host 845.655] KVO canGoBack = 0
+[host 845.671] availableBrowserContextAttributes: 1 entries
+[host 845.671] getBrowserContext:Default -> <ArcBrowserContext: 0x13c01e28f80> (Default, "Your Larkspur")
+[host 845.672] KVO loadProgress = 1
+[host 845.675] KVO loadProgress = 1
+[host 845.675] KVO loadProgress = 1
+[host 845.675] KVO isLoading = 0
+[host 845.675] <- didFinishNavigation: https://example.com/
+[host 845.701] KVO isReadyToDisplay = 1
+[host 846.694] scenario soak_short: start
+[host 846.709] soak_short: pid 7322, 60 s, 10 tabs
+[host 846.850] CHECK ok   soak_short: local page server answers
+[host 846.851] KVO visibility = 0
+[host 846.852] soak_short: baseline footprint 70.2 MB, resident 187.8 MB, threads 46, ports 516, fds 128, helpers 6 (198.8 MB)
+[host 851.619] <- didCloseBrowser: 600873F5-358A-4EC5-882A-27F9243D9958
+[host 856.660] soak_short: cycle 1 closed, footprint 82.9 MB, resident 203.1 MB, threads 45, ports 512, fds 129, helpers 6 (173.3 MB), 49 ops
+[host 861.463] <- didCloseBrowser: 06C3AF8A-FD2B-45E5-91ED-6B59395249C1
+[host 866.465] soak_short: cycle 2 closed, footprint 84.1 MB, resident 204.4 MB, threads 43, ports 508, fds 130, helpers 6 (173.3 MB), 98 ops
+[host 871.277] <- didCloseBrowser: AFD772C9-7777-42D5-AC6F-BD080E6E07FB
+[host 876.280] soak_short: cycle 3 closed, footprint 84.2 MB, resident 204.8 MB, threads 44, ports 500, fds 130, helpers 5 (146.3 MB), 147 ops
+[host 881.064] <- didCloseBrowser: 8E885EAC-74D5-4EB2-9501-F0655662B77C
+[host 886.069] soak_short: cycle 4 closed, footprint 84.4 MB, resident 205.1 MB, threads 44, ports 500, fds 131, helpers 5 (146.5 MB), 196 ops
+[host 890.870] <- didCloseBrowser: 9CC85339-53A2-48F4-81B7-C98529846DD1
+[host 895.935] soak_short: cycle 5 closed, footprint 84.7 MB, resident 205.5 MB, threads 44, ports 501, fds 131, helpers 5 (146.3 MB), 245 ops
+[host 900.745] <- didCloseBrowser: 889CC268-15A0-4ABF-801E-107B7F04773B
+[host 905.752] soak_short: cycle 6 closed, footprint 78.9 MB, resident 205.8 MB, threads 44, ports 501, fds 131, helpers 5 (144.6 MB), 294 ops
+[host 910.568] <- didCloseBrowser: CFF9227C-FD1B-424E-824D-FEC1E1DA0D4E
+[host 915.643] soak_short: cycle 7 closed, footprint 78.6 MB, resident 206.2 MB, threads 44, ports 501, fds 131, helpers 5 (145.6 MB), 343 ops
+[host 915.649] soak_short: wrote /Volumes/Work/arc-alive/tests/host/results/soak_short.csv
+[host 915.649] soak_short: SOAK 69 s, 7 cycles of 10 tabs, 343 operations; footprint baseline 70.2 MB, warm closed 84.1 MB, last closed 78.6 MB (-5.5 MB), peak 87.0 MB with 15 helpers 510.7 MB; threads 43->44, ports 508->501, fds 130->131, helpers 5 (baseline 6); max main-thread stall 0.053 s
+[host 915.649] CHECK ok   soak_short: every page load finished (0 failures)
+[host 915.649] CHECK ok   soak_short: closed tabs beyond the 25 most recent are no longer restorable (0 of 0 still restorable)
+[host 915.649] CHECK ok   soak_short: every closed tab chosen for restore came back (0 failures)
+[host 915.649] CHECK ok   soak_short: no ArcWebContents alive after its cycle (max 0)
+[host 915.649] CHECK ok   soak_short: no ArcBrowser alive after its cycle (max 0)
+[host 915.649] CHECK ok   soak_short: closed-state footprint after warm-up grows under 20 MB (-5.5 MB over 7 cycles)
+[host 915.649] CHECK ok   soak_short: thread count flat (43 -> 44)
+[host 915.649] CHECK ok   soak_short: Mach ports flat (508 -> 501)
+[host 915.649] CHECK ok   soak_short: file descriptors flat (130 -> 131)
+[host 915.649] CHECK ok   soak_short: helpers back to baseline after closing (5, baseline 6)
+[host 915.649] CHECK ok   soak_short: no main-thread stall over 0.5 s (0.053 s)
+[host 915.664] CHECK ok   soak_short: finished in time
+[host 915.666] KVO visibility = 2
+[host 915.666] scenario soak_short: done
+[host 915.707] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,17652338357192601039,4416908127245165870,262144 --field-trial-handle=1718379636,r,7390651544126337513,2270354447199664437,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,15273402855565584843,12458913588140568307,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 915.707] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP *.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,6791761138891953479,6032979866702526767,524288 --field-trial-handle=1718379636,r,7390651544126337513,2270354447199664437,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,15273402855565584843,12458913588140568307,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
+[host 915.707] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP *.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,4693142280097217003,17971278834294793843,524288 --field-trial-handle=1718379636,r,7390651544126337513,2270354447199664437,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,15273402855565584843,12458913588140568307,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 915.707] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=845609659 --shared-files --metrics-shmem-handle=1752395122,r,7877511726141253614,14522584160368225877,1572864 --field-trial-handle=1718379636,r,7390651544126337513,2270354447199664437,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,15273402855565584843,12458913588140568307,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 915.707] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=91 --launch-time-ticks=910446007 --shared-files --metrics-shmem-handle=1752395122,r,13631916989209102165,14492338437065876224,1572864 --field-trial-handle=1718379636,r,7390651544126337513,2270354447199664437,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,15273402855565584843,12458913588140568307,4 --trace-process-track-uuid=3190709071582679753 --enable-logging=stderr --v=0 --seatbelt-client=131
+[host 915.707] child: /bin/ps -axo ppid=,command=
+[host 915.707] scenarios finished, 0 check(s) failed
+[host 916.213] tryToTerminate: -> 2
+[host 916.241] tryToTerminate: deferred decision 1
 13 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1795990406" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796002137" / Arc exists

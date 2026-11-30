@@ -1,5 +1,27 @@
 # arc-alive engine release notes
 
+## 159.0.8154.34 r12, 2026-11-29
+
+Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- A tab reopened with Restore Last Closed Tab no longer stays blank and dead (integration report 029). The restored contents already started loading its entry at once (`LoadIfNecessary`, as Chromium's tab restore does), but a freezing vote 0 that reached it before it was shown froze the page its entry was committing into, so nothing committed (no URL, "Insecure", no DevTools target, reload stuck) until the tab was shown somewhere else. The engine no longer freezes a page that is loading, needs a reload or has not committed a document; the vote takes effect once the page has committed and stopped loading, and a load that starts on a frozen hidden page unfreezes it. Votes on loaded hidden pages work as before.
+
+### Test infrastructure
+
+- New group `restore_load` (22 checks): a closed tab restored and then given `visibility` 2 and attached to a visible, non-occluded window; attached with no visibility change; the same two with a freezing vote 0 sent when it is announced; with a vote 0 and never attached; and never attached without a vote. Each must report `isLoading` 1 and then commit its entry (and be ready to display and run script when attached) with no further calls. On r11 the vote 0, never-attached case fails (the contents stays `isLoading` 1 with nothing committed); in the VM the attached cases pass on r11 too, because the window counts as visible there and content unfreezes a page that is shown.
+
+### Validation
+
+- Official PGO build succeeded.
+- `tests/check_framework.py`: 0 failures.
+- Full official host run: all 37 groups, 1221 checks, 0 failures.
+
+### Package
+
+- Framework binary SHA-256: `7251e40266c1d0a61ab4378816faf673a52233a7000844a34f2249c4b2612258`
+
 ## 159.0.8154.34 r11, 2026-11-29
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
