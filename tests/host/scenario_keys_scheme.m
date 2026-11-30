@@ -138,22 +138,49 @@ void HostWaitForScript(ArcWebContents* contents, NSString* script,
                        NSString* expected, NSTimeInterval timeout,
                        void (^done)(NSString* last)) {
   NSDate* deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];
+  __block BOOL finished = NO;
+  __block NSUInteger sent = 0;
   __block void (^poll)(void);
   __block __weak void (^weakPoll)(void);
+  void (^finish)(NSString*) = ^(NSString* value) {
+    if (!finished) {
+      finished = YES;
+      done(value);
+    }
+  };
   poll = ^{
+    if (finished) {
+      return;
+    }
+    NSUInteger attempt = ++sent;
     HostEval(contents, script, ^(NSString* value) {
+      if (finished) {
+        return;
+      }
       if ([value isEqualToString:expected] ||
           deadline.timeIntervalSinceNow < 0) {
-        done(value);
+        finish(value);
+        return;
+      }
+      if (attempt != sent) {
         return;
       }
       void (^again)(void) = weakPoll;
       HostAfter(0.1, again);
     });
+    // A script sent to a document that a navigation then replaces never
+    // replies, so a poll with no answer is sent again.
+    void (^again)(void) = weakPoll;
+    HostAfter(2, ^{
+      if (attempt == sent && again) {
+        again();
+      }
+    });
   };
   weakPoll = poll;
   poll();
-  HostAfter(timeout + 1, ^{
+  HostAfter(timeout + 3, ^{
+    finish(nil);
     poll = nil;
   });
 }
