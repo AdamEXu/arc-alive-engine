@@ -15,6 +15,7 @@
 #include "base/files/file_util.h"
 #include "base/files/important_file_writer.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/logging.h"
@@ -31,6 +32,7 @@
 #include "base/supports_user_data.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
+#include "base/types/expected.h"
 #include "base/values.h"
 #include "base/version.h"
 #include "chrome/browser/extensions/api/developer_private/developer_private_api.h"
@@ -38,7 +40,10 @@
 #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
 #include "chrome/common/extensions/api/developer_private.h"
 #include "components/crx_file/id_util.h"
+#include "components/value_store/value_store.h"
 #include "crypto/hash.h"
+#include "extensions/browser/api/storage/settings_namespace.h"
+#include "extensions/browser/api/storage/storage_frontend.h"
 #include "extensions/browser/crx_installer.h"
 #include "extensions/browser/disable_reason.h"
 #include "extensions/browser/extension_prefs.h"
@@ -47,6 +52,7 @@
 #include "extensions/browser/extension_registry_observer.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/install/crx_install_error.h"
+#include "extensions/browser/uninstall_reason.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/manifest.h"
 #include "extensions/common/mojom/manifest.mojom-shared.h"
@@ -64,7 +70,16 @@ constexpr char kRemovedKey[] = "removed";
 constexpr char kSkippedKey[] = "skipped";
 constexpr char kUBlockLiteKey[] = "ublock_lite";
 constexpr char kUBlockLiteId[] = "ddkjiahejlhfcafbddmgiahcphecmpfh";
+constexpr char kMigrationKey[] = "migration";
+constexpr char kStatusKey[] = "status";
+constexpr char kFromKey[] = "from";
+constexpr char kEnabledKey[] = "enabled";
+constexpr char kStarted[] = "started";
+constexpr char kInstalled[] = "installed";
 constexpr char kTestOtherCopiesSwitch[] = "arc-alive-test-other-ublock-ids";
+constexpr char kTestWebStoreCopiesSwitch[] = "arc-alive-test-webstore-ublock-ids";
+constexpr char kTestMV2DisableSwitch[] = "arc-alive-test-mv2-disable-ids";
+constexpr char kTestFailMigrationSwitch[] = "arc-alive-test-fail-ublock-migration";
 // Bundled extensions update only with the engine. Chromium's extension updater
 // asks the Web Store about any extension without an update URL and skips data:
 // URLs, so the installed manifest gets one.
@@ -74,6 +89,7 @@ struct KnownExtension {
   const char* name;
   const char* public_key;
   std::vector<std::string> other_copies;
+  std::vector<std::string> migrate_from;
 };
 
 // The key only fixes the extension id; its private half was never kept.
@@ -86,10 +102,11 @@ const KnownExtension& UBlockOrigin() {
       "oSFMEJHJVE+QCHzkKZ8rrSkyC5tGuKY9HibGxYdHhu8u+hLbSi9iAv9BFNetR8JgARNaKalfY"
       "3TWC66jTazrmS3GXaTiUOCKKAD2aWErGwHawOugE794vbQDkQajJRCxFXqRJ17s655zCP4R1u"
       "DqKbrrV/C/9fOjcUfdyewIDAQAB",
-      // Chrome Web Store, uBlock Origin's GitHub release CRX, Edge Add-ons.
-      // Copies under any other id are recognized by IsUBlockOrigin().
-      {"cjpalhdlnbpafiamejdnhcphjbkeiagm", "fkgkibajhfbepljeaefdnfnegdcjomkh",
-       "odfafepnkmbhccpbejgmiehpchacaeak"},
+      // uBlock Origin's GitHub release CRX, Edge Add-ons. Copies under any
+      // other id are recognized by IsUBlockOrigin().
+      {"fkgkibajhfbepljeaefdnfnegdcjomkh", "odfafepnkmbhccpbejgmiehpchacaeak"},
+      // The Chrome Web Store copy can no longer update, so it is replaced.
+      {"cjpalhdlnbpafiamejdnhcphjbkeiagm"},
   });
   return *kUBlockOrigin;
 }
@@ -103,6 +120,7 @@ struct Bundled {
   std::string sha256;
   std::string root;
   std::vector<std::string> other_copies;
+  std::vector<std::string> migrate_from;
 };
 
 struct Loaded {
@@ -162,28 +180,63 @@ std::optional<std::string> FindCommandLineCopy() {
   return std::nullopt;
 }
 
-std::optional<std::string> FindOtherCopy(
-    const extensions::ExtensionRegistry& registry,
-    const Bundled& bundled) {
-  std::vector<std::string> ids = bundled.other_copies;
+bool IsMigrationStatus(const base::DictValue* migration, const char* status) {
+  const std::string* value =
+      migration ? migration->FindString(kStatusKey) : nullptr;
+  return value && *value == status;
+}
+
+std::string DescribeCopy(const extensions::Extension& extension,
+                         bool known_id = true) {
+  return base::StrCat({"uBlock Origin ", extension.VersionString(),
+                       " is already installed as ", extension.id(),
+                       known_id ? " (store id)" : " (matched by manifest)"});
+}
+
+std::vector<std::string> IdsWithTestSwitch(std::vector<std::string> ids,
+                                           const char* test_switch) {
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(kTestOtherCopiesSwitch)) {
-    for (const std::string& id : base::SplitString(
-             command_line->GetSwitchValueASCII(kTestOtherCopiesSwitch), ",",
-             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
+  if (command_line->HasSwitch(test_switch)) {
+    for (const std::string& id :
+         base::SplitString(command_line->GetSwitchValueASCII(test_switch), ",",
+                           base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
       ids.push_back(id);
     }
   }
+  return ids;
+}
+
+std::vector<std::string> MigrateFromIds(const Bundled& bundled) {
+  return IdsWithTestSwitch(bundled.migrate_from, kTestWebStoreCopiesSwitch);
+}
+
+const extensions::Extension* FindMigratableCopy(
+    const extensions::ExtensionRegistry& registry,
+    const Bundled& bundled) {
+  for (const std::string& id : MigrateFromIds(bundled)) {
+    if (const extensions::Extension* extension =
+            registry.GetInstalledExtension(id)) {
+      return extension;
+    }
+  }
+  return nullptr;
+}
+
+std::optional<std::string> FindOtherCopy(
+    const extensions::ExtensionRegistry& registry,
+    const Bundled& bundled) {
+  std::vector<std::string> ids =
+      IdsWithTestSwitch(bundled.other_copies, kTestOtherCopiesSwitch);
+  std::vector<std::string> migratable = MigrateFromIds(bundled);
   for (const auto& extension : registry.GenerateInstalledExtensionsSet()) {
-    if (extension->id() == bundled.id) {
+    if (extension->id() == bundled.id ||
+        std::ranges::contains(migratable, extension->id())) {
       continue;
     }
     bool known_id = std::find(ids.begin(), ids.end(), extension->id()) != ids.end();
     if (known_id || IsUBlockOrigin(*extension)) {
-      return base::StrCat({"uBlock Origin ", extension->VersionString(),
-                           " is already installed as ", extension->id(),
-                           known_id ? " (store id)" : " (matched by manifest)"});
+      return DescribeCopy(*extension, known_id);
     }
   }
   return std::nullopt;
@@ -258,6 +311,7 @@ Loaded Load(const base::FilePath& dir, const base::FilePath& profile_path) {
     bundled.sha256 = *sha256;
     bundled.root = *root;
     bundled.other_copies = UBlockOrigin().other_copies;
+    bundled.migrate_from = UBlockOrigin().migrate_from;
     loaded.bundled.push_back(std::move(bundled));
   }
   return loaded;
@@ -302,6 +356,82 @@ base::FilePath Unpack(const Bundled& bundled,
     return base::FilePath();
   }
   return root;
+}
+
+using StoreResult = base::expected<base::DictValue, std::string>;
+using StoreWork = base::OnceCallback<StoreResult(value_store::ValueStore*)>;
+
+void RunWithStore(Profile* profile,
+                  scoped_refptr<const extensions::Extension> extension,
+                  extensions::settings_namespace::Namespace settings_namespace,
+                  StoreWork work,
+                  base::OnceCallback<void(StoreResult)> reply) {
+  extensions::StorageFrontend::Get(profile)->RunWithStorage(
+      std::move(extension), settings_namespace,
+      base::BindOnce(
+          [](StoreWork work, scoped_refptr<base::SequencedTaskRunner> runner,
+             base::OnceCallback<void(StoreResult)> reply,
+             value_store::ValueStore* store) {
+            runner->PostTask(FROM_HERE,
+                             base::BindOnce(std::move(reply),
+                                            std::move(work).Run(store)));
+          },
+          std::move(work), base::SequencedTaskRunner::GetCurrentDefault(),
+          std::move(reply)));
+}
+
+StoreResult ReadStore(value_store::ValueStore* store) {
+  value_store::ValueStore::ReadResult result = store->Get();
+  if (!result.status().ok()) {
+    return base::unexpected("reading failed: " + result.status().message);
+  }
+  return result.PassSettings();
+}
+
+StoreResult ClearStore(value_store::ValueStore* store) {
+  value_store::ValueStore::WriteResult result = store->Clear();
+  if (!result.status().ok()) {
+    return base::unexpected("clearing failed: " + result.status().message);
+  }
+  return base::DictValue();
+}
+
+StoreResult WriteStore(base::DictValue values,
+                       bool simulate_failure,
+                       value_store::ValueStore* store) {
+  if (StoreResult cleared = ClearStore(store); !cleared.has_value()) {
+    return cleared;
+  }
+  constexpr value_store::ValueStore::WriteOptions kOptions =
+      value_store::ValueStore::IGNORE_QUOTA |
+      value_store::ValueStore::NO_GENERATE_CHANGES;
+  if (simulate_failure) {
+    base::DictValue half;
+    size_t count = 0;
+    for (const auto [key, value] : values) {
+      if (count++ % 2 == 0) {
+        half.Set(key, value.Clone());
+      }
+    }
+    store->Set(kOptions, half);
+    return base::unexpected(base::StrCat(
+        {"simulated failure after writing ", base::NumberToString(half.size()),
+         " of ", base::NumberToString(values.size()), " keys"}));
+  }
+  value_store::ValueStore::WriteResult written = store->Set(kOptions, values);
+  if (!written.status().ok()) {
+    return base::unexpected("writing failed: " + written.status().message);
+  }
+  StoreResult copy = ReadStore(store);
+  if (!copy.has_value()) {
+    return copy;
+  }
+  if (*copy != values) {
+    return base::unexpected(base::StrCat(
+        {"the copy differs from the original (", base::NumberToString(copy->size()),
+         " of ", base::NumberToString(values.size()), " keys)"}));
+  }
+  return base::DictValue();
 }
 
 class BundledExtensions : public base::SupportsUserData::Data,
@@ -362,6 +492,13 @@ class BundledExtensions : public base::SupportsUserData::Data,
     bundled_ = std::move(loaded.bundled);
     state_ = std::move(loaded.state);
     command_line_copy_ = std::move(loaded.command_line_copy);
+    auto* registry = extensions::ExtensionRegistry::Get(profile_);
+    for (const std::string& id : IdsWithTestSwitch({}, kTestMV2DisableSwitch)) {
+      if (registry->enabled_extensions().Contains(id)) {
+        extensions::ExtensionRegistrar::Get(profile_)->DisableExtension(
+            id, {extensions::disable_reason::DISABLE_UNSUPPORTED_MANIFEST_VERSION});
+      }
+    }
     for (const Bundled& bundled : bundled_) {
       Consider(bundled);
     }
@@ -370,8 +507,7 @@ class BundledExtensions : public base::SupportsUserData::Data,
   void Consider(const Bundled& bundled) {
     auto* registry = extensions::ExtensionRegistry::Get(profile_);
     base::DictValue* entry = state_.EnsureDict(bundled.id);
-    if (entry->FindBool(kRemovedKey).value_or(false) ||
-        entry->FindString(kSkippedKey)) {
+    if (entry->FindBool(kRemovedKey).value_or(false)) {
       return;
     }
     const extensions::Extension* installed =
@@ -382,9 +518,26 @@ class BundledExtensions : public base::SupportsUserData::Data,
         SaveState();
         return;
       }
+      const base::DictValue* migration = entry->FindDict(kMigrationKey);
+      if (IsMigrationStatus(migration, kStarted)) {
+        FailMigration(bundled, "interrupted before the bundled copy was installed");
+        return;
+      }
       std::optional<std::string> other = FindOtherCopy(*registry, bundled);
       if (!other) {
         other = command_line_copy_;
+      }
+      const extensions::Extension* migratable =
+          FindMigratableCopy(*registry, bundled);
+      if (migratable && !other && !migration) {
+        Migrate(bundled, migratable);
+        return;
+      }
+      if (entry->FindString(kSkippedKey)) {
+        return;
+      }
+      if (!other && migratable) {
+        other = DescribeCopy(*migratable);
       }
       if (other) {
         LOG(WARNING) << "ArcCore: not installing bundled " << bundled.name
@@ -395,6 +548,13 @@ class BundledExtensions : public base::SupportsUserData::Data,
       }
       Install(bundled, /*update=*/false);
       return;
+    }
+    if (entry->FindString(kSkippedKey)) {
+      return;
+    }
+    if (const base::DictValue* migration = entry->FindDict(kMigrationKey);
+        IsMigrationStatus(migration, kInstalled)) {
+      CompleteMigration(bundled);
     }
     MarkReviewed(bundled.id);
     HandleUBlockLite(bundled,
@@ -497,19 +657,33 @@ class BundledExtensions : public base::SupportsUserData::Data,
     task_runner_->PostTask(
         FROM_HERE,
         base::BindOnce(base::IgnoreResult(&base::DeletePathRecursively), temp));
-    if (error) {
-      LOG(ERROR) << "ArcCore: installing bundled " << bundled.name << " "
-                 << bundled.version.GetString()
-                 << " failed: " << base::UTF16ToUTF8(error->message());
+    if (!profile_) {
       return;
     }
-    if (!profile_) {
+    const base::DictValue* migration =
+        state_.EnsureDict(bundled.id)->FindDict(kMigrationKey);
+    bool migrating = !update && IsMigrationStatus(migration, kStarted);
+    if (error) {
+      std::string message = base::UTF16ToUTF8(error->message());
+      LOG(ERROR) << "ArcCore: installing bundled " << bundled.name << " "
+                 << bundled.version.GetString() << " failed: " << message;
+      if (migrating) {
+        FailMigration(bundled, "installing the bundled copy failed: " + message);
+      }
       return;
     }
     state_.EnsureDict(bundled.id)
         ->Set(kInstalledVersionKey, bundled.version.GetString());
     SaveState();
     MarkReviewed(bundled.id);
+    if (migrating) {
+      state_.EnsureDict(bundled.id)
+          ->EnsureDict(kMigrationKey)
+          ->Set(kStatusKey, kInstalled);
+      SaveState();
+      CompleteMigration(bundled);
+      return;
+    }
     if (!update) {
       HandleUBlockLite(bundled, /*bundled_enabled=*/true);
       ToolbarActionsModel* model = ToolbarActionsModel::Get(profile_);
@@ -518,6 +692,191 @@ class BundledExtensions : public base::SupportsUserData::Data,
         model->SetActionVisibility(bundled.id, true);
       }
     }
+  }
+
+  // Everything uBlock Origin keeps (settings, filter list selection, My
+  // filters, My rules, trusted sites, per-site switches, hidden settings and
+  // its cached lists) is in chrome.storage.local; its IndexedDB and Cache API
+  // stores only mirror the cache. storage.sync holds its cloud backups. Both
+  // are copied through the extension storage backend before the bundled copy
+  // first starts, so uBlock Origin sees what an in-place update would leave.
+  void Migrate(const Bundled& bundled, const extensions::Extension* from) {
+    auto* prefs = extensions::ExtensionPrefs::Get(profile_);
+    base::ListValue reasons;
+    for (extensions::disable_reason::DisableReason reason :
+         prefs->GetDisableReasons(from->id())) {
+      reasons.Append(static_cast<int>(reason));
+    }
+    bool user_disabled = prefs->HasDisableReason(
+        from->id(), extensions::disable_reason::DISABLE_USER_ACTION);
+    base::DictValue record;
+    record.Set(kStatusKey, kStarted);
+    record.Set(kFromKey, from->id());
+    record.Set("from_version", from->VersionString());
+    record.Set("from_disable_reasons", std::move(reasons));
+    record.Set("from_pinned", std::ranges::contains(prefs->GetPinnedExtensions(),
+                                                    from->id()));
+    record.Set(kEnabledKey, !user_disabled);
+    state_.EnsureDict(bundled.id)->Set(kMigrationKey, std::move(record));
+    SaveState();
+    LOG(WARNING) << "ArcCore: replacing uBlock Origin " << from->id()
+                 << " with the bundled copy";
+    std::vector<extensions::settings_namespace::Namespace> namespaces = {
+        extensions::settings_namespace::LOCAL};
+    if (extensions::StorageFrontend::Get(profile_)->IsStorageEnabled(
+            extensions::settings_namespace::SYNC)) {
+      namespaces.push_back(extensions::settings_namespace::SYNC);
+    }
+    CopyNextStore(bundled, base::WrapRefCounted(from), std::move(namespaces));
+  }
+
+  void CopyNextStore(
+      const Bundled& bundled,
+      scoped_refptr<const extensions::Extension> from,
+      std::vector<extensions::settings_namespace::Namespace> namespaces) {
+    if (!profile_) {
+      return;
+    }
+    if (namespaces.empty()) {
+      Install(bundled, /*update=*/false);
+      return;
+    }
+    extensions::settings_namespace::Namespace settings_namespace =
+        namespaces.front();
+    RunWithStore(profile_, from, settings_namespace, base::BindOnce(&ReadStore),
+                 base::BindOnce(&BundledExtensions::OnStoreRead,
+                                weak_factory_.GetWeakPtr(), bundled, from,
+                                std::move(namespaces)));
+  }
+
+  void OnStoreRead(
+      const Bundled& bundled,
+      scoped_refptr<const extensions::Extension> from,
+      std::vector<extensions::settings_namespace::Namespace> namespaces,
+      StoreResult values) {
+    if (!profile_) {
+      return;
+    }
+    extensions::settings_namespace::Namespace settings_namespace =
+        namespaces.front();
+    if (!values.has_value()) {
+      FailMigration(bundled, ToString(settings_namespace) + " storage " +
+                                 values.error());
+      return;
+    }
+    scoped_refptr<const extensions::Extension> stand_in = StandIn(bundled);
+    if (!stand_in) {
+      FailMigration(bundled, "no stand-in extension for the bundled id");
+      return;
+    }
+    size_t count = values->size();
+    bool simulate_failure =
+        settings_namespace == extensions::settings_namespace::LOCAL &&
+        base::CommandLine::ForCurrentProcess()->HasSwitch(
+            kTestFailMigrationSwitch);
+    RunWithStore(profile_, stand_in, settings_namespace,
+                 base::BindOnce(&WriteStore, std::move(*values), simulate_failure),
+                 base::BindOnce(&BundledExtensions::OnStoreWritten,
+                                weak_factory_.GetWeakPtr(), bundled, from,
+                                std::move(namespaces), count));
+  }
+
+  void OnStoreWritten(
+      const Bundled& bundled,
+      scoped_refptr<const extensions::Extension> from,
+      std::vector<extensions::settings_namespace::Namespace> namespaces,
+      size_t count,
+      StoreResult written) {
+    if (!profile_) {
+      return;
+    }
+    std::string name = ToString(namespaces.front());
+    if (!written.has_value()) {
+      FailMigration(bundled, name + " storage " + written.error());
+      return;
+    }
+    state_.EnsureDict(bundled.id)
+        ->EnsureDict(kMigrationKey)
+        ->Set("copied_" + name, static_cast<int>(count));
+    SaveState();
+    namespaces.erase(namespaces.begin());
+    CopyNextStore(bundled, std::move(from), std::move(namespaces));
+  }
+
+  static std::string ToString(
+      extensions::settings_namespace::Namespace settings_namespace) {
+    return extensions::settings_namespace::ToString(settings_namespace);
+  }
+
+  // The storage backend is keyed by extension id; a manifest-only extension
+  // under the bundled id reaches the store the bundled copy will use.
+  scoped_refptr<const extensions::Extension> StandIn(const Bundled& bundled) {
+    base::DictValue manifest;
+    manifest.Set("name", "uBlock Origin");
+    manifest.Set("version", bundled.version.GetString());
+    manifest.Set("manifest_version", 2);
+    std::u16string error;
+    return extensions::Extension::Create(
+        profile_path_, extensions::mojom::ManifestLocation::kInternal, manifest,
+        extensions::Extension::NO_FLAGS, bundled.id, &error);
+  }
+
+  // The old copy has not been touched at this point; the bundled copy is not
+  // installed and is skipped from now on, as when no migration exists.
+  void FailMigration(const Bundled& bundled, const std::string& reason) {
+    LOG(ERROR) << "ArcCore: migrating uBlock Origin to the bundled copy failed: "
+               << reason;
+    base::DictValue* entry = state_.EnsureDict(bundled.id);
+    base::DictValue* migration = entry->EnsureDict(kMigrationKey);
+    migration->Set(kStatusKey, "failed");
+    migration->Set("error", reason);
+    const std::string* from = migration->FindString(kFromKey);
+    entry->Set(kSkippedKey,
+               base::StrCat({"uBlock Origin is already installed as ",
+                             from ? *from : "", " (store id); migration failed: ",
+                             reason}));
+    SaveState();
+    if (scoped_refptr<const extensions::Extension> stand_in = StandIn(bundled)) {
+      for (auto settings_namespace : {extensions::settings_namespace::LOCAL,
+                                      extensions::settings_namespace::SYNC}) {
+        if (extensions::StorageFrontend::Get(profile_)->IsStorageEnabled(
+                settings_namespace)) {
+          RunWithStore(profile_, stand_in, settings_namespace,
+                       base::BindOnce(&ClearStore), base::DoNothing());
+        }
+      }
+    }
+  }
+
+  void CompleteMigration(const Bundled& bundled) {
+    base::DictValue* migration =
+        state_.EnsureDict(bundled.id)->EnsureDict(kMigrationKey);
+    const std::string* from_id = migration->FindString(kFromKey);
+    if (!from_id) {
+      return;
+    }
+    const std::string from = *from_id;
+    bool enabled = migration->FindBool(kEnabledKey).value_or(true);
+    if (!enabled) {
+      extensions::ExtensionRegistrar::Get(profile_)->DisableExtension(
+          bundled.id, {extensions::disable_reason::DISABLE_USER_ACTION});
+    }
+    auto* prefs = extensions::ExtensionPrefs::Get(profile_);
+    extensions::ExtensionIdList pinned = prefs->GetPinnedExtensions();
+    std::erase(pinned, bundled.id);
+    std::ranges::replace(pinned, from, bundled.id);
+    prefs->SetPinnedExtensions(pinned);
+    if (extensions::ExtensionRegistry::Get(profile_)->GetInstalledExtension(
+            from)) {
+      std::u16string error;
+      if (!extensions::ExtensionRegistrar::Get(profile_)->UninstallExtension(
+              from, extensions::UNINSTALL_REASON_INTERNAL_MANAGEMENT, &error)) {
+        migration->Set("uninstall_error", base::UTF16ToUTF8(error));
+      }
+    }
+    migration->Set(kStatusKey, "done");
+    SaveState();
+    HandleUBlockLite(bundled, enabled);
   }
 
   void SaveState() {

@@ -7,12 +7,14 @@
       bundled-extensions.json for it (what --arc-alive-bundled-extensions-dir
       reads), as an engine carrying that version would ship it.
   bundled_fixture.py extensions <framework bundled-extensions dir> <out>
-      writes unpacked extensions for the coexistence phases: a sideloaded
-      uBlock Origin (the framework's release), uBlock Origin Lite under its
+      writes unpacked extensions for the coexistence phases: two copies of
+      the framework's uBlock Origin release (a sideloaded one, and one that
+      stands in for the Chrome Web Store copy), uBlock Origin Lite under its
       Web Store id, a plain extension, and two unrelated extensions whose
       names resemble uBlock Origin's
   bundled_fixture.py state <profile dir> <extension id> <key> <value>
-      checks one value of the engine's per-profile record
+      checks one value of the engine's per-profile record (<key> may be
+      dotted, as in migration.status)
   bundled_fixture.py state-contains <profile dir> <extension id> <key> <text>
       checks that a string value of that record contains <text>
 """
@@ -64,9 +66,9 @@ def write_extension(path, manifest):
 def extensions(source_dir, out):
     config = json.load(open(os.path.join(source_dir, "bundled-extensions.json")))
     entry = next(e for e in config["extensions"] if e["name"] == "ublock-origin")
-    sideload = os.path.join(out, "sideload")
-    with zipfile.ZipFile(os.path.join(source_dir, entry["file"])) as src:
-        src.extractall(sideload)
+    for name in ("sideload", "webstore"):
+        with zipfile.ZipFile(os.path.join(source_dir, entry["file"])) as src:
+            src.extractall(os.path.join(out, name))
     write_extension(os.path.join(out, "lite"), {
         "manifest_version": 3, "name": "uBlock Origin Lite", "short_name": "uBO Lite",
         "author": "Raymond Hill", "version": "2026.1124.1811", "key": UBLOCK_LITE_KEY,
@@ -80,7 +82,13 @@ def extensions(source_dir, out):
         "manifest_version": 3, "name": "uBlock Origin", "author": "Someone Else",
         "homepage_url": "https://example.com/not-ublock",
         "action": {"default_title": "uBlock Origin"}})
-    print("sideload root", os.path.join(sideload, entry["root"]))
+    print("sideload root", os.path.join(out, "sideload", entry["root"]))
+
+
+def lookup(record, key):
+    for part in key.split("."):
+        record = record.get(part) if isinstance(record, dict) else None
+    return record
 
 
 def state(profile, extension_id, key, value):
@@ -90,7 +98,7 @@ def state(profile, extension_id, key, value):
     except (OSError, ValueError):
         record = {}
     expected = json.loads(value)
-    ok = record.get(key) == expected
+    ok = lookup(record, key) == expected
     print("%s  bundled state %s = %s (%s)" % ("ok   " if ok else "FAIL ", key, value, record))
     return 0 if ok else 1
 
@@ -101,7 +109,7 @@ def state_contains(profile, extension_id, key, text):
         record = json.load(open(path)).get(extension_id, {})
     except (OSError, ValueError):
         record = {}
-    ok = text in str(record.get(key, ""))
+    ok = text in str(lookup(record, key) or "")
     print("%s  bundled state %s contains %s (%s)" % ("ok   " if ok else "FAIL ", key, text, record))
     return 0 if ok else 1
 

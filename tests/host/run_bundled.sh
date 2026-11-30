@@ -8,6 +8,11 @@
 # no bundled copy: an extension under a known store id, a sideloaded uBlock
 # Origin (then removed), a disabled sideloaded one, uBlock Origin Lite, and
 # extensions with similar names (plus the arc://extensions Safety Check).
+# Then the Chrome Web Store copy's migration: real uBlock Origin code under an
+# id named as the store's through --arc-alive-test-webstore-ublock-ids, with
+# settings made through uBlock Origin's own messaging, replaced by the bundled
+# copy when enabled, disabled by the user or disabled as Manifest V2; a
+# simulated failure; and no second migration.
 # Phases 2 to 4 point --arc-alive-bundled-extensions-dir at a copy of the
 # framework's release with a higher manifest version (bundled_fixture.py).
 # Logs: tests/host/results/bundled_ubo-<phase>-{check.txt,run.log}.
@@ -75,7 +80,7 @@ sideload="$work/ext/sideload/uBlock0.chromium"
 
 ids="--host-bundled-ids=$work/store.ids"
 launch store store-setup "--host-bundled-phase=setup --host-bundled-setup=$work/ext/plain $ids $empty"
-launch store store-skip "--host-bundled-phase=skip $ids --host-bundled-label=a_store_copy --arc-alive-test-other-ublock-ids=$(head -1 "$work/store.ids")"
+launch store store-skip "--host-bundled-phase=skip $ids --host-bundled-label=an_Edge_or_GitHub_store_copy --arc-alive-test-other-ublock-ids=$(head -1 "$work/store.ids")"
 check_state state-contains "$work/store/User Data/Default" "$ubo_id" skipped "$(head -1 "$work/store.ids") (store id)"
 
 ids="--host-bundled-ids=$work/sideload.ids"
@@ -99,6 +104,44 @@ ids="--host-bundled-ids=$work/similar.ids"
 launch similar similar-setup "--host-bundled-phase=setup --host-bundled-setup=$work/ext/similar-tools,$work/ext/similar-name $ids $empty"
 launch similar similar "--host-bundled-phase=similar $ids"
 check_state state "$work/similar/User Data/Default" "$ubo_id" ublock_lite '"not installed"'
+
+webstore="$work/ext/webstore/uBlock0.chromium"
+first_id() { head -1 "$work/$1.ids"; }
+store_switch() { echo "--arc-alive-test-webstore-ublock-ids=$(first_id "$1")"; }
+
+ids="--host-bundled-ids=$work/migrate.ids"
+launch migrate migrate-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore,$work/ext/plain --host-bundled-configure=1 --host-bundled-pin=1 $ids $empty"
+launch migrate migrate "--host-bundled-phase=migrate --host-bundled-pin=1 --host-bundled-check-blocking=1 $ids $(store_switch migrate)"
+check_state state "$work/migrate/User Data/Default" "$ubo_id" migration.status '"done"'
+check_state state "$work/migrate/User Data/Default" "$ubo_id" ublock_lite '"not installed"'
+launch migrate migrate-readd "--host-bundled-phase=setup --host-bundled-setup=$webstore --host-bundled-setup-again=1 $ids $empty"
+launch migrate migrate-again "--host-bundled-phase=migrate-again $ids $(store_switch migrate)"
+check_state state "$work/migrate/User Data/Default" "$ubo_id" migration.status '"done"'
+
+ids="--host-bundled-ids=$work/migrate-off.ids"
+launch migrate-off migrate-off-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore --host-bundled-configure=1 --host-bundled-setup-disable=1 $ids $empty"
+launch migrate-off migrate-off "--host-bundled-phase=migrate --host-bundled-expect-disabled=1 --host-bundled-label=a_user-disabled_Web_Store_copy $ids $(store_switch migrate-off)"
+check_state state "$work/migrate-off/User Data/Default" "$ubo_id" migration.enabled false
+
+ids="--host-bundled-ids=$work/migrate-mv2.ids"
+launch migrate-mv2 migrate-mv2-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore --host-bundled-configure=1 $ids $empty"
+launch migrate-mv2 migrate-mv2 "--host-bundled-phase=migrate --host-bundled-label=a_Web_Store_copy_disabled_as_Manifest_V2 $ids $(store_switch migrate-mv2) --arc-alive-test-mv2-disable-ids=$(first_id migrate-mv2)"
+check_state state-contains "$work/migrate-mv2/User Data/Default" "$ubo_id" migration.from_disable_reasons 8388608
+check_state state "$work/migrate-mv2/User Data/Default" "$ubo_id" migration.enabled true
+
+ids="--host-bundled-ids=$work/migrate-fail.ids"
+launch migrate-fail migrate-fail-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore --host-bundled-configure=1 $ids $empty"
+launch migrate-fail migrate-fail "--host-bundled-phase=migrate-failed $ids $(store_switch migrate-fail) --arc-alive-test-fail-ublock-migration"
+check_state state "$work/migrate-fail/User Data/Default" "$ubo_id" migration.status '"failed"'
+check_state state-contains "$work/migrate-fail/User Data/Default" "$ubo_id" migration.error "simulated failure"
+check_state state-contains "$work/migrate-fail/User Data/Default" "$ubo_id" skipped "migration failed"
+launch migrate-fail migrate-fail-again "--host-bundled-phase=migrate-failed $ids $(store_switch migrate-fail)"
+
+ids="--host-bundled-ids=$work/both.ids"
+launch both both-setup "--host-bundled-phase=setup --host-bundled-setup=$webstore,$sideload $ids $empty"
+launch both both-skip "--host-bundled-phase=skip $ids --host-bundled-label=a_Web_Store_copy_next_to_a_sideloaded_one $(store_switch both)"
+check_state state-contains "$work/both/User Data/Default" "$ubo_id" skipped "(matched by manifest)"
+check_state state "$work/both/User Data/Default" "$ubo_id" migration null
 
 echo "$total host checks, $failed failed"
 exit $status

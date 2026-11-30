@@ -490,6 +490,108 @@ static void InstallEach(ArcBrowserContextExtensions* extensions,
       });
 }
 
+static BOOL Flag(NSString* name) {
+  return [HostOption(name, @"0") isEqualToString:@"1"];
+}
+
+// Runs `script` (which settles window.arcUbo) on one of uBlock Origin's own
+// pages, where vAPI.messaging talks to its background page.
+static void RunInUBlock(HostDelegate* host, NSString* extensionId, NSString* script,
+                        void (^done)(NSString* result)) {
+  ArcWebContents* page = host.webContents;
+  Load(page, [NSString stringWithFormat:@"chrome-extension://%@/dashboard.html",
+                                        extensionId]);
+  HostWaitForScript(
+      page, @"String(typeof vAPI === 'object' && !!vAPI && !!vAPI.messaging)", @"true", 30,
+      ^(NSString* ready) {
+        HostEval(page, [@"window.arcUbo = 'pending';" stringByAppendingString:script],
+                 ^(NSString* started) {
+                   HostWaitForScript(page, @"String(window.arcUbo !== 'pending')", @"true",
+                                     60, ^(NSString* last) {
+                                       HostEval(page, @"String(window.arcUbo)", done);
+                                     });
+                 });
+      });
+}
+
+static NSString* const kUBlockSettingsScript =
+    @"(async () => {"
+    @"  const m = vAPI.messaging;"
+    @"  await m.send('dashboard', {what: 'getLists'});"
+    @"  await m.send('dashboard', {what: 'writeUserFilters',"
+    @"    content: '||migrated-filter.test^\\nexample.com##.arc-alive-migrated',"
+    @"    enabled: true, trusted: false});"
+    @"  const wl = await m.send('dashboard', {what: 'getWhitelist'});"
+    @"  await m.send('dashboard', {what: 'setWhitelist',"
+    @"    whitelist: wl.whitelist.concat(['a.test']).join('\\n')});"
+    @"  await m.send('dashboard', {what: 'applyFilterListSelection',"
+    @"    toSelect: ['adguard-spyware-url'], merge: true});"
+    @"  await m.send('dashboard', {what: 'modifyRuleset', permanent: true,"
+    @"    toAdd: 'c.test d.test * block', toRemove: ''});"
+    @"  await m.send('dashboard', {what: 'toggleHostnameSwitch',"
+    @"    name: 'no-large-media', hostname: 'c.test', state: true, persist: true});"
+    @"  await m.send('dashboard', {what: 'userSettings',"
+    @"    name: 'advancedUserEnabled', value: true});"
+    @"  await m.send('dashboard', {what: 'reloadAllFilters'});"
+    @"  return 'done';"
+    @"})().then(v => window.arcUbo = v, e => window.arcUbo = 'error ' + e);";
+
+static NSString* const kUBlockReadScript =
+    @"(async () => {"
+    @"  const m = vAPI.messaging;"
+    @"  const lists = await m.send('dashboard', {what: 'getLists'});"
+    @"  const filters = await m.send('dashboard', {what: 'readUserFilters'});"
+    @"  const wl = await m.send('dashboard', {what: 'getWhitelist'});"
+    @"  const rules = await m.send('dashboard', {what: 'getRules'});"
+    @"  const us = await m.send('dashboard', {what: 'userSettings'});"
+    @"  const list = lists.available['adguard-spyware-url'];"
+    @"  return JSON.stringify({"
+    @"    'custom filter': filters.content.includes('||migrated-filter.test^'),"
+    @"    'trusted site': wl.whitelist.includes('a.test'),"
+    @"    'filter list': !!list && list.off !== true,"
+    @"    'my rule': rules.permanentRules.includes('c.test d.test * block'),"
+    @"    'per-site switch': rules.permanentRules.includes('no-large-media: c.test true'),"
+    @"    'dashboard setting': us.advancedUserEnabled === true});"
+    @"})().then(v => window.arcUbo = v, e => window.arcUbo = 'error ' + e);";
+
+// Each piece of the settings written by kUBlockSettingsScript, as uBlock
+// Origin itself reports it.
+static void ExpectUBlockSettings(HostDelegate* host, NSString* extensionId,
+                                 NSString* label, dispatch_block_t next) {
+  RunInUBlock(host, extensionId, kUBlockReadScript, ^(NSString* json) {
+    NSDictionary* found = [NSJSONSerialization
+        JSONObjectWithData:[json ?: @"" dataUsingEncoding:NSUTF8StringEncoding]
+                   options:0
+                     error:nil];
+    HostExpect([found isKindOfClass:NSDictionary.class],
+               @"%@: uBlock Origin reports its settings (%@)", label, json);
+    for (NSString* name in @[ @"custom filter", @"trusted site", @"filter list",
+                              @"my rule", @"per-site switch", @"dashboard setting" ]) {
+      HostExpect([found[name] isEqual:@YES], @"%@: the %@ is there", label, name);
+    }
+    next();
+  });
+}
+
+static void ConfigureUBlock(HostDelegate* host, NSString* extensionId, int attempt,
+                            dispatch_block_t next) {
+  RunInUBlock(host, extensionId, kUBlockSettingsScript, ^(NSString* result) {
+    if (![result isEqualToString:@"done"] && attempt < 3) {
+      HostLog(@"configuring uBlock Origin: %@, retrying", result);
+      HostAfter(5, ^{
+        ConfigureUBlock(host, extensionId, attempt + 1, next);
+      });
+      return;
+    }
+    HostExpect([result isEqualToString:@"done"],
+               @"setup changes uBlock Origin's settings through its own messaging (%@)",
+               result);
+    HostAfter(3, ^{
+      ExpectUBlockSettings(host, extensionId, @"setup", next);
+    });
+  });
+}
+
 // Fills a profile before any bundled copy exists (the phase runs with an empty
 // bundled-extensions dir).
 static void PhaseSetup(HostDelegate* host, ArcBrowserContextExtensions* extensions,
@@ -498,20 +600,140 @@ static void PhaseSetup(HostDelegate* host, ArcBrowserContextExtensions* extensio
       [HostOption(@"host-bundled-setup", @"") componentsSeparatedByString:@","];
   NSMutableArray<NSString*>* ids = [NSMutableArray array];
   InstallEach(extensions, dirs, ids, ^{
-    if ([HostOption(@"host-bundled-setup-disable", @"0") isEqualToString:@"1"]) {
-      for (NSString* extensionId in ids) {
-        [extensions disableExtension:extensionId];
-      }
-    }
     [[ids componentsJoinedByString:@"\n"] writeToFile:HostOption(@"host-bundled-ids", @"")
                                            atomically:YES
                                              encoding:NSUTF8StringEncoding
                                                 error:nil];
-    HostAfter(3, ^{
-      HostExpect(FindExtension(extensions, kUBlockId) == nil,
-                 @"no bundled uBlock Origin during setup");
+    dispatch_block_t finish = ^{
+      if (Flag(@"host-bundled-pin")) {
+        [extensions setPinnedExtensionOrder:ids];
+      }
+      if (Flag(@"host-bundled-setup-disable")) {
+        for (NSString* extensionId in ids) {
+          [extensions disableExtension:extensionId];
+        }
+      }
+      HostAfter(3, ^{
+        if (Flag(@"host-bundled-pin")) {
+          HostExpect([[extensions getPinnedExtensionOrder] isEqualToArray:ids],
+                     @"setup pins %@ in order (%@)", ids,
+                     [extensions getPinnedExtensionOrder]);
+        }
+        BOOL present = FindExtension(extensions, kUBlockId) != nil;
+        HostExpect(present == Flag(@"host-bundled-setup-again"),
+                   Flag(@"host-bundled-setup-again")
+                       ? @"the bundled uBlock Origin from the earlier migration is still there"
+                       : @"no bundled uBlock Origin during setup");
+        done();
+      });
+    };
+    if (Flag(@"host-bundled-configure") && ids.count > 0) {
+      HostAfter(10, ^{
+        ConfigureUBlock(host, ids.firstObject, 1, finish);
+      });
+      return;
+    }
+    finish();
+  });
+}
+
+// The Web Store copy (the first setup id, named through
+// --arc-alive-test-webstore-ublock-ids) is replaced by the bundled copy.
+static void PhaseMigrate(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                         dispatch_block_t done) {
+  NSArray<NSString*>* ids = SetupIds();
+  NSString* old = ids.firstObject;
+  BOOL expectEnabled = !Flag(@"host-bundled-expect-disabled");
+  NSString* label = [HostOption(@"host-bundled-label", @"the Web Store copy")
+      stringByReplacingOccurrencesOfString:@"_"
+                                withString:@" "];
+  WaitForUBlock(extensions, @"1.77.4", ^(ArcExtensionInfo* info) {
+    HostExpect(info != nil, @"%@ is replaced by the bundled uBlock Origin", label);
+    if (!info) {
       done();
-    });
+      return;
+    }
+    HostWaitUntil(
+        20,
+        ^BOOL {
+          return FindExtension(extensions, old) == nil;
+        },
+        ^(BOOL removed) {
+          HostExpect(removed, @"%@ (%@) is uninstalled after the migration", label, old);
+          ArcExtensionInfo* current = FindExtension(extensions, kUBlockId);
+          HostExpect(current.enabled == expectEnabled,
+                     @"the bundled copy is %@ (enabled %d)",
+                     expectEnabled ? @"enabled" : @"disabled, as the user had it",
+                     current.enabled);
+          if (Flag(@"host-bundled-pin")) {
+            NSMutableArray* expected = [ids mutableCopy];
+            expected[0] = kUBlockId;
+            HostExpect([[extensions getPinnedExtensionOrder] isEqualToArray:expected],
+                       @"the bundled copy is pinned where %@ was (%@)", label,
+                       [extensions getPinnedExtensionOrder]);
+          }
+          dispatch_block_t check = ^{
+            ExpectUBlockSettings(host, kUBlockId, @"after the migration", ^{
+              if (!Flag(@"host-bundled-check-blocking")) {
+                done();
+                return;
+              }
+              ArcWebContents* page = host.webContents;
+              ExpectAdsWithin(page, @"b.test", YES, 90,
+                              @"the migrated copy blocks the ad request on b.test", ^{
+                ExpectAdsWithin(page, @"a.test", NO, 20,
+                                @"the migrated trusted site a.test is not filtered", done);
+              });
+            });
+          };
+          if (current.enabled) {
+            check();
+            return;
+          }
+          [extensions enableExtension:kUBlockId];
+          HostWaitUntil(
+              10,
+              ^BOOL {
+                return FindExtension(extensions, kUBlockId).enabled;
+              },
+              ^(BOOL enabled) {
+                HostExpect(enabled, @"the user can turn the bundled copy on");
+                HostAfter(5, check);
+              });
+        });
+  });
+}
+
+static void PhaseMigrateFailed(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                               dispatch_block_t done) {
+  NSString* old = SetupIds().firstObject;
+  HostAfter(20, ^{
+    HostExpect(FindExtension(extensions, kUBlockId) == nil &&
+                   ![g_bundled.events containsObject:[@"install:" stringByAppendingString:kUBlockId]],
+               @"after a failed migration the bundled uBlock Origin is not added");
+    ArcExtensionInfo* info = FindExtension(extensions, old);
+    HostExpect(info != nil && info.enabled,
+               @"after a failed migration the Web Store copy (%@) is still installed and "
+               @"enabled",
+               old);
+    ExpectUBlockSettings(host, old, @"after a failed migration, the Web Store copy", done);
+  });
+}
+
+static void PhaseMigrateAgain(HostDelegate* host, ArcBrowserContextExtensions* extensions,
+                              dispatch_block_t done) {
+  HostAfter(20, ^{
+    HostExpect(FindExtension(extensions, kUBlockId).enabled &&
+                   ![g_bundled.events containsObject:[@"install:" stringByAppendingString:kUBlockId]],
+               @"the bundled uBlock Origin stays as it is");
+    for (NSString* extensionId in SetupIds()) {
+      ArcExtensionInfo* info = FindExtension(extensions, extensionId);
+      HostExpect(info != nil && info.enabled,
+                 @"a Web Store copy added after the migration (%@) is left alone: the "
+                 @"migration does not run twice",
+                 extensionId);
+    }
+    done();
   });
 }
 
@@ -683,6 +905,18 @@ HOST_SCENARIO(bundled_ubo) {
     }
     if ([phaseName isEqualToString:@"lite2"]) {
       PhaseLiteUpdate(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"migrate"]) {
+      PhaseMigrate(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"migrate-failed"]) {
+      PhaseMigrateFailed(host, extensions, finish);
+      return;
+    }
+    if ([phaseName isEqualToString:@"migrate-again"]) {
+      PhaseMigrateAgain(host, extensions, finish);
       return;
     }
     if ([phaseName isEqualToString:@"similar"]) {
