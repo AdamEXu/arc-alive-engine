@@ -12,6 +12,7 @@
 
 @interface CrxOpenDownloads : NSObject <ArcBrowserContextDownloadsDelegate>
 @property(nonatomic, strong) NSMutableDictionary<NSString*, ArcDownloadItem*>* items;
+@property(nonatomic, strong) NSMutableArray<ArcDownloadItem*>* created;
 @property(nonatomic, copy) void (^onCreated)(ArcDownloadItem* item);
 @end
 
@@ -23,6 +24,7 @@
      onDownloadCreated:(ArcDownloadItem*)downloadCreated {
   HostLog(@"crx_open: download created %@", downloadCreated.sourceURL);
   _items[downloadCreated.sourceURL] = downloadCreated;
+  [_created addObject:downloadCreated];
   if (_onCreated) {
     void (^onCreated)(ArcDownloadItem*) = _onCreated;
     _onCreated = nil;
@@ -259,6 +261,7 @@ HOST_SCENARIO(crx_open) {
 
   g_crxDownloads = [[CrxOpenDownloads alloc] init];
   g_crxDownloads.items = [NSMutableDictionary dictionary];
+  g_crxDownloads.created = [NSMutableArray array];
   [host.context.downloads setDelegate:g_crxDownloads];
   g_crxInfobars = [[CrxOpenInfobars alloc] init];
   g_crxInfobars.messages = [NSMutableArray array];
@@ -299,6 +302,9 @@ HOST_SCENARIO(crx_open) {
                                               isEqual:stateAfter[@"refused"]],
                      @"no Chromium browser window was asked for (refused %@ -> %@)",
                      stateBefore[@"refused"], stateAfter[@"refused"]);
+          for (ArcDownloadItem* item in g_crxDownloads.created) {
+            [item remove];
+          }
           [host.webContents setUIDelegate:nil];
           [host.context.downloads setDelegate:nil];
           [g_crxServer terminate];
