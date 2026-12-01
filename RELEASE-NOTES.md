@@ -1,5 +1,27 @@
 # arc-alive engine release notes
 
+## 159.0.8154.34 r14, 2026-12-01
+
+Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- Opening a `.crx` file no longer crashes the app (integration report 033). When the download of a CRX the user opened no longer had a live tab (the tab was closed or had moved on to another page, or the download was started without one), Chromium anchored the extension install prompt to the last active Chromium browser and created one when there was none; the engine refuses Chromium browser windows, so the new browser had no tab and reading its active tab crashed the main thread right after `ArcCore: refused a Chromium browser window (type 0)`. New patch 0097: the install prompt now anchors to the active tab of the profile's frontmost app window, and with no app window a CRX without a Web Store approval stays a plain download. Install errors (`Package is invalid: ...`, or `Apps, extensions, and user scripts cannot be added from this website`) are now shown as Chrome's confirm infobar on that tab (`webContents:willShowConfirmInfobar:`) instead of being dropped. No Chromium browser window is created anywhere in this flow, and nothing is installed unless the install is confirmed. Web Store installs and already installed extensions are unchanged.
+
+### Test infrastructure
+
+- New group `crx_open` (37 checks): a self-signed and a malformed CRX opened by a typed `file://` URL from a tab that closes, navigates away or stays, by a typed local `http://` URL, by an ungestured link (a dangerous download that waits and is cancelled) and by `startDownload:`. Each must leave the engine running, ask for no Chromium browser window, install nothing and show the install error as a confirm infobar on the window's active tab. On r13 the host crashes at the first case right after the refusal line, as in the report. The fixture (`tests/host/crx_fixture.py`) is signed with its own key, so, as in Chrome, every install stops at `CRX_REQUIRED_PROOF_MISSING`; the off-store message path needs a Web Store signed CRX and is not exercised.
+
+### Validation
+
+- Official PGO build succeeded.
+- `tests/check_framework.py`: 0 failures.
+- Full official host run: all 38 groups, 1435 checks, 0 failures after rerunning four groups. First pass: `devtools` (one panel check), `background` (renderer CPU readings 4.6 to 12.9 %), `little_arc_close` (host timeout) and `downloads` (two interrupted CRX downloads persisted in the VM profile by the r13 crash repro runs, removed from its history) failed; all four passed on rerun.
+
+### Package
+
+- Framework binary SHA-256: `9e625648544d96166671a8587c4304cc9453336dcaae62c1234ce3822a39b549`
+
 ## 159.0.8154.34 r13, 2026-11-29
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.

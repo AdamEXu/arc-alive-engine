@@ -1,63 +1,63 @@
-[host 3006.192] CHECK ok   executeJavascript completes asynchronously
-[host 3006.192] CHECK ok   executeJavascript 1 + 1 -> 2 (2)
-[host 3006.192] CHECK ok   undefined -> null, YES
-[host 3006.713] CHECK ok   confirm answered YES returns true (true)
-[host 3006.713] CHECK ok   confirm title (127.0.0.1:18637 says)
-[host 3006.713] CHECK ok   webContentsWillCloseJavaScriptPanel: after the completion
-[host 3006.713] CHECK ok   javascriptPopupsDisplayedCount 1
-[host 3006.716] CHECK ok   blocked confirm returns false without a panel (false)
-[host 3006.918] CHECK ok   no policy callback for load:, goBack or reload (0)
-[host 3007.028] CHECK ok   window.open reaches didCreateNewWebContent:targetURL:disposition:
-[host 3007.028] CHECK ok   featureless window.open action has type 4, disposition 2 (4, 2)
-[host 3007.028] CHECK ok   new contents announced with the returned disposition 2 (2)
-[host 3007.028] CHECK ok   every policy action has disposition 0-11 and type 0-4
-[host 3007.028] CHECK ok   popup is a new live ArcWebContents
-[host 3007.028] CHECK ok   popup loads its page
-[host 3007.334] CHECK ok   window.open with features asks with disposition 6 (6)
-[host 3007.448] CHECK ok   target=_blank link asks with disposition 2 and is announced with 2 (2, 2)
-[host 3007.767] CHECK ok   window.open from a load handler without a gesture asks with type 4, disposition 6 and opens with the returned 2 (6, 2)
-[host 3007.768] CHECK ok   the page gets its window object ("true")
-[host 3008.503] CHECK ok   the permission prompt names the http origin with its scheme, as stock (http://127.0.0.1:18637)
-[host 3008.503] CHECK ok   geolocation asks the UI delegate with type 9 (9)
-[host 3008.503] CHECK ok   denied response reaches the page (geo 1)
-[host 3008.809] CHECK ok   script location.href asks the policy with disposition 1, type 0 (1, 0)
-[host 3008.809] CHECK ok   its referrer is the referring page (http://127.0.0.1:18637/index.html)
-[host 3009.127] CHECK ok   context menu reaches the UI delegate with a model
-[host 3009.127] CHECK ok   menu item types are command 0 or separator 3
-[host 3009.127] CHECK ok   NO from willShowContextMenu: shows Chromium's native menu (first item Back)
-[host 3009.128] CHECK ok   the page menu's Reload and Print are enabled as on stock (Reload=1,Print…=1)
-[host 3010.046] CHECK ok   after the native menu closes, the next right click asks again and shows it again
-[host 3012.447] CHECK ok   YES from willShowContextMenu: shows no native menu
-[host 3012.661] link menu pick Open Link in Split View on http://127.0.0.1:18637/page2.html
-[host 3014.002] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
-[host 3014.002] CHECK ok   Open Link in Split View from the native menu arrives with disposition 9, every disposition in 0...11 (9)
-[host 3014.005] link menu pick Open Link in Little Arc on http://127.0.0.1:18637/page2.html
-[host 3015.370] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
-[host 3015.370] CHECK ok   Open Link in Little Arc from the native menu arrives with disposition 10, every disposition in 0...11 (10)
-[host 3015.688] CHECK ok   hiding the tab closes its open permission prompt (webContentsClosePermission:)
-[host 3016.689] CHECK ok   the app's 3 after that close is not a decision (title Page Two)
-[host 3016.690] CHECK ok   showing the tab again asks again
-[host 3016.801] CHECK ok   3 while the prompt is open resolves default (notif=default)
-[host 3019.533] CHECK ok   themeColor is set once per change (themed +1, cleared +1, reload +0)
-[host 3021.220] CHECK ok   the image menu has Capture Image after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
-[host 3021.220] CHECK ok   Capture Image... delivers the full-size image through didCaptureImage: ({800, 600})
-[host 3022.593] CHECK ok   the image menu has Search  after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
-[host 3022.593] CHECK ok   Search ... for Image opens a new foreground tab, disposition 2 (2, lens.google.com)
-[host 3022.807] CHECK ok   close order (closingImminent,didClose,pipDestroyed)
-[host 3022.807] CHECK ok   closed wrapper stays messageable
-[host 3022.807] KVO visibility = 2
-[host 3023.008] <- didCloseBrowser: D0696671-68BB-4940-8149-1D4D08F0DB3F
-[host 3023.008] scenario web_contents: done
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,12274399766518432339,12289303106708048464,262144 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=22
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,11885122685840054703,17247361324065028174,524288 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=22
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,86608813485969647,3958686119375891925,524288 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=3003496249 --shared-files --metrics-shmem-handle=1752395122,r,4243131159720513069,1061099815237389443,1572864 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=3003537920 --shared-files --metrics-shmem-handle=1752395122,r,5883115034359506176,8297663649280283068,1572864 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=76
-[host 3023.050] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=3022504221 --shared-files --metrics-shmem-handle=1752395122,r,5463602561889901446,8520828380416273598,1572864 --field-trial-handle=1718379636,r,14909242311790306841,16985560488009373811,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4043626327600277027,11340638128646331099,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=131
-[host 3023.050] child: /bin/ps -axo ppid=,command=
-[host 3023.050] scenarios finished, 0 check(s) failed
-[host 3023.580] tryToTerminate: -> 2
-[host 3023.616] tryToTerminate: deferred decision 1
+[host 380.286] CHECK ok   executeJavascript completes asynchronously
+[host 380.286] CHECK ok   executeJavascript 1 + 1 -> 2 (2)
+[host 380.286] CHECK ok   undefined -> null, YES
+[host 380.814] CHECK ok   confirm answered YES returns true (true)
+[host 380.814] CHECK ok   confirm title (127.0.0.1:18063 says)
+[host 380.814] CHECK ok   webContentsWillCloseJavaScriptPanel: after the completion
+[host 380.814] CHECK ok   javascriptPopupsDisplayedCount 1
+[host 380.818] CHECK ok   blocked confirm returns false without a panel (false)
+[host 381.033] CHECK ok   no policy callback for load:, goBack or reload (0)
+[host 381.139] CHECK ok   window.open reaches didCreateNewWebContent:targetURL:disposition:
+[host 381.139] CHECK ok   featureless window.open action has type 4, disposition 2 (4, 2)
+[host 381.139] CHECK ok   new contents announced with the returned disposition 2 (2)
+[host 381.139] CHECK ok   every policy action has disposition 0-11 and type 0-4
+[host 381.139] CHECK ok   popup is a new live ArcWebContents
+[host 381.139] CHECK ok   popup loads its page
+[host 381.449] CHECK ok   window.open with features asks with disposition 6 (6)
+[host 381.555] CHECK ok   target=_blank link asks with disposition 2 and is announced with 2 (2, 2)
+[host 381.876] CHECK ok   window.open from a load handler without a gesture asks with type 4, disposition 6 and opens with the returned 2 (6, 2)
+[host 381.876] CHECK ok   the page gets its window object ("true")
+[host 382.527] CHECK ok   the permission prompt names the http origin with its scheme, as stock (http://127.0.0.1:18063)
+[host 382.527] CHECK ok   geolocation asks the UI delegate with type 9 (9)
+[host 382.527] CHECK ok   denied response reaches the page (geo 1)
+[host 382.842] CHECK ok   script location.href asks the policy with disposition 1, type 0 (1, 0)
+[host 382.842] CHECK ok   its referrer is the referring page (http://127.0.0.1:18063/index.html)
+[host 383.297] CHECK ok   context menu reaches the UI delegate with a model
+[host 383.297] CHECK ok   menu item types are command 0 or separator 3
+[host 383.297] CHECK ok   NO from willShowContextMenu: shows Chromium's native menu (first item Back)
+[host 383.323] CHECK ok   the page menu's Reload and Print are enabled as on stock (Reload=1,Print…=1)
+[host 384.243] CHECK ok   after the native menu closes, the next right click asks again and shows it again
+[host 386.619] CHECK ok   YES from willShowContextMenu: shows no native menu
+[host 386.828] link menu pick Open Link in Split View on http://127.0.0.1:18063/page2.html
+[host 388.157] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
+[host 388.158] CHECK ok   Open Link in Split View from the native menu arrives with disposition 9, every disposition in 0...11 (9)
+[host 388.160] link menu pick Open Link in Little Arc on http://127.0.0.1:18063/page2.html
+[host 389.510] CHECK ok   the native link menu has stock's opening items in order and no Lens, QR, send-to-devices or reading-mode item (Open Link in New Tab | Open Link in New Window | Open Link in Split View | Open Link in Little Arc | Open Link in Incognito Window |  | Save Link As… | Copy Link Address |  | Inspect)
+[host 389.510] CHECK ok   Open Link in Little Arc from the native menu arrives with disposition 10, every disposition in 0...11 (10)
+[host 389.830] CHECK ok   hiding the tab closes its open permission prompt (webContentsClosePermission:)
+[host 390.864] CHECK ok   the app's 3 after that close is not a decision (title Page Two)
+[host 390.865] CHECK ok   showing the tab again asks again
+[host 390.977] CHECK ok   3 while the prompt is open resolves default (notif=default)
+[host 393.714] CHECK ok   themeColor is set once per change (themed +1, cleared +1, reload +0)
+[host 395.392] CHECK ok   the image menu has Capture Image after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
+[host 395.392] CHECK ok   Capture Image... delivers the full-size image through didCaptureImage: ({800, 600})
+[host 396.731] CHECK ok   the image menu has Search  after Copy Image Address (Open Image in New Tab | Save Image As… | Copy Image | Copy Image Address | Search Image with Google | Capture Image… |  | Inspect)
+[host 396.731] CHECK ok   Search ... for Image opens a new foreground tab, disposition 2 (2, lens.google.com)
+[host 396.952] CHECK ok   close order (closingImminent,didClose,pipDestroyed)
+[host 396.952] CHECK ok   closed wrapper stays messageable
+[host 396.953] KVO visibility = 2
+[host 397.166] <- didCloseBrowser: C91FD04A-A95D-487C-8ABE-A9FF33764705
+[host 397.166] scenario web_contents: done
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,2591074128891712233,13100245147175631122,262144 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,7730323607894618231,5176267945877076917,524288 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=28
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,3545185121405472873,2928752191223626874,524288 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=377404948 --shared-files --metrics-shmem-handle=1752395122,r,13156997680108399324,887466144759657341,1572864 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=377573219 --shared-files --metrics-shmem-handle=1752395122,r,9165772131649116125,6475505505278866141,1572864 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=98
+[host 397.225] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=396658409 --shared-files --metrics-shmem-handle=1752395122,r,5327075908171391088,921954442726429845,1572864 --field-trial-handle=1718379636,r,6193542417191928312,18257398234644104540,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,1018743622793764273,7995420654563745274,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=130
+[host 397.225] child: /bin/ps -axo ppid=,command=
+[host 397.225] scenarios finished, 0 check(s) failed
+[host 397.743] tryToTerminate: -> 2
+[host 397.810] tryToTerminate: deferred decision 1
 83 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1796005962" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796113516" / Arc exists

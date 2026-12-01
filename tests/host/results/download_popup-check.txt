@@ -1,63 +1,63 @@
-[host 3123.137] KVO url = http://127.0.0.1:18749/
-[host 3123.137] KVO title = 127.0.0.1:18749
-[host 3123.139] KVO canGoBack = 1
-[host 3123.139] KVO navigationID = 2
-[host 3123.139] <- didCommitNavigation: http://127.0.0.1:18749/ (200)
-[host 3123.141] KVO canGoBack = 1
-[host 3123.141] KVO title = Popup Download
-[host 3123.142] KVO canGoBack = 1
-[host 3123.145] KVO loadProgress = 1
-[host 3123.145] KVO loadProgress = 1
-[host 3123.145] KVO loadProgress = 1
-[host 3123.145] KVO isLoading = 0
-[host 3123.145] <- didFinishNavigation: http://127.0.0.1:18749/
-[host 3123.161] KVO isReadyToDisplay = 1
-[host 3123.243] CHECK ok   popup download opener page loads
-[host 3123.243] popup download case plain: evaluate window.open('http://127.0.0.1:18749/attachment','_blank');'ok'
-[host 3123.250] popup download case plain script -> "ok" success 1
-[host 3123.892] popup download case plain events: download (
-[host 3123.892] CHECK ok   plain window.open attachment download completes
-[host 3123.892] CHECK ok   plain new contents is offered to the host
-[host 3123.892] CHECK ok   plain target URL is the attachment (http://127.0.0.1:18749/attachment)
-[host 3123.892] CHECK ok   plain download-only new contents closes
-[host 3123.892] CHECK ok   plain suggested filename popup-file.bin (popup-file.bin)
-[host 3123.893] CHECK ok   plain chosen download file is written (204800 bytes)
-[host 3123.893] popup download case noopener: evaluate window.open('http://127.0.0.1:18749/attachment','_blank','noopener');'ok'
-[host 3123.897] popup download case noopener script -> "ok" success 1
-[host 3124.101] popup download case noopener events: download (
-[host 3124.101] CHECK ok   noopener window.open attachment download completes
-[host 3124.101] CHECK ok   noopener new contents is offered to the host
-[host 3124.101] CHECK ok   noopener target URL is the attachment (http://127.0.0.1:18749/attachment)
-[host 3124.101] CHECK ok   noopener download-only new contents closes
-[host 3124.101] CHECK ok   noopener suggested filename popup-file.bin (popup-file.bin)
-[host 3124.101] CHECK ok   noopener chosen download file is written (204800 bytes)
-[host 3124.101] popup download case redirect: evaluate window.open('http://127.0.0.1:18749/redirect/attachment','_blank');'ok'
-[host 3124.107] popup download case redirect script -> "ok" success 1
-[host 3124.317] popup download case redirect events: download (
-[host 3124.318] CHECK ok   redirect window.open attachment download completes
-[host 3124.318] CHECK ok   redirect new contents is offered to the host
-[host 3124.318] CHECK ok   redirect target URL is the attachment (http://127.0.0.1:18749/redirect/attachment)
-[host 3124.318] CHECK ok   redirect download-only new contents closes
-[host 3124.318] CHECK ok   redirect suggested filename popup-file.bin (popup-file.bin)
-[host 3124.318] CHECK ok   redirect chosen download file is written (204800 bytes)
-[host 3124.318] popup download prompt case: evaluate window.open(http://127.0.0.1:18749/attachment)
-[host 3124.324] popup download prompt script -> "ok" success 1
-[host 3124.707] popup download prompt events after first wait: download (
-[host 3124.707] CHECK ok   window.open attachment with prompt enabled shows a save panel
-[host 3125.546] popup download prompt events: download (
-[host 3125.546] CHECK ok   cancelling the popup download save panel cancels it and closes the popup
-[host 3125.547] CHECK ok   popup download items are removed
-[host 3125.547] scenario download_popup: done
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,1998894161707222548,12217677277193137658,262144 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3354753982373854628,8626800786847097250,524288 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,15418862212786460071,7433723170464609527,524288 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=3121764786 --shared-files --metrics-shmem-handle=1752395122,r,274119071658587070,11605270222092311404,1572864 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=96
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=3121832562 --shared-files --metrics-shmem-handle=1752395122,r,1093686086133419520,11931942356944114852,1572864 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=78
-[host 3125.588] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=3123893556 --shared-files --metrics-shmem-handle=1752395122,r,2780453003534515919,11778748347282561444,1572864 --field-trial-handle=1718379636,r,10339285790506015725,13303596243941306065,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13692360639700308764,11023196624007875189,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=130
-[host 3125.588] child: /bin/ps -axo ppid=,command=
-[host 3125.588] scenarios finished, 0 check(s) failed
-[host 3126.118] tryToTerminate: -> 2
-[host 3126.171] tryToTerminate: deferred decision 1
+[host 505.824] KVO url = http://127.0.0.1:18727/
+[host 505.824] KVO title = 127.0.0.1:18727
+[host 505.829] KVO canGoBack = 1
+[host 505.829] KVO navigationID = 2
+[host 505.829] <- didCommitNavigation: http://127.0.0.1:18727/ (200)
+[host 505.842] KVO title = Popup Download
+[host 505.847] KVO canGoBack = 1
+[host 505.850] KVO loadProgress = 1
+[host 505.850] KVO loadProgress = 1
+[host 505.850] KVO loadProgress = 1
+[host 505.850] KVO isLoading = 0
+[host 505.850] <- didFinishNavigation: http://127.0.0.1:18727/
+[host 505.859] KVO canGoBack = 1
+[host 505.878] KVO isReadyToDisplay = 1
+[host 505.917] CHECK ok   popup download opener page loads
+[host 505.917] popup download case plain: evaluate window.open('http://127.0.0.1:18727/attachment','_blank');'ok'
+[host 505.929] popup download case plain script -> "ok" success 1
+[host 506.350] popup download case plain events: download (
+[host 506.350] CHECK ok   plain window.open attachment download completes
+[host 506.350] CHECK ok   plain new contents is offered to the host
+[host 506.350] CHECK ok   plain target URL is the attachment (http://127.0.0.1:18727/attachment)
+[host 506.350] CHECK ok   plain download-only new contents closes
+[host 506.350] CHECK ok   plain suggested filename popup-file.bin (popup-file.bin)
+[host 506.351] CHECK ok   plain chosen download file is written (204800 bytes)
+[host 506.351] popup download case noopener: evaluate window.open('http://127.0.0.1:18727/attachment','_blank','noopener');'ok'
+[host 506.361] popup download case noopener script -> "ok" success 1
+[host 506.663] popup download case noopener events: download (
+[host 506.663] CHECK ok   noopener window.open attachment download completes
+[host 506.663] CHECK ok   noopener new contents is offered to the host
+[host 506.663] CHECK ok   noopener target URL is the attachment (http://127.0.0.1:18727/attachment)
+[host 506.663] CHECK ok   noopener download-only new contents closes
+[host 506.663] CHECK ok   noopener suggested filename popup-file.bin (popup-file.bin)
+[host 506.664] CHECK ok   noopener chosen download file is written (204800 bytes)
+[host 506.664] popup download case redirect: evaluate window.open('http://127.0.0.1:18727/redirect/attachment','_blank');'ok'
+[host 506.685] popup download case redirect script -> "ok" success 1
+[host 506.879] popup download case redirect events: download (
+[host 506.879] CHECK ok   redirect window.open attachment download completes
+[host 506.879] CHECK ok   redirect new contents is offered to the host
+[host 506.880] CHECK ok   redirect target URL is the attachment (http://127.0.0.1:18727/redirect/attachment)
+[host 506.880] CHECK ok   redirect download-only new contents closes
+[host 506.880] CHECK ok   redirect suggested filename popup-file.bin (popup-file.bin)
+[host 506.880] CHECK ok   redirect chosen download file is written (204800 bytes)
+[host 506.880] popup download prompt case: evaluate window.open(http://127.0.0.1:18727/attachment)
+[host 506.901] popup download prompt script -> "ok" success 1
+[host 508.581] popup download prompt events after first wait: download (
+[host 508.581] CHECK ok   window.open attachment with prompt enabled shows a save panel
+[host 509.437] popup download prompt events: download (
+[host 509.437] CHECK ok   cancelling the popup download save panel cancels it and closes the popup
+[host 509.438] CHECK ok   popup download items are removed
+[host 509.438] scenario download_popup: done
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,13288033031603127615,6256314901764631126,262144 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,6831869426306341734,7039743032602949628,524288 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,5987904271943088515,11633469317628304262,524288 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=504295431 --shared-files --metrics-shmem-handle=1752395122,r,14883896845455578698,6892205988916090658,1572864 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=504352319 --shared-files --metrics-shmem-handle=1752395122,r,10710173878270130627,11848508110804411513,1572864 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=101
+[host 509.496] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=10 --launch-time-ticks=506353181 --shared-files --metrics-shmem-handle=1752395122,r,16111312910261612869,11575378133528607895,1572864 --field-trial-handle=1718379636,r,8507720413794006042,5542303077253449408,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,463256172881838891,4495765238007399295,4 --trace-process-track-uuid=3190708995682289984 --enable-logging=stderr --v=0 --seatbelt-client=131
+[host 509.496] child: /bin/ps -axo ppid=,command=
+[host 509.496] scenarios finished, 0 check(s) failed
+[host 510.026] tryToTerminate: -> 2
+[host 510.122] tryToTerminate: deferred decision 1
 23 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1796006080" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796113642" / Arc exists
