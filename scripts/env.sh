@@ -5,6 +5,9 @@ if [[ -f "$ARC_ALIVE_ROOT/scripts/env.local.sh" ]]; then
   source "$ARC_ALIVE_ROOT/scripts/env.local.sh"
 fi
 
+CHROMIUM_SRC="${ARC_CHROMIUM_SRC:-${CHROMIUM_SRC:-/Volumes/T9/chromium/src}}"
+DEPOT_TOOLS="${ARC_DEPOT_TOOLS:-${DEPOT_TOOLS:-/Volumes/T9/chromium/depot_tools}}"
+
 missing=0
 for name in CHROMIUM_SRC DEPOT_TOOLS; do
   if [[ -z "${!name:-}" ]]; then
