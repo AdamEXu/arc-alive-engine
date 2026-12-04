@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/profiles/profile_io_data.cc b/chrome/browser/profiles/profile_io_data.cc
-index bc36eda8ed..9970662e92 100644
+index bc36eda8edc..9970662e92a 100644
 --- a/chrome/browser/profiles/profile_io_data.cc
 +++ b/chrome/browser/profiles/profile_io_data.cc
 @@ -45,6 +45,7 @@ bool ProfileIOData::IsHandledProtocol(std::string_view scheme) {
@@ -11,7 +11,7 @@ index bc36eda8ed..9970662e92 100644
  #if BUILDFLAG(IS_CHROMEOS)
        content::kExternalFileScheme,
 diff --git a/chrome/browser/ui/webui/cr_components/history_clusters/history_clusters_util.cc b/chrome/browser/ui/webui/cr_components/history_clusters/history_clusters_util.cc
-index 95b473c495..d323508424 100644
+index 95b473c4955..d323508424b 100644
 --- a/chrome/browser/ui/webui/cr_components/history_clusters/history_clusters_util.cc
 +++ b/chrome/browser/ui/webui/cr_components/history_clusters/history_clusters_util.cc
 @@ -27,12 +27,8 @@ void HistoryClustersUtil::PopulateSource(content::WebUIDataSource* source,
@@ -30,7 +30,7 @@ index 95b473c495..d323508424 100644
        prefs->IsManagedPreference(history_clusters::prefs::kVisible);
    // History clusters are always visible unless the visibility prefs is
 diff --git a/chrome/browser/ui/webui/history/history_ui.cc b/chrome/browser/ui/webui/history/history_ui.cc
-index 42ef2a2a5e..b2ee5f8294 100644
+index 42ef2a2a5eb..b2ee5f82944 100644
 --- a/chrome/browser/ui/webui/history/history_ui.cc
 +++ b/chrome/browser/ui/webui/history/history_ui.cc
 @@ -64,8 +64,8 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
@@ -45,7 +45,7 @@ index 42ef2a2a5e..b2ee5f8294 100644
  
    HistoryUtil::PopulateCommonSourceForHistory(source, profile);
 diff --git a/chrome/browser/ui/webui/version/version_ui.cc b/chrome/browser/ui/webui/version/version_ui.cc
-index d550d79b12..98644012f4 100644
+index d550d79b12f..98644012f4c 100644
 --- a/chrome/browser/ui/webui/version/version_ui.cc
 +++ b/chrome/browser/ui/webui/version/version_ui.cc
 @@ -237,6 +237,18 @@ scoped_refptr<base::RefCountedMemory> VersionUI::GetFaviconResourceBytes(
@@ -83,7 +83,7 @@ index d550d79b12..98644012f4 100644
    html_source->AddString(version_ui::kUserAgent,
                           embedder_support::GetUserAgent());
 diff --git a/chrome/common/chrome_content_client.cc b/chrome/common/chrome_content_client.cc
-index c845ef3303..96e9a8b139 100644
+index c845ef3303c..96e9a8b1393 100644
 --- a/chrome/common/chrome_content_client.cc
 +++ b/chrome/common/chrome_content_client.cc
 @@ -205,6 +205,8 @@ static const char* const kChromeStandardURLSchemes[] = {

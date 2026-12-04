@@ -1,5 +1,5 @@
 diff --git a/ui/accessibility/ax_position.h b/ui/accessibility/ax_position.h
-index 74927845292..2e3c02e00c6 100644
+index 53d05aeeeec..320afa5417d 100644
 --- a/ui/accessibility/ax_position.h
 +++ b/ui/accessibility/ax_position.h
 @@ -433,7 +433,8 @@ class AXPosition {
@@ -12,7 +12,7 @@ index 74927845292..2e3c02e00c6 100644
        annotated_text = text + u"<>";
      } else {
        // TODO(aleventhal) This extra casting is only necessary to satisfy a
-@@ -3292,8 +3293,10 @@ class AXPosition {
+@@ -3295,8 +3296,10 @@ class AXPosition {
        //
        // TODO(nektar): Remove this workaround as soon as the source of the bug
        // is identified.
@@ -24,7 +24,7 @@ index 74927845292..2e3c02e00c6 100644
          SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
          return CreateNullPosition();
        }
-@@ -3302,8 +3305,7 @@ class AXPosition {
+@@ -3305,8 +3308,7 @@ class AXPosition {
                 base::NotFatalUntil::M163);
        while (!text_position->AtStartOfAnchor() &&
               (!gfx::IsValidCodePointIndex(
@@ -34,7 +34,7 @@ index 74927845292..2e3c02e00c6 100644
                (grapheme_iterator &&
                 !grapheme_iterator->IsGraphemeBoundary(
                     static_cast<size_t>(text_position->text_offset_))))) {
-@@ -3349,8 +3351,10 @@ class AXPosition {
+@@ -3352,8 +3354,10 @@ class AXPosition {
        //
        // TODO(nektar): Remove this workaround as soon as the source of the bug
        // is identified.
@@ -46,7 +46,7 @@ index 74927845292..2e3c02e00c6 100644
          SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
          return CreateNullPosition();
        }
-@@ -3359,8 +3363,7 @@ class AXPosition {
+@@ -3362,8 +3366,7 @@ class AXPosition {
                 base::NotFatalUntil::M163);
        while (!text_position->AtEndOfAnchor() &&
               (!gfx::IsValidCodePointIndex(

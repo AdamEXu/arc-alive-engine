@@ -1,5 +1,5 @@
 diff --git a/chrome/app/chrome_main.cc b/chrome/app/chrome_main.cc
-index 199142d671..c8e7499858 100644
+index 199142d6713..c8e74998586 100644
 --- a/chrome/app/chrome_main.cc
 +++ b/chrome/app/chrome_main.cc
 @@ -28,6 +28,7 @@
@@ -66,7 +66,7 @@ index 199142d671..c8e7499858 100644
  DLLEXPORT int __cdecl ChromeMain(HINSTANCE instance,
                                   sandbox::SandboxInterfaceInfo* sandbox_info,
 diff --git a/chrome/app/chrome_main.h b/chrome/app/chrome_main.h
-index dc97352790..e027927107 100644
+index dc973527904..e0279271072 100644
 --- a/chrome/app/chrome_main.h
 +++ b/chrome/app/chrome_main.h
 @@ -5,6 +5,12 @@
@@ -99,7 +99,7 @@ index dc97352790..e027927107 100644
 +
  #endif  // CHROME_APP_CHROME_MAIN_H_
 diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
-index f63756bb09..e7b88fe860 100644
+index 2a95c14be1b..3cc27eef834 100644
 --- a/chrome/app/chrome_main_delegate.cc
 +++ b/chrome/app/chrome_main_delegate.cc
 @@ -1989,8 +1989,12 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
@@ -118,7 +118,7 @@ index f63756bb09..e7b88fe860 100644
    if (l10n_util::GetLocaleOverride().empty()) {
      // The browser process only wants to support the language Cocoa will use,
 diff --git a/chrome/browser/chrome_browser_main_mac.mm b/chrome/browser/chrome_browser_main_mac.mm
-index 091cd3a0f3..fbdff1bc42 100644
+index 091cd3a0f3a..fbdff1bc420 100644
 --- a/chrome/browser/chrome_browser_main_mac.mm
 +++ b/chrome/browser/chrome_browser_main_mac.mm
 @@ -61,6 +61,12 @@

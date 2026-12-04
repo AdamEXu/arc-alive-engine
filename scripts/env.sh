@@ -17,7 +17,7 @@ if [[ "$missing" -ne 0 ]]; then
 fi
 export CHROMIUM_SRC DEPOT_TOOLS
 
-CHROMIUM_TAG="${CHROMIUM_TAG:-159.0.8154.34}"
+CHROMIUM_TAG="${CHROMIUM_TAG:-159.0.8154.59}"
 OUT_DIR="${OUT_DIR:-out/Release}"
 LOG_DIR="${LOG_DIR:-$ARC_ALIVE_ROOT/out/logs}"
 # Where scripts/package.sh puts the signed framework and the test host and

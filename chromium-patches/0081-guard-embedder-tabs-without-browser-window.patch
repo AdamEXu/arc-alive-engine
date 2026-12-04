@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/ui/webid/identity_dialog_controller.cc b/chrome/browser/ui/webid/identity_dialog_controller.cc
-index 476c4668f5..5ab2fa086a 100644
+index d9c83dc3b20..26afd9b62a0 100644
 --- a/chrome/browser/ui/webid/identity_dialog_controller.cc
 +++ b/chrome/browser/ui/webid/identity_dialog_controller.cc
-@@ -812,8 +812,10 @@ bool IdentityDialogController::TrySetAccountView() {
+@@ -816,8 +816,10 @@ bool IdentityDialogController::TrySetAccountView() {
    // FedCM is supported in general web content, but not in chrome UI. Of the
    // BrowserWindow types, devtools show Chrome UI and the rest show general web
    // content.
@@ -16,7 +16,7 @@ index 476c4668f5..5ab2fa086a 100644
    }
    account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this, tab);
 diff --git a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
-index 049825d73c..58906000a5 100644
+index 049825d73ca..58906000a5f 100644
 --- a/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
 +++ b/chrome/browser/ui/webui/downloads/downloads_dom_handler.cc
 @@ -269,8 +269,10 @@ void DownloadsDOMHandler::OpenFileRequiringGesture(const std::string& id) {
@@ -33,7 +33,7 @@ index 049825d73c..58906000a5 100644
                tab_interface->GetBrowserWindowInterface())) {
          views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
 diff --git a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
-index 0c2411b698..0b0c30d7d4 100644
+index 0c2411b698e..0b0c30d7d44 100644
 --- a/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
 +++ b/chrome/browser/ui/webui/history_clusters/history_clusters_handler.cc
 @@ -318,6 +318,12 @@ void HistoryClustersHandler::OpenHistoryUrl(
@@ -61,7 +61,7 @@ index 0c2411b698..0b0c30d7d4 100644
    std::vector<int> tab_indices;
    tab_indices.reserve(visits.size());
 diff --git a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
-index 3bb00569eb..91972b176e 100644
+index 3bb00569eba..91972b176e2 100644
 --- a/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
 +++ b/chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.cc
 @@ -80,7 +80,8 @@ const char* kCounterPrefs[] = {

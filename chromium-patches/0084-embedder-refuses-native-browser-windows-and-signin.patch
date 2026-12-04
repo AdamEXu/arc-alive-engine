@@ -226,10 +226,10 @@ index 14be2ca2a3f..ae6d896c9c3 100644
    ShowDiceTab(EnsureBrowser(profile), email, enable_history_sync, access_point,
                promo_action);
 diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
-index f5fdcc49b43..145a8a1e834 100644
+index e3026ddbf56..21fc7a25e85 100644
 --- a/chrome/browser/ui/browser.cc
 +++ b/chrome/browser/ui/browser.cc
-@@ -222,6 +222,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
+@@ -224,6 +224,11 @@ BrowserWindowInterface* BrowserWindowInterface::FromSessionID(
    return found;
  }
  
@@ -241,7 +241,7 @@ index f5fdcc49b43..145a8a1e834 100644
  ///////////////////////////////////////////////////////////////////////////////
  // Browser, Constructors, Creation, Showing:
  
-@@ -239,6 +244,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
+@@ -241,6 +246,9 @@ Browser* Browser::Create(BrowserWindowCreateParams params) {
    Browser* const browser_ptr = browser.get();
    BrowserManagerServiceFactory::GetForProfile(profile_ptr)
        ->AddBrowser(std::move(browser));
