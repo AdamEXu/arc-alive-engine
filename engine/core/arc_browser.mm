@@ -229,17 +229,12 @@ constexpr NSInteger kCloseCancelled = 1;
   if (arc::IsShuttingDown()) {
     return;
   }
-  NSInteger restoreId = restored.sessionId.identifier;
   if (restored.arc_isClosed || _closed) {
-    LOG(WARNING) << "ArcCore: restored web contents " << restoreId
-                 << " closed before it was announced";
     return;
   }
   id<ArcBrowserDelegate> delegate = _delegate;
   if (![delegate respondsToSelector:@selector
                  (browser:didRestoreWebContents:withSessionId:)]) {
-    LOG(WARNING) << "ArcCore: restored web contents " << restoreId
-                 << " waits for a browser delegate";
     [_unannouncedRestores addObject:restored];
     return;
   }
@@ -519,12 +514,7 @@ constexpr NSInteger kCloseCancelled = 1;
             << (sessionId ? sessionId.identifier : -1) << " -> "
             << (key ? key.integerValue : -1);
   EngineBRClosedTab* tab = key ? ClosedTabs()[key] : nil;
-  if (!tab) {
-    return;
-  }
-  if (_closed) {
-    LOG(WARNING) << "ArcCore: restoreWebContentsWithSessionId "
-                 << key.integerValue << " ignored: browser is closed";
+  if (!tab || _closed) {
     return;
   }
   ForgetClosedTab(key);

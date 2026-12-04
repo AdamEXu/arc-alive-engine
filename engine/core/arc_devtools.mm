@@ -248,7 +248,6 @@ class ProtocolClient : public content::DevToolsAgentHostClient {
 - (BOOL)arc_openWithPanel:(NSString*)panel {
   content::WebContents* inspected = _owner.arc_webContents;
   if (!inspected) {
-    [_owner arc_logIgnoredRequest:@selector(open)];
     return NO;
   }
   if (panel.length) {
