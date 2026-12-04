@@ -20,7 +20,7 @@ mkdir -p "$flow"
 (cd "$here/flow_server" &&
   GOCACHE="$root/out/host/go-cache" GOOS=darwin GOARCH=arm64 \
     go build -o "$flow/flow_server" main.go)
-chromium="${CHROMIUM_SRC:-/Volumes/T9/chromium/src}"
+chromium="${ARC_CHROMIUM_SRC:-${CHROMIUM_SRC:-/Volumes/T9/chromium/src}}"
 cp "$chromium/out/Release/quic_server" "$flow/quic_server"
 video="$root/out/host/flow_video.webm"
 if [[ ! -f "$video" ]]; then
