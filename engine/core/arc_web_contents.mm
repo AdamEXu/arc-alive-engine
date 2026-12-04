@@ -1078,11 +1078,13 @@ class WebContentsBridge : public content::WebContentsObserver,
 // Navigation callbacks never arrive inside the call that started the
 // navigation; the call returns its ArcNavigation first (integration report
 // 001, finding 6).
-- (ArcNavigation*)arc_runNavigation:(void (^)(content::NavigationController*))
+- (ArcNavigation*)arc_runNavigation:(SEL)request
+                              start:(void (^)(content::NavigationController*))
                                         start {
   content::NavigationController* controller = [self arc_controller];
   ArcWebContents* owner = _owner;
   if (!controller || !owner) {
+    [owner arc_logIgnoredRequest:request];
     return nil;
   }
   [owner arc_beginNavigationCall];
@@ -1123,7 +1125,11 @@ class WebContentsBridge : public content::WebContentsObserver,
     typedWithHttpScheme:(BOOL)httpScheme {
   content::NavigationController* controller = [self arc_controller];
   GURL url = GURLFromURLArgument(load);
-  if (!controller || !url.is_valid()) {
+  if (!controller) {
+    [_owner arc_logIgnoredRequest:_cmd];
+    return nil;
+  }
+  if (!url.is_valid()) {
     return nil;
   }
   int page_transition = static_cast<int>(transition) & ui::PAGE_TRANSITION_CORE_MASK;
@@ -1137,7 +1143,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   [_owner arc_requestFocusAfterCommit];
   __block base::WeakPtr<content::NavigationHandle> handle;
   ArcNavigation* started =
-      [self arc_runNavigation:^(content::NavigationController* c) {
+      [self arc_runNavigation:_cmd
+                        start:^(content::NavigationController* c) {
         content::NavigationController::LoadURLParams params(url);
         params.transition_type = ui::PageTransitionFromInt(page_transition);
         params.force_no_https_upgrade = httpScheme;
@@ -1151,20 +1158,30 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (id)goBack {
   content::NavigationController* controller = [self arc_controller];
-  if (!controller || !controller->CanGoBack()) {
+  if (!controller) {
+    [_owner arc_logIgnoredRequest:_cmd];
     return nil;
   }
-  return [self arc_runNavigation:^(content::NavigationController* c) {
+  if (!controller->CanGoBack()) {
+    return nil;
+  }
+  return [self arc_runNavigation:_cmd
+                           start:^(content::NavigationController* c) {
     c->GoBack();
   }];
 }
 
 - (id)goForward {
   content::NavigationController* controller = [self arc_controller];
-  if (!controller || !controller->CanGoForward()) {
+  if (!controller) {
+    [_owner arc_logIgnoredRequest:_cmd];
     return nil;
   }
-  return [self arc_runNavigation:^(content::NavigationController* c) {
+  if (!controller->CanGoForward()) {
+    return nil;
+  }
+  return [self arc_runNavigation:_cmd
+                           start:^(content::NavigationController* c) {
     c->GoForward();
   }];
 }
@@ -1184,7 +1201,8 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (index < 0 || index == controller->GetLastCommittedEntryIndex()) {
     return nil;
   }
-  return [self arc_runNavigation:^(content::NavigationController* c) {
+  return [self arc_runNavigation:_cmd
+                           start:^(content::NavigationController* c) {
     c->GoToIndex(index);
   }];
 }
@@ -1199,13 +1217,15 @@ class WebContentsBridge : public content::WebContentsObserver,
 }
 
 - (id)reload {
-  return [self arc_runNavigation:^(content::NavigationController* c) {
+  return [self arc_runNavigation:_cmd
+                           start:^(content::NavigationController* c) {
     c->Reload(content::ReloadType::NORMAL, /*check_for_repost=*/true);
   }];
 }
 
 - (id)reloadWithoutCache {
-  return [self arc_runNavigation:^(content::NavigationController* c) {
+  return [self arc_runNavigation:_cmd
+                           start:^(content::NavigationController* c) {
     c->Reload(content::ReloadType::BYPASSING_CACHE, /*check_for_repost=*/true);
   }];
 }
@@ -1632,6 +1652,8 @@ class WebContentsBridge : public content::WebContentsObserver,
 - (void)stop {
   if (content::WebContents* contents = self.arc_webContents) {
     contents->Stop();
+  } else {
+    [self arc_logIgnoredRequest:_cmd];
   }
 }
 
@@ -1661,6 +1683,14 @@ class WebContentsBridge : public content::WebContentsObserver,
   int index = controller.GetCurrentEntryIndex();
   self.canGoBack = index > 0;
   self.canGoForward = index >= 0 && index < controller.GetEntryCount() - 1;
+  self.backForwardList =
+      [[ArcBackForwardList alloc] initArcWithWebContents:contents];
+}
+
+- (void)arc_logIgnoredRequest:(SEL)request {
+  LOG(WARNING) << "ArcCore: " << sel_getName(request)
+               << " ignored: web contents " << _sessionId.identifier
+               << " is closed";
 }
 
 // Integration report 024: extension tab ids are the contents' session ids.
@@ -1928,6 +1958,9 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
   _builtinPageVirtualURL = GURL();
   content::WebContents* contents = self.arc_webContents;
+  if (!self.isLoading && contents && contents->IsLoading()) {
+    [self arc_didStartLoading];
+  }
   content::NavigationEntry* pending =
       contents ? contents->GetController().GetPendingEntry() : nullptr;
   if (handle->IsInPrimaryMainFrame() &&
@@ -2186,7 +2219,7 @@ class WebContentsBridge : public content::WebContentsObserver,
       initArcWithTerminationStatus:static_cast<NSInteger>(status)
                           exitCode:contents ? contents->GetCrashedErrorCode()
                                             : 0];
-  self.isLoading = NO;
+  self.isLoading = contents && contents->IsLoading();
   self.isReadyToDisplay = NO;
   _frozen = NO;
   [self arc_rendererResponsive];
@@ -2631,8 +2664,9 @@ class WebContentsBridge : public content::WebContentsObserver,
   content::NavigationEntry* committed =
       contents->GetController().GetLastCommittedEntry();
   BOOL mustRun = contents->IsLoading() ||
-                 contents->GetController().NeedsReload() || !committed ||
-                 committed->IsInitialEntry();
+                 contents->GetController().NeedsReload() ||
+                 contents->GetController().IsInitialNavigation() ||
+                 !committed || committed->IsInitialEntry();
   BOOL keepRunning = NO;
   BOOL freeze = NO;
   for (ArcFreezingVoteToken* token in _freezingVotes) {

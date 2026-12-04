@@ -93,6 +93,8 @@ class WebContents;
                                      browser:(ArcBrowser*)browser;
 // Takes url and title from the entry about to load, before it commits.
 - (void)arc_seedFromPendingEntry;
+// Logs a request the app sent to a contents that is already closed.
+- (void)arc_logIgnoredRequest:(SEL)request;
 @end
 
 @interface ArcWebContentsDevTools ()

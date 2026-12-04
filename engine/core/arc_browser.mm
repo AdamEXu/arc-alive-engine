@@ -171,6 +171,7 @@ constexpr NSInteger kCloseCancelled = 1;
   NSMutableArray<ArcWebContents*>* _webContents;
   NSMutableArray<void (^)(NSInteger)>* _pendingCloseCallbacks;
   NSMutableSet<ArcWebContents*>* _awaitingBeforeUnload;
+  NSMutableArray<ArcWebContents*>* _unannouncedRestores;
   BOOL _closed;
 }
 
@@ -187,6 +188,7 @@ constexpr NSInteger kCloseCancelled = 1;
     _webContents = [NSMutableArray array];
     _pendingCloseCallbacks = [NSMutableArray array];
     _awaitingBeforeUnload = [NSMutableSet set];
+    _unannouncedRestores = [NSMutableArray array];
     _sidePanel = [[ArcBrowserSidePanel alloc] init];
     arc::ExtensionWindowsBrowserOpened(self);
   }
@@ -207,6 +209,43 @@ constexpr NSInteger kCloseCancelled = 1;
 
 - (void)setDelegate:(id<ArcBrowserDelegate>)delegate {
   _delegate = delegate;
+  if (!_unannouncedRestores.count) {
+    return;
+  }
+  NSArray<ArcWebContents*>* restored = [_unannouncedRestores copy];
+  [_unannouncedRestores removeAllObjects];
+  __weak ArcBrowser* weakSelf = self;
+  ArcPostToMain(^{
+    ArcBrowser* strongSelf = weakSelf;
+    for (ArcWebContents* contents in restored) {
+      [strongSelf arc_announceRestoredWebContents:contents];
+    }
+  });
+}
+
+// A restored contents that no delegate can take yet is kept and announced when
+// one is set, instead of leaving the app's reopened tab without a contents.
+- (void)arc_announceRestoredWebContents:(ArcWebContents*)restored {
+  if (arc::IsShuttingDown()) {
+    return;
+  }
+  NSInteger restoreId = restored.sessionId.identifier;
+  if (restored.arc_isClosed || _closed) {
+    LOG(WARNING) << "ArcCore: restored web contents " << restoreId
+                 << " closed before it was announced";
+    return;
+  }
+  id<ArcBrowserDelegate> delegate = _delegate;
+  if (![delegate respondsToSelector:@selector
+                 (browser:didRestoreWebContents:withSessionId:)]) {
+    LOG(WARNING) << "ArcCore: restored web contents " << restoreId
+                 << " waits for a browser delegate";
+    [_unannouncedRestores addObject:restored];
+    return;
+  }
+  [delegate browser:self
+      didRestoreWebContents:restored
+              withSessionId:restored.sessionId];
 }
 
 - (void)setWindow:(NSWindow*)window {
@@ -353,6 +392,7 @@ constexpr NSInteger kCloseCancelled = 1;
   if (!_closed) {
     _closed = YES;
     [_awaitingBeforeUnload removeAllObjects];
+    [_unannouncedRestores removeAllObjects];
     for (ArcWebContents* contents in [_webContents copy]) {
       arc::CloseDocumentPictureInPictureForOpener(contents);
       [contents.mediaSession arc_closePiPForBrowserClose];
@@ -479,7 +519,12 @@ constexpr NSInteger kCloseCancelled = 1;
             << (sessionId ? sessionId.identifier : -1) << " -> "
             << (key ? key.integerValue : -1);
   EngineBRClosedTab* tab = key ? ClosedTabs()[key] : nil;
-  if (!tab || _closed) {
+  if (!tab) {
+    return;
+  }
+  if (_closed) {
+    LOG(WARNING) << "ArcCore: restoreWebContentsWithSessionId "
+                 << key.integerValue << " ignored: browser is closed";
     return;
   }
   ForgetClosedTab(key);
@@ -503,15 +548,7 @@ constexpr NSInteger kCloseCancelled = 1;
   [restored arc_seedFromPendingEntry];
   __weak ArcBrowser* weakSelf = self;
   ArcPostToMain(^{
-    ArcBrowser* strongSelf = weakSelf;
-    id<ArcBrowserDelegate> delegate = strongSelf.arc_delegate;
-    if (!arc::IsShuttingDown() &&
-        [delegate respondsToSelector:@selector
-                  (browser:didRestoreWebContents:withSessionId:)]) {
-      [delegate browser:strongSelf
-          didRestoreWebContents:restored
-                  withSessionId:restoredId];
-    }
+    [weakSelf arc_announceRestoredWebContents:restored];
   });
 }
 
