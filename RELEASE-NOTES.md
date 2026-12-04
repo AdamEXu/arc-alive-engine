@@ -1,5 +1,23 @@
 # arc-alive engine release notes
 
+## 159.0.8154.59 r15, 2026-12-04
+
+Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
+
+### Changed
+
+- Chromium updated from 159.0.8154.34 to 159.0.8154.59, the current Chrome stable for Mac, for its security fixes. No engine changes; the 38 patches carry over unchanged in substance, and the Manifest V2 support (patch 0096) needed no update.
+
+### Validation
+
+- Official PGO build succeeded, no compile fixes needed.
+- `tests/check_framework.py`: 0 failures, compatibility version 8154.0.59.
+- VM tests not run for this candidate.
+
+### Package
+
+- Framework binary SHA-256: `d04297853dd6a353ea15713deff06b84dc3b99682b93b67aecf330f07d331a49`
+
 ## 159.0.8154.34 r14, 2026-12-01
 
 Built from Chromium `4deb883708d3d25100c5aac2148aafc95dae95ac` (tag `159.0.8154.34`) plus the arc-alive engine patchset.
