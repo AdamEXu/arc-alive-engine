@@ -1,63 +1,63 @@
-[host 404.198] CHECK ok   link: policy 1/0 with the referring page (http://127.0.0.1:19258/hist_b.html)
-[host 404.198] CHECK ok   after the link: canGoBack, backList 2
-[host 405.954] CHECK ok   goBack, goForward and reload return ArcNavigation and navigate
-[host 405.955] CHECK ok   no policy callback for goBack, goForward or reload (0)
-[host 406.279] CHECK ok   notifications request has type 16 (16)
-[host 406.602] CHECK ok   password field: password, freeform and undoable YES
-[host 406.726] CHECK ok   number field: undoable only
-[host 406.838] CHECK ok   no focused field: all NO
-[host 407.051] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
-[host 407.164] CHECK ok   click focuses the text field
-[host 407.184] <- didConsumeKey: 0 flags 0 type 3
-[host 407.493] CHECK ok   typing makes hasDirtyTextField and hadFormOrUserEdits YES
-[host 407.495] <- didConsumeKey: 51 flags 0 type 0
-[host 407.496] <- didConsumeKey: 51 flags 0 type 3
-[host 407.908] CHECK ok   emptying the field: hasDirtyTextField NO, hadFormOrUserEdits stays YES
-[host 408.140] <- didConsumeKey: 11 flags 0 type 3
-[host 408.473] CHECK ok   form field dirty before submit
-[host 408.576] CHECK ok   form submission clears the text-field state
-[host 408.786] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
-[host 408.892] CHECK ok   NO from willShowContextMenu: shows a native menu
-[host 409.096] CHECK ok   attachToPaneHostView: moves the page view into the pane
-[host 409.097] CHECK ok   detachFromPaneHostView: returns it to nativeView
-[host 409.209] CHECK ok   clone loads the same page with its history (Done)
-[host 409.526] CHECK ok   hidden contents loads (visibility 0)
-[host 410.554] CHECK ok   vote 0 froze the hidden page and vote 1 resumed it for the script ("1,1")
-[host 411.808] CHECK ok   clearing vote 1 refroze the page while vote 0 stood ("2,2")
-[host 412.334] CHECK ok   without votes the page runs ("2,2")
-[host 413.166] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
-[host 429.193] CHECK ok   webContents:showHungRendererDialog: for a busy renderer
-[host 436.785] CHECK ok   webContentsHideHungRendererDialog: once it answers again
-[host 437.600] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
-[host 453.686] CHECK ok   second hang reaches the delegate
-[host 453.792] CHECK ok   crashProcess ends the renderer: webContentsProcessGone:
-[host 454.359] CHECK ok   keys.html loads with a root frame accessibility tree id (3016CFEEF8BEA00B3AE5B6D7EB2C88F3)
-[host 454.360] CHECK ok   sendKeyEvent:treeId: dispatches to the root frame and to a nil tree id
-[host 454.361] CHECK ok   an unknown tree id is refused
-[host 454.463] CHECK ok   page sees keydown, keypress and keyup with DOM code, key and key code (K d:KeyA:a:65,p:KeyA:a:97,u:KeyA:a:65,d:Enter:Enter:13)
-[host 454.670] CHECK ok   a page loaded with load: takes the window's first responder after commit (RenderWidgetHostViewCocoa)
-[host 454.670] CHECK ok   hasFocus is YES after the load
-[host 455.183] CHECK ok   making nativeView first responder hands it to the page (RenderWidgetHostViewCocoa)
-[host 455.395] <- didConsumeKey: 7 flags 0 type 0
-[host 455.504] CHECK ok   inputEvent reports the key press as {"input":{"id":n,"value":"x"}} ({"input":{"id":4,"value":"x"}})
-[host 455.504] CHECK ok   a key the page consumed reaches didConsumeKey: with its key code (7)
-[host 455.816] CHECK ok   accessibilityTreeForTreeId: returns the page tree with its button (root rootWebArea)
-[host 455.926] CHECK ok   performAccessibilityAction: do default clicks the button
-[host 456.269] CHECK ok   secure state 2 for http on a host that is not potentially trustworthy (2)
-[host 457.364] CHECK ok   secure state 1 for https (1)
-[host 457.579] KVO visibility = 2
-[host 457.579] <- didCloseBrowser: EBA38D59-5990-4477-B784-ABFE214AF942
-[host 457.579] scenario wc_core: done
-[host 457.630] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,3204206055641677163,10164909364924842918,262144 --field-trial-handle=1718379636,r,11337987621135681565,5445063022444261204,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4522754075372336009,9711194257751641265,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 457.630] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP arcalive.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3047766724530595462,7494541345603110925,524288 --field-trial-handle=1718379636,r,11337987621135681565,5445063022444261204,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4522754075372336009,9711194257751641265,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 457.631] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP arcalive.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,8995430479752361179,7056751861394396441,524288 --field-trial-handle=1718379636,r,11337987621135681565,5445063022444261204,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4522754075372336009,9711194257751641265,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
-[host 457.631] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=399242501 --shared-files --metrics-shmem-handle=1752395122,r,2851867639172295555,1453106831346395747,1572864 --field-trial-handle=1718379636,r,11337987621135681565,5445063022444261204,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4522754075372336009,9711194257751641265,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 457.631] child: <defunct>
-[host 457.631] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=456626567 --shared-files --metrics-shmem-handle=1752395122,r,245215267086658417,5709293875033694118,1572864 --field-trial-handle=1718379636,r,11337987621135681565,5445063022444261204,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,4522754075372336009,9711194257751641265,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=135
-[host 457.631] child: /bin/ps -axo ppid=,command=
-[host 457.631] scenarios finished, 0 check(s) failed
-[host 458.156] tryToTerminate: -> 2
-[host 458.283] tryToTerminate: deferred decision 1
+[host 245.558] CHECK ok   link: policy 1/0 with the referring page (http://127.0.0.1:19257/hist_b.html)
+[host 245.558] CHECK ok   after the link: canGoBack, backList 2
+[host 247.307] CHECK ok   goBack, goForward and reload return ArcNavigation and navigate
+[host 247.307] CHECK ok   no policy callback for goBack, goForward or reload (0)
+[host 247.628] CHECK ok   notifications request has type 16 (16)
+[host 247.939] CHECK ok   password field: password, freeform and undoable YES
+[host 248.052] CHECK ok   number field: undoable only
+[host 248.153] CHECK ok   no focused field: all NO
+[host 248.368] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
+[host 248.477] CHECK ok   click focuses the text field
+[host 248.496] <- didConsumeKey: 0 flags 0 type 3
+[host 248.803] CHECK ok   typing makes hasDirtyTextField and hadFormOrUserEdits YES
+[host 248.804] <- didConsumeKey: 51 flags 0 type 0
+[host 248.804] <- didConsumeKey: 51 flags 0 type 3
+[host 249.218] CHECK ok   emptying the field: hasDirtyTextField NO, hadFormOrUserEdits stays YES
+[host 249.437] <- didConsumeKey: 11 flags 0 type 3
+[host 249.869] CHECK ok   form field dirty before submit
+[host 249.970] CHECK ok   form submission clears the text-field state
+[host 250.178] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
+[host 250.287] CHECK ok   NO from willShowContextMenu: shows a native menu
+[host 250.490] CHECK ok   attachToPaneHostView: moves the page view into the pane
+[host 250.491] CHECK ok   detachFromPaneHostView: returns it to nativeView
+[host 250.599] CHECK ok   clone loads the same page with its history (Done)
+[host 250.920] CHECK ok   hidden contents loads (visibility 0)
+[host 251.959] CHECK ok   vote 0 froze the hidden page and vote 1 resumed it for the script ("1,1")
+[host 253.206] CHECK ok   clearing vote 1 refroze the page while vote 0 stood ("2,2")
+[host 253.712] CHECK ok   without votes the page runs ("2,2")
+[host 254.530] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
+[host 270.630] CHECK ok   webContents:showHungRendererDialog: for a busy renderer
+[host 278.163] CHECK ok   webContentsHideHungRendererDialog: once it answers again
+[host 279.019] mouse at {512, 616} (key 1, main 1, visible 1): RenderWidgetHostViewCocoa < WebContentsViewCocoa < WebContentsHostView < NSView < NSThemeFrame
+[host 295.127] CHECK ok   second hang reaches the delegate
+[host 295.232] CHECK ok   crashProcess ends the renderer: webContentsProcessGone:
+[host 295.552] CHECK ok   keys.html loads with a root frame accessibility tree id (60B0B6F32610CDAFE4449A3125FB88E3)
+[host 295.553] CHECK ok   sendKeyEvent:treeId: dispatches to the root frame and to a nil tree id
+[host 295.553] CHECK ok   an unknown tree id is refused
+[host 295.665] CHECK ok   page sees keydown, keypress and keyup with DOM code, key and key code (K d:KeyA:a:65,p:KeyA:a:97,u:KeyA:a:65,d:Enter:Enter:13)
+[host 295.883] CHECK ok   a page loaded with load: takes the window's first responder after commit (RenderWidgetHostViewCocoa)
+[host 295.883] CHECK ok   hasFocus is YES after the load
+[host 296.407] CHECK ok   making nativeView first responder hands it to the page (RenderWidgetHostViewCocoa)
+[host 296.625] <- didConsumeKey: 7 flags 0 type 0
+[host 296.732] CHECK ok   inputEvent reports the key press as {"input":{"id":n,"value":"x"}} ({"input":{"id":4,"value":"x"}})
+[host 296.732] CHECK ok   a key the page consumed reaches didConsumeKey: with its key code (7)
+[host 297.048] CHECK ok   accessibilityTreeForTreeId: returns the page tree with its button (root rootWebArea)
+[host 297.151] CHECK ok   performAccessibilityAction: do default clicks the button
+[host 297.467] CHECK ok   secure state 2 for http on a host that is not potentially trustworthy (2)
+[host 297.854] CHECK ok   secure state 1 for https (1)
+[host 298.063] KVO visibility = 2
+[host 298.063] <- didCloseBrowser: 7C268158-9295-46B1-938B-4C35CB232132
+[host 298.063] scenario wc_core: done
+[host 298.081] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,16213860407159888416,7835774583202932156,262144 --field-trial-handle=1718379636,r,13329056795886426131,9578192482958265268,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2750896323013507763,3034979230747290958,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 298.081] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP arcalive.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,18017650788311725709,1504531852524441517,524288 --field-trial-handle=1718379636,r,13329056795886426131,9578192482958265268,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2750896323013507763,3034979230747290958,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=26
+[host 298.081] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP arcalive.test 127.0.0.1 --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,2933098566936799804,10850212770027472068,524288 --field-trial-handle=1718379636,r,13329056795886426131,9578192482958265268,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2750896323013507763,3034979230747290958,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 298.081] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=240843567 --shared-files --metrics-shmem-handle=1752395122,r,9707988256768885204,647625588148293557,1572864 --field-trial-handle=1718379636,r,13329056795886426131,9578192482958265268,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2750896323013507763,3034979230747290958,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=93
+[host 298.081] child: <defunct>
+[host 298.081] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=13 --launch-time-ticks=297747014 --shared-files --metrics-shmem-handle=1752395122,r,16344721606775430899,10941913938941643619,1572864 --field-trial-handle=1718379636,r,13329056795886426131,9578192482958265268,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2750896323013507763,3034979230747290958,4 --trace-process-track-uuid=3190708998493415531 --enable-logging=stderr --v=0 --seatbelt-client=135
+[host 298.081] child: /bin/ps -axo ppid=,command=
+[host 298.081] scenarios finished, 0 check(s) failed
+[host 298.611] tryToTerminate: -> 2
+[host 298.637] tryToTerminate: deferred decision 1
 57 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1796113537" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796385306" / Arc exists

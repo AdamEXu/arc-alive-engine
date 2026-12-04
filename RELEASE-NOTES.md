@@ -1,5 +1,27 @@
 # arc-alive engine release notes
 
+## 159.0.8154.59 r16, 2026-12-04
+
+Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- A tab reopened in a single-pane window takes navigation commands again (integration report 035). A restored contents is announced with `backForwardList` already showing the restored entry, as `url` and `title` already were. A restore that finishes while the browser has no delegate is kept and announced once a delegate is set, instead of being dropped. `isLoading` follows Chromium after a renderer exit and resyncs on the next primary navigation start, so a load in flight keeps its stop state. The freeze guard also keeps a restored tab running before its first commit.
+
+### Test infrastructure
+
+- New group `reopen_single_pane` (127 checks): closes and reopens the selected tab of a multi-tab single-pane window, attaching the restored contents at different moments around the restore callback, after a freezing vote 0, and in a Split View pane as control; checks it loads, draws, runs script and takes reload, a typed load and DevTools, plus `backForwardList` at announcement, a restore announced after a late delegate, and `isLoading` after a renderer exit with a cross-site load in flight. On r14, 11 checks fail.
+
+### Validation
+
+- Official PGO build succeeded, no compile fixes needed.
+- `tests/check_framework.py`: 0 failures, compatibility version 8154.0.59.
+- Full official host run: all 39 groups, 1563 checks, 0 failures, no reruns. `reopen_single_pane`: 127 checks, 0 failures.
+
+### Package
+
+- Framework binary SHA-256: `a5fe2e1fac46378919564773bf96558157080134875c47c96fca3af6464eb367`
+
 ## 159.0.8154.59 r15, 2026-12-04
 
 Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.

@@ -1,63 +1,63 @@
-[host 370.163] CHECK ok   type 1 is the off-the-record profile of Default
-[host 370.163] CHECK ok   incognito context differs from the regular one
-[host 370.163] CHECK ok   context wrappers are unique
-[host 370.163] CHECK ok   unknown profile gives nil
-[host 370.163] CHECK ok   isFeatureEnabled: reflects set value
-[host 370.163] CHECK ok   stringFeatureValue: nil for a value never set
-[host 370.163] CHECK ok   stringFeatureValue: reflects the set value (arc-alive-test)
-[host 370.163] CHECK ok   stringFeatureValue: setting nil stores the empty string
-[host 370.163] CHECK ok   loadUrl:withDelegate: returns a token
-[host 370.163] CHECK ok   getNonDefaultFlags: completes asynchronously
-[host 370.163] CHECK ok   loadBrowserContext:type:1 delivers the same incognito context
-[host 370.163] CHECK ok   second browser on the incognito context
-[host 370.165] CHECK ok   incognito web contents
-[host 370.168] CHECK ok   popup browser has type 1
-[host 370.168] <- didCloseBrowser: (null)
-[host 370.168] CHECK ok   popup close callback 0
-[host 370.168] <- didCloseBrowser: 98925038-61DC-420A-A27F-1E4220EE71ED
-[host 373.792] CHECK ok   getNonDefaultFlags: delivers an array
-[host 373.792] CHECK ok   URL load ends with headers or a net error (code 200, error 0, 577 bytes)
-[host 373.792] CHECK ok   method 1 is HEAD: headers, no body (code 200, error 0, 0 bytes)
-[host 373.792] CHECK ok   periodicHistogramSamplesAvailable: CPU samples, no memory footprints (total 1201%, browser 1201%, gpu 0%, renderer 0%, wakeups 29/s, visible 1)
-[host 373.792] onCrashKeyEmitted:value: after registration (no replay): 8 keys (Bug1407526-delegate_exists,Bug1407526-lifecycle,Bug1407526-process_exists,Bug1407526-si_exists,Bug1407526-sig_exists,Bug1407526-was_created,Bug1454273-current_origin,navigation_request_url)
-[host 373.792] scenario lifecycle: done
-[host 373.792] scenario import: start
-[host 373.793] CHECK ok   import: without a source profile fails with an error
-[host 373.793] CHECK ok   getImportedBookmarksTree: is nil before any import
-[host 373.793] CHECK ok   availableImportSources: delivers ArcImportSource objects with Arc source ids 2 to 12 (2)
-[host 373.794] CHECK ok   loadImportSourceProfiles: for an unknown source is empty
-[host 373.794] CHECK ok   availableImportSourceProfiles: delivers ArcImportSourceProfile objects (2)
-[host 373.796] CHECK ok   availableExtensions: delivers an array
-[host 373.804] CHECK ok   fixture Safe Storage item added (0)
-[host 373.805] CHECK ok   availableImportSources: offers Chrome (2) and Safari (4) from the fixture (<NSMutableIndexSet: 0x11c042937e0>[number of indexes: 2 (in 2 ranges), indexes: (2 4)])
-[host 373.805] CHECK ok   loadImportSourceProfiles:2 -> Chrome profile, access 0 (1, 0, Person 1, /Volumes/Work/arc-alive/out/host/import-fixture/Google/Chrome/Default, 463)
-[host 373.805] CHECK ok   availableExtensions: lists the Web Store and unpacked source extensions as ArcExtensionInfo, no component or default ones (Import Unpacked Extension, Import Store Extension)
-[host 373.805] CHECK ok   Chrome import started ((null))
-[host 373.826] CHECK ok   Chrome import: callbacks in order without errors (init start s1 e1 s2 e2 s4 e4 s8 e8 s64 e64 s128 e128 s256 e256 end (null))
-[host 373.826] CHECK ok   Chrome import: every callback has the same sourcePath
-[host 373.826] CHECK ok   Chrome import 0x80: skips the unpacked source extension even when allowed, installs nothing outside the allow list (0 0)
-[host 373.827] CHECK ok   Chrome import: history visible to searchHistory:
-[host 373.827] CHECK ok   Chrome import: getImportedBookmarksTree: has the source bookmarks
-[host 373.827] CHECK ok   Chrome import: cookie decrypted and set (chrome-cookie-value)
-[host 373.827] CHECK ok   loadImportSourceProfiles:4 -> Safari, access 0 (1, 0, 3)
-[host 373.827] CHECK ok   Safari import started ((null))
-[host 373.830] CHECK ok   Safari import: lock dialog while Safari runs, then the import (init lock start s1 e1 s2 e2 end)
-[host 373.830] CHECK ok   Safari import: the 1.171.0 lock dialog wins and carries title, body and button caption
-[host 373.830] CHECK ok   Safari import: history with the latest visit title
-[host 373.830] CHECK ok   Safari import: bar and menu bookmarks, no reading list
-[host 373.831] CHECK ok   Safari import: declining the lock dialog ends the import with an error (init lock end)
-[host 373.831] CHECK ok   loadImportSourceProfiles:4 without access to Safari's data -> restricted (1), empty (1, 0)
-[host 375.901] scenario import: done
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,1488918887362334770,12389456017560037524,262144 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,1079161985552846523,15553295534037272390,524288 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,14986344441519222004,15137465993839831426,524288 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=46
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=368695512 --shared-files --metrics-shmem-handle=1752395122,r,8186400797957528995,3296349834660013691,1572864 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=98
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=368869431 --shared-files --metrics-shmem-handle=1752395122,r,12123591785690296025,930957925674552116,1572864 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 375.999] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=370165172 --shared-files --metrics-shmem-handle=1752395122,r,1043958816968780759,6338552288697850176,1572864 --field-trial-handle=1718379636,r,7780057687681585207,17945248216744401605,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9362877051418342709,8235256660956829381,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=118
-[host 375.999] child: /bin/ps -axo ppid=,command=
-[host 375.999] scenarios finished, 0 check(s) failed
-[host 376.505] tryToTerminate: -> 2
-[host 376.550] tryToTerminate: deferred decision 1
+[host 212.679] CHECK ok   type 1 is the off-the-record profile of Default
+[host 212.679] CHECK ok   incognito context differs from the regular one
+[host 212.679] CHECK ok   context wrappers are unique
+[host 212.679] CHECK ok   unknown profile gives nil
+[host 212.679] CHECK ok   isFeatureEnabled: reflects set value
+[host 212.679] CHECK ok   stringFeatureValue: nil for a value never set
+[host 212.679] CHECK ok   stringFeatureValue: reflects the set value (arc-alive-test)
+[host 212.679] CHECK ok   stringFeatureValue: setting nil stores the empty string
+[host 212.679] CHECK ok   loadUrl:withDelegate: returns a token
+[host 212.679] CHECK ok   getNonDefaultFlags: completes asynchronously
+[host 212.679] CHECK ok   loadBrowserContext:type:1 delivers the same incognito context
+[host 212.679] CHECK ok   second browser on the incognito context
+[host 212.680] CHECK ok   incognito web contents
+[host 212.682] CHECK ok   popup browser has type 1
+[host 212.682] <- didCloseBrowser: (null)
+[host 212.682] CHECK ok   popup close callback 0
+[host 212.682] <- didCloseBrowser: E1537BEE-E64D-4D6A-99F6-3238C0366E46
+[host 216.395] CHECK ok   getNonDefaultFlags: delivers an array
+[host 216.395] CHECK ok   URL load ends with headers or a net error (code 200, error 0, 577 bytes)
+[host 216.395] CHECK ok   method 1 is HEAD: headers, no body (code 200, error 0, 0 bytes)
+[host 216.395] CHECK ok   periodicHistogramSamplesAvailable: CPU samples, no memory footprints (total 527%, browser 527%, gpu 0%, renderer 0%, wakeups 34/s, visible 1)
+[host 216.395] onCrashKeyEmitted:value: after registration (no replay): 8 keys (Bug1407526-delegate_exists,Bug1407526-lifecycle,Bug1407526-process_exists,Bug1407526-si_exists,Bug1407526-sig_exists,Bug1407526-was_created,Bug1454273-current_origin,navigation_request_url)
+[host 216.395] scenario lifecycle: done
+[host 216.395] scenario import: start
+[host 216.395] CHECK ok   import: without a source profile fails with an error
+[host 216.395] CHECK ok   getImportedBookmarksTree: is nil before any import
+[host 216.396] CHECK ok   availableImportSources: delivers ArcImportSource objects with Arc source ids 2 to 12 (2)
+[host 216.396] CHECK ok   loadImportSourceProfiles: for an unknown source is empty
+[host 216.396] CHECK ok   availableImportSourceProfiles: delivers ArcImportSourceProfile objects (2)
+[host 216.397] CHECK ok   availableExtensions: delivers an array
+[host 216.404] CHECK ok   fixture Safe Storage item added (0)
+[host 216.404] CHECK ok   availableImportSources: offers Chrome (2) and Safari (4) from the fixture (<NSMutableIndexSet: 0x11c015752e0>[number of indexes: 2 (in 2 ranges), indexes: (2 4)])
+[host 216.404] CHECK ok   loadImportSourceProfiles:2 -> Chrome profile, access 0 (1, 0, Person 1, /Volumes/Work/arc-alive/out/host/import-fixture/Google/Chrome/Default, 463)
+[host 216.404] CHECK ok   availableExtensions: lists the Web Store and unpacked source extensions as ArcExtensionInfo, no component or default ones (Import Unpacked Extension, Import Store Extension)
+[host 216.404] CHECK ok   Chrome import started ((null))
+[host 216.416] CHECK ok   Chrome import: callbacks in order without errors (init start s1 e1 s2 e2 s4 e4 s8 e8 s64 e64 s128 e128 s256 e256 end (null))
+[host 216.416] CHECK ok   Chrome import: every callback has the same sourcePath
+[host 216.417] CHECK ok   Chrome import 0x80: skips the unpacked source extension even when allowed, installs nothing outside the allow list (0 0)
+[host 216.417] CHECK ok   Chrome import: history visible to searchHistory:
+[host 216.417] CHECK ok   Chrome import: getImportedBookmarksTree: has the source bookmarks
+[host 216.417] CHECK ok   Chrome import: cookie decrypted and set (chrome-cookie-value)
+[host 216.417] CHECK ok   loadImportSourceProfiles:4 -> Safari, access 0 (1, 0, 3)
+[host 216.417] CHECK ok   Safari import started ((null))
+[host 216.419] CHECK ok   Safari import: lock dialog while Safari runs, then the import (init lock start s1 e1 s2 e2 end)
+[host 216.419] CHECK ok   Safari import: the 1.171.0 lock dialog wins and carries title, body and button caption
+[host 216.420] CHECK ok   Safari import: history with the latest visit title
+[host 216.420] CHECK ok   Safari import: bar and menu bookmarks, no reading list
+[host 216.420] CHECK ok   Safari import: declining the lock dialog ends the import with an error (init lock end)
+[host 216.420] CHECK ok   loadImportSourceProfiles:4 without access to Safari's data -> restricted (1), empty (1, 0)
+[host 218.444] scenario import: done
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,11182190295072266319,11464596991582611795,262144 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=31
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,4058968504636814842,8401977867549304104,524288 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,636595206243801159,9012944052830968001,524288 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=211377754 --shared-files --metrics-shmem-handle=1752395122,r,3248264484942854624,9434171500556816738,1572864 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=99
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=211501188 --shared-files --metrics-shmem-handle=1752395122,r,6247751720156161303,8190596415193745795,1572864 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=96
+[host 218.537] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=212680100 --shared-files --metrics-shmem-handle=1752395122,r,434110284163307335,13053389740493099489,1572864 --field-trial-handle=1718379636,r,7926047685770174184,2978373003163721827,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9848071269298768193,10986042667889691905,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=122
+[host 218.537] child: /bin/ps -axo ppid=,command=
+[host 218.538] scenarios finished, 0 check(s) failed
+[host 219.047] tryToTerminate: -> 2
+[host 219.379] tryToTerminate: deferred decision 1
 59 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -77,4 +77,4 @@ ok    import: Safari Passwords.csv entry stored in the password store
 ok    import: non-web Passwords.csv entry skipped
 ok    import: Chrome autocomplete entry stored
 ok    import: Chrome payment card stored
-ok    keychain item "arc-alive Test Safe Storage 1796113503" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796385274" / Arc exists
