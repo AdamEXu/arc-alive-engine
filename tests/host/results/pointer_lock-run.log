@@ -1,0 +1,405 @@
+[host 1335.540] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 1335.542] initialize: -> 0
+[host 1335.542] accessibility at boot: 0
+[host 1335.551] isEncryptionAvailable -> 1
+[host 1335.551] run: enter, version 159.0.8154.59
+[10012:52170:1205/060627.233305:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 1335.605] getNonDefaultFlags: completion with 0 flags
+[host 1335.609] <- didInitializeBrowserProcess
+[host 1335.609] availableBrowserContextAttributes: 1 entries
+[host 1335.609] getBrowserContext:Default -> <ArcBrowserContext: 0x12401e7a580> (Default, "Your Larkspur")
+[host 1335.637] createWebContents: -> <ArcWebContents: 0x12402412100> session 1475609440
+[host 1335.637] KVO title = <null>
+[host 1335.637] KVO url = <null>
+[host 1335.637] KVO isLoading = 0
+[host 1335.637] KVO loadProgress = 0
+[host 1335.637] KVO canGoBack = 0
+[host 1335.637] KVO navigationID = 0
+[host 1335.637] KVO visibility = 0
+[host 1335.637] KVO isReadyToDisplay = 0
+[host 1335.637] KVO visibility = 2
+[host 1335.638] KVO visibility = 0
+[host 1335.640] KVO visibility = 2
+[host 1335.650] KVO isLoading = 1
+[host 1335.653] KVO loadProgress = 0.1
+[host 1335.653] KVO loadProgress = 0.1
+[host 1335.654] load https://example.com -> https://example.com/
+[host 1335.654] <- didReceiveGPUInfoUpdate: 0
+[host 1335.655] <- didStartProvisionalNavigation: https://example.com/
+[host 1335.662] <- didConnectToNetworkProcess
+[10012:52170:1205/060627.336534:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 78.2 ms after didInitializeBrowserProcess
+[host 1335.690] KVO url = https://example.com/
+[host 1335.690] KVO title = example.com
+[host 1335.692] KVO canGoBack = 0
+[host 1335.692] KVO navigationID = 1
+[host 1335.692] <- didCommitNavigation: https://example.com/ (200)
+[host 1335.693] KVO title = Example Domain
+[host 1335.694] KVO canGoBack = 0
+[host 1335.706] KVO loadProgress = 1
+[host 1335.706] KVO loadProgress = 1
+[host 1335.706] KVO loadProgress = 1
+[host 1335.706] KVO isLoading = 0
+[host 1335.706] <- didFinishNavigation: https://example.com/
+[host 1335.712] availableBrowserContextAttributes: 1 entries
+[host 1335.712] getBrowserContext:Default -> <ArcBrowserContext: 0x12401e7a580> (Default, "Your Larkspur")
+[10012:52203:1205/060627.364940:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 1335.727] KVO isReadyToDisplay = 1
+[host 1336.740] scenario pointer_lock: start
+[host 1337.271] KVO isLoading = 1
+[host 1337.271] KVO loadProgress = 0.1
+[host 1337.271] KVO loadProgress = 0.1
+[host 1337.271] <- didStartProvisionalNavigation: http://127.0.0.1:8811/pl.html
+[host 1337.277] KVO url = http://127.0.0.1:8811/pl.html
+[host 1337.277] KVO title = 127.0.0.1:8811/pl.html
+[host 1337.279] KVO canGoBack = 1
+[host 1337.279] KVO navigationID = 2
+[host 1337.279] <- didCommitNavigation: http://127.0.0.1:8811/pl.html (200)
+[host 1337.280] KVO title = Pointer lock
+[host 1337.281] KVO canGoBack = 1
+[host 1337.282] KVO loadProgress = 1
+[host 1337.282] KVO loadProgress = 1
+[host 1337.282] KVO loadProgress = 1
+[host 1337.282] KVO isLoading = 0
+[host 1337.282] <- didFinishNavigation: http://127.0.0.1:8811/pl.html
+[host 1337.282] KVO canGoBack = 1
+[host 1337.294] KVO isReadyToDisplay = 1
+[host 1337.375] CHECK ok   pointer_lock: test page loads (true)
+[host 1343.160] CHECK ok   pointer_lock: page has no transient activation for the no-gesture request
+[host 1343.160] pointer_lock: a request without a gesture: {
+    active = 0;
+    changes = 0;
+    el = "<null>";
+    errors = 1;
+    keys =     (
+    );
+    moves =     (
+    );
+    promise = "rejected NotAllowedError";
+    vis = visible;
+}
+[host 1343.160] CHECK ok   pointer_lock: a request without a gesture is refused with pointerlockerror (rejected NotAllowedError, errors 1)
+[host 1343.160] CHECK ok   pointer_lock: no pointerlockchange or lock notice for a refused request (changes 0, (
+))
+[host 1343.270] pointer_lock: click: {
+    active = 1;
+    changes = 1;
+    el = c;
+    errors = 1;
+    keys =     (
+    );
+    moves =     (
+    );
+    promise = resolved;
+    vis = visible;
+} notices (
+    "lock http://127.0.0.1:8811"
+)
+[host 1343.270] CHECK ok   pointer_lock: a click on the canvas locks the pointer (pointerLockElement c, promise resolved, changes 1)
+[host 1343.270] CHECK ok   pointer_lock: no pointerlockerror for the click (1)
+[host 1343.270] CHECK ok   pointer_lock: app hears didChangePointerLock:YES once, with the page origin ((
+    "lock http://127.0.0.1:8811"
+))
+[host 1343.270] pointer_lock: first responder RenderWidgetHostViewCocoa
+[host 1343.270] pointer_lock: synthesized move delta 400,30 at {512, 328}
+[host 1344.322] pointer_lock: moves (
+        (
+        400,
+        30
+    ),
+        (
+        1600,
+        120
+    )
+)
+[host 1344.322] CHECK ok   pointer_lock: locked mouse moves reach the page (2 mousemove events for 6 coalescable moves)
+[host 1344.322] CHECK ok   pointer_lock: every locked move has non-zero movementX and movementY
+[host 1344.322] CHECK ok   pointer_lock: movementX adds up past the window edge (2000, 150, window 1024 wide)
+[host 1344.332] pointer_lock: Esc: {
+    active = 1;
+    changes = 2;
+    el = "<null>";
+    errors = 1;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = resolved;
+    vis = visible;
+} notices (
+    "lock http://127.0.0.1:8811",
+    unlock
+)
+[host 1344.332] CHECK ok   pointer_lock: Esc releases the lock (pointerLockElement <null>, changes 2)
+[host 1344.332] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on Esc ((
+    "lock http://127.0.0.1:8811",
+    unlock
+))
+[host 1344.332] CHECK ok   pointer_lock: the Esc that exits the lock is not sent to the page ((
+))
+[host 1344.443] CHECK ok   pointer_lock: the click came within 1.25 s of Esc (0.00 s)
+[host 1344.444] pointer_lock: a click right after Esc: {
+    active = 1;
+    changes = 2;
+    el = "<null>";
+    errors = 2;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = "rejected SecurityError";
+    vis = visible;
+}
+[host 1344.444] CHECK ok   pointer_lock: a click right after Esc is refused with pointerlockerror (rejected SecurityError, errors 2)
+[host 1346.067] CHECK ok   pointer_lock: a click after the Esc cooldown locks the pointer (pointerLockElement c, promise resolved, changes 3)
+[host 1346.068] KVO visibility = 0
+[host 1346.068] KVO visibility = 0
+[host 1346.069] pointer_lock: a tab switch: {
+    active = 1;
+    changes = 4;
+    el = "<null>";
+    errors = 2;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = resolved;
+    vis = hidden;
+} notices (
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+)
+[host 1346.069] CHECK ok   pointer_lock: a tab switch releases the lock (pointerLockElement <null>, changes 4)
+[host 1346.069] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on a tab switch ((
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+))
+[host 1346.175] CHECK ok   pointer_lock: the switched-away tab is hidden (hidden)
+[host 1346.175] pointer_lock: a request from a hidden tab: {
+    active = 1;
+    changes = 4;
+    el = "<null>";
+    errors = 3;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = "rejected WrongDocumentError";
+    vis = hidden;
+}
+[host 1346.176] CHECK ok   pointer_lock: a request from a hidden tab is refused with pointerlockerror (rejected WrongDocumentError, errors 3)
+[host 1346.177] KVO visibility = 2
+[host 1346.177] KVO visibility = 2
+[host 1346.787] CHECK ok   pointer_lock: a click back on the tab locks the pointer (pointerLockElement c, promise resolved, changes 5)
+[host 1346.797] pointer_lock: the window losing key: {
+    active = 1;
+    changes = 6;
+    el = "<null>";
+    errors = 3;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = resolved;
+    vis = visible;
+} notices (
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+)
+[host 1346.797] CHECK ok   pointer_lock: the window losing key releases the lock (pointerLockElement <null>, changes 6)
+[host 1346.797] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on the window losing key ((
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+))
+[host 1347.434] CHECK ok   pointer_lock: a click after the blur locks the pointer (pointerLockElement c, promise resolved, changes 7)
+[host 1347.542] pointer_lock: exitPointerLock(): {
+    active = 1;
+    changes = 8;
+    el = "<null>";
+    errors = 3;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = resolved;
+    vis = visible;
+} notices (
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+)
+[host 1347.542] CHECK ok   pointer_lock: exitPointerLock() releases the lock (pointerLockElement <null>, changes 8)
+[host 1347.542] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on exitPointerLock() ((
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+))
+[host 1353.229] pointer_lock: relock after page exit: {
+    active = 0;
+    changes = 9;
+    el = c;
+    errors = 3;
+    keys =     (
+    );
+    moves =     (
+                (
+            400,
+            30
+        ),
+                (
+            1600,
+            120
+        )
+    );
+    promise = resolved;
+    vis = visible;
+}
+[host 1353.229] CHECK ok   pointer_lock: page has no transient activation for the relock
+[host 1353.229] CHECK ok   pointer_lock: a request without a gesture after the page's own exitPointerLock() locks the pointer (pointerLockElement c, promise resolved, changes 9)
+[host 1353.230] KVO isLoading = 1
+[host 1353.230] KVO loadProgress = 0.1
+[host 1353.230] KVO loadProgress = 0.1
+[host 1353.231] <- didStartProvisionalNavigation: http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.233] KVO canGoBack = 1
+[host 1353.235] KVO url = http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.235] KVO title = 127.0.0.1:8811/pl.html?nav=1
+[host 1353.237] KVO canGoBack = 1
+[host 1353.237] KVO navigationID = 3
+[host 1353.237] <- didCommitNavigation: http://127.0.0.1:8811/pl.html?nav=1 (200)
+[host 1353.239] KVO title = Pointer lock
+[host 1353.240] KVO canGoBack = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO isLoading = 0
+[host 1353.241] <- didFinishNavigation: http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.261] KVO isReadyToDisplay = 1
+[host 1353.342] pointer_lock: after navigation: {
+    active = 0;
+    changes = 0;
+    el = "<null>";
+    errors = 0;
+    keys =     (
+    );
+    moves =     (
+    );
+    promise = none;
+    vis = visible;
+} notices (
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+)
+[host 1353.342] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on navigation ((
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock,
+    "lock http://127.0.0.1:8811",
+    unlock
+))
+[host 1353.342] CHECK ok   pointer_lock: the new page is not locked (<null>)
+[host 1354.451] pointer_lock: unadjustedMovement: {
+    active = 1;
+    changes = 1;
+    el = c;
+    errors = 0;
+    keys =     (
+    );
+    moves =     (
+    );
+    promise = resolved;
+    vis = visible;
+}
+[host 1354.451] CHECK ok   pointer_lock: unadjustedMovement is granted or refused with NotSupportedError, never left pending (resolved)
+[host 1354.609] scenario pointer_lock: done
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,10965254427124931637,3984218061509862073,262144 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,14608832169488313269,13514458408250718583,524288 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13228208749029864204,10271036035995106324,524288 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1335608039 --shared-files --metrics-shmem-handle=1752395122,r,6787191098929878715,18392596898750854354,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=1336742044 --shared-files --metrics-shmem-handle=1752395122,r,12579608284999087928,13223909374953110041,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=114
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=1337269697 --shared-files --metrics-shmem-handle=1752395122,r,10031604230443453896,17270860703867244897,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=114
+[host 1354.695] child: /bin/ps -axo ppid=,command=
+[host 1354.695] scenarios finished, 0 check(s) failed
+[host 1355.204] tryToTerminate: -> 2
+[host 1355.237] tryToTerminate: deferred decision 1

@@ -1,0 +1,75 @@
+[host 1344.332] CHECK ok   pointer_lock: the Esc that exits the lock is not sent to the page ((
+[host 1344.443] CHECK ok   pointer_lock: the click came within 1.25 s of Esc (0.00 s)
+[host 1344.444] pointer_lock: a click right after Esc: {
+[host 1344.444] CHECK ok   pointer_lock: a click right after Esc is refused with pointerlockerror (rejected SecurityError, errors 2)
+[host 1346.067] CHECK ok   pointer_lock: a click after the Esc cooldown locks the pointer (pointerLockElement c, promise resolved, changes 3)
+[host 1346.068] KVO visibility = 0
+[host 1346.068] KVO visibility = 0
+[host 1346.069] pointer_lock: a tab switch: {
+[host 1346.069] CHECK ok   pointer_lock: a tab switch releases the lock (pointerLockElement <null>, changes 4)
+[host 1346.069] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on a tab switch ((
+[host 1346.175] CHECK ok   pointer_lock: the switched-away tab is hidden (hidden)
+[host 1346.175] pointer_lock: a request from a hidden tab: {
+[host 1346.176] CHECK ok   pointer_lock: a request from a hidden tab is refused with pointerlockerror (rejected WrongDocumentError, errors 3)
+[host 1346.177] KVO visibility = 2
+[host 1346.177] KVO visibility = 2
+[host 1346.787] CHECK ok   pointer_lock: a click back on the tab locks the pointer (pointerLockElement c, promise resolved, changes 5)
+[host 1346.797] pointer_lock: the window losing key: {
+[host 1346.797] CHECK ok   pointer_lock: the window losing key releases the lock (pointerLockElement <null>, changes 6)
+[host 1346.797] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on the window losing key ((
+[host 1347.434] CHECK ok   pointer_lock: a click after the blur locks the pointer (pointerLockElement c, promise resolved, changes 7)
+[host 1347.542] pointer_lock: exitPointerLock(): {
+[host 1347.542] CHECK ok   pointer_lock: exitPointerLock() releases the lock (pointerLockElement <null>, changes 8)
+[host 1347.542] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on exitPointerLock() ((
+[host 1353.229] pointer_lock: relock after page exit: {
+[host 1353.229] CHECK ok   pointer_lock: page has no transient activation for the relock
+[host 1353.229] CHECK ok   pointer_lock: a request without a gesture after the page's own exitPointerLock() locks the pointer (pointerLockElement c, promise resolved, changes 9)
+[host 1353.230] KVO isLoading = 1
+[host 1353.230] KVO loadProgress = 0.1
+[host 1353.230] KVO loadProgress = 0.1
+[host 1353.231] <- didStartProvisionalNavigation: http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.233] KVO canGoBack = 1
+[host 1353.235] KVO url = http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.235] KVO title = 127.0.0.1:8811/pl.html?nav=1
+[host 1353.237] KVO canGoBack = 1
+[host 1353.237] KVO navigationID = 3
+[host 1353.237] <- didCommitNavigation: http://127.0.0.1:8811/pl.html?nav=1 (200)
+[host 1353.239] KVO title = Pointer lock
+[host 1353.240] KVO canGoBack = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO loadProgress = 1
+[host 1353.241] KVO isLoading = 0
+[host 1353.241] <- didFinishNavigation: http://127.0.0.1:8811/pl.html?nav=1
+[host 1353.261] KVO isReadyToDisplay = 1
+[host 1353.342] pointer_lock: after navigation: {
+[host 1353.342] CHECK ok   pointer_lock: app hears didChangePointerLock:NO on navigation ((
+[host 1353.342] CHECK ok   pointer_lock: the new page is not locked (<null>)
+[host 1354.451] pointer_lock: unadjustedMovement: {
+[host 1354.451] CHECK ok   pointer_lock: unadjustedMovement is granted or refused with NotSupportedError, never left pending (resolved)
+[host 1354.609] scenario pointer_lock: done
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,10965254427124931637,3984218061509862073,262144 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,14608832169488313269,13514458408250718583,524288 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13228208749029864204,10271036035995106324,524288 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1335608039 --shared-files --metrics-shmem-handle=1752395122,r,6787191098929878715,18392596898750854354,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=1336742044 --shared-files --metrics-shmem-handle=1752395122,r,12579608284999087928,13223909374953110041,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=114
+[host 1354.695] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=9 --launch-time-ticks=1337269697 --shared-files --metrics-shmem-handle=1752395122,r,10031604230443453896,17270860703867244897,1572864 --field-trial-handle=1718379636,r,4634633587950249812,10634009266819257180,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,10711073230827819094,17896771050505075540,4 --trace-process-track-uuid=3190708994745248135 --enable-logging=stderr --v=0 --seatbelt-client=114
+[host 1354.695] child: /bin/ps -axo ppid=,command=
+[host 1354.695] scenarios finished, 0 check(s) failed
+[host 1355.204] tryToTerminate: -> 2
+[host 1355.237] tryToTerminate: deferred decision 1
+31 host checks, 0 failed
+ok    every child has --user-data-dir=<profilePath>/User Data
+ok    every child has --bcny-app-id=0
+ok    no Aperitif helper launched
+ok    isEncryptionAvailable YES before run
+ok    tryToTerminate: returned 2
+ok    deferred decision 1
+ok    Local State exited_cleanly = true
+ok    Default/Preferences profile.exit_type = "Normal"
+ok    stock feature state: BackForwardCache disabled through its override trial
+ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
+ok    no field-trial testing config studies
+ok    no crashpad handler process started
+ok    no crashpad dumps or database files written
+ok    keychain item "arc-alive Test Safe Storage 1796450787" / Arc exists

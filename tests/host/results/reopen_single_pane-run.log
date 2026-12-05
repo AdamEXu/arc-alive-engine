@@ -1,210 +1,210 @@
-[host 1085.685] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 1085.687] initialize: -> 0
-[host 1085.687] accessibility at boot: 0
-[host 1085.695] isEncryptionAvailable -> 1
-[host 1085.695] run: enter, version 159.0.8154.59
-[8220:41832:1204/120911.825213:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 1085.753] getNonDefaultFlags: completion with 0 flags
-[host 1085.757] <- didInitializeBrowserProcess
-[host 1085.757] availableBrowserContextAttributes: 1 entries
-[host 1085.757] getBrowserContext:Default -> <ArcBrowserContext: 0x12c01b63a00> (Default, "Your Larkspur")
-[host 1085.783] createWebContents: -> <ArcWebContents: 0x12c02371e40> session 1475606271
-[host 1085.783] KVO title = <null>
-[host 1085.783] KVO url = <null>
-[host 1085.783] KVO isLoading = 0
-[host 1085.783] KVO loadProgress = 0
-[host 1085.783] KVO canGoBack = 0
-[host 1085.783] KVO navigationID = 0
-[host 1085.784] KVO visibility = 0
-[host 1085.784] KVO isReadyToDisplay = 0
-[host 1085.784] KVO visibility = 2
-[host 1085.784] KVO visibility = 0
-[host 1085.787] KVO visibility = 2
-[host 1085.794] KVO isLoading = 1
-[host 1085.796] KVO loadProgress = 0.1
-[host 1085.796] KVO loadProgress = 0.1
-[host 1085.797] load https://example.com -> https://example.com/
-[host 1085.797] <- didReceiveGPUInfoUpdate: 0
-[host 1085.798] <- didStartProvisionalNavigation: https://example.com/
-[host 1085.806] <- didConnectToNetworkProcess
-[8220:41832:1204/120911.924749:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 73.918 ms after didInitializeBrowserProcess
-[host 1085.836] KVO url = https://example.com/
-[host 1085.836] KVO title = example.com
-[host 1085.838] KVO canGoBack = 0
-[host 1085.838] KVO navigationID = 1
-[host 1085.838] <- didCommitNavigation: https://example.com/ (200)
-[host 1085.839] KVO title = Example Domain
-[host 1085.840] KVO canGoBack = 0
-[host 1085.849] KVO loadProgress = 1
-[host 1085.849] KVO loadProgress = 1
-[host 1085.849] KVO loadProgress = 1
-[host 1085.849] KVO isLoading = 0
-[host 1085.849] <- didFinishNavigation: https://example.com/
-[host 1085.856] availableBrowserContextAttributes: 1 entries
-[host 1085.856] getBrowserContext:Default -> <ArcBrowserContext: 0x12c01b63a00> (Default, "Your Larkspur")
-[8220:41857:1204/120911.956410:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 1085.878] KVO isReadyToDisplay = 1
-[host 1086.888] scenario reopen_single_pane: start
-[host 1087.009] CHECK ok   reopen: tab reopen_0.html loads
-[host 1087.116] CHECK ok   reopen: tab reopen_1.html loads
-[host 1087.225] CHECK ok   reopen: tab reopen_2.html loads
-[host 1087.228] CHECK ok   attach in the restore callback #0: closing the selected tab gives a restore id
-[8220:41832:1204/120913.321720:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606279 -> 1
-[host 1087.228] CHECK ok   attach in the restore callback #0: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120913.321741:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606279 -> 1475606279
-[host 1087.230] CHECK ok   attach in the restore callback #0: the restored contents is announced after the restore call returns
-[host 1087.338] CHECK ok   attach in the restore callback #0: browser:didRestoreWebContents:withSessionId: once with id 1475606279
-[host 1087.338] CHECK ok   attach in the restore callback #0: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1087.338] CHECK ok   attach in the restore callback #0: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_1.html, current item http://127.0.0.1:8797/reopen_1.html)
-[host 1087.338] CHECK ok   attach in the restore callback #0: the reopened tab commits reopen_1.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_1.html, loading 0, ready 1, visibility 2)
-[host 1087.338] CHECK ok   attach in the restore callback #0: the contents the app was given is the one attached to the window
-[host 1087.338] CHECK ok   attach in the restore callback #0: the reopened page runs script (complete)
-[host 1087.452] CHECK ok   attach in the restore callback #0: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1087.565] CHECK ok   attach in the restore callback #0: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1087.675] CHECK ok   attach in the restore callback #0: DevTools opens for the reopened tab
-[host 1088.228] CHECK ok   attach in the restore callback #0: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1088.231] CHECK ok   attach on the next turn #1: closing the selected tab gives a restore id
-[8220:41832:1204/120914.325439:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606283 -> 1
-[host 1088.231] CHECK ok   attach on the next turn #1: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120914.325458:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606283 -> 1475606283
-[host 1088.233] CHECK ok   attach on the next turn #1: the restored contents is announced after the restore call returns
-[host 1088.339] CHECK ok   attach on the next turn #1: browser:didRestoreWebContents:withSessionId: once with id 1475606283
-[host 1088.339] CHECK ok   attach on the next turn #1: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1088.339] CHECK ok   attach on the next turn #1: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1088.339] CHECK ok   attach on the next turn #1: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1088.339] CHECK ok   attach on the next turn #1: the contents the app was given is the one attached to the window
-[host 1088.339] CHECK ok   attach on the next turn #1: the reopened page runs script (complete)
-[host 1088.451] CHECK ok   attach on the next turn #1: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1088.560] CHECK ok   attach on the next turn #1: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1088.668] CHECK ok   attach on the next turn #1: DevTools opens for the reopened tab
-[host 1089.236] CHECK ok   attach on the next turn #1: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1089.239] CHECK ok   attach 0.4 s later #2: closing the selected tab gives a restore id
-[8220:41832:1204/120915.332883:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606287 -> 1
-[host 1089.239] CHECK ok   attach 0.4 s later #2: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120915.332899:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606287 -> 1475606287
-[host 1089.241] CHECK ok   attach 0.4 s later #2: the restored contents is announced after the restore call returns
-[host 1089.774] CHECK ok   attach 0.4 s later #2: browser:didRestoreWebContents:withSessionId: once with id 1475606287
-[host 1089.774] CHECK ok   attach 0.4 s later #2: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1089.774] CHECK ok   attach 0.4 s later #2: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1089.774] CHECK ok   attach 0.4 s later #2: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1089.774] CHECK ok   attach 0.4 s later #2: the contents the app was given is the one attached to the window
-[host 1089.775] CHECK ok   attach 0.4 s later #2: the reopened page runs script (complete)
-[host 1089.884] CHECK ok   attach 0.4 s later #2: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1089.992] CHECK ok   attach 0.4 s later #2: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1090.102] CHECK ok   attach 0.4 s later #2: DevTools opens for the reopened tab
-[host 1090.650] CHECK ok   attach 0.4 s later #2: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1090.653] CHECK ok   freezing vote 0, then attach #3: closing the selected tab gives a restore id
-[8220:41832:1204/120916.746949:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606291 -> 1
-[host 1090.653] CHECK ok   freezing vote 0, then attach #3: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120916.746966:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606291 -> 1475606291
-[host 1090.655] CHECK ok   freezing vote 0, then attach #3: the restored contents is announced after the restore call returns
-[host 1091.192] CHECK ok   freezing vote 0, then attach #3: browser:didRestoreWebContents:withSessionId: once with id 1475606291
-[host 1091.192] CHECK ok   freezing vote 0, then attach #3: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1091.192] CHECK ok   freezing vote 0, then attach #3: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1091.192] CHECK ok   freezing vote 0, then attach #3: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1091.192] CHECK ok   freezing vote 0, then attach #3: the contents the app was given is the one attached to the window
-[host 1091.193] CHECK ok   freezing vote 0, then attach #3: the reopened page runs script (complete)
-[host 1091.301] CHECK ok   freezing vote 0, then attach #3: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1091.409] CHECK ok   freezing vote 0, then attach #3: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1091.517] CHECK ok   freezing vote 0, then attach #3: DevTools opens for the reopened tab
-[host 1092.068] CHECK ok   freezing vote 0, then attach #3: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1092.071] CHECK ok   split view pane (control) #4: closing the selected tab gives a restore id
-[8220:41832:1204/120918.165190:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606295 -> 1
-[host 1092.071] CHECK ok   split view pane (control) #4: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120918.165207:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606295 -> 1475606295
-[host 1092.073] CHECK ok   split view pane (control) #4: the restored contents is announced after the restore call returns
-[host 1092.183] CHECK ok   split view pane (control) #4: browser:didRestoreWebContents:withSessionId: once with id 1475606295
-[host 1092.183] CHECK ok   split view pane (control) #4: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1092.183] CHECK ok   split view pane (control) #4: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1092.184] CHECK ok   split view pane (control) #4: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1092.184] CHECK ok   split view pane (control) #4: the contents the app was given is the one attached to the window
-[host 1092.184] CHECK ok   split view pane (control) #4: the reopened page runs script (complete)
-[host 1092.292] CHECK ok   split view pane (control) #4: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1092.401] CHECK ok   split view pane (control) #4: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1092.508] CHECK ok   split view pane (control) #4: DevTools opens for the reopened tab
-[host 1093.059] CHECK ok   split view pane (control) #4: the reopened tab draws its page in the window (image {1000, 1316})
-[host 1093.063] CHECK ok   attach in the restore callback #5: closing the selected tab gives a restore id
-[8220:41832:1204/120919.156894:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606299 -> 1
-[host 1093.063] CHECK ok   attach in the restore callback #5: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120919.156910:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606299 -> 1475606299
-[host 1093.065] CHECK ok   attach in the restore callback #5: the restored contents is announced after the restore call returns
-[host 1093.167] CHECK ok   attach in the restore callback #5: browser:didRestoreWebContents:withSessionId: once with id 1475606299
-[host 1093.167] CHECK ok   attach in the restore callback #5: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1093.167] CHECK ok   attach in the restore callback #5: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1093.167] CHECK ok   attach in the restore callback #5: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1093.167] CHECK ok   attach in the restore callback #5: the contents the app was given is the one attached to the window
-[host 1093.168] CHECK ok   attach in the restore callback #5: the reopened page runs script (complete)
-[host 1093.271] CHECK ok   attach in the restore callback #5: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1093.375] CHECK ok   attach in the restore callback #5: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1093.485] CHECK ok   attach in the restore callback #5: DevTools opens for the reopened tab
-[host 1094.059] CHECK ok   attach in the restore callback #5: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1094.062] CHECK ok   attach on the next turn #6: closing the selected tab gives a restore id
-[8220:41832:1204/120920.156216:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606303 -> 1
-[host 1094.062] CHECK ok   attach on the next turn #6: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120920.156232:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606303 -> 1475606303
-[host 1094.065] CHECK ok   attach on the next turn #6: the restored contents is announced after the restore call returns
-[host 1094.167] CHECK ok   attach on the next turn #6: browser:didRestoreWebContents:withSessionId: once with id 1475606303
-[host 1094.167] CHECK ok   attach on the next turn #6: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1094.167] CHECK ok   attach on the next turn #6: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1094.167] CHECK ok   attach on the next turn #6: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1094.167] CHECK ok   attach on the next turn #6: the contents the app was given is the one attached to the window
-[host 1094.168] CHECK ok   attach on the next turn #6: the reopened page runs script (complete)
-[host 1094.275] CHECK ok   attach on the next turn #6: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1094.384] CHECK ok   attach on the next turn #6: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1094.492] CHECK ok   attach on the next turn #6: DevTools opens for the reopened tab
-[host 1095.043] CHECK ok   attach on the next turn #6: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1095.046] CHECK ok   freezing vote 0, then attach #7: closing the selected tab gives a restore id
-[8220:41832:1204/120921.140073:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606307 -> 1
-[host 1095.046] CHECK ok   freezing vote 0, then attach #7: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120921.140089:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606307 -> 1475606307
-[host 1095.048] CHECK ok   freezing vote 0, then attach #7: the restored contents is announced after the restore call returns
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: browser:didRestoreWebContents:withSessionId: once with id 1475606307
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: the contents the app was given is the one attached to the window
-[host 1095.575] CHECK ok   freezing vote 0, then attach #7: the reopened page runs script (complete)
-[host 1095.684] CHECK ok   freezing vote 0, then attach #7: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1095.792] CHECK ok   freezing vote 0, then attach #7: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1095.901] CHECK ok   freezing vote 0, then attach #7: DevTools opens for the reopened tab
-[host 1096.477] CHECK ok   freezing vote 0, then attach #7: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1096.480] CHECK ok   attach in the restore callback #8: closing the selected tab gives a restore id
-[8220:41832:1204/120922.574095:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606311 -> 1
-[host 1096.480] CHECK ok   attach in the restore callback #8: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120922.574113:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606311 -> 1475606311
-[host 1096.483] CHECK ok   attach in the restore callback #8: the restored contents is announced after the restore call returns
-[host 1096.593] CHECK ok   attach in the restore callback #8: browser:didRestoreWebContents:withSessionId: once with id 1475606311
-[host 1096.593] CHECK ok   attach in the restore callback #8: the restored contents is live and loading when announced (initialized 1, loading 1)
-[host 1096.593] CHECK ok   attach in the restore callback #8: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
-[host 1096.593] CHECK ok   attach in the restore callback #8: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
-[host 1096.593] CHECK ok   attach in the restore callback #8: the contents the app was given is the one attached to the window
-[host 1096.593] CHECK ok   attach in the restore callback #8: the reopened page runs script (complete)
-[host 1096.701] CHECK ok   attach in the restore callback #8: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
-[host 1096.808] CHECK ok   attach in the restore callback #8: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
-[host 1096.917] CHECK ok   attach in the restore callback #8: DevTools opens for the reopened tab
-[host 1097.485] CHECK ok   attach in the restore callback #8: the reopened tab draws its page in the window (image {2000, 1316})
-[host 1097.488] CHECK ok   delegate set after the restore: closing the selected tab gives a restore id
-[8220:41832:1204/120923.581849:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475606315 -> 1
-[host 1097.488] CHECK ok   delegate set after the restore: canRestoreWebContentsWithSessionId: YES
-[8220:41832:1204/120923.581865:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475606315 -> 1475606315
-[host 1098.125] CHECK ok   delegate set after the restore: a restore made while the browser has no delegate is announced once one is set, and loads reopen_3.html (announcements 1)
-[host 1099.671] CHECK ok   renderer exit during a load: the held cross-site load is in flight
-[8318:42782:1204/120925.765021:ERROR:third_party/blink/common/chrome_debug_urls.cc:181] Intentionally terminating current process because user navigated to chrome://kill/
-[host 1099.775] CHECK ok   renderer exit during a load: chrome://kill ends the page's renderer
-[host 1099.884] CHECK ok   renderer exit during a load: the held load commits after the renderer exit (url http://localhost:8799/held.html)
-[host 1099.884] CHECK ok   renderer exit during a load: isLoading stays YES after the renderer exits while that load is in flight
-[host 1099.884] <- didCloseBrowser: 1CEC328E-A6F1-4C48-8934-09AA534DF29A
-[host 1099.891] scenario reopen_single_pane: done
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,11830507278131693482,16769726988399108669,262144 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,2197827707618285839,920928680229478857,524288 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,2261706586089573821,3590816748379732919,524288 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1085756068 --shared-files --metrics-shmem-handle=1752395122,r,4143946778385027737,615414829413392782,1572864 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1085793424 --shared-files --metrics-shmem-handle=1752395122,r,11892070368248871465,17989680068598502480,1572864 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=99
-[host 1099.911] child: <defunct>
-[host 1099.911] child: <defunct>
-[host 1099.911] child: <defunct>
-[host 1099.911] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=32 --launch-time-ticks=1099831751 --shared-files --metrics-shmem-handle=1752395122,r,3222679646378571017,5992431326790631788,1572864 --field-trial-handle=1718379636,r,14317955974935234772,2010582024489934872,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,3315036135046937319,12339657176052755674,4 --trace-process-track-uuid=3190709016297210662 --enable-logging=stderr --v=0 --seatbelt-client=124
-[host 1099.911] child: /bin/ps -axo ppid=,command=
-[host 1099.911] scenarios finished, 0 check(s) failed
-[host 1100.429] tryToTerminate: -> 2
-[host 1100.452] tryToTerminate: deferred decision 1
+[host 1319.972] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 1319.975] initialize: -> 0
+[host 1319.975] accessibility at boot: 0
+[host 1319.984] isEncryptionAvailable -> 1
+[host 1319.984] run: enter, version 159.0.8154.59
+[9851:50874:1205/060611.668271:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 1320.040] getNonDefaultFlags: completion with 0 flags
+[host 1320.044] <- didInitializeBrowserProcess
+[host 1320.044] availableBrowserContextAttributes: 1 entries
+[host 1320.044] getBrowserContext:Default -> <ArcBrowserContext: 0x10401e7bf00> (Default, "Your Larkspur")
+[host 1320.072] createWebContents: -> <ArcWebContents: 0x104023b1b80> session 1475609338
+[host 1320.074] KVO title = <null>
+[host 1320.074] KVO url = <null>
+[host 1320.074] KVO isLoading = 0
+[host 1320.074] KVO loadProgress = 0
+[host 1320.074] KVO canGoBack = 0
+[host 1320.074] KVO navigationID = 0
+[host 1320.074] KVO visibility = 0
+[host 1320.074] KVO isReadyToDisplay = 0
+[host 1320.075] KVO visibility = 2
+[host 1320.075] KVO visibility = 0
+[host 1320.078] KVO visibility = 2
+[host 1320.085] KVO isLoading = 1
+[host 1320.085] KVO loadProgress = 0.1
+[host 1320.085] KVO loadProgress = 0.1
+[host 1320.086] load https://example.com -> https://example.com/
+[host 1320.086] <- didReceiveGPUInfoUpdate: 0
+[host 1320.087] <- didStartProvisionalNavigation: https://example.com/
+[host 1320.094] <- didConnectToNetworkProcess
+[9851:50874:1205/060611.767108:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 73.903 ms after didInitializeBrowserProcess
+[host 1320.129] KVO url = https://example.com/
+[host 1320.129] KVO title = example.com
+[host 1320.131] KVO canGoBack = 0
+[host 1320.131] KVO navigationID = 1
+[host 1320.131] <- didCommitNavigation: https://example.com/ (200)
+[host 1320.132] KVO title = Example Domain
+[host 1320.133] KVO canGoBack = 0
+[host 1320.143] availableBrowserContextAttributes: 1 entries
+[host 1320.145] getBrowserContext:Default -> <ArcBrowserContext: 0x10401e7bf00> (Default, "Your Larkspur")
+[host 1320.146] KVO loadProgress = 1
+[host 1320.146] KVO loadProgress = 1
+[host 1320.146] KVO loadProgress = 1
+[host 1320.146] KVO isLoading = 0
+[host 1320.146] <- didFinishNavigation: https://example.com/
+[9851:50899:1205/060611.796536:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 1320.177] KVO isReadyToDisplay = 1
+[host 1321.179] scenario reopen_single_pane: start
+[host 1321.306] CHECK ok   reopen: tab reopen_0.html loads
+[host 1321.419] CHECK ok   reopen: tab reopen_1.html loads
+[host 1321.523] CHECK ok   reopen: tab reopen_2.html loads
+[host 1321.525] CHECK ok   attach in the restore callback #0: closing the selected tab gives a restore id
+[9851:50874:1205/060613.175061:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609346 -> 1
+[host 1321.526] CHECK ok   attach in the restore callback #0: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060613.175083:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609346 -> 1475609346
+[host 1321.528] CHECK ok   attach in the restore callback #0: the restored contents is announced after the restore call returns
+[host 1321.636] CHECK ok   attach in the restore callback #0: browser:didRestoreWebContents:withSessionId: once with id 1475609346
+[host 1321.636] CHECK ok   attach in the restore callback #0: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1321.636] CHECK ok   attach in the restore callback #0: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_1.html, current item http://127.0.0.1:8797/reopen_1.html)
+[host 1321.636] CHECK ok   attach in the restore callback #0: the reopened tab commits reopen_1.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_1.html, loading 0, ready 1, visibility 2)
+[host 1321.636] CHECK ok   attach in the restore callback #0: the contents the app was given is the one attached to the window
+[host 1321.636] CHECK ok   attach in the restore callback #0: the reopened page runs script (complete)
+[host 1321.742] CHECK ok   attach in the restore callback #0: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1321.851] CHECK ok   attach in the restore callback #0: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1321.958] CHECK ok   attach in the restore callback #0: DevTools opens for the reopened tab
+[host 1322.521] CHECK ok   attach in the restore callback #0: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1322.524] CHECK ok   attach on the next turn #1: closing the selected tab gives a restore id
+[9851:50874:1205/060614.173102:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609350 -> 1
+[host 1322.524] CHECK ok   attach on the next turn #1: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060614.173120:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609350 -> 1475609350
+[host 1322.526] CHECK ok   attach on the next turn #1: the restored contents is announced after the restore call returns
+[host 1322.634] CHECK ok   attach on the next turn #1: browser:didRestoreWebContents:withSessionId: once with id 1475609350
+[host 1322.634] CHECK ok   attach on the next turn #1: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1322.634] CHECK ok   attach on the next turn #1: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1322.634] CHECK ok   attach on the next turn #1: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1322.634] CHECK ok   attach on the next turn #1: the contents the app was given is the one attached to the window
+[host 1322.634] CHECK ok   attach on the next turn #1: the reopened page runs script (complete)
+[host 1322.742] CHECK ok   attach on the next turn #1: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1322.851] CHECK ok   attach on the next turn #1: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1322.958] CHECK ok   attach on the next turn #1: DevTools opens for the reopened tab
+[host 1323.518] CHECK ok   attach on the next turn #1: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1323.521] CHECK ok   attach 0.4 s later #2: closing the selected tab gives a restore id
+[9851:50874:1205/060615.170679:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609354 -> 1
+[host 1323.521] CHECK ok   attach 0.4 s later #2: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060615.170696:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609354 -> 1475609354
+[host 1323.523] CHECK ok   attach 0.4 s later #2: the restored contents is announced after the restore call returns
+[host 1324.062] CHECK ok   attach 0.4 s later #2: browser:didRestoreWebContents:withSessionId: once with id 1475609354
+[host 1324.062] CHECK ok   attach 0.4 s later #2: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1324.062] CHECK ok   attach 0.4 s later #2: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1324.062] CHECK ok   attach 0.4 s later #2: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1324.062] CHECK ok   attach 0.4 s later #2: the contents the app was given is the one attached to the window
+[host 1324.063] CHECK ok   attach 0.4 s later #2: the reopened page runs script (complete)
+[host 1324.167] CHECK ok   attach 0.4 s later #2: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1324.275] CHECK ok   attach 0.4 s later #2: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1324.384] CHECK ok   attach 0.4 s later #2: DevTools opens for the reopened tab
+[host 1324.958] CHECK ok   attach 0.4 s later #2: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1324.961] CHECK ok   freezing vote 0, then attach #3: closing the selected tab gives a restore id
+[9851:50874:1205/060616.610197:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609358 -> 1
+[host 1324.961] CHECK ok   freezing vote 0, then attach #3: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060616.610213:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609358 -> 1475609358
+[host 1324.963] CHECK ok   freezing vote 0, then attach #3: the restored contents is announced after the restore call returns
+[host 1325.500] CHECK ok   freezing vote 0, then attach #3: browser:didRestoreWebContents:withSessionId: once with id 1475609358
+[host 1325.500] CHECK ok   freezing vote 0, then attach #3: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1325.500] CHECK ok   freezing vote 0, then attach #3: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1325.501] CHECK ok   freezing vote 0, then attach #3: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1325.501] CHECK ok   freezing vote 0, then attach #3: the contents the app was given is the one attached to the window
+[host 1325.501] CHECK ok   freezing vote 0, then attach #3: the reopened page runs script (complete)
+[host 1325.609] CHECK ok   freezing vote 0, then attach #3: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1325.718] CHECK ok   freezing vote 0, then attach #3: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1325.827] CHECK ok   freezing vote 0, then attach #3: DevTools opens for the reopened tab
+[host 1326.403] CHECK ok   freezing vote 0, then attach #3: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1326.406] CHECK ok   split view pane (control) #4: closing the selected tab gives a restore id
+[9851:50874:1205/060618.056024:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609362 -> 1
+[host 1326.406] CHECK ok   split view pane (control) #4: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060618.056042:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609362 -> 1475609362
+[host 1326.408] CHECK ok   split view pane (control) #4: the restored contents is announced after the restore call returns
+[host 1326.517] CHECK ok   split view pane (control) #4: browser:didRestoreWebContents:withSessionId: once with id 1475609362
+[host 1326.517] CHECK ok   split view pane (control) #4: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1326.517] CHECK ok   split view pane (control) #4: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1326.517] CHECK ok   split view pane (control) #4: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1326.517] CHECK ok   split view pane (control) #4: the contents the app was given is the one attached to the window
+[host 1326.518] CHECK ok   split view pane (control) #4: the reopened page runs script (complete)
+[host 1326.625] CHECK ok   split view pane (control) #4: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1326.735] CHECK ok   split view pane (control) #4: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1326.842] CHECK ok   split view pane (control) #4: DevTools opens for the reopened tab
+[host 1327.384] CHECK ok   split view pane (control) #4: the reopened tab draws its page in the window (image {1000, 1316})
+[host 1327.387] CHECK ok   attach in the restore callback #5: closing the selected tab gives a restore id
+[9851:50874:1205/060619.036894:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609366 -> 1
+[host 1327.387] CHECK ok   attach in the restore callback #5: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060619.036911:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609366 -> 1475609366
+[host 1327.390] CHECK ok   attach in the restore callback #5: the restored contents is announced after the restore call returns
+[host 1327.492] CHECK ok   attach in the restore callback #5: browser:didRestoreWebContents:withSessionId: once with id 1475609366
+[host 1327.492] CHECK ok   attach in the restore callback #5: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1327.492] CHECK ok   attach in the restore callback #5: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1327.492] CHECK ok   attach in the restore callback #5: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1327.492] CHECK ok   attach in the restore callback #5: the contents the app was given is the one attached to the window
+[host 1327.492] CHECK ok   attach in the restore callback #5: the reopened page runs script (complete)
+[host 1327.599] CHECK ok   attach in the restore callback #5: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1327.708] CHECK ok   attach in the restore callback #5: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1327.817] CHECK ok   attach in the restore callback #5: DevTools opens for the reopened tab
+[host 1328.392] CHECK ok   attach in the restore callback #5: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1328.395] CHECK ok   attach on the next turn #6: closing the selected tab gives a restore id
+[9851:50874:1205/060620.044779:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609370 -> 1
+[host 1328.395] CHECK ok   attach on the next turn #6: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060620.044795:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609370 -> 1475609370
+[host 1328.397] CHECK ok   attach on the next turn #6: the restored contents is announced after the restore call returns
+[host 1328.501] CHECK ok   attach on the next turn #6: browser:didRestoreWebContents:withSessionId: once with id 1475609370
+[host 1328.501] CHECK ok   attach on the next turn #6: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1328.501] CHECK ok   attach on the next turn #6: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1328.501] CHECK ok   attach on the next turn #6: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1328.501] CHECK ok   attach on the next turn #6: the contents the app was given is the one attached to the window
+[host 1328.501] CHECK ok   attach on the next turn #6: the reopened page runs script (complete)
+[host 1328.608] CHECK ok   attach on the next turn #6: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1328.717] CHECK ok   attach on the next turn #6: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1328.825] CHECK ok   attach on the next turn #6: DevTools opens for the reopened tab
+[host 1329.400] CHECK ok   attach on the next turn #6: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1329.403] CHECK ok   freezing vote 0, then attach #7: closing the selected tab gives a restore id
+[9851:50874:1205/060621.052360:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609374 -> 1
+[host 1329.403] CHECK ok   freezing vote 0, then attach #7: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060621.052375:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609374 -> 1475609374
+[host 1329.405] CHECK ok   freezing vote 0, then attach #7: the restored contents is announced after the restore call returns
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: browser:didRestoreWebContents:withSessionId: once with id 1475609374
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: the contents the app was given is the one attached to the window
+[host 1329.943] CHECK ok   freezing vote 0, then attach #7: the reopened page runs script (complete)
+[host 1330.051] CHECK ok   freezing vote 0, then attach #7: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1330.158] CHECK ok   freezing vote 0, then attach #7: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1330.267] CHECK ok   freezing vote 0, then attach #7: DevTools opens for the reopened tab
+[host 1330.818] CHECK ok   freezing vote 0, then attach #7: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1330.821] CHECK ok   attach in the restore callback #8: closing the selected tab gives a restore id
+[9851:50874:1205/060622.470491:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609378 -> 1
+[host 1330.821] CHECK ok   attach in the restore callback #8: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060622.470509:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609378 -> 1475609378
+[host 1330.823] CHECK ok   attach in the restore callback #8: the restored contents is announced after the restore call returns
+[host 1330.928] CHECK ok   attach in the restore callback #8: browser:didRestoreWebContents:withSessionId: once with id 1475609378
+[host 1330.928] CHECK ok   attach in the restore callback #8: the restored contents is live and loading when announced (initialized 1, loading 1)
+[host 1330.928] CHECK ok   attach in the restore callback #8: url and backForwardList.currentItem show the restored entry when announced (url http://127.0.0.1:8797/reopen_3.html, current item http://127.0.0.1:8797/reopen_3.html)
+[host 1330.928] CHECK ok   attach in the restore callback #8: the reopened tab commits reopen_3.html and draws in the pane with no further calls (url http://127.0.0.1:8797/reopen_3.html, loading 0, ready 1, visibility 2)
+[host 1330.928] CHECK ok   attach in the restore callback #8: the contents the app was given is the one attached to the window
+[host 1330.928] CHECK ok   attach in the restore callback #8: the reopened page runs script (complete)
+[host 1331.034] CHECK ok   attach in the restore callback #8: reload on the reopened tab loads again (starts 0 -> 1, navigationID 1 -> 2)
+[host 1331.144] CHECK ok   attach in the restore callback #8: a typed load on the reopened tab commits reopen_3.html (url http://127.0.0.1:8797/reopen_3.html)
+[host 1331.251] CHECK ok   attach in the restore callback #8: DevTools opens for the reopened tab
+[host 1331.834] CHECK ok   attach in the restore callback #8: the reopened tab draws its page in the window (image {2000, 1316})
+[host 1331.837] CHECK ok   delegate set after the restore: closing the selected tab gives a restore id
+[9851:50874:1205/060623.486720:INFO:arc/core/arc_browser.mm:506] ArcCore: canRestoreWebContentsWithSessionId 1475609382 -> 1
+[host 1331.837] CHECK ok   delegate set after the restore: canRestoreWebContentsWithSessionId: YES
+[9851:50874:1205/060623.486740:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609382 -> 1475609382
+[host 1332.483] CHECK ok   delegate set after the restore: a restore made while the browser has no delegate is announced once one is set, and loads reopen_3.html (announcements 1)
+[host 1334.025] CHECK ok   renderer exit during a load: the held cross-site load is in flight
+[9949:51827:1205/060625.674451:ERROR:third_party/blink/common/chrome_debug_urls.cc:181] Intentionally terminating current process because user navigated to chrome://kill/
+[host 1334.134] CHECK ok   renderer exit during a load: chrome://kill ends the page's renderer
+[host 1334.242] CHECK ok   renderer exit during a load: the held load commits after the renderer exit (url http://localhost:8799/held.html)
+[host 1334.242] CHECK ok   renderer exit during a load: isLoading stays YES after the renderer exits while that load is in flight
+[host 1334.242] <- didCloseBrowser: 9761E701-A4E5-495A-8814-095C238C4821
+[host 1334.248] scenario reopen_single_pane: done
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,6563603583693835299,11207838950033551420,262144 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3456827321927341173,13014008957157186522,524288 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=29
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,13346192095873219473,6189961880447507342,524288 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1320042959 --shared-files --metrics-shmem-handle=1752395122,r,232445014746573426,15696309035221580047,1572864 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1320084015 --shared-files --metrics-shmem-handle=1752395122,r,5241271429939814401,13632415312957624453,1572864 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=86
+[host 1334.272] child: <defunct>
+[host 1334.272] child: <defunct>
+[host 1334.272] child: <defunct>
+[host 1334.272] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=32 --launch-time-ticks=1334170368 --shared-files --metrics-shmem-handle=1752395122,r,14558222293370253987,9461861179748708804,1572864 --field-trial-handle=1718379636,r,15112274020790496758,9969525641557430883,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,12826557694409350321,11777504369907006779,4 --trace-process-track-uuid=3190709016297210662 --enable-logging=stderr --v=0 --seatbelt-client=118
+[host 1334.272] child: /bin/ps -axo ppid=,command=
+[host 1334.272] scenarios finished, 0 check(s) failed
+[host 1334.794] tryToTerminate: -> 2
+[host 1334.820] tryToTerminate: deferred decision 1

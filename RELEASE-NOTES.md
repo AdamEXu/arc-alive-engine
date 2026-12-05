@@ -1,5 +1,27 @@
 # arc-alive engine release notes
 
+## 159.0.8154.59 r17, 2026-12-04
+
+Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- Pointer lock works (integration report 038). `element.requestPointerLock()` from a user gesture in the focused tab locks the pointer as in Chrome: the cursor is hidden and relative motion arrives as `movementX`/`movementY`. Requests without a gesture, from a hidden or unfocused tab, or within 1.25 s of the user pressing Esc are refused with `pointerlockerror`, as in Chrome; a page that released its own lock may lock again without a new gesture. Esc releases the lock and is not passed to the page; window blur, tab switch, navigation, `exitPointerLock()` and close release it too. The app now hears `webContents:didChangePointerLock:requestingOrigin:` on lock and release for its exit notice. Previously every request failed with `UnknownError`.
+
+### Test infrastructure
+
+- New group `pointer_lock` (31 checks): lock from a synthesized click, locked motion past the window edge, release on Esc, tab switch, window blur, `exitPointerLock()` and navigation, the Esc cooldown, refusals, the page's own relock and `unadjustedMovement`. On r16, 24 checks fail.
+
+### Validation
+
+- Official PGO build succeeded, no compile fixes needed.
+- `tests/check_framework.py`: 0 failures, compatibility version 8154.0.59.
+- Full official host run: all 40 groups, 1600 checks, 0 failures, no reruns. `pointer_lock`: 31 checks, 0 failures.
+
+### Package
+
+- Framework binary SHA-256: `e42df95b4cc0ceb6e78a9e5c152f05ecb8e31845033723c94448082ab5683f58`
+
 ## 159.0.8154.59 r16, 2026-12-04
 
 Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
