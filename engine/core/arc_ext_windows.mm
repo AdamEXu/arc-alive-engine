@@ -14,6 +14,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "base/values.h"
+#include "chrome/browser/extensions/api/tabs/tabs_api.h"
 #include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/extensions/window_controller.h"
 #include "chrome/browser/extensions/window_controller_list.h"
@@ -22,6 +23,8 @@
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_driver_observer.h"
 #include "components/sessions/content/session_tab_helper.h"
+#include "components/zoom/zoom_controller.h"
+#include "components/zoom/zoom_observer.h"
 #include "content/public/browser/favicon_status.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
@@ -32,6 +35,7 @@
 #include "extensions/common/extension.h"
 #include "extensions/common/mojom/context_type.mojom.h"
 #include "extensions/common/mojom/event_dispatcher.mojom.h"
+#include "third_party/blink/public/common/page/page_zoom.h"
 #include "ui/base/base_window.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 #include "ui/gfx/geometry/rect.h"
@@ -371,13 +375,17 @@ void SendTabUpdated(content::WebContents* contents,
 
 // The parts of Chrome's TabsEventRouter::TabEntry that need no TabInterface.
 class EngineTabObserver final : public content::WebContentsObserver,
-                                public favicon::FaviconDriverObserver {
+                                public favicon::FaviconDriverObserver,
+                                public zoom::ZoomObserver {
  public:
   explicit EngineTabObserver(content::WebContents* contents)
       : content::WebContentsObserver(contents), url_(contents->GetURL()) {
     if (auto* driver =
             favicon::ContentFaviconDriver::FromWebContents(contents)) {
       favicon_observation_.Observe(driver);
+    }
+    if (auto* zoom = zoom::ZoomController::FromWebContents(contents)) {
+      zoom_observation_.Observe(zoom);
     }
   }
 
@@ -407,7 +415,33 @@ class EngineTabObserver final : public content::WebContentsObserver,
     SendTabUpdated(web_contents(), {"mutedInfo"});
   }
 
-  void WebContentsDestroyed() override { favicon_observation_.Reset(); }
+  void WebContentsDestroyed() override {
+    favicon_observation_.Reset();
+    zoom_observation_.Reset();
+  }
+
+  void OnZoomChanged(
+      const zoom::ZoomController::ZoomChangedEventData& data) override {
+    int tab_id = extensions::ExtensionTabUtil::GetTabId(data.web_contents);
+    if (tab_id < 0) {
+      return;
+    }
+    extensions::api::tabs::OnZoomChange::ZoomChangeInfo info;
+    info.tab_id = tab_id;
+    info.old_zoom_factor = blink::ZoomLevelToZoomFactor(data.old_zoom_level);
+    info.new_zoom_factor = blink::ZoomLevelToZoomFactor(data.new_zoom_level);
+    extensions::ZoomModeToZoomSettings(data.zoom_mode, &info.zoom_settings);
+    Broadcast(
+        Profile::FromBrowserContext(data.web_contents->GetBrowserContext()),
+        extensions::events::TABS_ON_ZOOM_CHANGE,
+        extensions::api::tabs::OnZoomChange::kEventName,
+        extensions::api::tabs::OnZoomChange::Create(info));
+  }
+
+  void OnZoomControllerDestroyed(
+      zoom::ZoomController* zoom_controller) override {
+    zoom_observation_.Reset();
+  }
 
   void OnFaviconUpdated(favicon::FaviconDriver* driver,
                         NotificationIconType icon_type,
@@ -437,6 +471,8 @@ class EngineTabObserver final : public content::WebContentsObserver,
   base::ScopedObservation<favicon::FaviconDriver,
                           favicon::FaviconDriverObserver>
       favicon_observation_{this};
+  base::ScopedObservation<zoom::ZoomController, zoom::ZoomObserver>
+      zoom_observation_{this};
 };
 
 NSMapTable<ArcBrowser*, EngineExtensionWindowState*>* WindowStates() {

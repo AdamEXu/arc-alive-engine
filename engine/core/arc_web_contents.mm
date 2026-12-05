@@ -630,6 +630,13 @@ class WebContentsBridge : public content::WebContentsObserver,
 
   // content::WebContentsObserver:
   void DidStartLoading() override { [Owner() arc_didStartLoading]; }
+  void OnPageScaleFactorChanged(float page_scale_factor) override {
+    page_scale_factor_ = page_scale_factor;
+  }
+  void PrimaryPageChanged(content::Page& page) override {
+    page_scale_factor_ = 1.f;
+  }
+  float page_scale_factor() const { return page_scale_factor_; }
   void DidStopLoading() override { [Owner() arc_didStopLoading]; }
   void LoadProgressChanged(double progress) override {
     [Owner() arc_loadProgressChanged:progress];
@@ -983,6 +990,7 @@ class WebContentsBridge : public content::WebContentsObserver,
       base::Milliseconds(1250);
 
   __weak ArcWebContents* owner_;
+  float page_scale_factor_ = 1.f;
   bool pointer_locked_ = false;
   base::WeakPtr<content::WebContents> pointer_lock_contents_;
   base::TimeTicks last_user_escape_time_;
@@ -2504,8 +2512,9 @@ class WebContentsBridge : public content::WebContentsObserver,
   }
 }
 
+// Integration report 041: page scale (pinch), not the zoom factor.
 - (BOOL)isScaleFactorOne {
-  return std::abs(self.zoomFactor - 1.0f) < 0.001f;
+  return !_bridge || std::abs(_bridge->page_scale_factor() - 1.0f) < 0.001f;
 }
 
 - (void)resetZoomAndScaleFactors {
@@ -2513,6 +2522,9 @@ class WebContentsBridge : public content::WebContentsObserver,
   if (auto* zoom =
           contents ? zoom::ZoomController::FromWebContents(contents) : nullptr) {
     zoom->SetZoomLevel(zoom->GetDefaultZoomLevel());
+  }
+  if (contents && contents->GetPrimaryMainFrame()->IsRenderFrameLive()) {
+    contents->SetPageScale(1.f);
   }
 }
 
