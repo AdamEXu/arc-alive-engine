@@ -461,6 +461,9 @@ static void DumpViews(NSView* view, int depth) {
     _engineBrowsers = [NSMutableArray array];
   }
   [_engineBrowsers addObject:createNewBrowser];
+  if (_newBrowserHandler) {
+    _newBrowserHandler(createNewBrowser);
+  }
 }
 
 - (void)didCloseBrowser:(NSString*)closeBrowser
@@ -469,6 +472,9 @@ static void DumpViews(NSView* view, int depth) {
     withRestorationSessionID:(ArcSessionID*)restorationSessionID {
   HostLog(@"<- didCloseBrowser: %@", closeBrowser);
   [self recordHostEvent:[NSString stringWithFormat:@"closeBrowser:%ld", (long)type]];
+  if (_closeBrowserHandler) {
+    _closeBrowserHandler(closeBrowser, type, restorationSessionID);
+  }
 }
 
 - (void)browser:(ArcBrowser*)browser

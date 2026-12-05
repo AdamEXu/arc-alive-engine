@@ -311,7 +311,9 @@ NSUInteger ArcSecureContextState(
 - (content::WebContents*)arc_addNewContents:
                              (std::unique_ptr<content::WebContents>)contents
                                   targetURL:(const GURL&)targetURL
-                                disposition:(WindowOpenDisposition)disposition;
+                                disposition:(WindowOpenDisposition)disposition
+                                   features:(const blink::mojom::WindowFeatures&)
+                                                features;
 - (void)arc_redirectNavigation:(const content::OpenURLParams&)params
                 arcDisposition:(NSInteger)disposition;
 - (void)arc_activate;
@@ -777,7 +779,8 @@ class WebContentsBridge : public content::WebContentsObserver,
     }
     return [owner arc_addNewContents:std::move(new_contents)
                            targetURL:target_url
-                         disposition:disposition];
+                         disposition:disposition
+                            features:window_features];
   }
   void RendererUnresponsive(
       content::WebContents* source,
@@ -3066,10 +3069,52 @@ class WebContentsBridge : public content::WebContentsObserver,
   return wrapper;
 }
 
+// Integration report 042: the app's popup answer gets a type 1 browser of its
+// own, announced before its contents, never a tab with disposition 6. Bounds
+// are the page's as content adjusted them (has_x/has_y say what was given).
+- (ArcWebContents*)arc_openInPopupBrowser:
+                       (std::unique_ptr<content::WebContents>)contents
+                                targetURL:(const GURL&)targetURL
+                            initialBounds:(CGRect)bounds
+                   initialOriginSpecified:(BOOL)originSpecified {
+  ArcBrowserApplication* application = [ArcBrowserApplication arc_current];
+  if (![application.arc_delegate
+          respondsToSelector:@selector(didCreateNewBrowser:)]) {
+    return [self arc_announceNewContents:std::move(contents)
+                               targetURL:targetURL
+                          arcDisposition:arc::kArcDispositionNewForegroundTab];
+  }
+  ArcBrowser* popup = [[ArcBrowser alloc] initArcWithContext:_arc_context
+                                                         type:1
+                                             windowIdentifier:nil];
+  [popup arc_setBrowserCreateParams:[[ArcBrowserCreateParams alloc]
+                                        initArcWithInitialBounds:bounds
+                                          initialOriginSpecified:originSpecified
+                                                         pipSize:CGSizeZero
+                                                       userTitle:nil]];
+  [application arc_addEngineCreatedBrowser:popup];
+  id<ArcBrowserDelegate> delegate = popup.arc_delegate;
+  if (!popup.isInitialized ||
+      ![delegate respondsToSelector:@selector(browser:
+                                        didCreateNewWebContents:isActive:)]) {
+    [popup arc_closeNow];
+    return nil;
+  }
+  ArcWebContents* wrapper =
+      [[ArcWebContents alloc] initArcWithWebContents:std::move(contents)
+                                             context:_arc_context
+                                             browser:popup];
+  [popup takeOwnershipOfWebContents:wrapper];
+  [delegate browser:popup didCreateNewWebContents:wrapper isActive:YES];
+  return wrapper;
+}
+
 - (content::WebContents*)arc_addNewContents:
                              (std::unique_ptr<content::WebContents>)contents
                                   targetURL:(const GURL&)targetURL
-                                disposition:(WindowOpenDisposition)disposition {
+                                disposition:(WindowOpenDisposition)disposition
+                                   features:(const blink::mojom::WindowFeatures&)
+                                                features {
   content::WebContents* opener = self.arc_webContents;
   if (!opener) {
     return nullptr;
@@ -3100,9 +3145,18 @@ class WebContentsBridge : public content::WebContentsObserver,
     return nullptr;
   }
   content::WebContents* raw = contents.get();
-  ArcWebContents* wrapper = [self arc_announceNewContents:std::move(contents)
-                                                targetURL:targetURL
-                                           arcDisposition:decision];
+  ArcWebContents* wrapper =
+      decision == arc::kArcDispositionPopup
+          ? [self arc_openInPopupBrowser:std::move(contents)
+                               targetURL:targetURL
+                           initialBounds:CGRectMake(features.bounds.x(),
+                                                    features.bounds.y(),
+                                                    features.bounds.width(),
+                                                    features.bounds.height())
+                  initialOriginSpecified:features.has_x || features.has_y]
+          : [self arc_announceNewContents:std::move(contents)
+                                targetURL:targetURL
+                           arcDisposition:decision];
   return wrapper ? raw : nullptr;
 }
 
@@ -3147,9 +3201,15 @@ class WebContentsBridge : public content::WebContentsObserver,
   std::unique_ptr<content::WebContents> contents =
       content::WebContents::Create(createParams);
   content::WebContents* raw = contents.get();
-  ArcWebContents* wrapper = [self arc_announceNewContents:std::move(contents)
-                                                targetURL:params.url
-                                           arcDisposition:disposition];
+  ArcWebContents* wrapper =
+      disposition == arc::kArcDispositionPopup
+          ? [self arc_openInPopupBrowser:std::move(contents)
+                               targetURL:params.url
+                           initialBounds:CGRectZero
+                  initialOriginSpecified:NO]
+          : [self arc_announceNewContents:std::move(contents)
+                                targetURL:params.url
+                           arcDisposition:disposition];
   if (!wrapper) {
     return nullptr;
   }
