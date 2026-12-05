@@ -1,63 +1,63 @@
-[host 664.227] CHECK ok   shared_connection h2-paused videos play while visible
-[host 668.426] shared_connection h2-paused: before hiding, server {"active":9,"blocked":9,"bytes":706608960}
-[host 671.527] shared_connection h2-paused: tabs hidden 3 s, server {"active":9,"blocked":9,"bytes":706608960}
-[host 671.644] CHECK ok   shared_connection h2-paused: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":9,"blocked":9,"bytes":706608960})
-[host 671.647] CHECK ok   shared_connection h2-paused document tab closes
-[host 671.762] CHECK ok   shared_connection h2-paused document tab restores
-[host 671.764] CHECK ok   shared_connection h2-paused: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":9,"blocked":9,"bytes":706608960})
-[host 677.009] CHECK ok   shared_connection h2-paused: videos of a tab shown again play on ([5.7373] -> [9.937])
-[host 677.020] <- didCloseBrowser: 40D9907E-9F18-49E3-8EA5-DF8FAAC08EF4
-[host 680.120] shared_connection mode h3-paused
-[host 680.582] CHECK ok   shared_connection h3-paused video tabs load
-[host 680.913] CHECK ok   shared_connection h3-paused videos play while visible
-[host 685.110] shared_connection h3-paused: before hiding, server {"active":0,"blocked":0,"bytes":706608960}
-[host 688.188] shared_connection h3-paused: tabs hidden 3 s, server {"active":0,"blocked":0,"bytes":706608960}
-[host 688.305] CHECK ok   shared_connection h3-paused: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":0,"blocked":0,"bytes":706608960})
-[host 688.309] CHECK ok   shared_connection h3-paused document tab closes
-[host 688.425] CHECK ok   shared_connection h3-paused document tab restores
-[host 688.427] CHECK ok   shared_connection h3-paused: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":0,"blocked":0,"bytes":706608960})
-[host 693.678] CHECK ok   shared_connection h3-paused: videos of a tab shown again play on ([5.9015] -> [10.1025])
-[host 693.688] <- didCloseBrowser: ADEE1E93-7FDF-410A-A81F-528EF33CDC80
-[host 696.710] shared_connection mode h2-fetch
-[host 696.850] CHECK ok   shared_connection h2-fetch video tabs load
-[host 696.850] CHECK ok   shared_connection h2-fetch videos play while visible
-[host 700.875] shared_connection h2-fetch: before hiding, server {"active":12,"blocked":12,"bytes":794689344}
-[host 703.948] shared_connection h2-fetch: tabs hidden 3 s, server {"active":12,"blocked":12,"bytes":794689344}
-[host 704.062] CHECK ok   shared_connection h2-fetch: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":12,"blocked":12,"bytes":794689344})
-[host 704.065] CHECK ok   shared_connection h2-fetch document tab closes
-[host 704.179] CHECK ok   shared_connection h2-fetch document tab restores
-[host 704.181] CHECK ok   shared_connection h2-fetch: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":12,"blocked":12,"bytes":794689344})
-[host 704.183] CHECK ok   shared_connection h2-fetch: held downloads of a tab shown again read on (1)
-[host 704.190] <- didCloseBrowser: 22A83CB5-B2B6-487A-93E0-B88BAC94CD7E
-[host 707.262] shared_connection mode h3-fetch
-[host 707.380] CHECK ok   shared_connection h3-fetch video tabs load
-[host 707.381] CHECK ok   shared_connection h3-fetch videos play while visible
-[host 711.390] shared_connection h3-fetch: before hiding, server {"active":0,"blocked":0,"bytes":796393280}
-[host 714.502] shared_connection h3-fetch: tabs hidden 3 s, server {"active":0,"blocked":0,"bytes":796393280}
-[host 714.617] CHECK ok   shared_connection h3-fetch: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":0,"blocked":0,"bytes":796393280})
-[host 714.619] CHECK ok   shared_connection h3-fetch document tab closes
-[host 714.735] CHECK ok   shared_connection h3-fetch document tab restores
-[host 714.737] CHECK ok   shared_connection h3-fetch: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":0,"blocked":0,"bytes":796393280})
-[host 714.740] CHECK ok   shared_connection h3-fetch: held downloads of a tab shown again read on (1)
-[host 714.745] <- didCloseBrowser: EC16594C-A92F-42A9-AA3B-579498B0F914
-[host 717.824] shared_connection mode teardown
-[host 719.492] CHECK ok   shared_connection teardown: the unanswered load is pending (loading 1)
-[host 719.493] shared_connection teardown: flush 1 -> ok
-[host 723.537] shared_connection teardown: flush 2 -> ok
-[host 723.642] CHECK ok   shared_connection teardown: Flush socket pools ends the load (after 2 flush(es))
-[host 724.683] CHECK ok   shared_connection teardown: the ended load shows Chromium's error page (error page, url https://flow.test:19443/hang.html, ready 1)
-[host 724.689] <- didCloseBrowser: 4FAC951B-4C29-438C-98A5-A71AFA069066
-[host 726.789] KVO visibility = 2
-[host 726.791] scenario shared_connection: done
-[host 726.815] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,13274298579049367315,8627049642657011376,262144 --field-trial-handle=1718379636,r,8260502366735848659,1028666139858240364,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14255887302543156697,623274848591050979,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 726.815] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP flow.test 127.0.0.1, MAP flow3.test 127.0.0.1 --ignore-certificate-errors-spki-list=qBu16M3xkXM3anv+9nmfXH5vAOjv2PrtTNxs0RWiXgE= --use-fake-device-for-media-stream --origin-to-force-quic-on=flow3.test:19444 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,928323112789947148,12357297670280129174,524288 --field-trial-handle=1718379636,r,8260502366735848659,1028666139858240364,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14255887302543156697,623274848591050979,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 726.815] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP flow.test 127.0.0.1, MAP flow3.test 127.0.0.1 --ignore-certificate-errors-spki-list=qBu16M3xkXM3anv+9nmfXH5vAOjv2PrtTNxs0RWiXgE= --use-fake-device-for-media-stream --origin-to-force-quic-on=flow3.test:19444 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,15967769842117732809,18005876844734616373,524288 --field-trial-handle=1718379636,r,8260502366735848659,1028666139858240364,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14255887302543156697,623274848591050979,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 726.815] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=575052060 --shared-files --metrics-shmem-handle=1752395122,r,1198109537517583382,14048543682914731677,1572864 --field-trial-handle=1718379636,r,8260502366735848659,1028666139858240364,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14255887302543156697,623274848591050979,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=81
-[host 726.815] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=56 --launch-time-ticks=724549780 --shared-files --metrics-shmem-handle=1752395122,r,18258546490801382847,15496408440529514396,1572864 --field-trial-handle=1718379636,r,8260502366735848659,1028666139858240364,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14255887302543156697,623274848591050979,4 --trace-process-track-uuid=3190709038786215038 --enable-logging=stderr --v=0 --seatbelt-client=130
-[host 726.815] child: /bin/ps -axo ppid=,command=
-[host 726.815] scenarios finished, 0 check(s) failed
-[host 727.340] tryToTerminate: -> 2
-[host 727.406] tryToTerminate: deferred decision 1
+[host 633.725] CHECK ok   shared_connection h2-paused videos play while visible
+[host 637.926] shared_connection h2-paused: before hiding, server {"active":9,"blocked":9,"bytes":699727680}
+[host 640.997] shared_connection h2-paused: tabs hidden 3 s, server {"active":9,"blocked":9,"bytes":699727680}
+[host 641.107] CHECK ok   shared_connection h2-paused: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":9,"blocked":9,"bytes":699727680})
+[host 641.110] CHECK ok   shared_connection h2-paused document tab closes
+[host 641.213] CHECK ok   shared_connection h2-paused document tab restores
+[host 641.214] CHECK ok   shared_connection h2-paused: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":9,"blocked":9,"bytes":699727680})
+[host 646.459] CHECK ok   shared_connection h2-paused: videos of a tab shown again play on ([5.6452] -> [9.8451])
+[host 646.464] <- didCloseBrowser: B316636B-6331-41BC-A36A-B1802A4EDFD4
+[host 649.515] shared_connection mode h3-paused
+[host 649.854] CHECK ok   shared_connection h3-paused video tabs load
+[host 650.075] CHECK ok   shared_connection h3-paused videos play while visible
+[host 654.269] shared_connection h3-paused: before hiding, server {"active":0,"blocked":0,"bytes":699727680}
+[host 657.295] shared_connection h3-paused: tabs hidden 3 s, server {"active":0,"blocked":0,"bytes":699727680}
+[host 657.402] CHECK ok   shared_connection h3-paused: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":0,"blocked":0,"bytes":699727680})
+[host 657.405] CHECK ok   shared_connection h3-paused document tab closes
+[host 657.511] CHECK ok   shared_connection h3-paused document tab restores
+[host 657.513] CHECK ok   shared_connection h3-paused: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":0,"blocked":0,"bytes":699727680})
+[host 662.759] CHECK ok   shared_connection h3-paused: videos of a tab shown again play on ([5.731] -> [9.9307])
+[host 662.764] <- didCloseBrowser: AF94A50E-F45C-46B8-9734-6CAD8ED270F9
+[host 665.868] shared_connection mode h2-fetch
+[host 665.986] CHECK ok   shared_connection h2-fetch video tabs load
+[host 665.986] CHECK ok   shared_connection h2-fetch videos play while visible
+[host 670.126] shared_connection h2-fetch: before hiding, server {"active":12,"blocked":12,"bytes":787808064}
+[host 673.169] shared_connection h2-fetch: tabs hidden 3 s, server {"active":12,"blocked":12,"bytes":787808064}
+[host 673.281] CHECK ok   shared_connection h2-fetch: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":12,"blocked":12,"bytes":787808064})
+[host 673.283] CHECK ok   shared_connection h2-fetch document tab closes
+[host 673.395] CHECK ok   shared_connection h2-fetch document tab restores
+[host 673.396] CHECK ok   shared_connection h2-fetch: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":12,"blocked":12,"bytes":787808064})
+[host 673.399] CHECK ok   shared_connection h2-fetch: held downloads of a tab shown again read on (1)
+[host 673.403] <- didCloseBrowser: 9CC359F5-7D36-4161-90DB-10CB2AE45488
+[host 676.471] shared_connection mode h3-fetch
+[host 676.586] CHECK ok   shared_connection h3-fetch video tabs load
+[host 676.587] CHECK ok   shared_connection h3-fetch videos play while visible
+[host 680.660] shared_connection h3-fetch: before hiding, server {"active":0,"blocked":0,"bytes":793313088}
+[host 683.763] shared_connection h3-fetch: tabs hidden 3 s, server {"active":0,"blocked":0,"bytes":793313088}
+[host 683.877] CHECK ok   shared_connection h3-fetch: new tab load commits within 10 s (loaded after 0.1 s, loading 0, progress 1.00, ready 1, server {"active":0,"blocked":0,"bytes":793313088})
+[host 683.879] CHECK ok   shared_connection h3-fetch document tab closes
+[host 683.994] CHECK ok   shared_connection h3-fetch document tab restores
+[host 683.995] CHECK ok   shared_connection h3-fetch: restored tab load commits within 10 s (loaded after 0.0 s, loading 0, progress 1.00, ready 0, server {"active":0,"blocked":0,"bytes":793313088})
+[host 683.998] CHECK ok   shared_connection h3-fetch: held downloads of a tab shown again read on (1)
+[host 684.002] <- didCloseBrowser: 50FF4F41-6633-454B-96A7-0492037412B1
+[host 687.009] shared_connection mode teardown
+[host 688.659] CHECK ok   shared_connection teardown: the unanswered load is pending (loading 1)
+[host 688.660] shared_connection teardown: flush 1 -> ok
+[host 692.751] shared_connection teardown: flush 2 -> ok
+[host 692.859] CHECK ok   shared_connection teardown: Flush socket pools ends the load (after 2 flush(es))
+[host 693.875] CHECK ok   shared_connection teardown: the ended load shows Chromium's error page (error page, url https://flow.test:19443/hang.html, ready 1)
+[host 693.880] <- didCloseBrowser: 950E6720-96C9-403E-A002-B7A1C84DA2C7
+[host 695.972] KVO visibility = 2
+[host 695.973] scenario shared_connection: done
+[host 695.993] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,8961335432939969782,2315125555041532926,262144 --field-trial-handle=1718379636,r,16570431884566292068,8235686902813602492,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,263390918397610732,8893051712986312167,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 695.993] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --host-resolver-rules=MAP flow.test 127.0.0.1, MAP flow3.test 127.0.0.1 --ignore-certificate-errors-spki-list=Xdw0GiK/n3ST6n3VdWFwdKs6tunCZXh04i8H5jX7yaQ= --use-fake-device-for-media-stream --origin-to-force-quic-on=flow3.test:19444 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,5596378906603396084,8513731893667488796,524288 --field-trial-handle=1718379636,r,16570431884566292068,8235686902813602492,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,263390918397610732,8893051712986312167,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=24
+[host 695.993] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --host-resolver-rules=MAP flow.test 127.0.0.1, MAP flow3.test 127.0.0.1 --ignore-certificate-errors-spki-list=Xdw0GiK/n3ST6n3VdWFwdKs6tunCZXh04i8H5jX7yaQ= --use-fake-device-for-media-stream --origin-to-force-quic-on=flow3.test:19444 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,18108102764053532104,11402083075658043368,524288 --field-trial-handle=1718379636,r,16570431884566292068,8235686902813602492,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,263390918397610732,8893051712986312167,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 695.993] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=546580048 --shared-files --metrics-shmem-handle=1752395122,r,4098297113254935911,467016011548359359,1572864 --field-trial-handle=1718379636,r,16570431884566292068,8235686902813602492,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,263390918397610732,8893051712986312167,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=84
+[host 695.993] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=56 --launch-time-ticks=693766586 --shared-files --metrics-shmem-handle=1752395122,r,17543135024597458171,3417889642098204664,1572864 --field-trial-handle=1718379636,r,16570431884566292068,8235686902813602492,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,263390918397610732,8893051712986312167,4 --trace-process-track-uuid=3190709038786215038 --enable-logging=stderr --v=0 --seatbelt-client=130
+[host 695.993] child: /bin/ps -axo ppid=,command=
+[host 695.993] scenarios finished, 0 check(s) failed
+[host 696.514] tryToTerminate: -> 2
+[host 696.549] tryToTerminate: deferred decision 1
 69 host checks, 0 failed
 ok    every child has --user-data-dir=<profilePath>/User Data
 ok    every child has --bcny-app-id=0
@@ -72,4 +72,4 @@ ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
 ok    no field-trial testing config studies
 ok    no crashpad handler process started
 ok    no crashpad dumps or database files written
-ok    keychain item "arc-alive Test Safe Storage 1796452166" / Arc exists
+ok    keychain item "arc-alive Test Safe Storage 1796471087" / Arc exists

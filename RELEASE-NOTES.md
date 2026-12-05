@@ -1,5 +1,31 @@
 # arc-alive engine release notes
 
+## 159.0.8154.59 r19, 2026-12-05
+
+Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- The PDF viewer zooms again (integration report 041). Chrome sends `chrome.tabs.onZoomChange` only for tabs in its own tab strip, so Arc's tabs never announced zoom changes and the viewer, which keeps its tab in manual zoom, never followed them. The engine's per-tab observer now sends `tabs.onZoomChange` with the tab id, the old and new factors and the tab's mode and scope, built as Chrome builds it, for `setZoomFactor:`, `resetZoomAndScaleFactors`, an extension's `tabs.setZoom` and per-origin host zoom changes. Manual-mode tabs are still not scaled.
+- `isScaleFactorOne` now reflects the pinch scale, as stock does, instead of the zoom factor, and `resetZoomAndScaleFactors` also resets the pinch scale, as Chrome's Cmd+0 does (report 041, optional item).
+- A sized `window.open` popup opens in its own popup window instead of a sidebar tab (integration report 042). When the app answers 6, the engine creates a type 1 `ArcBrowser` for the opener's profile with `initialBounds` from the page's window features (as Chromium adjusted them to the screen) and `initialOriginSpecified` YES only when the page gave `left` or `top`, announces it with `didCreateNewBrowser:` on the main thread right after the policy answer, then hands it the contents with `browser:didCreateNewWebContents:isActive:YES`. Disposition 6 is no longer sent to the opener, also for link clicks and redirected navigations. Closing sends `didCloseBrowser:` with the app's identifier and type 1.
+
+### Test infrastructure
+
+- New group `zoom_change` (17 checks): `onZoomChange` for an HTML tab zoomed and reset, for another tab on the same host, PDF and HTML tabs keeping separate zoom, a full-tab PDF zoomed through `setZoomFactor:`, `resetZoomAndScaleFactors` and `tabs.setZoom`, the outer PDF page not scaled, and `zoomLevel` reported. On r18, 8 checks fail.
+- New group `sized_popups` (27 checks): the popup browser's type, bounds, origin flag, thread and call order, no opener announcement, `window.opener`, name and hidden toolbar, and `didCloseBrowser:` on close, for three feature strings; answer 2 still gives a tab. On r18, 18 checks fail. The test host gained `newBrowserHandler` and `closeBrowserHandler` hooks.
+- `web_contents` now expects `isScaleFactorOne` to stay YES at zoom 1.1, as on stock.
+
+### Validation
+
+- Official PGO build succeeded, no compile fixes needed.
+- `tests/check_framework.py`: 0 failures, compatibility version 8154.0.59.
+- Full official host run: all 43 groups, 1704 checks, 0 failures, no reruns. `zoom_change`: 17 checks, 0 failures. `sized_popups`: 27 checks, 0 failures.
+
+### Package
+
+- Framework binary SHA-256: `84b5cd6b82db0747164eb6271f80e393f9bc256c5eb087e55c42ac539f5faf5b`
+
 ## 159.0.8154.59 r18, 2026-12-04
 
 Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.

@@ -1,0 +1,125 @@
+[host 1010.575] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 1010.577] initialize: -> 0
+[host 1010.577] accessibility at boot: 0
+[host 1010.586] isEncryptionAvailable -> 1
+[host 1010.586] run: enter, version 159.0.8154.59
+[8931:45471:1205/115231.724517:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 1010.643] getNonDefaultFlags: completion with 0 flags
+[host 1010.647] <- didInitializeBrowserProcess
+[host 1010.647] availableBrowserContextAttributes: 1 entries
+[host 1010.647] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01ebd600> (Default, "Your Larkspur")
+[host 1010.675] createWebContents: -> <ArcWebContents: 0x11c02412100> session 1475615931
+[host 1010.675] KVO title = <null>
+[host 1010.675] KVO url = <null>
+[host 1010.675] KVO isLoading = 0
+[host 1010.675] KVO loadProgress = 0
+[host 1010.675] KVO canGoBack = 0
+[host 1010.675] KVO navigationID = 0
+[host 1010.675] KVO visibility = 0
+[host 1010.675] KVO isReadyToDisplay = 0
+[host 1010.675] KVO visibility = 2
+[host 1010.675] KVO visibility = 0
+[host 1010.678] KVO visibility = 2
+[host 1010.686] KVO isLoading = 1
+[host 1010.686] KVO loadProgress = 0.1
+[host 1010.686] KVO loadProgress = 0.1
+[host 1010.687] load https://example.com -> https://example.com/
+[host 1010.687] <- didReceiveGPUInfoUpdate: 0
+[host 1010.687] <- didStartProvisionalNavigation: https://example.com/
+[host 1010.695] <- didConnectToNetworkProcess
+[8931:45471:1205/115231.822896:INFO:arc/core/arc_browser_application.mm:116] ArcCore: browser startup complete 72.498 ms after didInitializeBrowserProcess
+[host 1010.730] KVO url = https://example.com/
+[host 1010.730] KVO title = example.com
+[host 1010.731] KVO canGoBack = 0
+[host 1010.731] KVO navigationID = 1
+[host 1010.731] <- didCommitNavigation: https://example.com/ (200)
+[host 1010.733] KVO title = Example Domain
+[host 1010.734] KVO canGoBack = 0
+[host 1010.741] availableBrowserContextAttributes: 1 entries
+[host 1010.742] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01ebd600> (Default, "Your Larkspur")
+[8931:45500:1205/115231.844224:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 1010.770] KVO loadProgress = 1
+[host 1010.770] KVO loadProgress = 1
+[host 1010.770] KVO loadProgress = 1
+[host 1010.770] KVO isLoading = 0
+[host 1010.770] <- didFinishNavigation: https://example.com/
+[host 1010.794] KVO isReadyToDisplay = 1
+[host 1011.787] scenario sized_popups: start
+[host 1012.303] KVO isLoading = 1
+[host 1012.303] KVO loadProgress = 0.1
+[host 1012.303] KVO loadProgress = 0.1
+[host 1012.303] <- didStartProvisionalNavigation: http://127.0.0.1:8812/opener.html
+[host 1012.310] KVO url = http://127.0.0.1:8812/opener.html
+[host 1012.310] KVO title = 127.0.0.1:8812/opener.html
+[host 1012.312] KVO canGoBack = 1
+[host 1012.312] KVO navigationID = 2
+[host 1012.312] <- didCommitNavigation: http://127.0.0.1:8812/opener.html (200)
+[host 1012.313] KVO title = Opener
+[host 1012.314] KVO canGoBack = 1
+[host 1012.314] KVO canGoBack = 1
+[host 1012.315] KVO loadProgress = 1
+[host 1012.315] KVO loadProgress = 1
+[host 1012.315] KVO loadProgress = 1
+[host 1012.315] KVO isLoading = 0
+[host 1012.315] <- didFinishNavigation: http://127.0.0.1:8812/opener.html
+[host 1012.327] KVO isReadyToDisplay = 1
+[host 1012.409] CHECK ok   sized_popups: opener page loads (true)
+[host 1012.413] <- didCreateNewBrowser: type 1
+[host 1012.517] sized_popups popup=1,width=480,height=360,left=200,top=150 (answer 6): policy:6 newBrowser:1 browserContents:1:1 popupPolicy:0:1
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: the popup loads its page
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: answer 6 announces one type 1 browser (1, type 1)
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: didCreateNewBrowser: on the main thread with no window identifier yet
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: initialBounds {{200, 150}, {480, 360}} origin specified 1 (expected {{200, 150}, {480, 360}}, 1)
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: policy 6, then didCreateNewBrowser:, then browser:didCreateNewWebContents:isActive:YES to the delegate set during it
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: no didCreateNewWebContent:targetURL:disposition: on the opener
+[host 1012.517] CHECK ok   popup=1,width=480,height=360,left=200,top=150: the popup's own policy call follows its delivery
+[host 1012.518] CHECK ok   popup=1,width=480,height=360,left=200,top=150: the popup keeps window.opener and its name, toolbar hidden ({"opener":true,"name":"p","toolbar":false})
+[host 1012.520] <- didCloseBrowser: DF201A41-C081-492E-9E15-05110938EDD1
+[host 1012.625] CHECK ok   window.close() in the popup: didCloseBrowser: with the window identifier, type 1 and nil restoration id ((
+    "DF201A41-C081-492E-9E15-05110938EDD1",
+    1,
+    "<null>"
+))
+[host 1012.945] <- didCreateNewBrowser: type 1
+[host 1013.045] sized_popups width=500,height=400 (answer 6): policy:6 newBrowser:1 browserContents:1:1 popupPolicy:0:1
+[host 1013.045] CHECK ok   width=500,height=400: the popup loads its page
+[host 1013.045] CHECK ok   width=500,height=400: answer 6 announces one type 1 browser (1, type 1)
+[host 1013.045] CHECK ok   width=500,height=400: didCreateNewBrowser: on the main thread with no window identifier yet
+[host 1013.045] CHECK ok   width=500,height=400: initialBounds {{0, 25}, {500, 400}} origin specified 0 (expected {{0, 25}, {500, 400}}, 0)
+[host 1013.045] CHECK ok   width=500,height=400: policy 6, then didCreateNewBrowser:, then browser:didCreateNewWebContents:isActive:YES to the delegate set during it
+[host 1013.045] CHECK ok   width=500,height=400: no didCreateNewWebContent:targetURL:disposition: on the opener
+[host 1013.045] CHECK ok   width=500,height=400: the popup's own policy call follows its delivery
+[host 1013.045] <- didCloseBrowser: 53746D0C-E644-4BE6-9B86-8D994CBC8EBB
+[host 1013.047] CHECK ok   closing the popup browser: didCloseBrowser: with the window identifier, type 1 and nil restoration id ((
+    "53746D0C-E644-4BE6-9B86-8D994CBC8EBB",
+    1,
+    "<null>"
+))
+[host 1013.356] <- didCreateNewBrowser: type 1
+[host 1013.459] sized_popups left=120,top=120 (answer 6): policy:6 newBrowser:1 browserContents:1:1 popupPolicy:0:1
+[host 1013.459] CHECK ok   left=120,top=120: the popup loads its page
+[host 1013.459] CHECK ok   left=120,top=120: answer 6 announces one type 1 browser (1, type 1)
+[host 1013.459] CHECK ok   left=120,top=120: didCreateNewBrowser: on the main thread with no window identifier yet
+[host 1013.459] CHECK ok   left=120,top=120: initialBounds {{120, 120}, {0, 0}} origin specified 1 (expected {{120, 120}, {0, 0}}, 1)
+[host 1013.459] CHECK ok   left=120,top=120: policy 6, then didCreateNewBrowser:, then browser:didCreateNewWebContents:isActive:YES to the delegate set during it
+[host 1013.459] CHECK ok   left=120,top=120: no didCreateNewWebContent:targetURL:disposition: on the opener
+[host 1013.459] CHECK ok   left=120,top=120: the popup's own policy call follows its delivery
+[host 1013.459] <- didCloseBrowser: 0161E870-6557-4D16-842A-A24E2CB7154A
+[host 1013.461] CHECK ok   left=120,top=120: didCloseBrowser: with the window identifier, type 1 and nil restoration id ((
+    "0161E870-6557-4D16-842A-A24E2CB7154A",
+    1,
+    "<null>"
+))
+[host 1013.886] sized_popups width=500,height=400 (answer 2): policy:6 newWebContent:2 popupPolicy:0:1
+[host 1013.886] CHECK ok   width=500,height=400 answered 2: didCreateNewWebContent:...disposition:2 on the opener and no new browser
+[host 1014.264] scenario sized_popups: done
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,15740504639364654921,7035095398339581880,262144 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,13572233996696353431,17710794559134149649,524288 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=22
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,15783945869920919560,2974760093785315860,524288 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=48
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1010646388 --shared-files --metrics-shmem-handle=1752395122,r,3215509580398835562,13758073209639431846,1572864 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=1010682956 --shared-files --metrics-shmem-handle=1752395122,r,4538053847565839190,9535681468246965613,1572864 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708992871164437 --enable-logging=stderr --v=0 --seatbelt-client=79
+[host 1014.344] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=1012301850 --shared-files --metrics-shmem-handle=1752395122,r,13859273587593654159,17383277327019130895,1572864 --field-trial-handle=1718379636,r,4061720775615031526,637501919393235157,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,2983301871209771007,5269183007566292196,4 --trace-process-track-uuid=3190708993808206286 --enable-logging=stderr --v=0 --seatbelt-client=112
+[host 1014.344] child: /bin/ps -axo ppid=,command=
+[host 1014.344] scenarios finished, 0 check(s) failed
+[host 1014.861] tryToTerminate: -> 2
+[host 1014.906] tryToTerminate: deferred decision 1

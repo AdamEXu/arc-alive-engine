@@ -1,0 +1,75 @@
+[host 1003.350] KVO visibility = 0
+[host 1003.354] KVO visibility = 2
+[host 1003.361] KVO isLoading = 1
+[host 1003.361] KVO loadProgress = 0.1
+[host 1003.361] KVO loadProgress = 0.1
+[host 1003.362] load https://example.com -> https://example.com/
+[host 1003.362] <- didReceiveGPUInfoUpdate: 0
+[host 1003.362] <- didStartProvisionalNavigation: https://example.com/
+[host 1003.369] <- didConnectToNetworkProcess
+[host 1003.409] KVO url = https://example.com/
+[host 1003.409] KVO title = example.com
+[host 1003.410] KVO canGoBack = 0
+[host 1003.410] KVO navigationID = 1
+[host 1003.411] <- didCommitNavigation: https://example.com/ (200)
+[host 1003.412] KVO title = Example Domain
+[host 1003.413] KVO canGoBack = 0
+[host 1003.418] availableBrowserContextAttributes: 1 entries
+[host 1003.418] getBrowserContext:Default -> <ArcBrowserContext: 0x11c01eace80> (Default, "Your Larkspur")
+[host 1003.454] KVO loadProgress = 1
+[host 1003.461] KVO loadProgress = 1
+[host 1003.461] KVO loadProgress = 1
+[host 1003.461] KVO isLoading = 0
+[host 1003.461] <- didFinishNavigation: https://example.com/
+[host 1003.494] KVO isReadyToDisplay = 1
+[host 1004.483] scenario zoom_change: start
+[host 1005.683] CHECK ok   zoom_change: extension system ready, pages loaded
+[host 1005.796] CHECK ok   zoom_change: probe extension installed
+[host 1005.944] CHECK ok   zoom_change: probe page listens for tabs.onZoomChange
+[host 1006.159] CHECK ok   zoom_change: the PDF viewer puts its tab in manual, per-tab zoom (manual/per-tab)
+[host 1006.159] zoom_change events: (
+[host 1007.163] CHECK ok   zoom_change: the viewer's own tabs.setZoom (fit to width 0.7082) is announced (1 -> 0.7082324455205811 manual/per-tab)
+[host 1007.163] zoom_change events: (
+[host 1007.163] CHECK ok   zoom_change: setZoomFactor: 1.1 on an HTML tab sends onZoomChange 1 -> 1.1 automatic/per-origin with its tab id 1475615868 (1 -> 1.100000023841858 automatic/per-origin)
+[host 1007.163] CHECK ok   zoom_change: the host zoom change is announced for the other tab on the host (1.100000023841858 -> 1.100000023841858 automatic/per-origin)
+[host 1007.163] CHECK ok   zoom_change: the PDF tab's manual zoom stays 0.7082 (0.708232)
+[host 1007.164] zoom_change events: (
+[host 1007.164] CHECK ok   zoom_change: resetZoomAndScaleFactors sends onZoomChange 1.1 -> 1 (1.100000023841858 -> 1 automatic/per-origin)
+[host 1007.164] CHECK ok   zoom_change: setZoomFactor: 0.67 on the PDF tab updates zoomLevel with KVO (0.670000)
+[host 1007.165] zoom_change events: (
+[host 1007.165] CHECK ok   zoom_change: setZoomFactor: 0.67 on the PDF tab sends onZoomChange 0.7082 -> 0.67 manual/per-tab with the tab id 1475615874 (0.7082324455205811 -> 0.6700000166893005 manual/per-tab)
+[host 1007.165] CHECK ok   zoom_change: exactly one event for the call (1)
+[host 1007.165] CHECK ok   zoom_change: the HTML tab on the same host keeps zoom 1 (1.000000)
+[host 1007.165] CHECK ok   zoom_change: the outer PDF page is not scaled in manual mode (devicePixelRatio 2 then 2)
+[host 1007.166] zoom_change events: (
+[host 1007.166] CHECK ok   zoom_change: resetZoomAndScaleFactors on the PDF tab sends onZoomChange 0.67 -> 1 manual (0.6700000166893005 -> 1 manual/per-tab, zoomLevel 1.000000)
+[host 1007.167] zoom_change events: (
+[host 1007.167] CHECK ok   zoom_change: tabs.setZoom(0.8) on the PDF tab sends onZoomChange 1 -> 0.8 manual/per-tab (1 -> 0.8 manual/per-tab)
+[host 1007.167] CHECK ok   zoom_change: tabs.setZoom updates zoomLevel with KVO (0.800000)
+[host 1007.175] <- didCloseBrowser: 068338E2-8142-4ED7-AAFC-5B7637A5AD13
+[host 1009.271] scenario zoom_change: done
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,16301610481651759628,8732586829784152249,262144 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3765679423391051323,6801072672640936543,524288 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=27
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,12053232369798410798,5534063800441982578,524288 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1003321920 --shared-files --metrics-shmem-handle=1752395122,r,6167605442061173755,9512024131247697422,1572864 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1003359468 --shared-files --metrics-shmem-handle=1752395122,r,13106850560141453199,12698667467937060199,1572864 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=80
+[host 1009.362] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=14 --launch-time-ticks=1005552155 --shared-files --metrics-shmem-handle=1752395122,r,10758484672091000328,35582501266785287,1572864 --field-trial-handle=1718379636,r,14313279530413463045,2523905343800317050,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,9053186427517747849,7551811435984798617,4 --trace-process-track-uuid=3190708999430457380 --enable-logging=stderr --v=0 --seatbelt-client=112
+[host 1009.362] child: /bin/ps -axo ppid=,command=
+[host 1009.362] scenarios finished, 0 check(s) failed
+[host 1009.875] tryToTerminate: -> 2
+[host 1009.914] tryToTerminate: deferred decision 1
+17 host checks, 0 failed
+ok    every child has --user-data-dir=<profilePath>/User Data
+ok    every child has --bcny-app-id=0
+ok    no Aperitif helper launched
+ok    isEncryptionAvailable YES before run
+ok    tryToTerminate: returned 2
+ok    deferred decision 1
+ok    Local State exited_cleanly = true
+ok    Default/Preferences profile.exit_type = "Normal"
+ok    stock feature state: BackForwardCache disabled through its override trial
+ok    stock feature state: UkmSamplingRate/Sampled_NoSeed_Stable
+ok    no field-trial testing config studies
+ok    no crashpad handler process started
+ok    no crashpad dumps or database files written
+ok    keychain item "arc-alive Test Safe Storage 1796471544" / Arc exists
