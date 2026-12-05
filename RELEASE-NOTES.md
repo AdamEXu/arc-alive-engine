@@ -1,5 +1,27 @@
 # arc-alive engine release notes
 
+## 159.0.8154.59 r18, 2026-12-04
+
+Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.
+
+### Fixed
+
+- A reopened tab no longer stays white when the account's `use-session-restoration` and `use-session-restoration-writer` flags are on (integration report 039, cause of reports 029, 031 and 035). With ArcFeature 7 on, the engine now sends `didSkipRestoringSession:` for each browser created on a regular context, on the main thread after the create call returns, as stock does, so the app leaves its session-restoration state and attaches restored contents, new tabs and popups normally. Nothing is sent for off-the-record contexts or with feature 7 off.
+
+### Test infrastructure
+
+- New group `session_restore` (48 checks): the skip's count, argument, thread and timing per browser, popup and second profile; none for off-the-record, with both features off or with 6 alone; a restored tab announced after the skip loads. On r16, 21 checks fail.
+
+### Validation
+
+- Official PGO build succeeded, no compile fixes needed.
+- `tests/check_framework.py`: 0 failures, compatibility version 8154.0.59.
+- Full official host run: all 41 groups, 1654 checks, 0 failures, no reruns. `session_restore`: 48 checks, 0 failures.
+
+### Package
+
+- Framework binary SHA-256: `9a3e8f82a40fd8f21dd0444b6af62fbf544c6435d68ce74ad352779ff94ea74d`
+
 ## 159.0.8154.59 r17, 2026-12-04
 
 Built from Chromium `feb46ee808abee961e9321277b70b55697d3f8ad` (tag `159.0.8154.59`) plus the arc-alive engine patchset.

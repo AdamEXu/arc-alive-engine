@@ -1,89 +1,89 @@
-[host 1315.681] application support path: /Volumes/Work/arc-alive/out/host/profile
-[host 1315.683] initialize: -> 0
-[host 1315.683] accessibility at boot: 0
-[host 1315.692] isEncryptionAvailable -> 1
-[host 1315.692] run: enter, version 159.0.8154.59
-[9770:50270:1205/060607.374147:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[host 1315.746] getNonDefaultFlags: completion with 0 flags
-[host 1315.750] <- didInitializeBrowserProcess
-[host 1315.750] availableBrowserContextAttributes: 1 entries
-[host 1315.751] getBrowserContext:Default -> <ArcBrowserContext: 0x10c0a87bf00> (Default, "Your Larkspur")
-[host 1315.778] createWebContents: -> <ArcWebContents: 0x10c0add2100> session 1475609248
-[host 1315.778] KVO title = <null>
-[host 1315.778] KVO url = <null>
-[host 1315.778] KVO isLoading = 0
-[host 1315.778] KVO loadProgress = 0
-[host 1315.778] KVO canGoBack = 0
-[host 1315.778] KVO navigationID = 0
-[host 1315.778] KVO visibility = 0
-[host 1315.778] KVO isReadyToDisplay = 0
-[host 1315.778] KVO visibility = 2
-[host 1315.778] KVO visibility = 0
-[host 1315.781] KVO visibility = 2
-[host 1315.789] KVO isLoading = 1
-[host 1315.789] KVO loadProgress = 0.1
-[host 1315.789] KVO loadProgress = 0.1
-[host 1315.789] load https://example.com -> https://example.com/
-[host 1315.789] <- didReceiveGPUInfoUpdate: 0
-[host 1315.790] <- didStartProvisionalNavigation: https://example.com/
-[host 1315.797] <- didConnectToNetworkProcess
-[9770:50270:1205/060607.471682:INFO:arc/core/arc_browser_application.mm:97] ArcCore: browser startup complete 71.724 ms after didInitializeBrowserProcess
-[host 1315.834] KVO url = https://example.com/
-[host 1315.834] KVO title = example.com
-[host 1315.836] KVO canGoBack = 0
-[host 1315.836] KVO navigationID = 1
-[host 1315.836] <- didCommitNavigation: https://example.com/ (200)
-[host 1315.837] KVO title = Example Domain
-[host 1315.838] KVO canGoBack = 0
-[host 1315.843] KVO loadProgress = 1
-[host 1315.845] KVO loadProgress = 1
-[host 1315.845] KVO loadProgress = 1
-[host 1315.845] KVO isLoading = 0
-[host 1315.845] <- didFinishNavigation: https://example.com/
-[host 1315.847] availableBrowserContextAttributes: 1 entries
-[host 1315.847] getBrowserContext:Default -> <ArcBrowserContext: 0x10c0a87bf00> (Default, "Your Larkspur")
-[9770:50297:1205/060607.506170:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
-[host 1315.878] KVO isReadyToDisplay = 1
-[host 1316.865] scenario restore_load: start
-[host 1316.865] restore_load: window visible 1, occlusion visible 1
-[host 1316.983] CHECK ok   visibility 2 then attach: a loaded tab closes with a restore id
-[9770:50270:1205/060608.632377:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609252 -> 1475609252
-[host 1317.095] CHECK ok   visibility 2 then attach: the restored contents starts loading (isLoading 1)
-[host 1317.095] CHECK ok   visibility 2 then attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
-[host 1317.096] CHECK ok   visibility 2 then attach: the restored page runs script (complete)
-[host 1317.218] CHECK ok   attach, no visibility change: a loaded tab closes with a restore id
-[9770:50270:1205/060608.867421:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609258 -> 1475609258
-[host 1317.328] CHECK ok   attach, no visibility change: the restored contents starts loading (isLoading 1)
-[host 1317.328] CHECK ok   attach, no visibility change: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
-[host 1317.328] CHECK ok   attach, no visibility change: the restored page runs script (complete)
-[host 1317.445] CHECK ok   freezing vote 0, visibility 2, attach: a loaded tab closes with a restore id
-[9770:50270:1205/060609.094698:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609264 -> 1475609264
-[host 1317.551] CHECK ok   freezing vote 0, visibility 2, attach: the restored contents starts loading (isLoading 1)
-[host 1317.551] CHECK ok   freezing vote 0, visibility 2, attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
-[host 1317.551] CHECK ok   freezing vote 0, visibility 2, attach: the restored page runs script (complete)
-[host 1317.666] CHECK ok   freezing vote 0, attach: a loaded tab closes with a restore id
-[9770:50270:1205/060609.315468:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609270 -> 1475609270
-[host 1317.779] CHECK ok   freezing vote 0, attach: the restored contents starts loading (isLoading 1)
-[host 1317.779] CHECK ok   freezing vote 0, attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
-[host 1317.779] CHECK ok   freezing vote 0, attach: the restored page runs script (complete)
-[host 1317.893] CHECK ok   freezing vote 0, not attached: a loaded tab closes with a restore id
-[9770:50270:1205/060609.542709:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609276 -> 1475609276
-[host 1318.006] CHECK ok   freezing vote 0, not attached: the restored contents starts loading (isLoading 1)
-[host 1318.006] CHECK ok   freezing vote 0, not attached: the restored contents commits its entry with no further calls (title Example Domain, loading 0, ready 0, visibility 0)
-[host 1318.119] CHECK ok   not attached: a loaded tab closes with a restore id
-[9770:50270:1205/060609.768137:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475609282 -> 1475609282
-[host 1318.231] CHECK ok   not attached: the restored contents starts loading (isLoading 1)
-[host 1318.231] CHECK ok   not attached: the restored contents commits its entry with no further calls (title Example Domain, loading 0, ready 0, visibility 0)
-[host 1318.232] <- didCloseBrowser: E3F592FF-A7D8-42FA-8EF0-489745E16E6D
-[host 1318.232] scenario restore_load: done
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,7067617351270185760,10087134022835721945,262144 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,11966998332212855105,10041078898411908296,524288 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=30
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,16459396581943563093,7504790797727904791,524288 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1315749711 --shared-files --metrics-shmem-handle=1752395122,r,18266001390030937159,9207938185737564398,1572864 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1315787075 --shared-files --metrics-shmem-handle=1752395122,r,4403667449564551062,1014506399994754769,1572864 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=77
-[host 1318.251] child: (Browser Helper ()
-[host 1318.251] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=19 --launch-time-ticks=1318118895 --shared-files --metrics-shmem-handle=1752395122,r,4148010843127404554,13714966240280978142,1572864 --field-trial-handle=1718379636,r,15987947381663693443,13280838241034043062,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,14528361970925598138,17847448925216507642,4 --trace-process-track-uuid=3190709004115666625 --enable-logging=stderr --v=0 --seatbelt-client=115
-[host 1318.251] child: /bin/ps -axo ppid=,command=
-[host 1318.251] scenarios finished, 0 check(s) failed
-[host 1318.777] tryToTerminate: -> 2
-[host 1318.817] tryToTerminate: deferred decision 1
+[host 985.625] application support path: /Volumes/Work/arc-alive/out/host/profile
+[host 985.627] initialize: -> 0
+[host 985.627] accessibility at boot: 0
+[host 985.636] isEncryptionAvailable -> 1
+[host 985.636] run: enter, version 159.0.8154.59
+[8576:42574:1205/063617.203131:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[host 985.697] getNonDefaultFlags: completion with 0 flags
+[host 985.701] <- didInitializeBrowserProcess
+[host 985.701] availableBrowserContextAttributes: 1 entries
+[host 985.701] getBrowserContext:Default -> <ArcBrowserContext: 0x13c01edbe80> (Default, "Your Larkspur")
+[host 985.731] createWebContents: -> <ArcWebContents: 0x13c02441b80> session 1475612227
+[host 985.731] KVO title = <null>
+[host 985.731] KVO url = <null>
+[host 985.731] KVO isLoading = 0
+[host 985.731] KVO loadProgress = 0
+[host 985.731] KVO canGoBack = 0
+[host 985.731] KVO navigationID = 0
+[host 985.731] KVO visibility = 0
+[host 985.731] KVO isReadyToDisplay = 0
+[host 985.731] KVO visibility = 2
+[host 985.731] KVO visibility = 0
+[host 985.735] KVO visibility = 2
+[host 985.744] KVO isLoading = 1
+[host 985.744] KVO loadProgress = 0.1
+[host 985.744] KVO loadProgress = 0.1
+[host 985.745] load https://example.com -> https://example.com/
+[host 985.745] <- didReceiveGPUInfoUpdate: 0
+[host 985.746] <- didStartProvisionalNavigation: https://example.com/
+[host 985.754] <- didConnectToNetworkProcess
+[8576:42574:1205/063617.305829:INFO:arc/core/arc_browser_application.mm:116] ArcCore: browser startup complete 76.558 ms after didInitializeBrowserProcess
+[host 985.788] KVO url = https://example.com/
+[host 985.788] KVO title = example.com
+[host 985.789] KVO canGoBack = 0
+[host 985.789] KVO navigationID = 1
+[host 985.790] <- didCommitNavigation: https://example.com/ (200)
+[host 985.790] KVO title = Example Domain
+[host 985.791] KVO canGoBack = 0
+[host 985.800] availableBrowserContextAttributes: 1 entries
+[host 985.800] getBrowserContext:Default -> <ArcBrowserContext: 0x13c01edbe80> (Default, "Your Larkspur")
+[host 985.802] KVO loadProgress = 1
+[host 985.802] KVO loadProgress = 1
+[host 985.802] KVO loadProgress = 1
+[host 985.802] KVO isLoading = 0
+[host 985.802] <- didFinishNavigation: https://example.com/
+[host 985.828] KVO isReadyToDisplay = 1
+[8576:42599:1205/063617.371484:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+[host 986.828] scenario restore_load: start
+[host 986.828] restore_load: window visible 1, occlusion visible 1
+[host 986.943] CHECK ok   visibility 2 then attach: a loaded tab closes with a restore id
+[8576:42574:1205/063618.471722:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612231 -> 1475612231
+[host 987.051] CHECK ok   visibility 2 then attach: the restored contents starts loading (isLoading 1)
+[host 987.051] CHECK ok   visibility 2 then attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
+[host 987.051] CHECK ok   visibility 2 then attach: the restored page runs script (complete)
+[host 987.161] CHECK ok   attach, no visibility change: a loaded tab closes with a restore id
+[8576:42574:1205/063618.688942:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612237 -> 1475612237
+[host 987.267] CHECK ok   attach, no visibility change: the restored contents starts loading (isLoading 1)
+[host 987.267] CHECK ok   attach, no visibility change: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
+[host 987.268] CHECK ok   attach, no visibility change: the restored page runs script (complete)
+[host 987.377] CHECK ok   freezing vote 0, visibility 2, attach: a loaded tab closes with a restore id
+[8576:42574:1205/063618.905583:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612243 -> 1475612243
+[host 987.484] CHECK ok   freezing vote 0, visibility 2, attach: the restored contents starts loading (isLoading 1)
+[host 987.484] CHECK ok   freezing vote 0, visibility 2, attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
+[host 987.485] CHECK ok   freezing vote 0, visibility 2, attach: the restored page runs script (complete)
+[host 987.602] CHECK ok   freezing vote 0, attach: a loaded tab closes with a restore id
+[8576:42574:1205/063619.130315:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612249 -> 1475612249
+[host 987.709] CHECK ok   freezing vote 0, attach: the restored contents starts loading (isLoading 1)
+[host 987.709] CHECK ok   freezing vote 0, attach: the restored contents commits its entry and is ready to display with no further calls (title Example Domain, loading 0, ready 1, visibility 2)
+[host 987.710] CHECK ok   freezing vote 0, attach: the restored page runs script (complete)
+[host 987.821] CHECK ok   freezing vote 0, not attached: a loaded tab closes with a restore id
+[8576:42574:1205/063619.349708:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612255 -> 1475612255
+[host 987.934] CHECK ok   freezing vote 0, not attached: the restored contents starts loading (isLoading 1)
+[host 987.934] CHECK ok   freezing vote 0, not attached: the restored contents commits its entry with no further calls (title Example Domain, loading 0, ready 0, visibility 0)
+[host 988.050] CHECK ok   not attached: a loaded tab closes with a restore id
+[8576:42574:1205/063619.578631:INFO:arc/core/arc_browser.mm:513] ArcCore: restoreWebContentsWithSessionId 1475612261 -> 1475612261
+[host 988.163] CHECK ok   not attached: the restored contents starts loading (isLoading 1)
+[host 988.163] CHECK ok   not attached: the restored contents commits its entry with no further calls (title Example Domain, loading 0, ready 0, visibility 0)
+[host 988.165] <- didCloseBrowser: 99FFDCC6-869E-4BD9-AB60-3DFF0816A040
+[host 988.165] scenario restore_load: done
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --gpu-preferences=WAAAAAAAAACgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAADAAAAAEAAAAAAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --shared-files --metrics-shmem-handle=1752395122,r,14127630411460605490,6974200763866827069,262144 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=stderr --v=0 --seatbelt-client=21
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=network --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --start-stack-profiler --shared-files --metrics-shmem-handle=1752395122,r,3269670400547136565,4519100575641033058,524288 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=stderr --v=0 --seatbelt-client=21
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper.app/Contents/MacOS/Browser Helper --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --use-fake-device-for-media-stream --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --shared-files --metrics-shmem-handle=1752395122,r,14811216805322612601,8147561640697006116,524288 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=stderr --v=0 --seatbelt-client=49
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --extension-process --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=985700324 --shared-files --metrics-shmem-handle=1752395122,r,7433900591948675702,10478970610852896708,1572864 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190708990997080739 --enable-logging=stderr --v=0 --seatbelt-client=97
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=985743099 --shared-files --metrics-shmem-handle=1752395122,r,8818612956991647797,3413458069722362863,1572864 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190708991934122588 --enable-logging=stderr --v=0 --seatbelt-client=78
+[host 988.184] child: <defunct>
+[host 988.184] child: /Volumes/Work/arc-alive/out/host/ArcAliveTestHost.app/Contents/Frameworks/ArcCore.framework/Versions/A/Helpers/Browser Helper (Renderer).app/Contents/MacOS/Browser Helper (Renderer) --type=renderer --user-data-dir=/Volumes/Work/arc-alive/out/host/profile/User Data --bcny-app-id=0 --use-fake-ui-for-media-stream --lang=en-US --num-raster-threads=3 --enable-zero-copy --enable-gpu-memory-buffer-compositor-resources --enable-main-frame-before-activation --renderer-client-id=19 --launch-time-ticks=988050671 --shared-files --metrics-shmem-handle=1752395122,r,5171515051344012743,2678229871250492551,1572864 --field-trial-handle=1718379636,r,5699477110531730891,7767315263633278220,262144 --variations-seed-version --pseudonymization-salt-handle=1935764596,r,13855378109372594578,9992461430098051666,4 --trace-process-track-uuid=3190709004115666625 --enable-logging=stderr --v=0 --seatbelt-client=116
+[host 988.184] child: /bin/ps -axo ppid=,command=
+[host 988.184] scenarios finished, 0 check(s) failed
+[host 988.710] tryToTerminate: -> 2
+[host 988.745] tryToTerminate: deferred decision 1
