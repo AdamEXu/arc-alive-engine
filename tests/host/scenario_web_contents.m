@@ -577,13 +577,15 @@ HOST_SCENARIO(web_contents) {
                         return fabsf(contents.zoomLevel - 1.1f) < 0.01f;
                       },
                                     ^(BOOL zoomed) {
-                                      HostExpect(zoomed && !contents.isScaleFactorOne,
+                                      HostExpect(zoomed && contents.isScaleFactorOne,
                                                  @"setZoomFactor: 1.1 updates "
-                                                 @"zoomLevel (%f)",
+                                                 @"zoomLevel (%f), page scale "
+                                                 @"stays one",
                                                  contents.zoomLevel);
                                       [contents resetZoomAndScaleFactors];
                                       HostWaitUntil(5, ^BOOL {
-                                        return contents.isScaleFactorOne;
+                                        return fabsf(contents.zoomLevel - 1.0f) < 0.001f &&
+                                               contents.isScaleFactorOne;
                                       },
                                                     ^(BOOL reset) {
                                                       HostExpect(reset,
