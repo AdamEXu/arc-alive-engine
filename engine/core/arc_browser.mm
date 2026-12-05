@@ -485,8 +485,8 @@ constexpr NSInteger kCloseCancelled = 1;
 // Closed tabs keep their navigation history for "Restore Last Closed Tab", up
 // to Chromium's tab-restore cap of 25, under a fresh id from the session id
 // space that the app hands back exactly (runtime-observations.md 12.1). Ids are
-// per launch; Chromium's own session restore stays off (ArcFeature 6 and 7 NO,
-// 7.11, 9.2, 10.12).
+// per launch; Chromium's own session restore stays off whatever ArcFeature 6
+// and 7 say (7.11, 9.2, 10.12, integration report 039).
 - (NSInteger)arc_webContentsWillClose:(ArcWebContents*)webContents {
   content::WebContents* contents = webContents.arc_webContents;
   if (!contents || !webContents.sessionId || webContents.arc_isUntracked) {

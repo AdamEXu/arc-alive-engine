@@ -41,12 +41,31 @@ __weak ArcBrowserApplication* g_current_application;
 
 constexpr NSUInteger kTerminateNow = 1;
 constexpr NSUInteger kTerminateLater = 2;
+constexpr NSUInteger kFeatureSessionRestorationWriter = 7;
 
 Profile* ContextProfile(Profile* profile, NSUInteger type) {
   if (!profile || type != 1) {
     return profile;
   }
   return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
+}
+
+// With ArcFeature 7 on, the app holds every browser of a regular profile in a
+// session-restoration state, dropping restored and new contents, until the
+// engine reports restore progress for that profile. Stock reports a skip for
+// each browser it creates, on a later main-loop turn, after the app has set
+// the browser's delegate (integration report 039).
+void ReportSessionRestoreSkipped(ArcBrowserContext* context) {
+  Profile* profile = context.arc_profile;
+  if (!profile || profile->IsOffTheRecord()) {
+    return;
+  }
+  ArcPostToMain(^{
+    id<ArcBrowserContextDelegate> delegate = context.arc_delegate;
+    if ([delegate respondsToSelector:@selector(didSkipRestoringSession:)]) {
+      [delegate didSkipRestoringSession:context];
+    }
+  });
 }
 
 std::string ProcessSwitchValue(const char* name) {
@@ -405,6 +424,9 @@ bool ReadOrCreateSafeStorageKey() {
     [browser setDelegate:delegate];
   }
   [_openBrowsers addObject:browser];
+  if ([self isFeatureEnabled:kFeatureSessionRestorationWriter]) {
+    ReportSessionRestoreSkipped(context);
+  }
   return browser;
 }
 
@@ -420,6 +442,9 @@ bool ReadOrCreateSafeStorageKey() {
     [browser setDelegate:delegate];
   }
   [_openBrowsers addObject:browser];
+  if ([self isFeatureEnabled:kFeatureSessionRestorationWriter]) {
+    ReportSessionRestoreSkipped(context);
+  }
   return browser;
 }
 
