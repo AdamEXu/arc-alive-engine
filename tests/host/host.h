@@ -18,6 +18,10 @@
 @property(nonatomic, strong) NSWindow* window;
 // Browsers announced through didCreateNewBrowser:.
 @property(nonatomic, strong) NSMutableArray<ArcBrowser*>* engineBrowsers;
+// Runs inside didCreateNewBrowser:, where the app sets the browser up.
+@property(nonatomic, copy) void (^newBrowserHandler)(ArcBrowser* browser);
+@property(nonatomic, copy) void (^closeBrowserHandler)
+    (NSString* windowIdentifier, NSInteger type, ArcSessionID* restorationId);
 @property(nonatomic, strong) NSMutableArray<ArcNavigationAction*>* navigationActions;
 @property(nonatomic, strong) NSMutableArray<NSString*>* hostEvents;
 @property(nonatomic, strong) NSMutableArray<NSNumber*>* hostEventTimes;
