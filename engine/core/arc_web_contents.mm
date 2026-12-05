@@ -29,8 +29,10 @@
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
+#include "base/memory/weak_ptr.h"
 #include "base/process/kill.h"
 #include "base/scoped_observation.h"
+#include "base/time/time.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
 #include "components/favicon/content/content_favicon_driver.h"
@@ -72,6 +74,7 @@
 #include "third_party/blink/public/common/input/web_keyboard_event.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
+#include "third_party/blink/public/mojom/input/pointer_lock_result.mojom-shared.h"
 #include "ui/events/keycodes/dom/dom_key.h"
 #include "ui/events/keycodes/dom/keycode_converter.h"
 #include "ui/events/keycodes/keyboard_codes.h"
@@ -319,6 +322,7 @@ NSUInteger ArcSecureContextState(
 - (void)arc_enterFullscreen:(int64_t)displayId origin:(NSString*)origin;
 - (void)arc_exitFullscreen;
 @property(nonatomic, readonly) BOOL arc_isFullscreen;
+- (void)arc_pointerLockChanged:(BOOL)locked;
 - (void)arc_beginNavigationCall;
 - (ArcNavigation*)arc_endNavigationCall;
 - (void)arc_languageDetermined:(const translate::LanguageDetectionDetails&)details;
@@ -810,12 +814,22 @@ class WebContentsBridge : public content::WebContentsObserver,
   content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
       content::WebContents* source,
       const input::NativeWebKeyboardEvent& event) override {
-    if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown &&
-        event.windows_key_code == ui::VKEY_ESCAPE && owner_.arc_isFullscreen) {
-      [Owner() exitFullscreen];
-      return content::KeyboardEventProcessingResult::HANDLED;
+    if (event.GetType() != blink::WebInputEvent::Type::kRawKeyDown ||
+        event.windows_key_code != ui::VKEY_ESCAPE) {
+      return content::KeyboardEventProcessingResult::NOT_HANDLED;
     }
-    return content::KeyboardEventProcessingResult::NOT_HANDLED;
+    bool handled = false;
+    if (pointer_locked_) {
+      UnlockPointer();
+      last_user_escape_time_ = base::TimeTicks::Now();
+      handled = true;
+    }
+    if (owner_.arc_isFullscreen) {
+      [Owner() exitFullscreen];
+      handled = true;
+    }
+    return handled ? content::KeyboardEventProcessingResult::HANDLED
+                   : content::KeyboardEventProcessingResult::NOT_HANDLED;
   }
   bool HandleKeyboardEvent(
       content::WebContents* source,
@@ -846,6 +860,42 @@ class WebContentsBridge : public content::WebContentsObserver,
   bool IsFullscreenForTabOrPending(
       const content::WebContents* contents) override {
     return owner_.arc_isFullscreen;
+  }
+  // Chrome's PointerLockController: a lock needs a user gesture and is
+  // refused for a short time after the user escaped one, unless the page
+  // itself released the previous lock.
+  void RequestPointerLock(content::WebContents* contents,
+                          bool user_gesture,
+                          bool last_unlocked_by_target) override {
+    if (!last_unlocked_by_target) {
+      if (!user_gesture) {
+        contents->GotResponseToPointerLockRequest(
+            blink::mojom::PointerLockResult::kRequiresUserGesture);
+        return;
+      }
+      if (base::TimeTicks::Now() <
+          last_user_escape_time_ + kPointerLockEscapeCooldown) {
+        contents->GotResponseToPointerLockRequest(
+            blink::mojom::PointerLockResult::kUserEscapeCooldown);
+        return;
+      }
+    }
+    contents->Focus();
+    if (!contents->GotResponseToPointerLockRequest(
+            blink::mojom::PointerLockResult::kSuccess)) {
+      return;
+    }
+    pointer_locked_ = true;
+    pointer_lock_contents_ = contents->GetWeakPtr();
+    [Owner() arc_pointerLockChanged:YES];
+  }
+  void LostPointerLock() override {
+    if (!pointer_locked_) {
+      return;
+    }
+    pointer_locked_ = false;
+    pointer_lock_contents_.reset();
+    [Owner() arc_pointerLockChanged:NO];
   }
   void DidReceiveFindReply(int request_id,
                            int number_of_matches,
@@ -921,7 +971,21 @@ class WebContentsBridge : public content::WebContentsObserver,
     return arc::IsShuttingDown() ? nil : owner_;
   }
 
+  void UnlockPointer() {
+    content::WebContents* contents = pointer_lock_contents_.get();
+    if (content::RenderWidgetHostView* view =
+            contents ? contents->GetRenderWidgetHostView() : nullptr) {
+      view->UnlockPointer();
+    }
+  }
+
+  static constexpr base::TimeDelta kPointerLockEscapeCooldown =
+      base::Milliseconds(1250);
+
   __weak ArcWebContents* owner_;
+  bool pointer_locked_ = false;
+  base::WeakPtr<content::WebContents> pointer_lock_contents_;
+  base::TimeTicks last_user_escape_time_;
   base::ScopedObservation<favicon::FaviconDriver,
                           favicon::FaviconDriverObserver>
       favicon_observation_{this};
@@ -2811,6 +2875,21 @@ class WebContentsBridge : public content::WebContentsObserver,
 
 - (BOOL)arc_isFullscreen {
   return _fullscreen;
+}
+
+- (void)arc_pointerLockChanged:(BOOL)locked {
+  id<ArcWebContentsUIDelegate> ui = _uiDelegate;
+  if (![ui respondsToSelector:@selector(webContents:
+                                  didChangePointerLock:requestingOrigin:)]) {
+    return;
+  }
+  content::WebContents* contents = self.arc_webContents;
+  std::string origin =
+      contents ? url::Origin::Create(contents->GetLastCommittedURL()).Serialize()
+               : std::string();
+  [ui webContents:self
+      didChangePointerLock:locked
+          requestingOrigin:base::SysUTF8ToNSString(origin)];
 }
 
 - (BOOL)isFullscreen {
