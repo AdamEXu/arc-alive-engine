@@ -100,9 +100,9 @@ done
 for helper in "$versions"/Helpers/*.app; do
   name="$(basename "$helper" .app)"
   case "$name" in
-    *"(Renderer)"|*"(GPU)"|*"(Aperitif Renderer)"|*"(Aperitif GPU)")
+    *"(Renderer)"|*"(GPU)")
       codesign "${sign_opts[@]}" --entitlements "$ent/helper-jit.plist" "$helper" ;;
-    *"(Alerts)"|*"(Aperitif Alerts)")
+    *"(Alerts)")
       codesign "${sign_opts[@]}" "$helper" ;;
     *)
       codesign "${sign_opts[@]}" --entitlements "$ent/helper.plist" "$helper" ;;

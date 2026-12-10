@@ -23,10 +23,6 @@ HELPERS = {
     'Browser Helper (Renderer)': ('company.thebrowser.browser.helper.renderer', 'Arc Helper (Renderer)'),
     'Browser Helper (GPU)': ('company.thebrowser.browser.helper', 'Arc Helper (GPU)'),
     'Browser Helper (Alerts)': ('company.thebrowser.browser.framework.AlertNotificationService', 'Arc Helper (Alerts)'),
-    'Browser Helper (Aperitif)': ('company.thebrowser.browser.helper', 'Arc Helper (Aperitif)'),
-    'Browser Helper (Aperitif Renderer)': ('company.thebrowser.browser.helper.renderer', 'Arc Helper (Aperitif Renderer)'),
-    'Browser Helper (Aperitif GPU)': ('company.thebrowser.browser.helper', 'Arc Helper (Aperitif GPU)'),
-    'Browser Helper (Aperitif Alerts)': ('company.thebrowser.browser.framework.AlertNotificationService', 'Arc Helper (Aperitif Alerts)'),
 }
 
 failures = []
@@ -148,12 +144,9 @@ def main(fw):
         check(ok, 'helper %s Info.plist (%s, %s)' % (name, h.get('CFBundleIdentifier'), h.get('CFBundleName')))
         exe = os.path.join(helpers, name + '.app', 'Contents', 'MacOS', name)
         libs = '\n'.join(run('xcrun', 'dyld_info', '-dependents', exe).splitlines()[2:])
-        if 'Aperitif' in name:
-            check('@executable_path/../../../../ArcCore' in libs and
-                  '@executable_path/../../../../Libraries/libaperitif.dylib' in libs,
-                  'helper %s links ArcCore and libaperitif by relative path' % name)
-        else:
-            check('ArcCore' not in libs, 'helper %s links only system libraries (dlopen)' % name)
+        check('@executable_path/../../../../ArcCore' in libs and
+              '@executable_path/../../../../Libraries/libaperitif.dylib' in libs,
+              'helper %s links ArcCore and libaperitif by relative path' % name)
     check(os.path.exists(os.path.join(helpers, 'app_mode_loader')), 'Helpers/app_mode_loader')
     for lib in ['libaperitif.dylib', 'libvk_swiftshader.dylib', 'libvulkan.dylib', 'vk_swiftshader_icd.json']:
         check(os.path.exists(os.path.join(fw, 'Versions', 'A', 'Libraries', lib)), 'Libraries/' + lib)
