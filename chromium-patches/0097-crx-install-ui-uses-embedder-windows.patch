@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/download/chrome_download_manager_delegate.cc b/chrome/browser/download/chrome_download_manager_delegate.cc
-index c3785cf6580..377cc40d0dc 100644
+index d13bb1f08e..188097edc7 100644
 --- a/chrome/browser/download/chrome_download_manager_delegate.cc
 +++ b/chrome/browser/download/chrome_download_manager_delegate.cc
-@@ -1210,6 +1210,9 @@ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
+@@ -1215,6 +1215,9 @@ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
        !profile_->IsOffTheRecord()) {
      scoped_refptr<CrxInstaller> installer(
          download_crx_util::CreateCrxInstaller(profile_, *item));
@@ -13,10 +13,10 @@ index c3785cf6580..377cc40d0dc 100644
      if (download_crx_util::OffStoreInstallAllowedByPrefs(profile_, *item)) {
        installer->set_off_store_install_allow_reason(
 diff --git a/chrome/browser/download/download_crx_util.cc b/chrome/browser/download/download_crx_util.cc
-index d6c2c8d29f2..732abc68299 100644
+index d9129eba0d..019c89c671 100644
 --- a/chrome/browser/download/download_crx_util.cc
 +++ b/chrome/browser/download/download_crx_util.cc
-@@ -34,6 +34,10 @@
+@@ -35,6 +35,10 @@
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
  
@@ -27,7 +27,7 @@ index d6c2c8d29f2..732abc68299 100644
  using content::BrowserThread;
  using download::DownloadItem;
  using extensions::WebstoreInstaller;
-@@ -64,6 +68,15 @@ std::unique_ptr<ExtensionInstallPrompt> CreateExtensionInstallPrompt(
+@@ -65,6 +69,15 @@ std::unique_ptr<ExtensionInstallPrompt> CreateExtensionInstallPrompt(
    content::WebContents* web_contents =
        content::DownloadItemUtils::GetWebContents(
            const_cast<DownloadItem*>(&download_item));
@@ -43,7 +43,7 @@ index d6c2c8d29f2..732abc68299 100644
    if (!web_contents) {
      BrowserWindowInterface* browser =
          extensions::browser_window_util::GetLastActiveBrowserWithProfile(
-@@ -105,10 +118,15 @@ void SetMockInstallPromptForTesting(
+@@ -108,10 +121,15 @@ void SetMockInstallPromptForTesting(
  scoped_refptr<extensions::CrxInstaller> CreateCrxInstaller(
      Profile* profile,
      const download::DownloadItem& download_item) {
@@ -139,7 +139,7 @@ index ceaff87f60f..03e0d40a337 100644
  
  #endif  // CHROME_BROWSER_EXTENSIONS_BROWSER_WINDOW_UTIL_H_
 diff --git a/chrome/browser/ui/extensions/extension_install_ui_desktop.cc b/chrome/browser/ui/extensions/extension_install_ui_desktop.cc
-index 8214047a401..9bddd3004f6 100644
+index 8214047a40..9bddd3004f 100644
 --- a/chrome/browser/ui/extensions/extension_install_ui_desktop.cc
 +++ b/chrome/browser/ui/extensions/extension_install_ui_desktop.cc
 @@ -14,6 +14,7 @@

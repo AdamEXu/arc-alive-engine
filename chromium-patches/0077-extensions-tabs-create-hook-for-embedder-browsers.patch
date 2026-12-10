@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index aabe403010d..6ecee8c8999 100644
+index c0ca0f23682..a45d1cf092d 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
-@@ -109,6 +109,27 @@
+@@ -110,6 +110,27 @@
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
  
@@ -30,7 +30,7 @@ index aabe403010d..6ecee8c8999 100644
  namespace extensions {
  
  namespace tabs = api::tabs;
-@@ -924,6 +945,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+@@ -956,6 +977,35 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
      }
    }
  
@@ -67,10 +67,10 @@ index aabe403010d..6ecee8c8999 100644
    // TODO(https://crbug.com/468223125): This is a wild set of tangle
    // conditions, most of which are inconsistent.
 diff --git a/chrome/browser/extensions/api/tabs/windows_api.cc b/chrome/browser/extensions/api/tabs/windows_api.cc
-index 06739fb1745..99c50a41065 100644
+index bbee7c1206..c0d4757702 100644
 --- a/chrome/browser/extensions/api/tabs/windows_api.cc
 +++ b/chrome/browser/extensions/api/tabs/windows_api.cc
-@@ -465,16 +465,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
+@@ -467,16 +467,31 @@ ExtensionFunction::ResponseAction WindowsGetLastFocusedFunction::Run() {
          }
          return true;  // Continue iterating.
        });
@@ -105,29 +105,3 @@ index 06739fb1745..99c50a41065 100644
    return RespondNow(WithArguments(std::move(windows)));
  }
  
-@@ -489,14 +504,21 @@ ExtensionFunction::ResponseAction WindowsGetAllFunction::Run() {
-       extractor.populate_tabs() ? WindowController::kPopulateTabs
-                                 : WindowController::kDontPopulateTabs;
-   for (WindowController* controller : *WindowControllerList::GetInstance()) {
--    if (!controller->GetBrowserWindowInterface() ||
-+    // ArcCore browsers have no BrowserWindowInterface but are tab windows.
-+    bool embedder_tab_window = !controller->GetBrowserWindowInterface() &&
-+                               controller->GetWindowTypeText() != "app";
-+    if ((!controller->GetBrowserWindowInterface() && !embedder_tab_window) ||
-         !windows_util::CanOperateOnWindow(this, controller,
-                                           extractor.type_filters())) {
-       continue;
-     }
--    window_list.Append(ExtensionTabUtil::CreateWindowValueForExtension(
--        *controller->GetBrowserWindowInterface(), extension(),
--        populate_tab_behavior, source_context_type()));
-+    window_list.Append(
-+        embedder_tab_window
-+            ? controller->CreateWindowValueForExtension(
-+                  extension(), populate_tab_behavior, source_context_type())
-+            : ExtensionTabUtil::CreateWindowValueForExtension(
-+                  *controller->GetBrowserWindowInterface(), extension(),
-+                  populate_tab_behavior, source_context_type()));
-   }
- 
-   return RespondNow(WithArguments(std::move(window_list)));

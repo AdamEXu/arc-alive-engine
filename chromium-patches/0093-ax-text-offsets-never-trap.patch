@@ -1,5 +1,5 @@
 diff --git a/ui/accessibility/ax_position.h b/ui/accessibility/ax_position.h
-index 53d05aeeeec..320afa5417d 100644
+index 1798eac987..18af880cb3 100644
 --- a/ui/accessibility/ax_position.h
 +++ b/ui/accessibility/ax_position.h
 @@ -433,7 +433,8 @@ class AXPosition {
@@ -12,7 +12,7 @@ index 53d05aeeeec..320afa5417d 100644
        annotated_text = text + u"<>";
      } else {
        // TODO(aleventhal) This extra casting is only necessary to satisfy a
-@@ -3295,8 +3296,10 @@ class AXPosition {
+@@ -3296,8 +3297,10 @@ class AXPosition {
        //
        // TODO(nektar): Remove this workaround as soon as the source of the bug
        // is identified.
@@ -24,7 +24,7 @@ index 53d05aeeeec..320afa5417d 100644
          SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
          return CreateNullPosition();
        }
-@@ -3305,8 +3308,7 @@ class AXPosition {
+@@ -3306,8 +3309,7 @@ class AXPosition {
                 base::NotFatalUntil::M163);
        while (!text_position->AtStartOfAnchor() &&
               (!gfx::IsValidCodePointIndex(
@@ -34,7 +34,7 @@ index 53d05aeeeec..320afa5417d 100644
                (grapheme_iterator &&
                 !grapheme_iterator->IsGraphemeBoundary(
                     static_cast<size_t>(text_position->text_offset_))))) {
-@@ -3352,8 +3354,10 @@ class AXPosition {
+@@ -3353,8 +3355,10 @@ class AXPosition {
        //
        // TODO(nektar): Remove this workaround as soon as the source of the bug
        // is identified.
@@ -46,7 +46,7 @@ index 53d05aeeeec..320afa5417d 100644
          SANITIZER_NOTREACHED() << "Offset range error:\n" << ToDebugString();
          return CreateNullPosition();
        }
-@@ -3362,8 +3366,7 @@ class AXPosition {
+@@ -3363,8 +3367,7 @@ class AXPosition {
                 base::NotFatalUntil::M163);
        while (!text_position->AtEndOfAnchor() &&
               (!gfx::IsValidCodePointIndex(
@@ -57,7 +57,7 @@ index 53d05aeeeec..320afa5417d 100644
                 !grapheme_iterator->IsGraphemeBoundary(
                     static_cast<size_t>(text_position->text_offset_))))) {
 diff --git a/ui/accessibility/ax_text_utils.cc b/ui/accessibility/ax_text_utils.cc
-index 22807195cfb..fe5d3ec88c4 100644
+index 22807195cf..fe5d3ec88c 100644
 --- a/ui/accessibility/ax_text_utils.cc
 +++ b/ui/accessibility/ax_text_utils.cc
 @@ -54,6 +54,7 @@ size_t FindAccessibleTextBoundary(std::u16string_view text,
@@ -69,7 +69,7 @@ index 22807195cfb..fe5d3ec88c4 100644
             base::NotFatalUntil::M163);
  
 diff --git a/ui/accessibility/platform/ax_platform_node_cocoa.mm b/ui/accessibility/platform/ax_platform_node_cocoa.mm
-index 74d023aaf00..c1d0cc4f842 100644
+index 7aecf384b6..6592ae4e2d 100644
 --- a/ui/accessibility/platform/ax_platform_node_cocoa.mm
 +++ b/ui/accessibility/platform/ax_platform_node_cocoa.mm
 @@ -7,6 +7,7 @@
@@ -80,7 +80,7 @@ index 74d023aaf00..c1d0cc4f842 100644
  #include <optional>
  
  #include "base/apple/bridging.h"
-@@ -2735,7 +2736,7 @@ - (id)AXAttributedStringForRange:(id)parameter {
+@@ -2734,7 +2735,7 @@ - (id)AXAttributedStringForRange:(id)parameter {
      textContent = _node->GetTextContentUTF16();
    }
  
@@ -89,7 +89,7 @@ index 74d023aaf00..c1d0cc4f842 100644
      return nil;
    }
  
-@@ -2993,6 +2994,9 @@ - (void)setAccessibilityValue:(id)value {
+@@ -2992,6 +2993,9 @@ - (void)setAccessibilityValue:(id)value {
      // NSObject accessibility implementation supported this, but can it actually
      // occur?
      NSRange range = valueValue.rangeValue;
@@ -99,7 +99,7 @@ index 74d023aaf00..c1d0cc4f842 100644
      data.anchor_offset = range.location;
      data.focus_offset = NSMaxRange(range);
    }
-@@ -3640,6 +3644,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
+@@ -3639,6 +3643,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
      return;
    }
  
@@ -109,7 +109,7 @@ index 74d023aaf00..c1d0cc4f842 100644
    ui::AXActionData data;
    data.action = ax::mojom::Action::kSetSelection;
    data.anchor_offset = range.location;
-@@ -3670,7 +3677,11 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
+@@ -3669,7 +3676,11 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
    if (![self instanceActive]) {
      return nil;
    }
@@ -197,7 +197,7 @@ index 63676a6808a..9d6c4ad86c0 100644
    NSValue* valueValue = base::apple::ObjCCast<NSValue>(value);
    if (!valueValue) {
 diff --git a/ui/accessibility/platform/browser_accessibility_cocoa.mm b/ui/accessibility/platform/browser_accessibility_cocoa.mm
-index 660733b521b..0cf246659fb 100644
+index 355b246acd..b5fb69199a 100644
 --- a/ui/accessibility/platform/browser_accessibility_cocoa.mm
 +++ b/ui/accessibility/platform/browser_accessibility_cocoa.mm
 @@ -13,6 +13,7 @@
@@ -208,7 +208,7 @@ index 660733b521b..0cf246659fb 100644
  #include <map>
  #include <memory>
  #include <optional>
-@@ -1678,6 +1679,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
+@@ -1682,6 +1683,9 @@ - (void)setAccessibilitySelectedTextRange:(NSRange)range {
    if (![self instanceActive])
      return;
  
@@ -218,7 +218,7 @@ index 660733b521b..0cf246659fb 100644
    BrowserAccessibilityManager* manager = _owner->manager();
    manager->SetSelection(BrowserAccessibility::AXRange(
        _owner->CreateTextPositionAt(range.location)->AsDomSelectionPosition(),
-@@ -2019,6 +2023,9 @@ - (NSString*)methodNameForAttribute:(NSString*)attribute {
+@@ -2023,6 +2027,9 @@ - (NSString*)methodNameForAttribute:(NSString*)attribute {
  - (NSRect)frameForRange:(NSRange)range {
    if (!_owner->IsText() && !_owner->IsAtomicTextField())
      return CGRectNull;
@@ -228,7 +228,7 @@ index 660733b521b..0cf246659fb 100644
    gfx::Rect rect = _owner->GetUnclippedRootFrameInnerTextRangeBoundsRect(
        range.location, NSMaxRange(range));
    return [self rectInScreen:rect];
-@@ -2058,14 +2065,14 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
+@@ -2062,14 +2069,14 @@ - (NSString*)accessibilityStringForRange:(NSRange)range {
  
    if (ui::IsNameExposedInAXValueForRole([self internalRole])) {
      NSString* value = [self getAXValueAsString];

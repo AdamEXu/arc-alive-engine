@@ -1,158 +1,103 @@
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.h b/chrome/browser/extensions/api/tabs/tabs_api.h
-index b2c49734e5f..b39ff194103 100644
+index 84c5191fd3..b3d5c16a44 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.h
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.h
-@@ -93,6 +93,12 @@ class TabsQueryFunction : public ExtensionFunction {
-                                int window_id,
-                                int tab_index);
+@@ -103,10 +103,13 @@ class TabsQueryFunction : public ExtensionFunction {
+                      const std::string& target_window_type,
+                      int target_window_id);
  
-+  void AppendEmbedderTabs(const URLPatternSet& url_patterns,
-+                          const std::string& window_type,
-+                          int window_id,
-+                          int tab_index,
-+                          base::ListValue& result);
-+
-   bool MatchesWindow(BrowserWindowInterface* candidate_browser,
-                      BrowserWindowInterface* current_browser,
-                      BrowserWindowInterface* last_active_browser,
++  // `embedder_tab_active` is set for tabs of ArcCore (//arc) windows, whose
++  // controller's active tab is their selection.
+   std::optional<ExtensionTabUtil::ScrubTabBehavior> MatchesTab(
+       content::WebContents* web_contents,
+       const URLPatternSet& target_url_patterns,
+-      const std::optional<std::u16string>& title_pattern);
++      const std::optional<std::u16string>& title_pattern,
++      std::optional<bool> embedder_tab_active = std::nullopt);
+ 
+   // The query parameters passed by the extension.
+   api::tabs::Query::Params::QueryInfo query_info_;
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index 6ecee8c8999..79bd136d354 100644
+index a45d1cf092d..801a6509bf9 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
-@@ -21,6 +21,7 @@
- #include "chrome/browser/devtools/devtools_window.h"
- #include "chrome/browser/extensions/api/tabs/tabs_constants.h"
- #include "chrome/browser/extensions/api/tabs/tabs_util.h"
-+#include "chrome/browser/extensions/api/tabs/windows_util.h"
- #include "chrome/browser/extensions/browser_extension_window_controller.h"
- #include "chrome/browser/extensions/browser_window_util.h"
- #include "chrome/browser/extensions/chrome_extension_function_details.h"
-@@ -28,6 +29,7 @@
- #include "chrome/browser/extensions/open_tab_helper.h"
- #include "chrome/browser/extensions/tab_helper.h"
- #include "chrome/browser/extensions/window_controller.h"
-+#include "chrome/browser/extensions/window_controller_list.h"
- #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
- #include "chrome/browser/profiles/profile.h"
- #include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom-forward.h"
-@@ -647,6 +649,112 @@ ExtensionFunction::ResponseAction TabsQueryFunction::Run() {
-   return RespondNow(WithArguments(std::move(result)));
- }
+@@ -651,6 +651,12 @@ ExtensionFunction::ResponseAction TabsQueryFunction::Run() {
+   // the tabs in this case.
+   WindowController* current_window =
+       ChromeExtensionFunctionDetails(this).GetCurrentWindowController();
++  // ArcCore windows are never a last active Chrome browser; the current one is
++  // the last focused window.
++  if (!last_active_window && current_window &&
++      !current_window->GetBrowserWindowInterface()) {
++    last_active_window = current_window;
++  }
  
-+namespace {
-+
-+// ArcCore (//arc) windows are WindowControllers without a Chrome browser; the
-+// controller's active tab is its selection, and they have no pinned, grouped,
-+// split or discarded tabs.
-+bool MatchesEmbedderTab(const tabs::Query::Params::QueryInfo& query,
-+                        const Extension* extension,
-+                        mojom::ContextType context,
-+                        content::WebContents* contents,
-+                        bool active,
-+                        const URLPatternSet& url_patterns) {
-+  if (!MatchesBool(query.highlighted, active) ||
-+      !MatchesBool(query.active, active) ||
-+      !MatchesBool(query.pinned, false) ||
-+      !MatchesBool(query.discarded, false) ||
-+      !MatchesBool(query.frozen, false) ||
-+      !MatchesBool(query.auto_discardable, true) ||
-+      (query.group_id && *query.group_id != -1) ||
-+      (query.split_view_id && *query.split_view_id != -1)) {
-+    return false;
-+  }
-+  auto* audible_helper = RecentlyAudibleHelper::FromWebContents(contents);
-+  if (!MatchesBool(query.audible,
-+                   audible_helper && audible_helper->WasRecentlyAudible()) ||
-+      !MatchesBool(query.muted, contents->IsAudioMuted())) {
-+    return false;
-+  }
-+  ExtensionTabUtil::ScrubTabBehavior scrub =
-+      ExtensionTabUtil::GetScrubTabBehavior(extension, context, contents);
-+  if (query.title && !query.title->empty() &&
-+      (scrub.committed_info == ExtensionTabUtil::kScrubTabFully ||
-+       !base::MatchPattern(contents->GetTitle(),
-+                           base::UTF8ToUTF16(*query.title)))) {
-+    return false;
-+  }
-+  if (!url_patterns.is_empty()) {
-+    content::NavigationEntry* pending =
-+        contents->GetController().GetPendingEntry();
-+    bool matches_committed =
-+        scrub.committed_info != ExtensionTabUtil::kScrubTabFully &&
-+        url_patterns.MatchesURL(contents->GetLastCommittedURL());
-+    bool matches_pending =
-+        pending && scrub.pending_info != ExtensionTabUtil::kScrubTabFully &&
-+        url_patterns.MatchesURL(pending->GetVirtualURL());
-+    if (!matches_committed && !matches_pending) {
-+      return false;
-+    }
-+  }
-+  return query.status == tabs::TabStatus::kNone ||
-+         query.status == ExtensionTabUtil::GetLoadingStatus(contents);
-+}
-+
-+}  // namespace
-+
-+void TabsQueryFunction::AppendEmbedderTabs(const URLPatternSet& url_patterns,
-+                                           const std::string& window_type,
-+                                           int window_id,
-+                                           int tab_index,
-+                                           base::ListValue& result) {
-+  Profile* profile = Profile::FromBrowserContext(browser_context());
-+  WindowControllerList* list = WindowControllerList::GetInstance();
-+  WindowController* current = list->CurrentWindowForFunction(this);
-+  for (WindowController* controller : *list) {
-+    if (controller->GetBrowserWindowInterface() ||
-+        controller->GetWindowTypeText() == "app" ||
-+        !windows_util::CanOperateOnWindow(this, controller,
-+                                          WindowController::kNoWindowFilter) ||
-+        !controller->IsVisibleToTabsAPIForExtension(
-+            extension(), /*include_dev_tools_windows=*/false)) {
-+      continue;
-+    }
-+    Profile* candidate_profile = controller->profile();
-+    if (!candidate_profile || !profile->IsSameOrParent(candidate_profile) ||
-+        (!include_incognito_information() && profile != candidate_profile)) {
-+      continue;
-+    }
-+    bool is_current = controller == current;
-+    if ((window_id >= 0 && window_id != controller->GetWindowId()) ||
-+        (window_id == extension_misc::kCurrentWindowId && !is_current) ||
-+        !MatchesBool(query_info_.current_window, is_current) ||
-+        !MatchesBool(query_info_.last_focused_window, is_current) ||
-+        (!window_type.empty() &&
-+         window_type != controller->GetWindowTypeText())) {
-+      continue;
-+    }
-+    content::WebContents* active = controller->GetActiveTab();
-+    for (int i = 0; i < controller->GetTabCount(); ++i) {
-+      content::WebContents* contents = controller->GetWebContentsAt(i);
-+      if ((tab_index > -1 && i != tab_index) || !contents ||
-+          !MatchesEmbedderTab(query_info_, extension(), source_context_type(),
-+                              contents, contents == active, url_patterns)) {
-+        continue;
+   base::ListValue result =
+       BuildTabList(current_window, last_active_window, url_patterns,
+@@ -684,6 +690,8 @@ base::ListValue TabsQueryFunction::BuildTabList(
+         window_controller->GetBrowserWindowInterface();
+     TabListInterface* tab_list =
+         browser ? TabListInterface::From(browser) : nullptr;
++    content::WebContents* embedder_active_tab =
++        browser ? nullptr : window_controller->GetActiveTab();
+     const int tab_count = window_controller->GetTabCount();
+     for (int i = 0; i < tab_count; ++i) {
+       if (tab_index > -1 && i != tab_index) {
+@@ -692,16 +700,25 @@ base::ListValue TabsQueryFunction::BuildTabList(
+ 
+       content::WebContents* web_contents =
+           window_controller->GetWebContentsAt(i);
++      std::optional<bool> embedder_tab_active;
++      if (!browser) {
++        embedder_tab_active = web_contents == embedder_active_tab;
 +      }
+       std::optional<ExtensionTabUtil::ScrubTabBehavior> scrub_tab_behavior =
+-          MatchesTab(web_contents, url_patterns, title_pattern);
++          MatchesTab(web_contents, url_patterns, title_pattern,
++                     embedder_tab_active);
+       if (!scrub_tab_behavior) {
+         continue;
+       }
+ 
+-      result.Append(ExtensionTabUtil::CreateTabObject(web_contents,
+-                                                      *scrub_tab_behavior,
+-                                                      extension(), tab_list, i)
+-                        .ToValue());
 +      tabs::Tab tab = ExtensionTabUtil::CreateTabObject(
-+          contents,
-+          ExtensionTabUtil::GetScrubTabBehavior(
-+              extension(), source_context_type(), contents),
-+          extension());
-+      tab.index = i;
-+      tab.window_id = controller->GetWindowId();
-+      tab.active = tab.selected = tab.highlighted = contents == active;
++          web_contents, *scrub_tab_behavior, extension(), tab_list, i);
++      if (embedder_tab_active.has_value()) {
++        tab.index = i;
++        tab.window_id = window_controller->GetWindowId();
++        tab.active = tab.selected = tab.highlighted = *embedder_tab_active;
++      }
 +      result.Append(tab.ToValue());
-+    }
-+  }
-+}
-+
- base::ListValue TabsQueryFunction::BuildTabList(
-     BrowserWindowInterface* current_browser,
-     BrowserWindowInterface* last_active_browser,
-@@ -692,6 +800,7 @@ base::ListValue TabsQueryFunction::BuildTabList(
-                         .ToValue());
      }
    }
-+  AppendEmbedderTabs(url_patterns, window_type, window_id, tab_index, result);
    return result;
- }
+@@ -770,7 +787,8 @@ bool TabsQueryFunction::MatchesWindow(WindowController* candidate_window,
+ std::optional<ExtensionTabUtil::ScrubTabBehavior> TabsQueryFunction::MatchesTab(
+     content::WebContents* web_contents,
+     const URLPatternSet& target_url_patterns,
+-    const std::optional<std::u16string>& title_pattern) {
++    const std::optional<std::u16string>& title_pattern,
++    std::optional<bool> embedder_tab_active) {
+   if (!web_contents) {
+     return std::nullopt;
+   }
+@@ -781,12 +799,14 @@ std::optional<ExtensionTabUtil::ScrubTabBehavior> TabsQueryFunction::MatchesTab(
+       ::tabs::TabInterface::MaybeGetFromContents(web_contents);
+ 
+   if (!MatchesBool(query_info_.highlighted,
+-                   candidate_tab ? candidate_tab->IsSelected() : true)) {
++                   embedder_tab_active.value_or(
++                       candidate_tab ? candidate_tab->IsSelected() : true))) {
+     return std::nullopt;
+   }
+ 
+   if (!MatchesBool(query_info_.active,
+-                   candidate_tab ? candidate_tab->IsActivated() : true)) {
++                   embedder_tab_active.value_or(
++                       candidate_tab ? candidate_tab->IsActivated() : true))) {
+     return std::nullopt;
+   }
  

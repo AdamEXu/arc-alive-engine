@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/devtools/chrome_devtools_manager_delegate.cc b/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
-index a1bbacbb6a3..d7a7cce2c97 100644
+index e5351f6675..b0cc6c9836 100644
 --- a/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
 +++ b/chrome/browser/devtools/chrome_devtools_manager_delegate.cc
-@@ -98,6 +98,25 @@ static_assert(!BUILDFLAG(IS_ANDROID),
+@@ -99,6 +99,25 @@ static_assert(!BUILDFLAG(IS_ANDROID),
  
  using content::DevToolsAgentHost;
  
@@ -28,7 +28,7 @@ index a1bbacbb6a3..d7a7cce2c97 100644
  const char ChromeDevToolsManagerDelegate::kTypeApp[] = "app";
  const char ChromeDevToolsManagerDelegate::kTypeBackgroundPage[] =
      "background_page";
-@@ -341,7 +360,8 @@ std::string ChromeDevToolsManagerDelegate::GetTargetType(
+@@ -352,7 +371,8 @@ std::string ChromeDevToolsManagerDelegate::GetTargetType(
      return ChromeDevToolsManagerDelegate::kTypeApp;
    }
  
@@ -38,7 +38,7 @@ index a1bbacbb6a3..d7a7cce2c97 100644
      return DevToolsAgentHost::kTypePage;
    }
  
-@@ -368,7 +388,8 @@ std::optional<bool> ChromeDevToolsManagerDelegate::ShouldReportAsTabTarget(
+@@ -379,7 +399,8 @@ std::optional<bool> ChromeDevToolsManagerDelegate::ShouldReportAsTabTarget(
      return false;
    }
  

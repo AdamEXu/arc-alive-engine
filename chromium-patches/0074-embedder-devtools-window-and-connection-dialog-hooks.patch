@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/devtools/devtools_connection_dialog.cc b/chrome/browser/devtools/devtools_connection_dialog.cc
-index 5e6ce28f9b1..ab69a140472 100644
+index 5e6ce28f9b..ab69a14047 100644
 --- a/chrome/browser/devtools/devtools_connection_dialog.cc
 +++ b/chrome/browser/devtools/devtools_connection_dialog.cc
 @@ -22,10 +22,31 @@
@@ -35,7 +35,7 @@ index 5e6ce28f9b1..ab69a140472 100644
  }
  
 diff --git a/chrome/browser/devtools/devtools_window.cc b/chrome/browser/devtools/devtools_window.cc
-index 998985a64a2..0ce0e12cd3e 100644
+index e4b424d2f8..d0fde8250c 100644
 --- a/chrome/browser/devtools/devtools_window.cc
 +++ b/chrome/browser/devtools/devtools_window.cc
 @@ -146,6 +146,21 @@ using content::DevToolsAgentHost;
@@ -72,7 +72,7 @@ index 998985a64a2..0ce0e12cd3e 100644
    std::string type = agent_host->GetType();
  
    bool is_worker = type == DevToolsAgentHost::kTypeServiceWorker ||
-@@ -944,6 +964,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
+@@ -942,6 +962,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
      if (!profile) {
        profile = GetProfileForDevToolsWindow(inspected_web_contents);
      }
