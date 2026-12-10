@@ -14,10 +14,10 @@ index c1f57c0f8c..258e6d2afb 100644
    GetUserDataFactoryForTesting();
  
 diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
-index bc809130c3..be56a9a6c8 100644
+index bc809130c3..531a14bf6f 100644
 --- a/chrome/browser/ui/tabs/tab_features.cc
 +++ b/chrome/browser/ui/tabs/tab_features.cc
-@@ -2220,4 +2220,245 @@ TabFeatures::GetUserDataFactoryForTesting() {
+@@ -2220,4 +2220,248 @@ TabFeatures::GetUserDataFactoryForTesting() {
    return GetUserDataFactory();
  }
  
@@ -90,7 +90,10 @@ index bc809130c3..be56a9a6c8 100644
 +  }
 +  HttpsOnlyModeTabHelper::CreateForWebContents(contents);
 +  webapps::InstallableManager::CreateForWebContents(contents);
-+  login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(contents);
++  login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(
++      contents,
++      base::BindRepeating(
++          &ChromePasswordManagerClient::NotifyNonFedCmFederatedLogin));
 +  if (MediaEngagementService::IsEnabled()) {
 +    MediaEngagementService::CreateWebContentsObserver(contents);
 +  }

@@ -100,6 +100,10 @@ class EmbedderTabImpl final : public EmbedderTab,
       GroupChangedCallback callback) override {
     return {};
   }
+  base::CallbackListSubscription RegisterSplitChanged(
+      SplitChangedCallback callback) override {
+    return {};
+  }
   base::CallbackListSubscription RegisterBlockedStateChanged(
       BlockedStateChangedCallback callback) override {
     return {};
