@@ -21,6 +21,7 @@
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_attributes_storage_observer.h"
+#include "chrome/browser/profiles/profile_avatar_icon_util.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
@@ -143,7 +144,8 @@ BOOL CreateBrowserContext(NSString* userVisibleName,
   void (^callback)(ArcBrowserContext*) = [completion copy];
   ProfileManager::CreateMultiProfileAsync(
       base::SysNSStringToUTF16(userVisibleName ?: @""),
-      /*icon_index=*/0, hidden, base::BindOnce(^(Profile* profile) {
+      profiles::GetPlaceholderAvatarIndex(), hidden,
+      base::BindOnce(^(Profile* profile) {
         if (profile && type == 1) {
           profile = profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
         }

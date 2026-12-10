@@ -443,3 +443,30 @@ index 8254f013b7..04ea10a68a 100644
    CHECK(AccountConsistencyModeManager::IsDiceEnabledForProfile(profile_) ||
              AccountConsistencyModeManager::IsMirrorEnabledForProfile(profile_),
          base::NotFatalUntil::M162);
+diff --git a/chrome/browser/ui/webui/history/browsing_history_handler.cc b/chrome/browser/ui/webui/history/browsing_history_handler.cc
+index 185ea54556..e824812e76 100644
+--- a/chrome/browser/ui/webui/history/browsing_history_handler.cc
++++ b/chrome/browser/ui/webui/history/browsing_history_handler.cc
+@@ -120,6 +120,10 @@ using history::BrowsingHistoryService;
+ using history::HistoryService;
+ using history::WebHistoryService;
+ 
++namespace arc {
++bool RefusesNativeBrowserWindows();
++}  // namespace arc
++
+ namespace {
+ 
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+@@ -820,6 +824,11 @@ void BrowsingHistoryHandler::IncrementHistoryPageHistorySyncPromoShownCount() {}
+ #elif !BUILDFLAG(IS_CHROMEOS)
+ void BrowsingHistoryHandler::ShouldShowHistoryPageHistorySyncPromo(
+     ShouldShowHistoryPageHistorySyncPromoCallback callback) {
++  // arc-alive: ArcCore's history page shows no history sync promo.
++  if (arc::RefusesNativeBrowserWindows()) {
++    std::move(callback).Run(false);
++    return;
++  }
+   const int promo_shown_count = GetHistoryPageHistorySyncPromoShownCount();
+ 
+   // If the promo has been shown more than the threshold, the promo should not

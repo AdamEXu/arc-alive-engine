@@ -18,15 +18,23 @@ index 84c5191fd3..b3d5c16a44 100644
    // The query parameters passed by the extension.
    api::tabs::Query::Params::QueryInfo query_info_;
 diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
-index a45d1cf092d..801a6509bf9 100644
+index a45d1cf092d..229a8f1d276 100644
 --- a/chrome/browser/extensions/api/tabs/tabs_api.cc
 +++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
-@@ -651,6 +651,12 @@ ExtensionFunction::ResponseAction TabsQueryFunction::Run() {
+@@ -651,6 +651,20 @@ ExtensionFunction::ResponseAction TabsQueryFunction::Run() {
    // the tabs in this case.
    WindowController* current_window =
        ChromeExtensionFunctionDetails(this).GetCurrentWindowController();
-+  // ArcCore windows are never a last active Chrome browser; the current one is
-+  // the last focused window.
++  // ArcCore (//arc) windows are not Chrome browsers, so neither lookup above
++  // finds them; the current ArcCore window is also the last focused one.
++  if (!current_window) {
++    WindowController* embedder_window =
++        WindowControllerList::GetInstance()->CurrentWindowForFunction(this);
++    if (embedder_window && !embedder_window->GetBrowserWindowInterface() &&
++        embedder_window->GetWindowTypeText() != "app") {
++      current_window = embedder_window;
++    }
++  }
 +  if (!last_active_window && current_window &&
 +      !current_window->GetBrowserWindowInterface()) {
 +    last_active_window = current_window;
@@ -34,7 +42,7 @@ index a45d1cf092d..801a6509bf9 100644
  
    base::ListValue result =
        BuildTabList(current_window, last_active_window, url_patterns,
-@@ -684,6 +690,8 @@ base::ListValue TabsQueryFunction::BuildTabList(
+@@ -684,6 +698,8 @@ base::ListValue TabsQueryFunction::BuildTabList(
          window_controller->GetBrowserWindowInterface();
      TabListInterface* tab_list =
          browser ? TabListInterface::From(browser) : nullptr;
@@ -43,7 +51,7 @@ index a45d1cf092d..801a6509bf9 100644
      const int tab_count = window_controller->GetTabCount();
      for (int i = 0; i < tab_count; ++i) {
        if (tab_index > -1 && i != tab_index) {
-@@ -692,16 +700,25 @@ base::ListValue TabsQueryFunction::BuildTabList(
+@@ -692,16 +708,25 @@ base::ListValue TabsQueryFunction::BuildTabList(
  
        content::WebContents* web_contents =
            window_controller->GetWebContentsAt(i);
@@ -74,7 +82,7 @@ index a45d1cf092d..801a6509bf9 100644
      }
    }
    return result;
-@@ -770,7 +787,8 @@ bool TabsQueryFunction::MatchesWindow(WindowController* candidate_window,
+@@ -770,7 +795,8 @@ bool TabsQueryFunction::MatchesWindow(WindowController* candidate_window,
  std::optional<ExtensionTabUtil::ScrubTabBehavior> TabsQueryFunction::MatchesTab(
      content::WebContents* web_contents,
      const URLPatternSet& target_url_patterns,
@@ -84,7 +92,7 @@ index a45d1cf092d..801a6509bf9 100644
    if (!web_contents) {
      return std::nullopt;
    }
-@@ -781,12 +799,14 @@ std::optional<ExtensionTabUtil::ScrubTabBehavior> TabsQueryFunction::MatchesTab(
+@@ -781,12 +807,14 @@ std::optional<ExtensionTabUtil::ScrubTabBehavior> TabsQueryFunction::MatchesTab(
        ::tabs::TabInterface::MaybeGetFromContents(web_contents);
  
    if (!MatchesBool(query_info_.highlighted,
