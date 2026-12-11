@@ -84,3 +84,24 @@ index 638099ec67..bd0ff22655 100644
      if (auto* browser_view = BrowserView::GetBrowserViewForBrowser(
              tab_interface->GetBrowserWindowInterface())) {
        views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
+diff --git a/ui/views/widget/native_widget_mac.mm b/ui/views/widget/native_widget_mac.mm
+index fcdf08f6a9..53de520ef4 100644
+--- a/ui/views/widget/native_widget_mac.mm
++++ b/ui/views/widget/native_widget_mac.mm
+@@ -605,9 +605,13 @@ void OnDidChangeFocus(View* focused_before, View* focused_now) override {
+   // A peculiarity of the constrained window framework is that it permits a
+   // dialog of ModalType::kWindow to have a null parent window; falling back to
+   // a non-modal window in this case.
+-  CHECK(
+-      ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow,
+-      base::NotFatalUntil::M163);
++  // arc-alive: a ModalType::kChild dialog of an engine tab has a null parent
++  // window too: its host view is in the embedding app's NSWindow, which views
++  // does not own. arc::ModalDialogHost attaches it to that window once shown.
++  CHECK(ns_window_host_->parent() ||
++            modal_type == ui::mojom::ModalType::kWindow ||
++            modal_type == ui::mojom::ModalType::kChild,
++        base::NotFatalUntil::M163);
+ 
+   // Everything happens upon show.
+ }
