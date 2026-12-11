@@ -28,3 +28,18 @@ index a355d7f2c6..879fe3f341 100644
  #endif  // BUILDFLAG(IS_MAC)
  
  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
+diff --git a/services/preferences/tracked/features.cc b/services/preferences/tracked/features.cc
+index 1b966b2040..f266ef18a5 100644
+--- a/services/preferences/tracked/features.cc
++++ b/services/preferences/tracked/features.cc
+@@ -25,7 +25,9 @@ BASE_FEATURE(kRejectWeakCiphertext, base::FEATURE_ENABLED_BY_DEFAULT);
+ BASE_FEATURE(kDisallowLegacyPrefMacFallback, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Treats encrypted hashes that can not be decrypted (key loss) as missing.
++// arc-alive: off. With the wrong Safe Storage key, protected preferences
++// reset, as with Chromium 156 (spec 9.1).
+ BASE_FEATURE(kTreatUndecryptableEncryptedHashAsMissing,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ }  // namespace tracked
