@@ -470,3 +470,40 @@ index 185ea54556..e824812e76 100644
    const int promo_shown_count = GetHistoryPageHistorySyncPromoShownCount();
  
    // If the promo has been shown more than the threshold, the promo should not
+diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
+index dc66f4031d..384f38e49d 100644
+--- a/chrome/browser/sessions/session_restore.cc
++++ b/chrome/browser/sessions/session_restore.cc
+@@ -25,6 +25,7 @@
+ #include "base/functional/callback.h"
+ #include "base/functional/callback_helpers.h"
+ #include "base/location.h"
++#include "base/logging.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/metrics/field_trial.h"
+@@ -149,6 +150,10 @@ using content::RenderWidgetHost;
+ using content::WebContents;
+ using RestoredTab = SessionRestoreDelegate::RestoredTab;
+ 
++namespace arc {
++bool RefusesNativeBrowserWindows();
++}  // namespace arc
++
+ namespace {
+ 
+ bool HasSingleNewTabPage(BrowserWindowInterface* browser) {
+@@ -1631,6 +1636,13 @@ BrowserWindowInterface* SessionRestore::RestoreSession(
+     BrowserWindowInterface* browser,
+     SessionRestore::BehaviorBitmask behavior,
+     const StartupTabs& startup_tabs) {
++  // arc-alive: an ArcCore engine has no SessionService or AppSessionService
++  // (see SessionServiceFactory), so SessionRestoreImpl::Restore() would CHECK.
++  // There is no Chromium session to restore into the engine's windows.
++  if (arc::RefusesNativeBrowserWindows()) {
++    LOG(ERROR) << "ArcCore: refused Chromium's session restore";
++    return browser;
++  }
+ #if DCHECK_IS_ON()
+   // Profiles that are locked because they require signin should not be
+   // restored.
