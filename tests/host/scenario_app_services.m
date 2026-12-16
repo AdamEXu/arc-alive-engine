@@ -7,6 +7,7 @@
                                         ArcPerformanceObserver>
 @property(nonatomic, strong) NSMutableArray<NSString*>* events;
 @property(nonatomic, strong) ArcWebLoginDialog* loginDialog;
+@property(nonatomic) BOOL cancelsLoginWhileShowing;
 @property(nonatomic, strong) ArcBrowserContextDevTools* contextDevTools;
 @property(nonatomic, copy) NSString* tracePath;
 @property(nonatomic) BOOL startedOffMain;
@@ -35,6 +36,9 @@
     showWebLoginDialog:(ArcWebLoginDialog*)dialog {
   _loginDialog = dialog;
   [self record:@"showWebLoginDialog"];
+  if (_cancelsLoginWhileShowing) {
+    [dialog cancel];
+  }
 }
 
 - (void)webContents:(ArcWebContents*)webContents
@@ -310,6 +314,76 @@ static void CheckCompactBertStub(dispatch_block_t next) {
                    @"ML service (status %ld)",
                    (long)classificationStatus);
         next();
+      });
+}
+
+static NSUInteger CountEvents(AppServicesProbe* probe, NSString* name) {
+  NSUInteger count = 0;
+  for (NSString* event in probe.events) {
+    count += [event isEqualToString:name];
+  }
+  return count;
+}
+
+static ArcWebContents* OpenLoginTab(HostDelegate* host, AppServicesProbe* probe,
+                                    int port) {
+  ArcWebContents* tab =
+      [host.browser createWebContents:[[ArcWebContentsConfiguration alloc] init]];
+  [tab setUIDelegate:(id<ArcWebContentsUIDelegate>)probe];
+  tab.nativeView.frame = host.window.contentView.bounds;
+  [host.window.contentView addSubview:tab.nativeView];
+  NSURL* url = [NSURL
+      URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/secret",
+                                               port]];
+  [tab.navigationController load:url initiatorOrigin:nil];
+  return tab;
+}
+
+static void CloseLoginTab(ArcWebContents* tab) {
+  [tab.nativeView removeFromSuperview];
+  [tab close];
+}
+
+// Must run before any step signs in: cached credentials suppress the prompt.
+static void CheckHTTPAuthTeardown(HostDelegate* host, int port,
+                                  dispatch_block_t next) {
+  static AppServicesProbe* closing;
+  static AppServicesProbe* cancelling;
+  closing = [[AppServicesProbe alloc] init];
+  cancelling = [[AppServicesProbe alloc] init];
+  cancelling.cancelsLoginWhileShowing = YES;
+  ArcWebContents* closingTab = OpenLoginTab(host, closing, port);
+  WaitFor(
+      15,
+      ^BOOL {
+        return closing.loginDialog != nil;
+      },
+      @"login prompt shows in the tab that will close", ^{
+        ArcWebLoginDialog* dialog = closing.loginDialog;
+        CloseLoginTab(closingTab);
+        HostAfter(1.0, ^{
+          [dialog accept:@"user" with:@"pass"];
+          [dialog cancel];
+          HostExpect(CountEvents(closing, @"didCloseWebLoginDialog") <= 1,
+                     @"closing the tab closes its login prompt at most once "
+                     @"(%lu)",
+                     (unsigned long)CountEvents(closing,
+                                                @"didCloseWebLoginDialog"));
+          ArcWebContents* cancelTab = OpenLoginTab(host, cancelling, port);
+          WaitFor(
+              15,
+              ^BOOL {
+                return [cancelTab.title isEqualToString:@"denied"];
+              },
+              @"cancel while the prompt is being shown loads the 401 page", ^{
+                HostExpect(
+                    CountEvents(cancelling, @"showWebLoginDialog") == 1 &&
+                        CountEvents(cancelling, @"didCloseWebLoginDialog") == 1,
+                    @"synchronous cancel shows and closes one prompt");
+                CloseLoginTab(cancelTab);
+                next();
+              });
+        });
       });
 }
 
@@ -866,6 +940,11 @@ HOST_SCENARIO(app_services) {
     },
     ^(dispatch_block_t next) {
       CheckCompactBertStub(next);
+    },
+    ^(dispatch_block_t next) {
+      HostAfter(1.0, ^{
+        CheckHTTPAuthTeardown(host, port, next);
+      });
     },
     ^(dispatch_block_t next) {
       HostAfter(1.0, ^{
