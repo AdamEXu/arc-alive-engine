@@ -60,7 +60,10 @@ class ArcLoginHandler : public LoginHandler,
   ArcLoginHandler(const ArcLoginHandler&) = delete;
   ArcLoginHandler& operator=(const ArcLoginHandler&) = delete;
 
-  ~ArcLoginHandler() override { CloseDialog(); }
+  ~ArcLoginHandler() override {
+    PrepareForDestruction();
+    CloseDialog();
+  }
 
   void Accept(const std::u16string& username, const std::u16string& password) {
     SetAuth(username, password);
@@ -82,8 +85,12 @@ class ArcLoginHandler : public LoginHandler,
                trustworthy:explanation.empty()
                      proxy:is_proxy_];
     shown_ = true;
+    base::WeakPtr<ArcLoginHandler> weak_this = weak_factory_.GetWeakPtr();
     [ui webContents:wrapper showWebLoginDialog:dialog_];
-    if (login_model_data && shown_) {
+    if (!weak_this || !shown_) {
+      return false;
+    }
+    if (login_model_data) {
       model_ = login_model_data->model;
       model_->SetObserverAndDeliverCredentials(this, *login_model_data->form);
     }
