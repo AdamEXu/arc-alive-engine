@@ -190,7 +190,9 @@ fi
 if [[ ",$scenarios," == *,import,* ]]; then
   python3 "$here/import_fixture.py" verify "$profile" || status=1
 fi
-if security find-generic-password -s "$service" -a Arc >/dev/null 2>&1; then
+if [[ "$keychain_mode" == mock ]]; then
+  echo "skip  keychain item check does not apply with KEYCHAIN=mock"
+elif security find-generic-password -s "$service" -a Arc >/dev/null 2>&1; then
   echo "ok    keychain item \"$service\" / Arc exists"
 else
   echo "FAIL  keychain item \"$service\" / Arc exists"; status=1
